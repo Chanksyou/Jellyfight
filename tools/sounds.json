@@ -60,6 +60,70 @@
         "whipper-down": { "cue": ["whipperDown"], "vol": 0.2, "mode": "layer", "cap": 0.8, "takes": ["elite-whipper/torch-gas-flow.wav"] }
       }
     },
+    "elite-croc": {
+      "for": ["elite croc"],
+      "gap": 0.055,
+      "roles": {
+        "croc-thump": { "cue": ["crocThump", 1], "vol": 0.427, "mode": "layer", "takes": ["elite-croc/thump-1.wav", "elite-croc/thump-2.wav", "elite-croc/thump-3.wav", "elite-croc/thump-4.wav"] },
+        "croc-leap": { "cue": ["crocLeap"], "vol": 0.352, "mode": "layer", "takes": ["elite-croc/leap-1.wav", "elite-croc/leap-2.wav"] }
+      }
+    },
+    "elite-bull": {
+      "for": ["elite bull"],
+      "gap": 0.055,
+      "roles": {
+        "bull-rush": { "cue": ["bullRush"], "vol": 0.419, "mode": "layer", "takes": ["elite-bull/rush-1.wav", "elite-bull/rush-2.wav", "elite-bull/rush-3.wav"] },
+        "bull-stamp": { "cue": ["bullStamp"], "vol": 0.342, "mode": "layer", "takes": ["elite-bull/stamp-1.wav", "elite-bull/stamp-2.wav", "elite-bull/stamp-3.wav"] },
+        "bull-snort": { "cue": ["bullSnort"], "vol": 0.123, "mode": "layer", "takes": ["elite-bull/snort-1.wav", "elite-bull/snort-2.wav", "elite-bull/snort-3.wav"] },
+        "bull-burst": { "cue": ["bullMini"], "vol": 0.343, "mode": "layer", "takes": ["elite-bull/burst-1.wav", "elite-bull/burst-2.wav", "elite-bull/burst-3.wav"] },
+        "bull-shot": { "cue": ["bullShot"], "vol": 0.05, "mode": "layer", "takes": ["elite-bull/shot-1.wav", "elite-bull/shot-2.wav"] }
+      }
+    },
+    "elite-coffer": {
+      "for": ["elite coffer"],
+      "gap": 0.055,
+      "roles": {
+        "coffer-wheeze": { "cue": ["cofferWheeze", 0.6], "vol": 0.173, "mode": "layer", "takes": ["elite-coffer/wheeze-1.wav"] },
+        "coffer-slam": { "cue": ["cofferSlam"], "vol": 0.32, "mode": "layer", "takes": ["elite-coffer/slam-1.wav", "elite-coffer/slam-2.wav", "elite-coffer/slam-3.wav"] },
+        "coffer-creak": { "cue": ["cofferCreak", 0.4], "vol": 0.458, "mode": "layer", "takes": ["elite-coffer/creak-1.wav", "elite-coffer/creak-2.wav"] },
+        "coffer-lash": { "cue": ["tongueLash"], "vol": 0.309, "mode": "layer", "takes": ["elite-coffer/lash-1.wav", "elite-coffer/lash-2.wav"] },
+        "coffer-latch": { "cue": ["tongueLatch"], "vol": 0.404, "mode": "layer", "takes": ["elite-coffer/latch-1.wav", "elite-coffer/latch-2.wav"] },
+        "coffer-chomp": { "cue": ["cofferChomp"], "vol": 0.479, "mode": "layer", "takes": ["elite-coffer/chomp-1.wav", "elite-coffer/chomp-2.wav"] },
+        "coffer-crunch": { "cue": ["cofferCrunch"], "vol": 0.513, "mode": "layer", "takes": ["elite-coffer/crunch-1.wav", "elite-coffer/crunch-2.wav", "elite-coffer/crunch-3.wav"] },
+        "coffer-spit": { "cue": ["cofferSpit"], "vol": 0.284, "mode": "layer", "takes": ["elite-coffer/spit-1.wav"] },
+        "coffer-jewel": { "cue": ["jewelCrack"], "vol": 0.646, "mode": "layer", "takes": ["elite-coffer/jewel-1.wav", "elite-coffer/jewel-2.wav"] }
+      }
+    },
+    "elite-bowl": {
+      "for": ["elite bowl"],
+      "gap": 0.055,
+      "roles": {
+        "bowl-strike": { "cue": ["bowlStrike"], "vol": 0.426, "mode": "layer", "takes": ["elite-bowl/strike-1.wav", "elite-bowl/strike-2.wav"] },
+        "bowl-sing": { "cue": ["bowlSing", 1.4], "vol": 0.141, "mode": "layer", "takes": ["elite-bowl/sing-1.wav"] },
+        "bowl-hum": { "cue": ["bowlHum"], "vol": 0.783, "mode": "layer", "takes": ["elite-bowl/hum-1.wav"] },
+        "bowl-echo": { "cue": ["bowlEcho"], "vol": 0.195, "mode": "layer", "takes": ["elite-bowl/echo-1.wav"] },
+        "bowl-hit": { "cue": ["bowlHit"], "vol": 0.35, "mode": "layer", "takes": ["elite-bowl/hit-1.wav", "elite-bowl/hit-2.wav"] }
+      }
+    },
+    "elite-pillow": {
+      "for": ["elite pillow"],
+      "gap": 0.055,
+      "roles": {
+        "pillow-inhale": { "cue": ["pillowInhale", 1.4], "vol": 0.228, "mode": "layer", "takes": ["elite-pillow/inhale-1.wav"] },
+        "pillow-puff": { "cue": ["pillowPuff"], "vol": 0.267, "mode": "layer", "takes": ["elite-pillow/puff-1.wav", "elite-pillow/puff-2.wav", "elite-pillow/puff-3.wav"] },
+        "pillow-burst": { "cue": ["pillowBurst"], "vol": 0.239, "mode": "layer", "takes": ["elite-pillow/burst-1.wav", "elite-pillow/burst-2.wav", "elite-pillow/burst-3.wav"] }
+      }
+    },
+    "elite-headphones": {
+      "for": ["elite headphones"],
+      "gap": 0.055,
+      "roles": {
+        "headphones-wave": { "cue": ["headphonesWave"], "vol": 0.315, "mode": "layer", "takes": ["elite-headphones/wave-1.wav", "elite-headphones/wave-2.wav", "elite-headphones/wave-3.wav"] },
+        "headphones-shove": { "cue": ["headphonesShove"], "vol": 0.225, "mode": "layer", "takes": ["elite-headphones/shove-1.wav", "elite-headphones/shove-2.wav"] },
+        "headphones-bass": { "cue": ["headphonesBass"], "vol": 0.389, "mode": "layer", "takes": ["elite-headphones/bass-1.wav", "elite-headphones/bass-2.wav"] },
+        "headphones-land": { "cue": ["headphonesBassHit"], "vol": 0.309, "mode": "layer", "takes": ["elite-headphones/land-1.wav", "elite-headphones/land-2.wav"] }
+      }
+    },
     "elite-veilcrane": {
       "for": ["elite veilcrane"],
       "native24": true,
@@ -109,6 +173,34 @@
         "roots-grab": { "cue": ["rootsGrab"], "vol": 0.5, "mode": "replace", "takes": ["boss-tanglecrown/grab-1.wav"] }
       }
     },
+    "boss-underbell": {
+      "for": ["boss underbell"],
+      "native24": true,
+      "kbps": 48,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "under-rise": { "cue": ["underRise", 1], "vol": 0.395, "mode": "layer", "takes": ["boss-underbell/rise-1.wav", "boss-underbell/rise-2.wav", "boss-underbell/rise-3.wav"] },
+        "under-fall": { "cue": ["underFall", 0.1], "vol": 0.487, "mode": "layer", "takes": ["boss-underbell/fall-1.wav", "boss-underbell/fall-2.wav", "boss-underbell/fall-3.wav", "boss-underbell/fall-4.wav"] },
+        "under-stab": { "cue": ["underStab", 1], "vol": 0.48, "mode": "layer", "takes": ["boss-underbell/stab-1.wav", "boss-underbell/stab-2.wav", "boss-underbell/stab-3.wav", "boss-underbell/stab-4.wav"] },
+        "under-burst": { "cue": ["underBurst"], "vol": 0.319, "mode": "layer", "takes": ["boss-underbell/burst-1.wav", "boss-underbell/burst-2.wav", "boss-underbell/burst-3.wav"] },
+        "under-drag": { "cue": ["underDrag", 0.9], "vol": 0.432, "mode": "layer", "takes": ["boss-underbell/drag-1.wav", "boss-underbell/drag-2.wav"] },
+        "under-toll": { "cue": ["underToll"], "vol": 0.451, "mode": "layer", "takes": ["boss-underbell/toll-1.wav", "boss-underbell/toll-2.wav"] },
+        "under-toll-back": { "cue": ["underTollBack"], "vol": 0.413, "mode": "layer", "takes": ["boss-underbell/toll-back-1.wav"] },
+        "under-seeds": { "cue": ["underSeeds"], "vol": 0.246, "mode": "layer", "takes": ["boss-underbell/seeds-1.wav", "boss-underbell/seeds-2.wav"] },
+        "under-seeds-back": { "cue": ["underSeedsBack", 1.4], "vol": 0.295, "mode": "layer", "takes": ["boss-underbell/seeds-back-1.wav"] },
+        "under-close": { "cue": ["underClose"], "vol": 0.481, "mode": "layer", "takes": ["boss-underbell/close-1.wav", "boss-underbell/close-2.wav"] },
+        "under-drop": { "cue": ["underDrop"], "vol": 0.428, "mode": "layer", "takes": ["boss-underbell/drop-1.wav", "boss-underbell/drop-2.wav"] },
+        "under-snap": { "cue": ["underSnap"], "vol": 0.59, "mode": "layer", "takes": ["boss-underbell/snap-1.wav", "boss-underbell/snap-2.wav"] },
+        "under-tear": { "cue": ["underTear", 0], "vol": 0.468, "mode": "layer", "takes": ["boss-underbell/tear-1.wav", "boss-underbell/tear-2.wav"] },
+        "under-roll": { "cue": ["underRoll", 2.6], "vol": 0.333, "mode": "layer", "takes": ["boss-underbell/roll-1.wav"] },
+        "under-out": { "cue": ["underOut", 2], "vol": 0.14, "mode": "layer", "takes": ["boss-underbell/out-1.wav", "boss-underbell/out-2.wav"] },
+        "under-in": { "cue": ["underIn", 2], "vol": 0.172, "mode": "layer", "takes": ["boss-underbell/in-1.wav"] },
+        "under-wake": { "cue": ["underWake"], "vol": 0.245, "mode": "layer", "takes": ["boss-underbell/wake-1.wav"] },
+        "under-hurt": { "cue": ["underHurt"], "vol": 0.159, "mode": "layer", "takes": ["boss-underbell/hurt-1.wav", "boss-underbell/hurt-2.wav", "boss-underbell/hurt-3.wav"] },
+        "under-drain": { "cue": ["underDrain", 2.5], "vol": 0.118, "mode": "layer", "takes": ["boss-underbell/drain-1.wav"] }
+      }
+    },
     "boss-stillclaw": {
       "for": ["boss stillclaw"],
       "native24": true,
@@ -150,6 +242,77 @@
         "bell-ribs": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/ribs-1.wav"] },
         "bell-shot": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/shot-1.wav", "boss-farbell/shot-2.wav", "boss-farbell/shot-3.wav"] },
         "bell-wave": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/wave-1.wav"] }
+      }
+    },
+    "elite-holdfast": {
+      "for": ["elite holdfast"],
+      "player": "src/holdfast-sound.js",
+      "native24": true,
+      "kbps": 48,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "hold-bite": { "vol": 1, "mode": "layer", "takes": ["elite-holdfast/bite-1.wav", "elite-holdfast/bite-2.wav", "elite-holdfast/bite-3.wav"] },
+        "hold-claws": { "vol": 1, "mode": "layer", "takes": ["elite-holdfast/claws-1.wav", "elite-holdfast/claws-2.wav", "elite-holdfast/claws-3.wav", "elite-holdfast/claws-4.wav"] },
+        "hold-gather": { "vol": 1, "mode": "layer", "takes": ["elite-holdfast/gather-1.wav", "elite-holdfast/gather-2.wav"] },
+        "hold-groan": { "vol": 1, "mode": "layer", "takes": ["elite-holdfast/groan-1.wav", "elite-holdfast/groan-2.wav"] },
+        "hold-grunt": { "vol": 1, "mode": "layer", "takes": ["elite-holdfast/grunt-1.wav", "elite-holdfast/grunt-2.wav", "elite-holdfast/grunt-3.wav"] },
+        "hold-rage": { "vol": 1, "mode": "layer", "takes": ["elite-holdfast/rage-1.wav", "elite-holdfast/rage-2.wav"] },
+        "hold-rubble": { "vol": 1, "mode": "layer", "takes": ["elite-holdfast/rubble-1.wav", "elite-holdfast/rubble-2.wav", "elite-holdfast/rubble-3.wav", "elite-holdfast/rubble-4.wav"] },
+        "hold-snarl": { "vol": 1, "mode": "layer", "takes": ["elite-holdfast/snarl-1.wav", "elite-holdfast/snarl-2.wav", "elite-holdfast/snarl-3.wav"] },
+        "hold-splash": { "vol": 1, "mode": "layer", "takes": ["elite-holdfast/splash-1.wav"] },
+        "hold-spray": { "vol": 1, "mode": "layer", "takes": ["elite-holdfast/spray-1.wav", "elite-holdfast/spray-2.wav"] },
+        "hold-stone": { "vol": 1, "mode": "layer", "takes": ["elite-holdfast/stone-1.wav", "elite-holdfast/stone-2.wav", "elite-holdfast/stone-3.wav", "elite-holdfast/stone-4.wav"] },
+        "hold-tear": { "vol": 1, "mode": "layer", "takes": ["elite-holdfast/tear-1.wav", "elite-holdfast/tear-2.wav"] },
+        "hold-whip": { "vol": 1, "mode": "layer", "takes": ["elite-holdfast/whip-1.wav", "elite-holdfast/whip-2.wav", "elite-holdfast/whip-3.wav"] }
+      }
+    },
+    "elite-broodkeeper": {
+      "for": ["elite broodkeeper"],
+      "player": "src/coast-sound.js",
+      "native24": true,
+      "kbps": 48,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "keeper-blow": { "vol": 1, "mode": "layer", "takes": ["elite-broodkeeper/blow-1.wav", "elite-broodkeeper/blow-2.wav", "elite-broodkeeper/blow-3.wav"] },
+        "keeper-breath": { "vol": 1, "mode": "layer", "takes": ["elite-broodkeeper/breath-1.wav", "elite-broodkeeper/breath-2.wav"] },
+        "keeper-call": { "vol": 1, "mode": "layer", "takes": ["elite-broodkeeper/call-1.wav", "elite-broodkeeper/call-2.wav"] },
+        "keeper-crack": { "vol": 1, "mode": "layer", "takes": ["elite-broodkeeper/crack-1.wav", "elite-broodkeeper/crack-2.wav", "elite-broodkeeper/crack-3.wav"] },
+        "keeper-creak": { "vol": 1, "mode": "layer", "takes": ["elite-broodkeeper/creak-1.wav", "elite-broodkeeper/creak-2.wav", "elite-broodkeeper/creak-3.wav"] },
+        "keeper-cry": { "vol": 1, "mode": "layer", "takes": ["elite-broodkeeper/cry-1.wav", "elite-broodkeeper/cry-2.wav", "elite-broodkeeper/cry-3.wav"] },
+        "keeper-growl": { "vol": 1, "mode": "layer", "takes": ["elite-broodkeeper/growl-1.wav", "elite-broodkeeper/growl-2.wav", "elite-broodkeeper/growl-3.wav"] },
+        "keeper-hiss": { "vol": 1, "mode": "layer", "takes": ["elite-broodkeeper/hiss-1.wav", "elite-broodkeeper/hiss-2.wav", "elite-broodkeeper/hiss-3.wav"] },
+        "keeper-lash": { "vol": 1, "mode": "layer", "takes": ["elite-broodkeeper/lash-1.wav", "elite-broodkeeper/lash-2.wav", "elite-broodkeeper/lash-3.wav"] },
+        "keeper-quill": { "vol": 1, "mode": "layer", "takes": ["elite-broodkeeper/quill-1.wav", "elite-broodkeeper/quill-2.wav", "elite-broodkeeper/quill-3.wav"] },
+        "keeper-roar": { "vol": 1, "mode": "layer", "takes": ["elite-broodkeeper/roar-1.wav", "elite-broodkeeper/roar-2.wav", "elite-broodkeeper/roar-3.wav"] },
+        "keeper-rustle": { "vol": 1, "mode": "layer", "takes": ["elite-broodkeeper/rustle-1.wav", "elite-broodkeeper/rustle-2.wav", "elite-broodkeeper/rustle-3.wav"] },
+        "keeper-snap": { "vol": 1, "mode": "layer", "takes": ["elite-broodkeeper/snap-1.wav", "elite-broodkeeper/snap-2.wav", "elite-broodkeeper/snap-3.wav"] },
+        "keeper-spines": { "vol": 1, "mode": "layer", "takes": ["elite-broodkeeper/spines-1.wav", "elite-broodkeeper/spines-2.wav", "elite-broodkeeper/spines-3.wav"] },
+        "keeper-swoop": { "vol": 1, "mode": "layer", "takes": ["elite-broodkeeper/swoop-1.wav", "elite-broodkeeper/swoop-2.wav"] }
+      }
+    },
+    "elite-nightmantle": {
+      "for": ["elite nightmantle"],
+      "player": "src/coast-sound.js",
+      "native24": true,
+      "kbps": 48,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "night-burst": { "vol": 1, "mode": "layer", "takes": ["elite-nightmantle/burst-1.wav", "elite-nightmantle/burst-2.wav", "elite-nightmantle/burst-3.wav"] },
+        "night-cry": { "vol": 1, "mode": "layer", "takes": ["elite-nightmantle/cry-1.wav", "elite-nightmantle/cry-2.wav", "elite-nightmantle/cry-3.wav"] },
+        "night-dawn": { "vol": 1, "mode": "layer", "takes": ["elite-nightmantle/dawn-1.wav", "elite-nightmantle/dawn-2.wav"] },
+        "night-drain": { "vol": 1, "mode": "layer", "takes": ["elite-nightmantle/drain-1.wav"] },
+        "night-fall": { "vol": 1, "mode": "layer", "takes": ["elite-nightmantle/fall-1.wav", "elite-nightmantle/fall-2.wav"] },
+        "night-fold": { "vol": 1, "mode": "layer", "takes": ["elite-nightmantle/fold-1.wav", "elite-nightmantle/fold-2.wav", "elite-nightmantle/fold-3.wav"] },
+        "night-jaw": { "vol": 1, "mode": "layer", "takes": ["elite-nightmantle/jaw-1.wav", "elite-nightmantle/jaw-2.wav", "elite-nightmantle/jaw-3.wav"] },
+        "night-land": { "vol": 1, "mode": "layer", "takes": ["elite-nightmantle/land-1.wav", "elite-nightmantle/land-2.wav", "elite-nightmantle/land-3.wav"] },
+        "night-lash": { "vol": 1, "mode": "layer", "takes": ["elite-nightmantle/lash-1.wav", "elite-nightmantle/lash-2.wav", "elite-nightmantle/lash-3.wav"] },
+        "night-pour": { "vol": 1, "mode": "layer", "takes": ["elite-nightmantle/pour-1.wav", "elite-nightmantle/pour-2.wav", "elite-nightmantle/pour-3.wav"] },
+        "night-slide": { "vol": 1, "mode": "layer", "takes": ["elite-nightmantle/slide-1.wav", "elite-nightmantle/slide-2.wav"] },
+        "night-voice": { "vol": 1, "mode": "layer", "takes": ["elite-nightmantle/voice-1.wav", "elite-nightmantle/voice-2.wav", "elite-nightmantle/voice-3.wav"] },
+        "night-wing": { "vol": 1, "mode": "layer", "takes": ["elite-nightmantle/wing-1.wav", "elite-nightmantle/wing-2.wav", "elite-nightmantle/wing-3.wav"] }
       }
     },
     "elite-barrowback": {

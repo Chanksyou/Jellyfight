@@ -89,7 +89,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'assets')).filter((f) => /^(apart
 {
   const AUDIO = path.join(ROOT, 'assets/audio'), SFX = fs.readFileSync(path.join(ROOT, 'src/sfx.js'), 'utf8');
   const packs = JSON.parse(fs.readFileSync(path.join(AUDIO, 'packs.json'), 'utf8')), credits = JSON.parse(fs.readFileSync(path.join(AUDIO, 'credits.json'), 'utf8'));
-  const ACT_BYTES = 900 * 1024, ALL_BYTES = 4 * 1024 * 1024, ACT_SECONDS = 60;
+  const ACT_BYTES = 900 * 1024, ALL_BYTES = 5.5 * 1024 * 1024, ACT_SECONDS = 60;
   const roles = Object.values(packs).flatMap((P) => Object.keys(P.roles));
   for (const [name, P] of Object.entries(packs)) {
     const file = path.join(AUDIO, P.file);
@@ -103,13 +103,14 @@ for (const f of fs.readdirSync(path.join(ROOT, 'assets')).filter((f) => /^(apart
     }
   }
   for (const [, role] of SFX.matchAll(/sample\('([^']+)'/g)) if (!roles.includes(role)) { bad++; console.log(`✗ src/sfx.js plays sound role ${role}, which no pack has (tools/sounds.json)`); }
-  // an act loads the 'unlock' packs, its own, and one jelly type's (count the biggest)
+  // an act loads the 'unlock' packs, its own, its Elites' (each kind its stage file names), and one jelly type's (count the biggest)
   const sum = (list, k) => list.reduce((n, P) => n + P[k], 0), jelly = Object.values(packs).filter((P) => P.for.every((t) => t.startsWith('jelly ')));
   // The original 60 seconds of mono Float32 at 48 kHz = 2,880,000 frames.
   // The source-rate decoder is verified by the sound stories, independently of the manifest.
   const frames = P => Math.ceil(P.seconds * (P.native24 ? 24000 : 48000));
   for (let act = 1; act <= 4; act++) {
-    const mine = Object.values(packs).filter((P) => P.for.some((t) => t === 'unlock' || t === `act ${act}`));
+    const kinds = [...fs.readFileSync(path.join(ROOT, `src/stage${act}.js`), 'utf8').matchAll(/\bkind: '(\w+)'/g)].map((m) => `elite ${m[1]}`);
+    const mine = Object.values(packs).filter((P) => P.for.some((t) => t === 'unlock' || t === `act ${act}` || kinds.includes(t)));
     const bytes = sum(mine, 'bytes') + Math.max(0, ...jelly.map((P) => P.bytes)), samples = mine.reduce((n, p) => n + frames(p), 0) + Math.max(0, ...jelly.map(frames));
     if (bytes > ACT_BYTES || samples > ACT_SECONDS * 48000) { bad++; console.log(`✗ act ${act}'s sound packs are ${(bytes / 1024).toFixed(0)} KB and ${samples} decoded frames: at most ${ACT_BYTES / 1024} KB and ${ACT_SECONDS * 48000} frames`); }
   }
