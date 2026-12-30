@@ -142,7 +142,7 @@ export function buildFalls(root, uniforms, land, random) {
           cover = 0.75 * smoothstep(0.34, 0.66, puff) * smoothstep(0.0, 0.2, t) * smoothstep(1.0, 0.35, t) * smoothstep(1.0, 0.5, side) * abs(dot(n, v));
         }
         c = mix(c, c * vec3(0.5, 0.25, 0.25), w.b) + uCorrupt * uBlight * w.b * w.b * 0.1;
-        gl_FragColor = vec4(mix(c, uHaze, vAir), 1.0);
+        gl_FragColor = vec4(mix(c, ${uniforms.uForestWay ? 'forestAir(-v)' : 'uHaze'}, vAir), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         gl_FragColor *= cover;

@@ -235,11 +235,15 @@ export function buildJungle(scene, seed) {
 
   // --- the light and shade the plants throw on the ground, painted once
   const uniforms = jungleUniforms(weave), wind = new Wind(uniforms.uNoise.value);
+  const bearing = uniforms.uMoonDir.value;
+  uniforms.uForestWay = { value: new THREE.Vector2(bearing.x, bearing.z).normalize() };
+  uniforms.uForestShade = { value: uniforms.uHaze.value.clone() };
+  uniforms.uForestLight = { value: lit('jungle-moon-haze', '#315263') };
   Object.assign(uniforms, wind.uniforms);   // (one wind for everything: jungle-wind.js)
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
   // (the animals live in the lanterns and the hushbells, so those stay as they are and a relic keeps clear of them)
   const homely = ['lantern', 'hushbell'], byHome = (x, z) => homely.some((name) => { const s = spots[name]; for (let i = 0; i < s.length; i += 8) if (Math.hypot(s[i] - x, s[i + 2] - z) < 0.12) return true; return false; });
-  const relics = layRelics({ here: 'jungle', root, uniforms, spots, keep: homely, at, roads: land.roads, taken: (x, z, r) => taken(x, z, r) || byHome(x, z), dry: (x, z) => shore(x, z) > 0.3, seed, sky: 'vec3 hazeOf(vec3 d) { return uHaze; }\n' });
+  const relics = layRelics({ here: 'jungle', root, uniforms, spots, keep: homely, at, roads: land.roads, taken: (x, z, r) => taken(x, z, r) || byHome(x, z), dry: (x, z) => shore(x, z) > 0.3, seed, sky: 'vec3 hazeOf(vec3 d) { return forestAir(d); }\n' });
   uniforms.uGlowMap.value = glowMap(); uniforms.uPaint.value = paint(); uniforms.uCast.value = castMap(); uniforms.uBank.value = banks.picture();
   function castMap() {
     const n = 64, d = new Uint8Array(n * n * 4), square = 2 * HALF / n;
@@ -301,7 +305,7 @@ export function buildJungle(scene, seed) {
   buildGrove(root, elder.uniforms, land, rng(seed + 7));
 
   // --- the ground, in tiles: drawn, stood on, and kept in front of by the camera
-  const landMat = landMaterial(uniforms), H = (i, j) => land.H[Math.max(0, Math.min(N - 1, j)) * N + Math.max(0, Math.min(N - 1, i))];
+  const landMat = landMaterial(uniforms, { head: '', last: '', far: 'forestAir(-eye)' }), H = (i, j) => land.H[Math.max(0, Math.min(N - 1, j)) * N + Math.max(0, Math.min(N - 1, i))];
   const sunk = [], plots = Array.from({ length: 16 }, () => []), shell = (g, name) => { const m = new THREE.Mesh(g, landMat); m.name = name; m.userData.structural = true; root.add(m); return m; };
   for (let b = 0; b < N / TILE; b++) for (let a = 0; a < N / TILE; a++) {
     const w = Math.min(TILE, N - 1 - a * TILE), d = Math.min(TILE, N - 1 - b * TILE), pos = [], nor = [], ix = [], under = [], v = new THREE.Vector3();
@@ -370,8 +374,6 @@ class Jungle {
   constructor(parts) {
     Object.assign(this, parts);
     const { root, uniforms, spots, random, land, weave } = this, { at } = land;
-    this.shadeHaze = uniforms.uHaze.value.clone();
-    this.moonHaze = lit('jungle-moon-haze', '#315263');
     this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), PLANTS, () => ({ kinds: RICH_PLANTS, spots: this.wild(RICH_PLANTS) }));
     const each = (name, f) => { const s = spots[name]; for (let i = 0; i < s.length; i += 8) f({ x: s[i], y: s[i + 1], z: s[i + 2], size: s[i + 3], ready: 0, full: 0 }); };
 
@@ -543,13 +545,12 @@ class Jungle {
     }
   }
 
-  // One colour for the whole view keeps the river, leaves, far trees and actors together.
-  // Project the view onto the moon's bearing. Looking straight down fades to neutral.
+  // Built-in fog has a single colour. Match the centre ray of forestAir.
   lightHaze(camera) {
-    const { uHaze, uMoonDir } = this.uniforms, m = uMoonDir.value, e = camera.matrixWorld.elements;
-    const facing = -(e[8] * m.x + e[10] * m.z) / Math.max(0.35, Math.hypot(e[8], e[10]) * Math.hypot(m.x, m.z));
+    const { uHaze, uForestWay, uForestShade, uForestLight } = this.uniforms, m = uForestWay.value, e = camera.matrixWorld.elements;
+    const facing = -(e[8] * m.x + e[10] * m.y) / Math.max(0.35, Math.hypot(e[8], e[10]));
     const glow = this.hollow.on ? 0 : 0.5 + 0.5 * facing;
-    uHaze.value.lerpColors(this.shadeHaze, this.moonHaze, glow * glow);
+    uHaze.value.lerpColors(uForestShade.value, uForestLight.value, glow * glow);
     this.scene.fog?.color.copy(uHaze.value);
   }
 

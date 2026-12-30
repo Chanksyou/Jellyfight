@@ -151,7 +151,7 @@ void main() {
 // the material: also, a land's own lines for it (mire-water.js SOAK: `head` before main, `last` once it is lit, `far` what it fades into)
 export function rootSkin(uniforms, name, also = {}) {
   const c = (n, d) => ({ value: lit(n, d) });
-  return new THREE.ShaderMaterial({ name, vertexShader: VERTEX, fragmentShader: FRAGMENT.replace('//head', also.head || '').replace('//last', also.last || '').replace('uFarOff', also.far || 'uHaze'), uniforms: { ...uniforms, uDetail: { value: closeUp() }, uSap: { value: LOOK.num('jungle-rim-sap', 1) }, uGrain: { value: LOOK.num('jungle-rim-grain', 1) }, uCrust: c('jungle-rim-lichen', '#7c897c'), uBarkA: c('jungle-bark-a', '#2b211c'), uBarkB: c('jungle-bark-b', '#8a7058'), uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654') } });
+  return new THREE.ShaderMaterial({ name, vertexShader: VERTEX, fragmentShader: FRAGMENT.replace('//head', also.head || '').replace('//last', also.last || '').replace('uFarOff', also.far || (uniforms.uForestWay ? 'forestAir(-eye)' : 'uHaze')), uniforms: { ...uniforms, uDetail: { value: closeUp() }, uSap: { value: LOOK.num('jungle-rim-sap', 1) }, uGrain: { value: LOOK.num('jungle-rim-grain', 1) }, uCrust: c('jungle-rim-lichen', '#7c897c'), uBarkA: c('jungle-bark-a', '#2b211c'), uBarkB: c('jungle-bark-b', '#8a7058'), uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654') } });
 }
 
 export class Rim {

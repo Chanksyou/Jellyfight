@@ -84,6 +84,33 @@ story('jungle/grade-is-its-own', {
   },
 });
 
+story('jungle/moonlight-has-a-bearing', {
+  about: 'In one frame the air is cooler and brighter toward the moon, with a gradual transition across the view.',
+  jungle: true, readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const R = G().APT.renderer, was = R.getRenderTarget(), target = new THREE.WebGLRenderTarget(5, 1);
+    const scene = new THREE.Scene(), plane = new THREE.PlaneGeometry(2, 2), pixels = new Uint8Array(20);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: jungle().uniforms,
+      vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `#include <common>
+        ${SHARED}
+        void main() {
+          float x = (gl_FragCoord.x - 2.5) * 0.5;
+          vec2 d = uForestWay * x + vec2(-uForestWay.y, uForestWay.x) * sqrt(max(0.0, 1.0 - x * x));
+          gl_FragColor = vec4(forestAir(vec3(d.x, 0.0, d.y)), 1.0);
+        }`,
+    });
+    scene.add(new THREE.Mesh(plane, mat));
+    try {
+      R.setRenderTarget(target); R.render(scene, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); R.readRenderTargetPixels(target, 0, 0, 5, 1, pixels);
+      const blue = [2, 6, 10, 14, 18].map(i => pixels[i]);
+      return ok(blue.every((n, i) => !i || n > blue[i - 1]) && blue[4] > blue[0] * 2, { blue });
+    } finally { R.setRenderTarget(was); target.dispose(); mat.dispose(); plane.dispose(); }
+  },
+});
+
 story('jungle/moonlit-haze-follows-the-view', {
   about: 'Turning towards the moon brightens the air for the land and the bugs together. Turning back restores the same shade.',
   jungle: true,
@@ -498,7 +525,7 @@ story('jungle/siltlings-carry-the-rivers-gifts-home', {
     tp(calm[0], J.land.at(...calm) + 0.01, calm[1]); a.wait = 0; a.hide = 0; step(60 * 20, () => { watch(); return a.does === 'pick'; });
     // the jelly beside it, then on it
     const n = [a.x - H.x, a.z - H.z], l = Math.hypot(...n) || 1, x = a.x + n[0] / l * 0.17, z = a.z + n[1] / l * 0.17;
-    W.clear(); a.hide = 0; tp(x, J.land.at(x, z) + 0.01, z); a.bold = 0; step(60, () => { watch(); reared = Math.max(reared, a.nose); }); const stays = a.does !== 'in' && a.does !== 'home' && a.hide <= 0;
+    W.clear(); a.hide = 0; tp(x, J.land.at(x, z) + 0.01, z); J.last.copy(G().player.position); a.bold = 0;   /* (it swam there: put down over 0.6 m off is a new run, and the animals start over) */ step(60, () => { watch(); reared = Math.max(reared, a.nose); }); const stays = a.does !== 'in' && a.does !== 'home' && a.hide <= 0;
     tp(a.x + n[0] / l * 0.05, J.land.at(a.x, a.z) + 0.01, a.z + n[1] / l * 0.05); step(60 * 4, () => { watch(); return a.does === 'in'; });
     return ok(herd.list.length >= 4 && hauled >= 1 && trip > 6 && off > 0.05 && wet < 0.06 && glow > 0.2 && jump < 0.008 && popped < 0.0195 && ['up', 'out', 'pick', 'home', 'down'].every((d) => does.has(d)) && reared > 0.3 && stays && a.does === 'in',
       { many: herd.list.length, hauled, trip, off, wet, glow, jump, popped, does: [...does], reared, stays, then: a.does });
