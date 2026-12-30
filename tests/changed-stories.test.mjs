@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { changedLines, touched } from './changed-stories.mjs';
 
 const text = `const kStory = (name, about, play) => story('act2/' + name, {
-  setup() { fresh(); }, play });
+  setup() { fresh(1); }, play });
 for (const k of kinds) story((k ? 'phone/' : 'ui/') + k, {
   about: 'x',
   play() {
@@ -12,14 +12,19 @@ for (const k of kinds) story((k ? 'phone/' : 'ui/') + k, {
 });
 kStory('one', 'x', () => {
   step(1);
-});`;
-const loop = 'play() {\n    step(k);\n  }', stories = [{ name: 'phone/a', code: [loop] }, { name: 'ui/b', code: [loop] }, { name: 'act2/one', code: ['setup() { fresh(); }', '() => {\n  step(1);\n}'] }, { name: 'act2/two', code: ['setup() { fresh(); }', '() => {}'] }];
+});
+story('ui/c', {
+  setup() { fresh(); },
+  play() { step(3); } });`;
+const loop = 'play() {\n    step(k);\n  }', setup = 'setup() { fresh(); }', one = '() => {\n  step(1);\n}', of = (name, play, ...more) => ({ name, play, code: [play, ...more] });
+const stories = [of('phone/a', loop), of('ui/b', loop), of('act2/one', one, 'setup() { fresh(1); }'), of('ui/c', 'play() { step(3); }', setup), of('elsewhere', 'play() { step(4); }', setup)];
 const at = (...lines) => touched([{ text, lines }], stories);
 
 test('a changed line belongs to the stories whose code it is in, however their names are written', () => {
   assert.deepEqual(at(6), ['phone/a', 'ui/b']);
   assert.deepEqual(at(10), ['act2/one']);
-  assert.deepEqual(at(2), ['act2/one', 'act2/two']);   // (the setup they share)
+  assert.deepEqual(at(2), ['act2/one']);   // (its helper's setup)
+  assert.deepEqual(at(13), ['ui/c']);   // (not a story elsewhere whose setup reads the same)
   assert.deepEqual(at(4), []);                        // (only its words)
 });
 

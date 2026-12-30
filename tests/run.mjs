@@ -150,7 +150,7 @@ const all = await listing.page.evaluate(async () => Object.entries((await import
 let only = null;   // --changed: the stories to play
 if (changedArg) {
   const diff = changedLines(git(`diff -U0 $(git merge-base ${changedArg.slice(10) || 'origin/main'} HEAD) -- src/stories`));
-  const stories = await listing.page.evaluate(async () => Object.entries((await import('/src/stories.js')).STORIES).map(([name, s]) => ({ name, code: Object.values(s).filter((v) => typeof v === 'function').map(String) })));
+  const stories = await listing.page.evaluate(async () => Object.entries((await import('/src/stories.js')).STORIES).map(([name, s]) => ({ name, play: String(s.body || s.play), code: Object.values(s).filter((v) => typeof v === 'function').map(String) })));
   only = new Set(touched(Object.entries(diff).map(([f, lines]) => ({ text: fs.readFileSync(path.join(ROOT, f), 'utf8'), lines })), stories));
   console.log(`${only.size} stories changed${only.size ? `: ${[...only].join(', ')}` : ''}`);
   if (!only.size) { await env.close(); process.exit(0); }

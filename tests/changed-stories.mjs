@@ -1,11 +1,17 @@
 // Which stories a change touches (tests/run.mjs --changed): those whose own setup or play the changed lines are in, however their names are put together.
-//   touched(sources, stories): sources is [{ text, lines }] (a story file's text and its changed line numbers, from 1), stories [{ name, code: [the source of each of its functions] }]. A story whose play is
-//   wrapped by a helper hands the inner one over as `body`, or a change to it is not seen.
+//   touched(sources, stories): sources is [{ text, lines }] (a story file's text and its changed line numbers, from 1), stories [{ name, play, code }]: its play's source, and every one of its functions'.
+//   A story whose play is wrapped by a helper hands the inner one over as `body`, or a change to it is not seen.
 export function touched(sources, stories) {
   const out = new Set();
   for (const { text, lines } of sources) {
-    const at = (from, to) => { const first = text.slice(0, from).split('\n').length, last = first + text.slice(from, to).split('\n').length - 1; return lines.some((n) => n >= first && n <= last); };
-    for (const { name, code } of stories) for (const c of code) for (let i = text.indexOf(c); c && i >= 0 && !out.has(name); i = text.indexOf(c, i + 1)) if (at(i, i + c.length)) out.add(name);
+    const line = (at) => text.slice(0, at).split('\n').length;
+    for (const { name, play, code } of stories) {
+      const home = text.indexOf(play); if (home < 0) continue;
+      for (const c of code) {   // (many stories have the same short setup: its own is the one nearest its play)
+        let at = -1; for (let i = text.indexOf(c); i >= 0; i = text.indexOf(c, i + 1)) if (at < 0 || Math.abs(i - home) < Math.abs(at - home)) at = i;
+        if (at >= 0 && lines.some((n) => n >= line(at) && n <= line(at + c.length))) out.add(name);
+      }
+    }
   }
   return [...out];
 }
