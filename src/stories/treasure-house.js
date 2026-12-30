@@ -51,7 +51,7 @@ story('treasures/geyser', {
 });
 
 story('treasures/puddle', {
-  about: 'puddle (Ice Cube, every 6 s): an ice cube melts into a puddle at your feet; a bug walking onto it takes 200% Attack damage (once a puddle) and is 50% slower while on it, not Stunned; at level 2 it is Stunned 1 s and takes 300%.',
+  about: 'puddle (Ice Cube, every 6 s): an ice cube melts into a puddle at your feet; a bug walking onto it takes 200% Attack damage (once a puddle) and is 50% slower while on it, not Stunned; at level 2 it is slowed as much, Stunned 1 s and takes 300%.',
   setup() { setupFight({ bubbles: false, lash: false }); give('iceCube'); },
   play() {
     const { run, enemies } = G(), H = run.gadgets.house, st = record('status_applied'), dmg = record('damage_taken');
@@ -65,7 +65,7 @@ story('treasures/puddle', {
     const one = meet();
     enemies.clear(); run.gadgets.reset(); give('iceCube');
     const two = meet();
-    return ok(one.slow === 0.5 && one.stuns === '' && one.hits === 1 && one.times === 2 && two.slow === 0 && two.stuns === '1' && two.hits === 1 && two.times === 3, { one, two });
+    return ok(one.slow === 0.5 && one.stuns === '' && one.hits === 1 && one.times === 2 && two.slow === 0.5 && two.stuns === '1' && two.hits === 1 && two.times === 3, { one, two });
   },
 });
 

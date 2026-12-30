@@ -163,14 +163,14 @@ treasure "iceCube" name="Ice Cube" icon="🧊" rarity="rare" attack=#true text="
     every 6 {
         puddle radius=0.25 last=5 skid=0 slow=0.5 most=4 dmg=1.1111
     }
-    level 2 text="Every 5 s: leaves an ice puddle for 10 s. Stuns bugs on it for 1 s and hits them for 300% Attack damage." {
+    level 2 text="Every 5 s: leaves an ice puddle for 10 s. Bugs on it are 50% slower, take 300% Attack damage and are Stunned for 1 s." {
         every 5 {
-            puddle radius=0.35 last=10 skid=1 most=4 dmg=1.6667
+            puddle radius=0.35 last=10 skid=1 slow=0.5 most=4 dmg=1.6667
         }
     }
-    level 3 text="Every 5 s: leaves an ice puddle for 15 s. Stuns bugs on it for 1.5 s and hits them for 400% Attack damage." {
+    level 3 text="Every 5 s: leaves an ice puddle for 15 s. Bugs on it are 50% slower, take 400% Attack damage and are Stunned for 1.5 s." {
         every 5 {
-            puddle radius=0.45 last=15 skid=1.5 most=4 dmg=2.2222
+            puddle radius=0.45 last=15 skid=1.5 slow=0.5 most=4 dmg=2.2222
         }
     }
 }

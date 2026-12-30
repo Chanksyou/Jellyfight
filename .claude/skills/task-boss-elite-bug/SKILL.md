@@ -8,7 +8,7 @@ description: Playbook for making or changing a Boss, Elite or bug in Jelly Run, 
 ## Read first
 - `docs/taste/shared.md`, `docs/taste/refused.md`, `docs/taste/story.md`.
 - `docs/agents/attack-feel.md`: the seven phases every attack completes, and its nine-question audit.
-- `docs/agents/where-things-live.md`: search it for the creature and for "Elite" or "Boss".
+- `docs/agents/map/`: search it for the creature and for "Elite" or "Boss".
 - `docs/adr/0004-warnings-are-flat.md`.
 - `.claude/skills/task-sound-music/SKILL.md`: a Boss ships with its own music, an Elite with its own sounds.
 - The closest approved creature's code and stories. Start from the Barrowback (`src/barrowback.js`).
