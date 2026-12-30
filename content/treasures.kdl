@@ -67,7 +67,7 @@ treasure "reedStick" name="Reed Stick" icon="🎋" rarity="epic" attack=#true no
 // your bubbles. They're Legendary: you pick one at the start of a run, and the Boss reward (a
 // Legendary pick) always offers at least one you don't have; never from treasures in the room. Attack damage, Fire rate, Range, Attack size and extra Attacks all
 // apply to them. Their numbers: ELEMENT_BASE in src/words.js.
-treasure "nailClipper" name="Nail Clipper" icon="✂️" rarity="rare" text="+12% Crit chance. Crits do 2x damage." stack=3 {
+treasure "nailClipper" name="Nail Clipper" icon="✂️" rarity="rare" text="+12% Crit chance." stack=3 {
     crit chance=0.12 mult=2 by="all"
 }
 treasure "stickyNote" name="Sticky Note" icon="🗒️" rarity="common" text="On a hit: Marks the bug for 3 s. Marked bugs take 30% more damage. Not Elites or the Boss." {
@@ -576,7 +576,7 @@ treasure "luckySeven" name="Lucky Seven" icon="🎰" rarity="epic" stack=1 text=
     stat tentacle-reach 7 percent=#true
     crit chance=0.07 mult=2
 }
-treasure "laserPointer" name="Laser Pointer" icon="🔴" rarity="legendary" attack=#true text="+10% Crit chance. Crits do 3x damage, not 2x." {
+treasure "laserPointer" name="Laser Pointer" icon="🔴" rarity="legendary" attack=#true text="+10% Crit chance and +100% Crit damage." {
     crit chance=0.1 mult=2 by="all"
     crit-damage 1
 }
