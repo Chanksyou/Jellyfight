@@ -538,12 +538,17 @@ test('a run from another season, or a post without the season, is unverified', a
   assert.equal((await request('/api/scores', { id: 'player-one', name: 'Jelly', run: 'run-noseason', score: 7000 })).data.why, 'unverified');
 });
 
+test('a boss a strong jelly beats in under 10 s still counts', () => {
+  const f = { nightShare: 1, bossShare: 1, bugsOut: 100, bugsCleared: 100, damageTaken: 0, bossSeconds: 7.4 }, score = actScore({ ...f, act: 1, world: 'apartment', won: true, elites: 0 });
+  assert.equal(checkRun([act(1, 'won', score, 12000, { facts: f, details: { elitesBeaten: 0 } })], score), null);
+});
+
 test('checkRun refuses score facts no real act can have', async () => {
   const one = (outcome, points, o) => checkRun([act(1, outcome, points, points, o)], points);
   assert.equal(one('died', 7000), null);
   assert.equal(one('died', 7000, { facts: { bugsOut: 40, bugsCleared: 41 } }), 'unverified');            // cleared more than came out
   assert.equal(one('died', 7000, { facts: { bugsOut: 100000, bugsCleared: 100000 } }), 'unverified');    // more than the waves could send
-  assert.equal(one('won', 12000, { facts: { bossSeconds: 9 } }), 'unverified');                     // a boss beaten in 9 s
+  assert.equal(one('won', 12000, { facts: { bossSeconds: 4.9 } }), 'unverified');                   // a boss beaten in under 5 s
   assert.equal(one('won', 12000, { facts: { bossSeconds: null } }), 'unverified');                  // a boss beaten with no fight
   assert.equal(one('died', 7000, { facts: { bossSeconds: 400 } }), 'unverified');                        // a fight longer than the act
   assert.equal(one('died', 7000, { details: { elitesBeaten: 4 } }), 'unverified');                       // 3 Elites an act at most

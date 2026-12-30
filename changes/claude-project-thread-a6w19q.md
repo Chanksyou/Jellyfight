@@ -1,3 +1,3 @@
-Short: Names that only look like another player's are now taken.
+Short: A run that beats a Boss in under 10 seconds can now be posted.
 
-a leaderboard name that only looks like another player's (letters swapped for lookalikes, or invisible ones added) counts as taken, and sharing achievements takes one finished act.
+the leaderboard no longer refuses a run whose Boss fell in under 10 seconds; a name that only looks like another player's counts as taken, and sharing achievements takes one finished act.
