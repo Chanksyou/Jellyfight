@@ -171,7 +171,7 @@ export function scannedSkins() {
       }
       const k = r > 0.8 ? 2 : 1, seam = smooth(0.028, 0.006, d), rise = smooth(0, 0.13, d * k), ring = 0.5 + 0.5 * Math.cos(d * k * 150 + 6 * bent), old = smooth(0.13, 0.17, d * k);
       const grit = at(rock.T, x * 0.8, y * 0.8) - 0.5, h = at(rock.H, x * 0.8, y * 0.8);
-      return [0.5 * rise + 0.3 * smooth(0, 0.02, d) + 0.07 * ring * (1 - old) + 0.22 * h, Math.max(0.03, (0.46 + 0.12 * ring * (1 - old) + 0.2 * smooth(0.02, 0.07, d * k) * (1 - old) - 0.1 * old + 1.1 * grit) * (1 - 0.85 * seam)), 0];
+      return [0.5 * rise + 0.3 * smooth(0, 0.02, d) + 0.07 * ring * (1 - old) + 0.22 * h, Math.max(0.06, (0.5 + 0.12 * ring * (1 - old) + 0.24 * smooth(0.02, 0.07, d * k) * (1 - old) - 0.1 * old + 1.1 * grit) * (1 - 0.8 * seam)), 0];
     },
     // a mushroom's cap: dry skin split into plates as it swelled, the pale flesh showing in the cracks, fine pores between
     (x, y) => {
