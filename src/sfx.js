@@ -16,7 +16,8 @@ let at = null;                   // previews (tools/music.mjs): a fixed time to 
 const ROLES = {};                // role -> { vol, mode, takes: [{ buf, start, length, peak }], pack }
 const recent = {};               // role -> the takes it played last, newest first (takeOf)
 const VOICES = 8, URGENT = 2;    // recorded voices at once; the last 2 only for hostile build-ups and hits on the jelly
-const sounding = new Set();     // the recorded voices playing now, oldest first: { src, g, role, tier, level } (tier: 0 soft, 1 ordinary, 2 urgent)
+const sounding = new Set();     // the recorded voices playing now, oldest first: { src, g, role, tier, level } (tier: -1 yields, 0 soft, 1 ordinary, 2 urgent)
+export const EASE = 0.06;       // seconds a voice takes to fade when another takes its place: at 10 ms it was heard as a cut
 // A recording's own dice (which take, how much it varies) never use Math.random: a pack arrives at an unpredictable moment,
 // and a story's seeded rolls must not depend on it.
 let seed = 0x2f6e2b1;
@@ -120,11 +121,11 @@ function oldestVoice(role, tier) {
   }
   return pick;
 }
-// let a voice go early, fading out over 10 ms from `t` (when the sound taking its place starts)
+// let a voice go early, fading out over EASE from `t` (when the sound taking its place starts)
 function release(v, t) {
   sounding.delete(v); live[v.role]--;
-  holdAt(v.g.gain, t); v.g.gain.setValueAtTime(v.level, t); v.g.gain.linearRampToValueAtTime(0, t + 0.01);
-  v.src.stop(t + 0.012);
+  holdAt(v.g.gain, t); v.g.gain.setValueAtTime(v.level, t); v.g.gain.linearRampToValueAtTime(0, t + EASE);
+  v.src.stop(t + EASE + 0.002);
 }
 // which take a role plays next: any at random but the last 2 it played (the last 1 of 2 takes)
 function takeOf(role, n) {
@@ -170,6 +171,8 @@ function where(pos) {
 // soft: an everyday sound that leaves the last 2 ordinary voices to the rarer ones; max: at most this many takes of the role at once.
 // again: false for the later part of one event (a chain's arcs), which takes the event's level instead of counting as a repeat.
 // A capped 'replace' sound that isn't urgent never goes silent: it takes over the oldest voice it may (oldestVoice), so the newest hit is heard.
+// All but the small sounds of moving about (soft, and not the jelly's attack: an Elite's steps, wingbeats and dust, a swim stroke, a room detail): those come
+// many a second, so they yield. They wait for a free voice, let what is sounding finish, and are the first to be taken over.
 // secs: the time it should fill: its speed bends to fit (0.85 to 1.2 times), and what still runs over fades out by then (use with steady).
 // Returns true when the caller should skip its synthesized sound: a 'replace' role that is loaded
 // unless an urgent cue needs synthesis because all voices are busy.
@@ -177,7 +180,7 @@ export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false,
   const r = ROLES[role];
   if (!r || !ready()) return false;
   if (ticks) return playTicks(r, ticks);
-  const skip = r.mode === 'replace', tier = urgent ? 2 : soft ? 0 : 1, steal = skip && !urgent;
+  const skip = r.mode === 'replace', yields = soft && !urgent && /^(world|threats-|elite-|boss-)/.test(r.pack), tier = urgent ? 2 : yields ? -1 : soft ? 0 : 1, steal = skip && !urgent && !yields;
   if (max && (live[role] ?? 0) >= max) { if (!steal) return skip; release(oldestVoice(role, tier), now() + delay); }
   if (sounding.size >= VOICES - (urgent ? 0 : URGENT) - (soft ? 2 : 0)) {
     const v = steal && oldestVoice(role, tier);
@@ -388,6 +391,8 @@ export const canSoundOnSilent = () => !!navigator.audioSession;
 export function soundOnSilent(on) { try { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto'; } catch {} }
 
 // the audio context and master volume, for the music (music.js); null until unlocked
+// times the sound fell behind and skipped since the page opened, and for how long in all (ms), where the browser counts them (Chrome): for the run log
+export const skips = () => { const s = ctx?.playbackStats; return Number.isFinite(s?.underrunEvents) ? { skips: s.underrunEvents, skipMs: Math.round(s.underrunDuration * 1000) } : {}; };
 export const audio = () => (ctx ? { ctx, master, music: musicBus || master } : null);
 
 // the whole sound eases to nothing over `sec` seconds (before an act's page reload)
@@ -539,6 +544,14 @@ function patter(n, from, spread, vol = 0.04) {
   for (let k = 0; k < n; k++) noise(3000 + Math.random() * 3500, 3, 0.015, vol * (1 - k * 0.15), 'bandpass', from + Math.random() * spread);
 }
 
+// Chrome goes on working at a node that has mixed two voices, silent or not, for as long as it is plugged in: what several share
+// (a filter, a tremolo, an envelope) is unplugged when the last of them ends. Say so for each voice, before any can end
+const sharing = new WeakMap();
+function share(node, src) {
+  sharing.set(node, (sharing.get(node) ?? 0) + 1);
+  src.addEventListener('ended', () => { const left = sharing.get(node) - 1; sharing.set(node, left); if (!left) node.disconnect(); });
+}
+
 // a wobble in a sound's loudness: a gain of 1 ± depth at `rate` Hz, from t to end, placed after the
 // sound's own envelope so it multiplies it. Added to the envelope's gain instead, the wobble swung the
 // sound through silence as it swelled in and kept it sounding after its fade, cut off with a pop.
@@ -565,7 +578,7 @@ function swell(type, path, dur, vol, { delay = 0, peak = 0.3, q = 1, filter = 'b
     stereo.pan.setValueAtTime(pan[0], t); stereo.pan.linearRampToValueAtTime(pan[1], end);
     last = last.connect(stereo);
   }
-  last.connect(out);
+  last.connect(out); if (out !== sfxBus) share(out, src);
   src.start(t, ...(hiss ? [Math.random() * 0.4] : [])); src.stop(end + 0.02);
 }
 
@@ -2373,7 +2386,7 @@ export const sfx = {
     noise(700 * j, 0.8, 0.55, 0.3, 'lowpass', 0, 140); patter(10, 0.04, 0.45, 0.06);
     const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), shriek = tremolo(t, t + 0.7, 38, 0.7);   // the shriek
     o.type = 'sawtooth'; o2.type = 'square';
-    for (const [x, m] of [[o, 1], [o2, 1.51]]) { x.frequency.setValueAtTime(3300 * j * k * m, t + 0.02); x.frequency.exponentialRampToValueAtTime(2100 * j * k * m, t + 0.65); x.connect(g); x.start(t + 0.02); x.stop(t + 0.7); }
+    for (const [x, m] of [[o, 1], [o2, 1.51]]) { x.frequency.setValueAtTime(3300 * j * k * m, t + 0.02); x.frequency.exponentialRampToValueAtTime(2100 * j * k * m, t + 0.65); x.connect(g); share(g, x); x.start(t + 0.02); x.stop(t + 0.7); }
     g.gain.setValueAtTime(0.0001, t + 0.02); g.gain.exponentialRampToValueAtTime(0.07 * loud, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.66);
     g.connect(shriek.out); shriek.out.connect(sfxBus);
   },
@@ -2407,7 +2420,7 @@ export const sfx = {
       const o = ctx.createOscillator(), og = ctx.createGain();
       o.type = type; og.gain.value = v;
       o.frequency.setValueAtTime(f0 * k, t); o.frequency.exponentialRampToValueAtTime(f1 * k, t + dur);
-      o.connect(og).connect(g); o.start(t); o.stop(t + dur + 0.05); oscs.push(o);
+      o.connect(og).connect(g); share(g, o); o.start(t); o.stop(t + dur + 0.05); oscs.push(o);
     }
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.03, t + dur * 0.4); g.gain.exponentialRampToValueAtTime(0.075, t + dur);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.04);
@@ -2455,7 +2468,7 @@ export const sfx = {
     o.frequency.setValueAtTime(190 * k, t); o.frequency.exponentialRampToValueAtTime(420 * k, t + dur);
     o2.frequency.setValueAtTime(196 * k, t); o2.frequency.exponentialRampToValueAtTime(430 * k, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + dur * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.08);
-    o.connect(g); o2.connect(g); g.connect(sfxBus);
+    o.connect(g); o2.connect(g); g.connect(sfxBus); share(g, o); share(g, o2);
     o.start(t); o2.start(t); o.stop(t + dur + 0.1); o2.stop(t + dur + 0.1);
   },
   waspSting() { if (!ready() || !gap('waspSting', 60)) return; if (sample('wasp-sting', { max: 2, urgent: true })) return; const j = jitter(0.1); noise(4200 * j, 2, 0.05, 0.25, 'bandpass'); tone('sawtooth', 900 * j, 120, 0.2, 0.08); noise(700 * j, 0.8, 0.2, 0.2, 'lowpass', 0.03, 200); patter(3, 0.1, 0.25); },
@@ -2519,7 +2532,7 @@ export const sfx = {
     o.frequency.setValueAtTime(560 * k, t); o.frequency.exponentialRampToValueAtTime(1150 * k, t + dur);
     o2.frequency.setValueAtTime(574 * k, t); o2.frequency.exponentialRampToValueAtTime(1180 * k, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.035, t + dur * 0.85); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.06);
-    o.connect(g); o2.connect(g); g.connect(sfxBus);
+    o.connect(g); o2.connect(g); g.connect(sfxBus); share(g, o); share(g, o2);
     o.start(t); o2.start(t); o.stop(t + dur + 0.08); o2.stop(t + dur + 0.08);
   },
   biteGo() { if (!ready() || !gap('biteGo', 80)) return; const j = jitter(0.12); noise(4200 * j, 2, 0.12, 0.05, 'bandpass', 0, 7000 * j); tone('sawtooth', 1100 * j, 1500 * j, 0.1, 0.02); },
@@ -2829,7 +2842,7 @@ export const sfx = {
       [294, 440, 587, 740].forEach((f, i) => note([f * 0.97, f, f], 1.6 - i * 0.12, 0.042 - i * 0.006, i * 0.12, 0.35));
       for (const [f, d] of [[1175, 0.3], [1760, 0.5]]) tone('sine', f * j, f * j, 1, 0.009, d);
     } else if (mood === 'heartbreak') {
-      const rough = tremolo(now(), now() + 1.45, 26, 0.38); rough.lfo.frequency.linearRampToValueAtTime(44, now() + 1.3); rough.out.connect(throat);
+      const rough = tremolo(now(), now() + 1.45, 26, 0.38); rough.lfo.frequency.linearRampToValueAtTime(44, now() + 1.3); rough.out.connect(throat); share(throat, rough.lfo);
       note([600, 690], 0.2, 0.074, 0, 0.4);
       note([1040, 790, 720, 560, 430, 320], 1.2, 0.099, 0.19, 0.12, rough.out);               // the voice breaks up, then falls away
       noise(2600 * j, 3, 0.04, 0.031, 'bandpass', 0.19); tone('sine', 1290 * j, 1240 * j, 0.7, 0.01, 0.6);

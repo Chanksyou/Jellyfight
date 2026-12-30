@@ -1,0 +1,3 @@
+Short: Sounds no longer chop each other off in the bog's Elite fights.
+
+stops sounds being cut off in the middle, worst in the new world's second act. An Elite's wingbeats, steps and dust used to cut each other and your own hits short, several times a second; now they wait their turn, and any sound that does make way fades out gently. The bog's background sound asks about half as much of a phone, the jungle's and the apartment's ask less too, and sounds made of several voices are cleared away as soon as they end, so a long fight has less to fall behind on. The run log now notes if a device's sound ever fell behind.

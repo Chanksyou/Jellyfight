@@ -1,5 +1,5 @@
 // Stories: what the Sourmere sounds like (ambience.js `BEDS.mire`, `ONCE.mire`; mire.js `hears`), played on bog number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, fresh, ok, spy, story } from './kit.js';
+import { G, fresh, ok, spy, story, stub } from './kit.js';
 import { Ambience, BEDS, ONCE } from '../ambience.js';
 import { BREATH } from '../mire-land.js';
 import { sfx } from '../sfx.js';
@@ -51,6 +51,27 @@ story('mire/its-bed-follows-what-it-hears', {
     const room = recordings(1), bog = recordings('mire');
     const good = open.all < J.all && open.all > 0.002 && bug.toads < open.toads * 0.5 && sour.fizz > open.fizz * 3 && off.fizz < open.fizz * 1.5 && her.all > far.all * 1.2 && all.peak < 0.35;
     return ok(good && room === 1 && bog === 0, { J, open, bug, sour, off, far, her, all, room, bog });
+  },
+});
+
+story('mire/its-bed-is-light-on-a-phone', {
+  about: 'Out of doors, the bed makes only the layers that can be heard: with nothing about, the bog and the jungle leave out the river, the wading, the sour water, her deep breath and the rain; they come when they are heard and go 3 s after. And whatever a bed glides is worked out in steps, not 48,000 times a second.',
+  mire: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    let t = 0, on = 0, bus = null; const dear = new Set(), { setTargetAtTime } = AudioParam.prototype;
+    const none = { ...QUIET, water: 0, her: 0 }, everything = { ...QUIET, water: 1, rain: 1, sour: 1, gas: 1, wade: 1, her: 1, breath: 1, deep: 1, sigh: 1 };
+    stub(AudioParam.prototype, 'setTargetAtTime', function (...a) { if (this !== bus && this.automationRate !== 'k-rate') dear.add(a[0]); return setTargetAtTime.apply(this, a); });
+    for (const P of [OscillatorNode.prototype, AudioBufferSourceNode.prototype]) for (const [k, n] of [['start', 1], ['stop', -1]]) { const f = P[k]; stub(P, k, function (...a) { on += n; return f.apply(this, a); }); }
+    const sources = (act) => {
+      const c = new OfflineAudioContext(2, 128, RATE), A = new Ambience(c, c.destination); t = 0; on = 0; bus = A.bus.gain; A.once = () => false;
+      Object.defineProperty(c, 'currentTime', { get: () => t });
+      const hear = (hears, secs) => { for (let i = 0; i < secs * 5; i++) { t += 0.2; A.update(0.2, { ...ROOM, act, hears }, HERE); } return on; };
+      return [hear(none, 1), hear(everything, 1), hear(none, 5)];
+    };
+    const bog = sources('mire'), jungle = sources('jungle'); for (const act of [1, 2, 3, 4]) sources(act);
+    const light = ([a, b, c]) => a > 0 && b >= a + 8 && c <= a + 3;   // (a toad may have begun its turn meanwhile)
+    return ok(light(bog) && light(jungle) && !dear.size, { bog, jungle, dear: [...dear] });
   },
 });
 
