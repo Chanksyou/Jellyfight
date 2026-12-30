@@ -6,7 +6,7 @@ import { World } from './collision.js';
 import { Player } from './player.js';
 import { ThirdPersonCamera, view } from './camera.js';
 import { Input } from './input.js';
-import { Graphics, CHOICES, GRADE, loadN8AO } from './graphics.js';
+import { Graphics, CHOICES, GRADE, gradeContrast, loadN8AO } from './graphics.js';
 import { FramePacer, FrameGovernor, titlePixelRatio } from './pacing.js';
 import { LightSlots } from './light-slots.js';
 import { EXPERIMENTS } from './experiments.js';
@@ -481,6 +481,7 @@ readMist(actNum, actColor, !!BUILT || EXPERIMENTS.mist === 0);   // the ground m
 if (!ARENA) {
   GRADE.gain.set(actColor('grade-gain', '#ffffff')); GRADE.lift.set(actColor('grade-lift', '#000000')); GRADE.sat = actNum('grade-sat', 1);
   GRADE.shadow.set(actColor('grade-shadow', '#ffffff')); GRADE.highlight.set(actColor('grade-highlight', '#ffffff')); GRADE.split = actNum('grade-split', 0); GRADE.grain = actNum('grade-grain', 0);
+  gradeContrast(LOOK.nums(`grade-darks-${place}`, [0.03, 1]), actNum('grade-mids', 1));
   GRADE.far = actNum('dof-far', 0); GRADE.farRamp = actNum('dof-far-ramp', 1); GRADE.farBlur = actNum('dof-far-blur', 1);
 }
 // A stage with a `sky` (act 4's dawn) reads `--<sky>-*` from look.css instead of the night's values: each

@@ -130,7 +130,7 @@ const GROUND = /* glsl */`
 uniform sampler2D uPaint, uSpots;    // uSpots: r damp ground, g under water, b where fallen things gather
 uniform highp sampler2D uLand;
 uniform vec2 uMid;
-uniform float uPile, uPileLight;
+uniform float uPile, uPileLight, uFoot;
 uniform vec3 uMossA, uMossB, uSoilA, uSoilB;
 uniform float uHer;            // (the Sourmere: m from the middle that lies bare, mire-water.js; 0 everywhere else)
 float ours(vec2 p) { return uHer > 0.0 ? smoothstep(uHer - 0.08, uHer + 0.12, length(p)) : 1.0; }
@@ -178,7 +178,8 @@ void main() {
   vec3 at = vec3(p.x, l.x, p.y) + n * uPile * aLayer;
   vec4 ground = texture2D(uGlowMap, onMap(p));
   vec3 L = lightAt(at, n, w, ground), sick = uCorrupt * uBlight * w.b * w.b * 0.05;
-  vCol = mossAt(p, rough(p), broad, tuft) * L * (1.0 - 0.62 * texture2D(uPaint, onMap(p)).g) + sick + uPulse * uEmit * w.r * 0.1;
+  float dark = texture2D(uPaint, onMap(p)).g;
+  vCol = mossAt(p, rough(p), broad, tuft) * L * (1.0 - 0.62 * dark) * (1.0 - uFoot * dark) + sick + uPulse * uEmit * w.r * 0.1;
   vGold = vCol * vec3(1.35, 1.1, 0.75);
   vec4 mvPosition = viewMatrix * vec4(at, 1.0);
   gl_Position = projectionMatrix * mvPosition;
@@ -299,7 +300,7 @@ void main() {
     p = (p + n * lift) * size;
   }
   at += p;
-  vec3 L = lightAt(at, face, w, ground) * (0.35 + 0.65 * up) * (1.0 - 0.55 * paint.g), sick = uCorrupt * uBlight * w.b * w.b * 0.1;
+  vec3 L = lightAt(at, face, w, ground) * (0.35 + 0.65 * up) * (1.0 - 0.55 * paint.g) * (1.0 - uFoot * paint.g), sick = uCorrupt * uBlight * w.b * w.b * 0.1;
   vOne = vOne * L + sick; vTwo = vTwo * L + sick; vKind = vec2(shadow, step(1.5, kind));
   vec4 mvPosition = viewMatrix * vec4(at, 1.0);
   gl_Position = size * s > 0.0 ? projectionMatrix * mvPosition : vec4(0.0, 0.0, -2.0, 1.0);
