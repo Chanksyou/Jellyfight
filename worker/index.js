@@ -282,7 +282,7 @@ export const JELLIES = ['normal', 'fire', 'lightning', 'ice', 'poison', 'wind', 
 // newest (`updated_at`). The slack is for that first row, which the game holds back up to 30 s (src/run-log.js START_HOLD).
 const CLOCK_SLACK = 40;                  // seconds: the real runs of Nov 19 to Dec 30 2026 were at most 25 s over
 const MAX_UPGRADES = 4;                  // a jelly type's Attack upgrades: one at the start of a run (#360), then one after each of acts 1-3's bosses
-const MIN_BOSS_SECONDS = 10;             // no boss falls faster than this (generous: the quickest real fights take a minute)
+const MIN_BOSS_SECONDS = 5;              // no boss falls faster than this (the quickest real fights, by Dec 30 2026: 7.4 s in act 1, 9.2 s in act 3)
 // content/waves.kdl `spawning rate … grow=…`: bugs a second from the waves (tests check these match). Bugs out in an
 // act can't pass BUGS_OUT_ROOM times the waves over the whole act's time: Nests, splits, Elite summons and
 // more-bugs Treasures all fit inside (the most kills ever logged in one act, Nov 2026: 654 in 550 s; this allows about 4,740)
