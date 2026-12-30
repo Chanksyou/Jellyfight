@@ -2258,12 +2258,12 @@ story('engine/a-frame-never-runs-time-backward', {
   about: 'A frame stamped earlier than the last one (a clock set back) takes no time at all: a negative one ran every timer backward, and a Poison beat then waited 40 s.',
   setup() {},
   async play() {
-    const { Clock } = await import('../systems.js'), c = new Clock(), was = { ...juice };
+    const { Clock } = await import('../systems.js'), c = new Clock(), { stop, slowT, scale } = juice;
     juice.stop = juice.slowT = 0;
     try {
       const t = c.last, back = c.tick(t - 56000), next = c.tick(t - 55990), long = c.tick(t);
       return ok(back === 0 && Math.abs(next - 0.01) < 1e-6 && long === c.maxDt, { back, next, long });
-    } finally { Object.assign(juice, was); }
+    } finally { Object.assign(juice, { stop, slowT, scale }); }
   },
 });
 story('engine/instances-upload-only-when-changed', {
