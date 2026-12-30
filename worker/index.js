@@ -140,7 +140,7 @@ const setUp = (db) => (ready ||= (async () => {
   }
   await db.prepare(BOARD_VIEW).run();
   await migrateNames(db);
-  await migrateNameKeys(db);
+  await rekeyNames(db);
   // rate-limit stamps older than a day (every wait is 30 s or less): the table stays small
   await db.prepare('DELETE FROM posts WHERE at < ?').bind(Date.now() - 86400000).run();
 })().catch((e) => { ready = null; throw e; }));
@@ -209,14 +209,11 @@ async function migrateNames(db) {
   await db.batch(updates);
 }
 
-// The keys of names claimed before nameKey told lookalikes apart. Where two of those now share one, the later keeps its old key.
-async function migrateNameKeys(db) {
-  if (await db.prepare("SELECT name FROM migrations WHERE name = 'name-keys-2'").first()) return;
-  const rows = (await db.prepare('SELECT id, name, name_key FROM player_names ORDER BY at, id').all()).results;
-  await db.batch([
-    ...rows.filter((r) => nameKey(r.name) !== r.name_key).map((r) => db.prepare('UPDATE OR IGNORE player_names SET name_key = ? WHERE id = ? AND name = ?').bind(nameKey(r.name), r.id, r.name)),
-    db.prepare("INSERT OR IGNORE INTO migrations (name) VALUES ('name-keys-2')"),
-  ]);
+// Names claimed before nameKey told lookalikes apart get their new key; of two that now share one, the later keeps its old key.
+// Every cold start looks (one small read), since an older Worker still serving during a deploy can write an old key.
+async function rekeyNames(db) {
+  const old = (await db.prepare('SELECT id, name, name_key FROM player_names ORDER BY at, id').all()).results.filter((r) => nameKey(r.name) !== r.name_key);
+  if (old.length) await db.batch(old.map((r) => db.prepare('UPDATE OR IGNORE player_names SET name_key = ? WHERE id = ? AND name = ?').bind(nameKey(r.name), r.id, r.name)));
 }
 
 // a look as the board carries it: only the descriptor's own keys (character.js
@@ -384,11 +381,13 @@ async function devUnlock(request, env) {
   const open = await same(pass, want);
   return json(open && b.hide ? { open, changed: await hideScore(db, b.hide, now) } : { open });
 }
-// Takes one player's score off the board, or (on: false) puts it back: how many rows that changed. A better score of theirs still posts.
+// Takes one player's score off the board, or (on: false) puts it back: how many rows that changed. Another run of theirs still posts,
+// and takes the hidden row's place for good.
 async function hideScore(db, { name, score, on }, now) {
   const who = await db.prepare('SELECT id FROM player_names WHERE name_key = ?').bind(nameKey(name)).first(), n = int(score, 0, 1e6);
   if (!who) return 0;
-  return changes(await (on === false ? db.prepare('DELETE FROM hidden_scores WHERE id = ? AND score = ?').bind(who.id, n)
+  return changes(await (on === false ? db.prepare(`DELETE FROM hidden_scores WHERE id = ? AND score = ? AND EXISTS (SELECT 1 FROM (SELECT season, id, jelly, score FROM board UNION SELECT season, id, jelly, score FROM deep_board) b
+        WHERE b.season = hidden_scores.season AND b.id = hidden_scores.id AND b.jelly = hidden_scores.jelly AND b.score = hidden_scores.score)`).bind(who.id, n)
     : db.prepare(`INSERT INTO hidden_scores (season, id, jelly, score, at) SELECT season, id, jelly, score, ? FROM (SELECT season, id, jelly, score FROM board UNION SELECT season, id, jelly, score FROM deep_board)
         WHERE id = ? AND score = ? ON CONFLICT DO UPDATE SET at = excluded.at`).bind(now, who.id, n)).run());
 }

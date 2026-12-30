@@ -40,7 +40,7 @@ export function initDevPanel(sheet, h) {
     run.ui.message(title, text, [], [...picks.map((p) => ({ label: p.name, onClick: () => { start(p); h.play(); } })), { label: 'Back', go: true, onClick: back }]);
   };
   // take a score off the leaderboard, or put it back: the Worker asks for the dev password again (worker/index.js hideScore)
-  const hideScore = (note = 'Type the name and score as the leaderboard shows them. The score stays hidden until you show it again.', was = {}) => {
+  const hideScore = (note = 'Type the name and score as the leaderboard shows them. It stays hidden until you show it again. If they post another run of that jelly, the hidden one is gone.', was = {}) => {
     overlay.hidden = true;
     const field = (label, name, more) => [label, `<input name="${name}" class="jf-name" autocomplete="off" aria-label="${label}" ${more}>`];
     const send = (on) => async (v) => {
@@ -49,7 +49,7 @@ export function initDevPanel(sheet, h) {
       let a = {};
       try { a = await (await fetch('api/dev', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pass: v.hidePass, hide: { name: v.hideName, score, on } }) })).json(); } catch {}
       if (!overlay.hidden) return;   // left meanwhile
-      hideScore(a.why === 'slow' ? 'Wait 3 s, then try again.' : a.open ? (a.changed ? (on ? 'Hidden.' : 'Back on the leaderboard.') : on ? 'No score like that on the leaderboard.' : 'No hidden score like that.') : a.open === false ? 'Wrong password.' : 'Couldn\'t reach the leaderboard.', v);
+      hideScore(a.why === 'slow' ? 'Wait 3 s, then try again.' : a.open ? (a.changed ? (on ? 'Hidden.' : 'Back on the leaderboard.') : on ? 'No score like that on the leaderboard.' : 'No hidden score like that, or a newer run took its place.') : a.open === false ? 'Wrong password.' : 'Couldn\'t reach the leaderboard.', v);
     };
     run.ui.message('🙈 Hide a score (dev)', note, [field('Name', 'hideName', 'maxlength="20"'), field('Score', 'hideScore', 'inputmode="numeric"'), field('Dev password', 'hidePass', 'type="password"')],
       [{ label: 'Hide', enter: true, onClick: send(true) }, { label: 'Show again', onClick: send(false) }, { label: 'Back', go: true, onClick: back }]);

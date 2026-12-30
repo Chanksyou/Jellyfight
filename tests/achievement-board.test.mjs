@@ -360,8 +360,7 @@ test('names that look the same are the same name, and nothing invisible is kept'
   assert.equal(sqlite.prepare('SELECT name FROM board WHERE id = ?').get('player-four').name, 'Guest');
 });
 
-test('names claimed before lookalikes were told apart get their new key once, the earlier of two keeping the name', async () => {
-  sqlite.exec("DELETE FROM migrations WHERE name = 'name-keys-2'");
+test('names claimed before lookalikes were told apart get their new key at the next cold start, the earlier of two keeping the name', async () => {
   const add = sqlite.prepare('INSERT INTO player_names (id, name, name_key, at) VALUES (?, ?, ?, ?)');
   add.run('player-late', 'B1ll', 'b1ll', 20); add.run('player-first', 'Bill', 'bill', 10); add.run('player-other', 'Guest 10', 'guest 10', 30);
   const { default: cold } = await import('../worker/index.js?name-keys');
@@ -681,6 +680,13 @@ test('the owner can take a score off the board with the dev password and put it 
   logAct('player-one', 'run-real', 1, 'died', { score: 6000 });                      // a lower score of theirs takes the hidden one's place
   assert.equal((await post('run-real', 6000)).data.posted, true);
   assert.deepEqual((await board('all')).top.map((r) => r.score), [6000, 500]);
+  assert.deepEqual(await hide({ name: 'Jelly', score: 7000, on: false }), { open: true, changed: 0 });    // gone for good, and it says so
+  const deep = JSON.stringify({ jelly: 'fire', depth: 12, pressures: DEEP });
+  logAct('player-one', 'run-deep1', 1, 'died', { score: 7000, details: deep }); clearRates();
+  assert.equal((await request('/api/scores', { id: 'player-one', name: 'Jelly', run: 'run-deep1', score: Math.round(7000 * depthBonus(12)), jelly: 'fire', depth: 12, season: SEASON })).data.posted, true);
+  assert.equal((await board('fire')).top.length, 1);
+  assert.equal((await hide({ name: 'Jelly', score: Math.round(7000 * depthBonus(12)) })).changed, 1);      // a Deep End row the same way
+  assert.equal((await board('fire')).top.length, 0);
 });
 
 test('a past season is read-only: its Champions, or the top 3 of All', async () => {
