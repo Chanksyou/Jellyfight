@@ -184,7 +184,7 @@ export function buildCoast(scene, seed) {
     const stroke = (X, Y, x, y) => { const l = Math.floor(Math.min(X, x) - q.lineWidth / 2 - 16), t = Math.floor(Math.min(Y, y) - q.lineWidth / 2 - 16); q.save(); q.beginPath(); q.rect(l, t, Math.ceil(Math.abs(X - x) + q.lineWidth) + 34, Math.ceil(Math.abs(Y - y) + q.lineWidth) + 34); q.clip(); q.beginPath(); q.moveTo(X, Y); q.lineTo(x, y); q.stroke(); q.restore(); };
     ways.forEach((line, w) => { for (let s = 0; s < 3; s++) { const own = s * 7.3 + w * 31; line.forEach(([x, z], i) => { if (!i) return; const [X, Z] = line[i - 1], l = Math.hypot(x - X, z - Z) || 1, go = (s ? smooth(0.1, 0.35, wander(i / 8 + own, own)) : 0.75 + 0.25 * wander(i / 6 + own, own)) * smooth(FLAT - 0.15, FLAT + 0.3, Math.hypot(x, z)), o = (s ? 0.13 * (s * 2 - 3) : 0) + 0.12 * wander(i / 7 + own, 3.3), p = -(z - Z) / l * o, r = (x - X) / l * o; if (go < 0.03) return; q.strokeStyle = `rgb(${Math.round((s ? 90 : 165) * go)},0,0)`; q.lineWidth = m * (s ? 0.035 : 0.075 + 0.05 * wander(i / 5 + own, 8)); stroke(px(X + p), px(Z + r), px(x + p), px(z + r)); }); } });
     q.filter = 'none';
-    weatherGround('coast', land, seed, root, uniforms, q);
+    weatherGround('coast', land, seed, root, uniforms, q, (x, z) => land.rockAt.some((rock) => rock(x, z) > 0.02));   // (the rocks are meshes of their own over the ground: coast-rocks.js)
     const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     return t;
   }

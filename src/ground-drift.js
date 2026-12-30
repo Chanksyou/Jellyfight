@@ -1,6 +1,7 @@
 // Loose material follows the relief. The small pieces live in the unused alpha of
 // the land's paint, the larger broken shelves share one static, non-solid mesh.
 import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HALF, PLAY, rng } from './jungle-land.js';
 import { LOOK } from './look.js';
 import { lit, SHARED } from './jungle-shader.js';
@@ -28,7 +29,8 @@ function stamp(place, chip) {
   return c;
 }
 
-export function weatherGround(place, land, seed, root, uniforms, q) {
+// bare(x, z): where the land is drawn as something else, lower than it is stood on, so nothing can lie there
+export function weatherGround(place, land, seed, root, uniforms, q, bare = () => false) {
   const random = rng(seed + 7153), n = q.canvas.width, scale = n / (2 * HALF);
   const bits = stamp(place, false), chip = stamp(place, true), mask = document.createElement('canvas');
   mask.width = mask.height = n;
@@ -40,7 +42,7 @@ export function weatherGround(place, land, seed, root, uniforms, q) {
     const c = Math.cos(a), s = Math.sin(a), y = at(x, z), v = 0.76 + 0.68 * random();
     // Follow the contour along the bank. Bury the skirt at each corner so
     // even a sloping bank cannot leave a daylight gap under a shard.
-    const rim = [], foot = [], sides = 5 + Math.floor(random() * 3), h = Math.min(0.029, r * 0.34);
+    const rim = [], foot = [], sides = 5 + Math.floor(random() * 3), h = Math.min(0.018, r * 0.34);
     for (let i = 0; i < sides; i++) {
       const b = (i + 0.35 * random()) * turn / sides, u = r * Math.cos(b) * (0.62 + 0.56 * random()), w = r * Math.sin(b) * 0.59;
       const X = x + u * c - w * s, Z = z + u * s + w * c, floor = at(X, Z);
@@ -63,10 +65,11 @@ export function weatherGround(place, land, seed, root, uniforms, q) {
     const slope = Math.hypot(dx, dz) / 0.12, a = Math.atan2(dx, -dz) + random() * 0.48 - 0.24;
     const c = Math.cos(a), s = Math.sin(a);
     if (slope > 0.62 && pos.length / 9 < 3600) {
-      const size = (0.061 + 0.074 * random()) / Math.max(1, Math.min(1.9, slope * 1.1));
+      const size = (0.038 + 0.05 * random()) / Math.max(1, Math.min(1.9, slope * 1.1));
       for (let j = -1; j <= 1; j++) {
         const u = j * size * (0.85 + random() * 0.55), w = size * random() * 0.65;
-        ledge(x + c * u - s * w, z + s * u + c * w, a + random() * 0.6 - 0.3, size * (j ? 0.35 + 0.52 * random() : 1));
+        const X = x + c * u - s * w, Z = z + s * u + c * w;
+        if (!bare(X, Z)) ledge(X, Z, a + random() * 0.6 - 0.3, size * (j ? 0.35 + 0.52 * random() : 1));
       }
     }
     if (slope > 1.3) continue;
@@ -81,9 +84,10 @@ export function weatherGround(place, land, seed, root, uniforms, q) {
     }
   }
   q.save(); q.filter = 'none'; q.globalCompositeOperation = 'destination-out'; q.globalAlpha = 0.8; q.drawImage(mask, 0, 0); q.restore();
-  const g = new THREE.BufferGeometry();
+  let g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('aTone', new THREE.Float32BufferAttribute(tone, 1)); g.computeVertexNormals();
+  g.setAttribute('aTone', new THREE.Float32BufferAttribute(tone, 1));
+  g = mergeVertices(g); g.computeVertexNormals();   // (worn round: light runs over the corners, so no flat triangle shows)
   const mat = new THREE.ShaderMaterial({
     name: 'broken ledges', uniforms: { ...uniforms, uHaze: uniforms.uViewHaze || uniforms.uHaze, uStone: { value: lit(place + '-ledge', '#665e51') } },
     vertexShader: `#include <common>

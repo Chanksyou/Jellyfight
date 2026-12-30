@@ -286,7 +286,7 @@ void main() {
     // moon catches the returning leaf instead of shining on a stationary normal.
     float tip = clamp(aMat.x, 0.0, 1.0);
     vec2 bow = away * (give + ring * sin(turnT - tip)) + vec2(-away.y, away.x) * ring * 0.6 * cos(turnT * 0.83);
-    bow += b * uWind.xy * (0.16 * gust * swing + 0.11 * sin(uT * pace - tip * 1.7 + seed * 16.0 + leaf * 0.7));
+    bow += b * uWind.xy * gust * (0.08 + 0.08 * swing + 0.05 * sin(uT * pace - tip * 1.7 + seed * 16.0 + leaf * 0.7));   // (from upright to downwind, hardly ever against it, and none of it in still air or under water)
     p.xz += abs(up) * bow;
     vec2 tilt = bow * tip * 0.65;
     n += vec3(tilt.x * n.y, -dot(n.xz, tilt), tilt.y);
