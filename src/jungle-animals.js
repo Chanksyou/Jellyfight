@@ -258,11 +258,12 @@ export class Animals {
       f.x = mix(f.fx, a.x + X * c + Z * s, new_ ? 1 : e); f.z = mix(f.fz, a.z - X * s + Z * c, new_ ? 1 : e); f.y = this.land.at(f.x, f.z);
       f.lift = 0.0055 * a.size * Math.sin(Math.PI * k); if (k === 1) { f.up = false; f.lift = 0; }
     }
-    // A planted foot can still overhang on a pivot. Tuck it under the shell before fitting the body to the feet.
+    // A planted foot can still overhang on a pivot. Tuck it under the shell, onto the ground there, before fitting the body to the feet.
     const floor = this.land.at(a.x, a.z);
     const reach = REACH * a.size;
-    for (const f of feet) if (Math.abs(f.y - floor) > reach) {
-      f.x = mix(a.x, f.x, 0.45); f.z = mix(a.z, f.z, 0.45); f.y = floor;
+    for (const f of feet) for (let n = 0; n < 4 && Math.abs(f.y - floor) > reach; n++) {
+      const out = n < 3 ? 0.45 : 0;   // (nearer each time, and at last right under it)
+      f.x = mix(a.x, f.x, out); f.z = mix(a.z, f.z, out); f.y = this.land.at(f.x, f.z);
     }
     const [hl, fl, hr, fr] = feet, steps = Math.min(1, a.go / 0.022 + Math.abs(a.turn)), side = Math.sin(a.tread * TAU), k = new_ ? 1 : 1 - Math.exp(-12 * dt);
     const y = Math.max((hl.y + fl.y + hr.y + fr.y) / 4, floor) + 0.0007 * steps * Math.sin(a.tread * TAU * 4);
