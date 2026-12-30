@@ -28,11 +28,12 @@ the apartment's own way in, `phone/next-act-starts-full-screen`
 
 ## The living scene behind the new world's level-up and Treasure picks
 
-`src/wild-pick.js` (`WildPick`: `open`, `send`, `burst`, `leave`, `close`;
+`src/wild-pick.js` (`WildPick`: `open`, `send`, `burst`, `take`, `give`, `leave`, `close`, `covers`;
 `PICK_CSS`, the look of both picks);
 where things stand on them is the first block of `CSS` in `src/ui.js`.
-`src/spin-screen.js` calls `send` (a light for each reel, timed to its stop) and `burst` (as it lands);
-`src/ui.js` calls `open`, `leave` (in `outro`) and `close`.
+`src/spin-screen.js` calls `send` (a light for each reel, timed to its stop) and `burst` (as it lands), and `take` (as the reels leave);
+`src/ui.js` calls `open`, `give` (in `handOver`),
+`leave` (in `outro`) and `close`.
 `content/look.css` (`--wild-pick-*`;
 the lands' colours are the loading card's `--place-*`)
 
@@ -40,11 +41,19 @@ The land is the loading card's own three layers and life (`landScene` in `src/pl
 The scene stands behind the modal, so it lives on from the reels to the cards and through a reroll.
 Each land's growth in `assets/ui/pick/` (`<land>-strand` over the pods, `-root` down the rows, `-spray` in the corners, `-calyx` round each icon) is drawn by `tools/pick-art.py` (Blender's `bpy`;
 `--only=mire-spray`, `--draft`).
-`bell.webp` and `pod.webp` there are cut from one painting and have no tool.
+The first column holds the one who gives (`HERO`).
+On a level-up it is the Underbell seen from under her rim: `under-bell.webp` and `under-arms.webp`, photographs of the real model (`tools/pick-underbell.mjs`;
+take them again when her look changes).
+On a Treasure pick it is the pod: `pod-*.webp`, six parts cut out of the painting `pod.webp` (`tools/pick-pod.py`, which prints where each sits: `PARTS`).
+The player's own jelly is never drawn there: it can look like anything.
+The reels and the choices share their places (`--pick-*`, `--row`, `--icon` in `src/ui.js`), so change a size for both at once.
+`take` keeps where the title and each choice stood, and `give` glides the new ones from there.
+While the scene covers the screen (`covers`),
+`src/main.js` doesn't draw the game and times the reels at full rate.
 Growth stays off the titles, the cards' words and the odds.
 Only `transform` and `opacity` move.
 Reduce effects fades, and throws no light.
-Stories `spin/wild-scene`, `spin/wild-reveals`, `phone/pick-cards-fill-the-screen`
+Stories `spin/wild-scene`, `spin/wild-choices-in-place`, `spin/wild-reveals`, `phone/pick-cards-fill-the-screen`
 
 ## The pick of a world after the jelly pick, or on a new player's first Play
 
