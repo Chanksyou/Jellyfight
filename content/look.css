@@ -1171,18 +1171,18 @@
   --haze-jungle: 0.32;           --haze-color-jungle: #1a272c;   /* the far trees sink into this */
   --jungle-moon-haze: #315263;   /* the open canopy facing the moon */
   --grade-split-jungle: 0.08;    --grade-shadow-jungle: #4f9fc0; --grade-highlight-jungle: #ffc08a;   /* a film's split tone: darks lean teal-blue, glows warm (0 = none; strong colours, the corruption and Warnings, keep their hue) */
-  --grade-darks-jungle: 0.045 0.15;  --grade-mids-jungle: 1.8;  --grade-sat-jungle: 1.1;   /* contrast, on every tier: how far up the darks reach (0-1) and how much of the darkest is kept, how much brighter the middle is, and how strong colour is (Medium and High) */
+  --grade-darks-jungle: 0.045 0.32;  --grade-mids-jungle: 1.8;  --grade-sat-jungle: 1.1;   /* contrast, on every tier: how far up the darks reach (0-1) and how much of the darkest is kept, how much brighter the middle is, and how strong colour is (Medium and High) */
   --grade-grain-jungle: 0.03;    /* fine moving film grain, of full white, to hide banding in the dark (0 = none; Medium and High) */
   --dof-far-jungle: 2.5;         --dof-far-ramp-jungle: 1.5;     --dof-far-blur-jungle: 0.8;   /* High (desktop): only what lies this many m past the jelly softens, fully this many m further, this much of the apartment's blur (sharp round every bug and Warning) */
   --jungle-mist: 0.62;           --jungle-mist-color: #6d8791;   /* the mist lying in the hollows */
   --jungle-mist-wade: 0.5 0.38;  /* the opening the jelly draws in it: how wide (m), and how much of a wisp is left in the middle (0 to 1) */
-  --jungle-moss-a: #293d22;      --jungle-moss-b: #6c8a46;       /* moss, dark to light */
+  --jungle-moss-a: #253f24;      --jungle-moss-b: #5e8c48;       /* moss, dark to light */
   --jungle-rim-sap: 1;                   /* the light down in the cracks of the roots round the jungle's edge (0 none) */
   --jungle-rim-lichen: #7c897c;          /* the pale crusts on every root's bark (jungle-wood.js) */
   --jungle-soil-a: #33241a;      --jungle-soil-b: #85674c;       /* the banks' bare soil */
   --jungle-bark-a: #33241a;      --jungle-bark-b: #9a7350;       /* the Heartroots */
-  --jungle-leaf-rich: 1.45 1.07; /* every plant's own colour: how far it stands from grey (1 = as jungle-plants.js has it), and how warm it leans */
-  --jungle-foot-shade: 0.75;     /* how much of all the light, the jelly's too, is gone at the foot of what grows (0 none) */
+  --jungle-leaf-rich: 1.45 1.03; /* every plant's own colour: how far it stands from grey (1 = as jungle-plants.js has it), and how warm it leans */
+  --jungle-foot-shade: 0.65;     /* how much of all the light, the jelly's too, is gone at the foot of what grows (0 none) */
   --jungle-detail-size: 0.1;    --jungle-detail-tone: 0.95;     --jungle-detail-relief: 1.6;   --jungle-detail-deep: 0.007;   --jungle-detail-far: 1.1;   /* the ground, rock and bark close up: how big a picture lies on it (m), how strong its light and dark and its bumps are (0 none), how deep it looks (m), and how far off it is gone (m) */
   --jungle-lie: 1;   --jungle-lie-size: 0.8;   --jungle-lie-dip: 0.3;   --jungle-lie-relief: 0.9;   /* how the moss lies, in clumps with bare ground in the dips, from a photo scan of a forest floor: how much of it there is (0 none), how big a picture is (m), how high the dips reach (0..1), how strong its slopes are */
   --jungle-moss-pile: 0.006;             /* how high the moss stands round the jelly (m; 0 none) */

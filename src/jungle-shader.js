@@ -144,7 +144,7 @@ export const LIES = /* glsl */`
 uniform vec4 uLies;       // how much of it there is, repeats a metre, how high the dips reach, how strong its slopes are
 vec2 lieAt(vec2 p, float broad, float drift) { return (p + (vec2(broad, drift) - 0.5) * 0.12) * uLies.y; }   // (pushed about, so the repeats don't line up)
 float dipAt(float high) { return smoothstep(uLies.z + 0.09, uLies.z - 0.07, high); }
-vec3 lieTint(float light) { return (0.2 + 1.6 * light) * mix(vec3(0.8, 0.86, 0.9), vec3(1.25, 1.12, 0.75), light); }
+vec3 lieTint(float light) { return (0.2 + 1.6 * light) * mix(vec3(0.76, 0.88, 0.88), vec3(1.14, 1.12, 0.8), light); }
 float lieHere(float up) { return uLies.x * smoothstep(0.68, 0.88, up); }      // (not down a bank: it would smear)
 `;
 export const SHARED = /* glsl */`
