@@ -84,6 +84,26 @@ story('jungle/grade-is-its-own', {
   },
 });
 
+for (const land of ['jungle', 'mire', 'shore', 'coast']) story(land + '/drifts-and-ledges', {
+  about: 'Small pieces gather in patches. The banks have one batch of buried ledges that cannot block a path.',
+  [land]: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const M = jungle(), rocks = M.root.children.filter(o => o.name === 'broken ledges'), ledge = rocks[0];
+    if (rocks.length !== 1 || !ledge.userData.noCollide) return ok(false, { count: rocks.length });
+    const p = ledge.geometry.attributes.position, ink = M.uniforms.uPaint.value.image, a = ink.getContext('2d').getImageData(0, 0, ink.width, ink.height).data;
+    const pale = land === 'shore' || land === 'coast';   // nothing is painted there: it would read as a stain.
+    let covered = 0, peak = -Infinity, buried = 0;
+    for (let i = 3; i < a.length; i += 4) if (a[i] < 200) covered++;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i) - M.land.at(p.getX(i), p.getZ(i));
+      peak = Math.max(peak, y); if (y < 0) buried++;
+    }
+    const fraction = 4 * covered / a.length;
+    return ok((pale ? !covered : fraction > 0.015 && fraction < 0.35) && p.count > 0 && p.count / 3 < 3700 && buried > p.count / 4 && peak < 0.055, { fraction, peak, buried, triangles: p.count / 3 });
+  },
+});
+
 story('jungle/deep-darks-on-every-tier', {
   about: 'The jungle\'s contrast is in the tone mapping every quality level draws with: dark greys come out darker, middle greys brighter, white stays white, and no two change places (--grade-darks-jungle, --grade-mids-jungle).',
   jungle: true, readback: true,
@@ -1306,7 +1326,7 @@ story('jungle/each-kind-sways-its-own-way', {
   play() {
     const J = jungle(), U = J.uniforms, was = U.uJ.value.clone(), y = J.land.at(1.5, 1.5) + 0.3, ways = Object.values(PLANTS).map((k) => `${k.sway} ${k.ring}`), moved = {};
     for (const name of ['moongrass', 'beadreed', 'skyfrond', 'sailleaf']) {   // how far its middle moves, for its size
-      const half = PLANTS[name].tall * 1.5, middle = (x) => { U.uJ.value.set(x, y, 1.5); let sum = 0; for (let i = 0; i < 6; i++) { const on = fromAbove(name, [1.5, y, 1.5, 1, 1, 0, 0, (i + 0.5) / 6], half); sum += on.reduce((a, q) => a + q[0], 0) / on.length / 6; } return sum; };
+      const half = PLANTS[name].tall * 1.5, middle = (x) => { U.uJ.value.set(x, y, 1.5); U.uWake.value.set(x, 1.5); let sum = 0; for (let i = 0; i < 6; i++) { const on = fromAbove(name, [1.5, y, 1.5, 1, 1, 0, 0, (i + 0.5) / 6], half); sum += on.reduce((a, q) => a + q[0], 0) / on.length / 6; } return sum; };
       moved[name] = +((middle(1.47) - middle(9)) / half).toFixed(3);
     }
     U.uJ.value.copy(was);
@@ -1325,7 +1345,7 @@ story('jungle/leaves-stay-out-of-the-rock', {
       for (const name of ['sailleaf', 'umbraleaf', 'skyfrond']) { const s = J.spots[name], reach = PLANTS[name].tall * 1.6;
         const beside = Array.from({ length: s.length / 8 }, (_, i) => { const p = [...s.subarray(i * 8, i * 8 + 8)], wall = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => [Math.cos(q * Math.PI / 4), Math.sin(q * Math.PI / 4)]).map(([a, b]) => [a, b, at(p[0] + a * 0.12, p[2] + b * 0.12) - p[1]]).sort((a, b) => b[2] - a[2])[0]; return { p, wall }; }).filter(({ p }) => Math.max(Math.abs(p[0]), Math.abs(p[2])) < 3.3).sort((a, b) => b.wall[2] * b.p[3] - a.wall[2] * a.p[3]);
         for (const { p, wall } of beside.slice(0, 6)) {   // (the big ones by the tallest rock)
-          for (const d of [0.05, 9]) { U.uJ.value.set(p[0] - wall[0] * d, p[1], p[2] - wall[1] * d); const on = fromAbove(name, p, reach * p[3]); all += on.length; inside += on.filter(([x, z]) => at(x, z) > p[1] + PLANTS[name].tall * p[3] + 0.02).length; }
+          for (const d of [0.05, 9]) { U.uJ.value.set(p[0] - wall[0] * d, p[1], p[2] - wall[1] * d); U.uWake.value.set(U.uJ.value.x, U.uJ.value.z); const on = fromAbove(name, p, reach * p[3]); all += on.length; inside += on.filter(([x, z]) => at(x, z) > p[1] + PLANTS[name].tall * p[3] + 0.02).length; }
         } }
       return +(inside / all).toFixed(3); };
     out.kept = inRock(map); out.without = inRock(flat);
@@ -1351,22 +1371,37 @@ story('jungle/gusts-roll-across', {
   },
 });
 
+story('jungle/plants-part-along-the-wake', {
+  about: 'Once the jelly has swum past, the grass on each side of its path still leans away from that path. With no wake behind the jelly, it hardly does.',
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), W = J.wind, U = J.uniforms, was = U.uJ.value.clone(), wake = U.uWake.value.clone(), y = J.land.at(1.5, 1.5) + 0.3, half = PLANTS.moongrass.tall * 1.5;
+    U.uT.value = 0; U.uWind.value.z = 0;
+    // how far the grass's middle leans to +z, for its size: the jelly is 0.12 m further along +x, `off` m to that side of it, with a wake `tail` m long
+    const lean = (off, tail) => { U.uJ.value.set(1.62, y, 1.5 + off); U.uWake.value.set(1.62 - tail, 1.5 + off); let sum = 0; for (let i = 0; i < 6; i++) { const on = fromAbove('moongrass', [1.5, y, 1.5, 1, 1, 0, 0, (i + 0.5) / 6], half); sum += on.reduce((a, q) => a + q[1] - 1.5, 0) / on.length / 6; } return sum / half; };
+    const parts = (tail) => +((lean(-0.04, tail) - lean(0.04, tail)) / 2).toFixed(3), out = { wake: parts(0.35), none: parts(0) };
+    W.set(J.t); U.uT.value = J.t; U.uJ.value.copy(was); U.uWake.value.copy(wake);
+    return ok(out.wake > 0.1 && out.wake > out.none * 2, out);
+  },
+});
+
 story('jungle/plants-bow-to-gusts', {
   about: 'Grass beside the jelly bows downwind much further while a gust goes over it than between gusts.',
   jungle: true, readback: true,
   setup() { fresh({ bubbles: false }); },
   play() {
-    const J = jungle(), W = J.wind, U = J.uniforms, was = U.uJ.value.clone(), y = J.land.at(1.5, 1.5) + 0.3, half = PLANTS.moongrass.tall * 1.5, times = [];
+    const J = jungle(), W = J.wind, U = J.uniforms, was = U.uJ.value.clone(), wake = U.uWake.value.clone(), y = J.land.at(1.5, 1.5) + 0.3, half = PLANTS.moongrass.tall * 1.5, times = [];
     U.uT.value = 0;   // (the grass flutters by the night's clock too: the same moment of it whatever played before)
     for (let t = 0; t < 400; t += 0.25) { W.set(t); times.push([W.at(1.5, 1.5), t]); }
     times.sort((p, q) => p[0] - q[0]);
     const [calm, gust] = [times[0], times[times.length - 1]];
-    U.uJ.value.set(1.56, y, 1.5);   // (the jelly beside it)
+    U.uJ.value.set(1.56, y, 1.5); U.uWake.value.set(1.56, 1.5);   // (the jelly beside it, standing: no wake left over from the last story)
     // how far its middle moves downwind, against the same moment with the wind stilled (so the jelly's own push cancels out)
     const middle = () => { let sum = 0; for (let i = 0; i < 6; i++) { const on = fromAbove('moongrass', [1.5, y, 1.5, 1, 1, 0, 0, (i + 0.5) / 6], half); sum += on.reduce((s, q) => s + q[0] * W.x + q[1] * W.z, 0) / on.length / 6; } return sum; };
     const bow = ([, t]) => { W.set(t); const blown = middle(); U.uWind.value.z = 0; const still = middle(); W.set(t); return (blown - still) / half; };
     const out = { gust: +bow(gust).toFixed(3), calm: +bow(calm).toFixed(3), at: [+gust[0].toFixed(2), +calm[0].toFixed(2)] };
-    W.set(J.t); U.uT.value = J.t; U.uJ.value.copy(was);
+    W.set(J.t); U.uT.value = J.t; U.uJ.value.copy(was); U.uWake.value.copy(wake);
     return ok(gust[0] > 0.8 && calm[0] < 0.05 && out.gust > 0.05 && out.gust > out.calm * 3, out);
   },
 });

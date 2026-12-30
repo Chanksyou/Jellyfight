@@ -11,6 +11,7 @@
 // Bugs break the ring wherever they walk, and an Elite holds a whole high ground sick. Take them away and it mends itself.
 //
 //   ?jungle=1   a new jungle each load      ?jungle=7   always jungle number 7 (stories use this)
+import { weatherGround } from './ground-drift.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
@@ -297,6 +298,7 @@ export function buildJungle(scene, seed) {
     q.globalCompositeOperation = 'lighter';
     q.lineCap = q.lineJoin = 'round';
     for (const { line, wide, root } of threads) if (!root) for (const [w, color] of [[7, '#300000'], [3.4, '#500000'], [1.5, '#900000']]) { q.strokeStyle = color; q.lineWidth = w * wide; q.beginPath(); line.forEach(([x, z], i) => q[i ? 'lineTo' : 'moveTo'](px(x), px(z))); q.stroke(); }
+    weatherGround('jungle', land, seed, root, uniforms, q);
     const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     return t;
   }
