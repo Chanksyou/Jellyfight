@@ -158,17 +158,8 @@ Changing what a field means needs a new name, since older rows keep their old me
 The `board` table in D1 holds one row per season, player and jelly type: the player's best run of that type, with `name`, `body` (the player's description), `look`, `score`, `level`, `kills`, `time`, `won`, `acts` (the act reached), `clean` (acts cleared without damage), `world` (null is the apartment), `build`, `at` (time received) and `ip` (the salted hash).
 The board no longer reads the `scores` table and nothing writes it: it remains only as history and for the one-time name migration (`migrateNames` in `worker/index.js`); nothing copies its rows into `board`.
 
-To take one player's entry off the board, preview it, then delete it, in the D1 console (`jelly-fight-scores`), using the current `SEASON` from `src/score.js` in place of `1`:
-
-```sql
-SELECT season, id, name, jelly, score, at FROM board
-WHERE name = 'PLAYER NAME' COLLATE NOCASE AND jelly = 'JELLY_ID';
-
-DELETE FROM board
-WHERE season = 1 AND name = 'PLAYER NAME' COLLATE NOCASE AND jelly = 'JELLY_ID';
-```
-
-This removes the board row only: the player's `run_summaries` stay, and their browser still holds its best, so their next submission of that type can put it back.
+To take a score off the board, use Dev tools > Check > Hide a score: it asks for the player's name, the score as shown and the dev password, and Show again puts it back.
+The `board` row stays; `hidden_scores` lists what the `open_board` view leaves out. The same run can't be posted again, and any other run of theirs takes the hidden one's place.
 
 ## Capacity and history
 

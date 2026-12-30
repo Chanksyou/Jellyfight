@@ -5,7 +5,7 @@
 //   GET  /api/scores?tab=champions|all|<jelly>&me=<id>   this season's board (`board`): { season, tab, top: [...], mine: {..., place} | null }
 //                              champions: the best row of each jelly type (mine null); all: each player's best row of any
 //                              type, top 10; a jelly type: that type's top 10. No tab = all. Ties: the earlier run first
-//                              (the same list holds Deep End runs, kept in `deep_board` and read through the `world_board` view; a Deep End row carries its depth)
+//                              (the same list holds Deep End runs, kept in `deep_board` and read through the `open_board` view; a Deep End row carries its depth)
 //                              every row says which world it was made in (`world`, src/score.js WORLD_NAMES), taken from the run's log, never from the post
 //   GET  /api/scores?season=N&tab=champions|all   a past season (N below the current one), read-only: its Champions, or the top 3 of All;
 //                              any other tab reads as all; mine is null
@@ -37,6 +37,7 @@
 //                              replaced stays in prev; the save is never read as proof of anything)
 //   POST /api/dev              { pass }: { open } — the dev tools' password, checked against the
 //                              DEV_PASSWORD secret (set it with `npx wrangler secret put DEV_PASSWORD`)
+//                              { pass, hide: { name, score, on } }: take that player's score off the board (on: false puts it back): { open, changed }
 //
 // A player is a random id the game keeps in localStorage (leaderboard.js), so anyone can post,
 // signed in anywhere or not. Scores come from the player's browser, so they can be faked: this
@@ -96,15 +97,20 @@ const SCHEMA = [
     score INTEGER NOT NULL, level INTEGER, kills INTEGER, time INTEGER, won INTEGER, acts INTEGER, clean INTEGER, build TEXT, at INTEGER NOT NULL, ip TEXT,
     depth INTEGER NOT NULL, pressures TEXT, world TEXT, PRIMARY KEY (season, id, jelly))`,
   'CREATE INDEX IF NOT EXISTS deep_board_by_score ON deep_board (season, jelly, score DESC)',
+  // scores the owner took off the board (hideScore): the row stays where it is and only the view leaves it out, so it can be shown again
+  'CREATE TABLE IF NOT EXISTS hidden_scores (season INTEGER NOT NULL, id TEXT NOT NULL, jelly TEXT NOT NULL, score INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (season, id, jelly, score))',
   'CREATE TABLE IF NOT EXISTS cloud_saves (slot TEXT PRIMARY KEY, rev INTEGER NOT NULL, save TEXT NOT NULL, prev TEXT, player_id TEXT, at INTEGER NOT NULL)',
 ];
 // What the leaderboard reads: both tables as one, each player's best run per season and jelly type, whichever world it was made in
 // (a Deep End row carries its depth, a plain one has none). Made after the `world` columns, which older databases gain below.
-// (`all_board`, the same without `world`, stays in the live database for a Worker from before it.)
-const BOARD_VIEW = `CREATE VIEW IF NOT EXISTS world_board AS SELECT season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, depth, COALESCE(world, 'apartment') AS world
+// A score the owner has hidden (Dev tools, Hide a score) is left out. (`all_board` and `world_board`, the views before this
+// one, stay in the live database for a Worker from before it.)
+const HIDDEN = (t) => `EXISTS (SELECT 1 FROM hidden_scores h WHERE h.season = ${t}.season AND h.id = ${t}.id AND h.jelly = ${t}.jelly AND h.score = ${t}.score)`;
+const BOARD_VIEW = `CREATE VIEW IF NOT EXISTS open_board AS SELECT season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, depth, COALESCE(world, 'apartment') AS world
     FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY season, id, jelly ORDER BY score DESC, at ASC) AS n
       FROM (SELECT season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, NULL AS depth, world FROM board
-            UNION ALL SELECT season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, depth, world FROM deep_board)) WHERE n = 1`;
+            UNION ALL SELECT season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, depth, world FROM deep_board) AS r
+      WHERE NOT ${HIDDEN('r')}) WHERE n = 1`;
 let ready = null;
 const setUp = (db) => (ready ||= (async () => {
   await db.batch(SCHEMA.map((s) => db.prepare(s)));
@@ -247,7 +253,7 @@ const shape = r => { if (!r) return r; const o = { ...withLook(r), won: !!r.won 
 // its highest score, the earlier run on a tie. A place is how many rows beat yours, plus one.
 const TABS = ['champions', 'all'];
 const best = (per) => `SELECT ${ROW} FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY ${per} ORDER BY score DESC, at ASC) AS n
-  FROM world_board WHERE season = ?) WHERE n = 1`;
+  FROM open_board WHERE season = ?) WHERE n = 1`;
 const placed = (rows) => `SELECT r.*, (SELECT COUNT(*) FROM (${rows}) b WHERE b.score > r.score OR (b.score = r.score AND b.at < r.at)) + 1 AS place
   FROM (${rows}) r WHERE r.id = ?`;
 export const tabOf = (v) => TABS.includes(v) ? v : v ? jellyOf(v) : 'all';
@@ -257,7 +263,7 @@ export async function top(db, me, tab = 'all', season = SEASON, now = SEASON) {
   me = me && ID.test(me) ? me : '';
   const past = season !== now;
   if (past && tab !== 'champions') tab = 'all';
-  const rows = tab === 'champions' ? best('jelly') : tab === 'all' ? best('id') : `SELECT ${ROW} FROM world_board WHERE season = ? AND jelly = ?`;
+  const rows = tab === 'champions' ? best('jelly') : tab === 'all' ? best('id') : `SELECT ${ROW} FROM open_board WHERE season = ? AND jelly = ?`;
   const args = tab === 'champions' || tab === 'all' ? [season] : [season, tab];
   const [list, mine] = await db.batch([
     db.prepare(`${rows} ORDER BY score DESC, at ASC LIMIT ${tab === 'champions' ? 16 : past ? 3 : 10}`).bind(...args),
@@ -375,7 +381,16 @@ async function devUnlock(request, env) {
   if (!await take(db, 'dev:ip:' + ip, now, DEV_TRY_MS)) return json({ open: false, why: 'slow' }, 429);
   const want = typeof env.DEV_PASSWORD === 'string' ? env.DEV_PASSWORD.trim() : '', pass = typeof b?.pass === 'string' ? b.pass.trim() : '';
   if (!want) return json({ open: false, why: 'unset' });   // the Worker can't see a DEV_PASSWORD: say so instead of "wrong"
-  return json({ open: await same(pass, want) });
+  const open = await same(pass, want);
+  return json(open && b.hide ? { open, changed: await hideScore(db, b.hide, now) } : { open });
+}
+// Takes one player's score off the board, or (on: false) puts it back: how many rows that changed. A better score of theirs still posts.
+async function hideScore(db, { name, score, on }, now) {
+  const who = await db.prepare('SELECT id FROM player_names WHERE name_key = ?').bind(nameKey(name)).first(), n = int(score, 0, 1e6);
+  if (!who) return 0;
+  return changes(await (on === false ? db.prepare('DELETE FROM hidden_scores WHERE id = ? AND score = ?').bind(who.id, n)
+    : db.prepare(`INSERT INTO hidden_scores (season, id, jelly, score, at) SELECT season, id, jelly, score, ? FROM (SELECT season, id, jelly, score FROM board UNION SELECT season, id, jelly, score FROM deep_board)
+        WHERE id = ? AND score = ? ON CONFLICT DO UPDATE SET at = excluded.at`).bind(now, who.id, n)).run());
 }
 const DEV_TRY_MS = 3000;   // one password try per address every 3 s
 async function same(a, b) {   // compares digests, so the time taken says nothing about the password
@@ -389,7 +404,7 @@ async function post(request, env) {
   try { b = await request.json(); } catch { return json({ posted: false, why: 'bad' }, 400); }
   if (!ID.test(b?.id || '')) return json({ posted: false, why: 'bad' }, 400);
   if (!ID.test(b.run || '')) return json({ posted: false, why: 'unverified' }, 422);
-  const depth = int(b.depth, 0, 99), table = depth ? 'deep_board' : 'board';   // a Deep End run is kept in its own table; the leaderboard reads both (world_board)
+  const depth = int(b.depth, 0, 99), table = depth ? 'deep_board' : 'board';   // a Deep End run is kept in its own table; the leaderboard reads both (open_board)
   const score = int(b.score, 0, depth ? Math.round(MAX_SCORE * DEPTH_MAX_BONUS) : MAX_SCORE);
   const now = Date.now();
   const ip = await hashIp(request.headers.get('cf-connecting-ip') || 'unknown', env.IP_SALT || 'jelly-fight');
@@ -406,7 +421,8 @@ async function post(request, env) {
   const check = checkRun(acts, score, b.jelly, b.season ?? null, depth);
   if (check) return json({ posted: false, why: check }, check === 'pending' ? 409 : 422);
   const jelly = jellyOf(b.jelly), run = runFacts(acts), last = acts.at(-1);   // what the row says of the run comes from its log, not the post
-  const was = await db.prepare(`SELECT score FROM world_board WHERE season = ? AND id = ? AND jelly = ?`).bind(SEASON, b.id, jelly).first();
+  const was = await db.prepare(`SELECT score FROM open_board WHERE season = ? AND id = ? AND jelly = ?`).bind(SEASON, b.id, jelly).first();
+  if (await db.prepare('SELECT 1 FROM hidden_scores WHERE season = ? AND id = ? AND jelly = ? AND score = ?').bind(SEASON, b.id, jelly, score).first()) return json({ posted: false, why: 'unverified' }, 422);
   const stamp = db.prepare('INSERT INTO posts (key, at) VALUES (?, ?), (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at')
     .bind('id:' + b.id, now, 'ip:' + ip, now);
   if (was && was.score >= score) { await stamp.run(); return json({ posted: false, why: 'lower' }); }
@@ -418,7 +434,7 @@ async function post(request, env) {
                 ON CONFLICT(season, id, jelly) DO UPDATE SET name = excluded.name, body = excluded.body, look = excluded.look, score = excluded.score,
                   level = excluded.level, kills = excluded.kills, time = excluded.time, won = excluded.won, acts = excluded.acts, clean = excluded.clean,
                   build = excluded.build, at = excluded.at, ip = excluded.ip, world = excluded.world${depth ? ', depth = excluded.depth, pressures = excluded.pressures' : ''}
-                WHERE excluded.score > ${table}.score`)
+                WHERE excluded.score > ${table}.score OR ${HIDDEN(table)}`)
       .bind(SEASON, b.id, jelly, name, last.body || 'nettle', cleanLook(b.look), score, last.level,
         last.kills, last.time, last.outcome === 'won' ? 1 : 0, run.acts, run.clean, String(b.build || '').slice(0, 12), now, ip, run.world,
         ...(depth ? [depth, JSON.stringify(detailsOf(acts[0]).pressures)] : [])),

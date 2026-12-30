@@ -965,6 +965,27 @@ story('dev/phone-bench-is-in-the-dev-tools', {
   },
 });
 
+story('dev/hide-a-score', {
+  about: 'The dev tools\' Check group can take a score off the leaderboard or put it back: it sends the name, the score without its commas and the dev password, keeps what was typed, and says what came of it.',
+  setup() { fresh(); },
+  async play() {
+    const over = document.getElementById('g-over'), { menus } = G(), sent = [];
+    over.hidden = false;
+    const answers = [{ open: true, changed: 1 }, { open: true, changed: 0 }, { open: false }, { open: false, why: 'slow' }];
+    stub(window, 'fetch', async (url, o) => { sent.push([url, JSON.parse(o.body)]); return new Response(JSON.stringify(answers[sent.length - 1])); });
+    document.querySelector('#g-over [data-act="hide"]').click();
+    const box = (n) => menus.modal.querySelector(`[name="${n}"]`), press = async (label) => { [...menus.modal.querySelectorAll('.btns button')].find((b) => b.textContent === label).click(); await new Promise((r) => setTimeout(r, 20)); return menus.modal.textContent; };
+    box('hideName').value = 'Sea "Jelly"'; box('hideScore').value = '62,000'; box('hidePass').value = 'pw';
+    const said = [await press('Hide'), await press('Show again'), await press('Hide'), await press('Hide')];
+    const told = [/Hidden\./, /No hidden score like that/, /Wrong password/, /Wait 3 s/].every((r, i) => r.test(said[i]));
+    const right = sent[0][0] === 'api/dev' && JSON.stringify(sent[0][1]) === JSON.stringify({ pass: 'pw', hide: { name: 'Sea "Jelly"', score: '62000', on: true } }) && sent[1][1].hide.on === false;
+    await press('Back');
+    const back = !over.hidden;
+    over.hidden = true;
+    return ok(told && right && back, { said, sent, back });
+  },
+});
+
 story('treasures/spots-not-on-vent-landings', {
   about: 'No treasure spot sits on a vent\'s landing point: any that would are moved over, onto the same surface (the new living room layout has none that would).',
   setup() { fresh(); },

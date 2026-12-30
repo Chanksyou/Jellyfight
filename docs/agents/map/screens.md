@@ -172,7 +172,7 @@ Brush-Off's guard (shell, "Blocked") is `guard`/`blocked` in `src/enemies.js`, c
 damage over time passes a guard (`feedback.tick` or `feedback.dot`);
 a steady sting (`feedback.soft`: auras, orbits, ribbons) strips it like any hit, without the clink.
 Where Tridents show outside the sheet: `trident()`/`tridentRise()` in `src/deep-end.js` (tile pip and Spotlight best in `src/pick-screen.js`, Trophies' grid `run.showTridents`/`ui.tridents`, the pause line in `src/pause-summary.js`).
-Deep End runs on the one leaderboard: kept in `deep_board`, read with the plain rows through the `world_board` view (best row per player and type), and `checkRun`'s Depth check (Pressure costs `PRESSURES`, tested against the .kdl) in `worker/index.js`;
+Deep End runs on the one leaderboard: kept in `deep_board`, read with the plain rows through the `open_board` view (best row per player and type, less any in `hidden_scores`), and `checkRun`'s Depth check (Pressure costs `PRESSURES`, tested against the .kdl) in `worker/index.js`;
 a row's Depth tag in `lines()` of `src/leaderboard.js`;
 stories `board/deep-*`, `depth/roster-tridents`, `depth/trophies-tridents`, `depth/pause-shows-depth`.
 Bad Night (Phase 5): a Boss's `bad-night { … }` block in `content/bosses.kdl` (checked by `badNightOf` in `src/content.js`: only raises, never a windup, lock, tell, Warning or tracking time), the word `bad-night`, applied with `withBadNight` at the boss start in `src/run.js`;
@@ -193,6 +193,8 @@ A name is taken when it looks like another player's: `nameKey` in `worker/index.
 A new jelly type goes in the Worker's `JELLIES` too (`tests/achievement-board.test.mjs` fails until it does).
 Both worlds share the board: the better run takes the row, and the row says which world it was made in (`world`, read from the run log's `details.world`;
 none is the apartment).
+The owner takes a score off the board, or puts it back, in Dev tools > Check > Hide a score (`src/dev-panel.js`, `hideScore` in the Worker;
+story `dev/hide-a-score`).
 Past seasons (a button on the board, `Run.showPast`) shows each finished season's Champions and top 3 of All, read-only.
 Ending a season is bumping `SEASON`, only when the owner asks ([seasons](../seasons.md)).
 Stories `board/*` (`src/stories/board.js`) and the `leaderboard-*` screens in `src/stories/ui.js`

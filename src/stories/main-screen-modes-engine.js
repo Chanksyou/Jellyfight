@@ -551,7 +551,7 @@ story('dev/free-roam-is-quiet', {
   },
 });
 story('dev/panel-has-every-tool', {
-  about: 'The Dev panel is one sheet in four groups: Play (New world, Fight boss, 1 on 1, Free roam, Act 4 preview), Tune (Test kit, Tuner), Build (Layout) and Check (Diagnostics, and AO, Bloom and Lamps as On/Off switches). Every tool is a tap away and does what it did in the old row: the pickers and tools open, the switches change the drawing, and the last group used is remembered.',
+  about: 'The Dev panel is one sheet in four groups: Play (New world, Fight boss, 1 on 1, Free roam, Act 4 preview), Tune (Test kit, Tuner), Build (Layout) and Check (Diagnostics, Phone bench, Hide a score, and AO, Bloom and Lamps as On/Off switches). Every tool is a tap away and does what it did in the old row: the pickers and tools open, the switches change the drawing, and the last group used is remembered.',
   setup() { fresh({ elites: false }); try { localStorage.removeItem('jellyrun.dev-group'); } catch {} },
   play() {
     const { run } = G(), over = document.querySelector('#g-over'), sheet = over.querySelector('.menu-dev'), $ = (s) => sheet.querySelector(s);
@@ -561,7 +561,7 @@ story('dev/panel-has-every-tool', {
     const opened = !sheet.hidden;
     const groups = {};
     for (const id of ['play', 'tune', 'build', 'check']) { tab(id).click(); groups[id] = [...pane(id).querySelectorAll('[data-act]')].map((b) => b.dataset.act).join() + (visible(id) ? '' : '!hidden'); }
-    const grouped = JSON.stringify(groups) === JSON.stringify({ play: 'world,boss,duel,roam,arena4', tune: 'kit,tuner', build: 'layout', check: 'diag,bench' });
+    const grouped = JSON.stringify(groups) === JSON.stringify({ play: 'world,boss,duel,roam,arena4', tune: 'kit,tuner', build: 'layout', check: 'diag,bench,hide' });
     const remembered = localStorage.getItem('jellyrun.dev-group') === 'check';
     // the boss and 1 on 1 pickers open and offer their fights
     const pick = (act) => { over.hidden = false; $(`[data-act="${act}"]`).click(); const names = [...document.querySelectorAll('.btns button')].map((b) => b.textContent); const hid = over.hidden; [...document.querySelectorAll('.btns button')].find((b) => b.textContent === 'Back')?.click(); return { names: names.length, hid, back: !over.hidden }; };

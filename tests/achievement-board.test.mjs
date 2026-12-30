@@ -74,7 +74,7 @@ const played = (id) => logAct(id, 'run-played', 1, 'died');   // sharing achieve
 const submit = (id, achievements, name = id) => { played(id); return request('/api/achievements', { id, name, achievements }); };
 const clearRates = () => sqlite.exec('DELETE FROM posts');
 await request('/api/achievements');
-beforeEach(() => sqlite.exec('DELETE FROM player_names; DELETE FROM achievement_unlocks; DELETE FROM achievement_players; DELETE FROM posts; DELETE FROM scores; DELETE FROM feedback; DELETE FROM runs; DELETE FROM run_summaries; DELETE FROM perf_reports; DELETE FROM board; DELETE FROM deep_board'));
+beforeEach(() => sqlite.exec('DELETE FROM player_names; DELETE FROM achievement_unlocks; DELETE FROM achievement_players; DELETE FROM posts; DELETE FROM scores; DELETE FROM feedback; DELETE FROM runs; DELETE FROM run_summaries; DELETE FROM perf_reports; DELETE FROM board; DELETE FROM deep_board; DELETE FROM hidden_scores'));
 after(() => sqlite.close());
 
 test('an existing summary database gains details without changing historical records', async () => {
@@ -657,6 +657,27 @@ test('the dev password is checked against the secret, slowly, and never opens wi
   delete env.DEV_PASSWORD;
 });
 
+test('the owner can take a score off the board with the dev password and put it back; the same run can\'t return, another can', async () => {
+  const board = async (tab) => (await request('/api/scores?me=player-one&tab=' + tab)).data;
+  const hide = async (what, pass = 'sea-secret') => { clearRates(); env.DEV_PASSWORD = 'sea-secret'; const r = (await request('/api/dev', { pass, hide: what })).data; delete env.DEV_PASSWORD; return r; };
+  const post = (run, score) => { clearRates(); return request('/api/scores', { id: 'player-one', name: 'Jelly', run, score, season: SEASON }); };
+  logAct('player-one', 'run-oddly', 1, 'died', { score: 7000 }); assert.deepEqual((await post('run-oddly', 7000)).data, { posted: true });
+  assert.deepEqual((await postScore({ id: 'player-two', name: 'Squid', score: 500 })).data, { posted: true });
+  assert.deepEqual(await hide({ name: 'Jelly', score: '7000' }, 'nope'), { open: false });
+  assert.equal((await board('all')).top.length, 2);                                  // a wrong password hides nothing
+  assert.deepEqual(await hide({ name: 'jelly', score: 6999 }), { open: true, changed: 0 });
+  assert.deepEqual(await hide({ name: 'Nobody', score: 7000 }), { open: true, changed: 0 });
+  assert.deepEqual(await hide({ name: ' JELLY ', score: '7000' }), { open: true, changed: 1 });
+  for (const tab of ['all', 'champions', 'normal']) { const b = await board(tab); assert.deepEqual([b.top.map((r) => r.name), b.mine], [['Squid'], null], tab); }
+  assert.equal((await post('run-oddly', 7000)).data.why, 'unverified');
+  assert.deepEqual(await hide({ name: 'Jelly', score: 7000, on: false }), { open: true, changed: 1 });
+  assert.equal((await board('all')).top[0].score, 7000);
+  await hide({ name: 'Jelly', score: 7000 });
+  logAct('player-one', 'run-real', 1, 'died', { score: 6000 });                      // a lower score of theirs takes the hidden one's place
+  assert.equal((await post('run-real', 6000)).data.posted, true);
+  assert.deepEqual((await board('all')).top.map((r) => r.score), [6000, 500]);
+});
+
 test('a past season is read-only: its Champions, or the top 3 of All', async () => {
   const add = sqlite.prepare('INSERT INTO board (season, id, jelly, name, score, won, acts, clean, at) VALUES (?, ?, ?, ?, ?, 0, 1, 0, ?)');
   for (let i = 1; i <= 5; i++) add.run(7, 'player-old' + i, 'normal', 'O' + i, 1000 * i, i);
@@ -790,7 +811,7 @@ test('a score says which world it was made in, from its log: one best row per pl
 
 test('a board from before worlds gains the column, its scores untouched and shown as the apartment\'s, while a Worker from before it still reads and writes', async () => {
   const cols = 'season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at';
-  sqlite.exec(`DROP VIEW world_board; ALTER TABLE board DROP COLUMN world; ALTER TABLE deep_board DROP COLUMN world;
+  sqlite.exec(`DROP VIEW open_board; ALTER TABLE board DROP COLUMN world; ALTER TABLE deep_board DROP COLUMN world;
     CREATE VIEW all_board AS SELECT ${cols}, depth FROM (SELECT ${cols}, NULL AS depth FROM board UNION ALL SELECT ${cols}, depth FROM deep_board)`);
   const add = () => sqlite.prepare("INSERT INTO board (season, id, jelly, name, score, won, acts, clean, at) VALUES (?, 'player-old', 'ice', 'Old', 52442, 1, 4, 0, 7)").run(SEASON);
   add();

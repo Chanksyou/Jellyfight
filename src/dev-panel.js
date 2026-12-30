@@ -6,7 +6,7 @@ const GROUPS = [
   ['play', 'Play', [['world', '🌿 New world'], ['boss', '👹 Fight boss'], ['duel', '🐞 1 on 1'], ['roam', '🚶 Free roam'], ['arena4', 'Act 4 preview']]],
   ['tune', 'Tune', [['kit', '🧪 Test kit'], ['tuner', '⚖️ Tuner']]],
   ['build', 'Build', [['layout', '🛠 Layout']]],
-  ['check', 'Check', [['diag', '🩺 Diagnostics'], ['bench', '📈 Phone bench']]],
+  ['check', 'Check', [['diag', '🩺 Diagnostics'], ['bench', '📈 Phone bench'], ['hide', '🙈 Hide a score']]],
 ];
 const PASSES = [['ao', 'AO'], ['bloom', 'Bloom'], ['lamps', 'Lamps'], ['bake', 'Baked light'], ['overdraw', 'Overdraw'], ['nav', 'Bug map']];   // costly parts of drawing, switched off to feel what they cost on a phone; Overdraw On shows how many layers each pixel gets (overdraw.js); Bug map On shows the bugs' floor map and walking distances (bug-nav.js)
 
@@ -39,6 +39,22 @@ export function initDevPanel(sheet, h) {
     overlay.hidden = true;
     run.ui.message(title, text, [], [...picks.map((p) => ({ label: p.name, onClick: () => { start(p); h.play(); } })), { label: 'Back', go: true, onClick: back }]);
   };
+  // take a score off the leaderboard, or put it back: the Worker asks for the dev password again (worker/index.js hideScore)
+  const hideScore = (note = 'Type the name and score as the leaderboard shows them. The score stays hidden until you show it again.', was = {}) => {
+    overlay.hidden = true;
+    const field = (label, name, more) => [label, `<input name="${name}" class="jf-name" autocomplete="off" aria-label="${label}" ${more}>`];
+    const send = (on) => async (v) => {
+      const score = v.hideScore.replace(/\D/g, '');
+      run.ui.message('🙈 Hide a score (dev)', 'Sending…', [], [{ label: 'Back', go: true, onClick: back }]);
+      let a = {};
+      try { a = await (await fetch('api/dev', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pass: v.hidePass, hide: { name: v.hideName, score, on } }) })).json(); } catch {}
+      if (!overlay.hidden) return;   // left meanwhile
+      hideScore(a.why === 'slow' ? 'Wait 3 s, then try again.' : a.open ? (a.changed ? (on ? 'Hidden.' : 'Back on the leaderboard.') : on ? 'No score like that on the leaderboard.' : 'No hidden score like that.') : a.open === false ? 'Wrong password.' : 'Couldn\'t reach the leaderboard.', v);
+    };
+    run.ui.message('🙈 Hide a score (dev)', note, [field('Name', 'hideName', 'maxlength="20"'), field('Score', 'hideScore', 'inputmode="numeric"'), field('Dev password', 'hidePass', 'type="password"')],
+      [{ label: 'Hide', enter: true, onClick: send(true) }, { label: 'Show again', onClick: send(false) }, { label: 'Back', go: true, onClick: back }]);
+    for (const k of ['hideName', 'hideScore', 'hidePass']) run.ui.modal.querySelector(`[name="${k}"]`).value = was[k] || '';
+  };
   const toTool = (show) => { overlay.hidden = true; show(run, { onPlay: () => { h.play(); h.endContinue(); }, onBack: back }); };
   sheet.addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -61,6 +77,7 @@ export function initDevPanel(sheet, h) {
       run.ui.message('📈 Phone bench (dev)', 'Pick an act to measure on this device: it plays that act\'s busiest moments, then offers Copy and Send. Another act reloads the game into it.', [],
         [...[['Act 1', ''], ['Act 2', '&act=2'], ['Act 3', '&act=3'], ['Act 4', '&act=4'], ['The Encore', '&act=4&scene=2']].map(([label, q]) => ({ label, onClick: go(q) })), { label: 'Back', go: true, onClick: back }]);
     }
+    else if (b.dataset.act === 'hide') hideScore();
     else if (b.dataset.act === 'kit') toTool((r, o) => h.kit.show(r, o));    // try any treasure or evolution on this run (test-kit.js)
     else if (b.dataset.act === 'tuner') toTool((r, o) => h.tuner.show(r, o));  // edit bug and treasure numbers, live (balance-editor.js)
     else if (b.dataset.act === 'diag') { h.enableDebug(); b.disabled = true; b.textContent = '🩺 Diagnostics on'; }
