@@ -49,9 +49,9 @@ export const ATTACKS = {
   armFor(a) { let best = 9, at = 0; for (let k = 0; k < ARMS; k++) { if (this.hand[k]) continue; const w = this.model.way(k), d = abs(turn(atan2(cos(w), sin(w)) - a)); if (d < best) { best = d; at = k; } } return at; },
   bearing(P) { return atan2(P.x, P.z); },
   // s into this attack (just begun) of the first half beat of the fight's song at least `least` s off; `Q`: s in a beat
-  beat(least) { const { Q, at } = halfBeat(this.enemies, least); this.Q = Q; return at; },
+  beat(least) { const { Q, at } = halfBeat(this.enemies, least); this.Q = Q; this.song = { beat: this.enemies.beat, t: 0 }; return at; },
   // where blow `i` of a string aims, `left` s before it lands: at the jelly, or (every other one) where it will be by then
-  aim(P, i, left, out) { const v = this.player.velocity, s = i % 2 ? left : 0; return out.set(P.x + v.x * s, 0, P.z + v.z * s); },
+  aim(P, i, left, out) { const v = this.ran, s = i % 2 ? left : 0; return out.set(P.x + v.x * s, 0, P.z + v.z * s); },
   // the eye comes round behind the jelly, to look over it at her: only while there is nothing to dodge
   look(P, dt, rate) { const eye = this.mire.hush?.run?.tpc; if (eye) eye.yaw += turn(this.bearing(P) - eye.yaw) * (1 - exp(-rate * dt)); },
   mid(y = 0.0) { return _s.set(0, this.floorAt(0, 0) + y, 0); },
@@ -75,7 +75,7 @@ export const ATTACKS = {
         F.down = true; this.kick = 1; F.mark = this.unsign(F.mark); H.tilt = PI / 2; juice.shake(LOOK.num('underbell-fall-shake', 0.16)); way(F.a, _d);
         for (const r of [0.3, 0.58, 0.86]) this.thud(_b.copy(_d).multiplyScalar(r), 0.8); if (laneHits(this.mid(-0.01), _d, S.reach, S.width, S.height + 0.02, P, this.body)) this.struck(S.dmg, _b.copy(_d).multiplyScalar(max(0.1, hypot(P.x, P.z) - 0.1)).setY(P.y), S.knock, 'fall', P, 0.06, 0.4);
       }
-      H.w = 26; H.hot = max(0.25, 1 - (this.st - hit) * 2); if (i < n - 1 && this.st > drag + 0.1 * i) this.hand[F.k] = null;
+      H.w = 26; H.hot = max(0.25, 1 - (this.st - hit) * 2); if (i < n - 1 && this.st > hit + 0.25) this.hand[F.k] = null;      // (up again at once: lying there it would fence the jelly in under the next)
     }
     // the last one, home the long way round
     const F = this.falls[n - 1]; if (!F?.down) return; const H = F.hand, W = this.wide;
@@ -131,17 +131,17 @@ export const ATTACKS = {
     const S = this.skill('drum'), t = this.st;
     if (this.was === 0) {
       const on = this.beat(S.windup), first = this.breaths > 3 && Math.random() < 0.5 ? 1 : 0; let at = 0; sfx.underRise(1);      // (later on the rim may come first)
-      this.blows = [0, ...S.gaps].map((g, i) => ({ at: on + (at += g) * this.Q, rim: (i + first) % 2, m: null }));
+      this.blows = [0, ...S.gaps].map((g, i) => ({ at: on + (at += g) * this.Q, shown: i ? min(S.shown, g) * this.Q : on, rim: (i + first) % 2, m: null }));      // (marked once the blow before it has landed: only one half is ever lit)
       for (let k = 0; k < ARMS; k++) { const a = this.model.way(k), r = k % 2 ? 0.74 : 0.27; this.hand[k] = { at: 'stab', p: V().set(cos(a) * r, this.floorAt(cos(a) * r, sin(a) * r) + S.up, sin(a) * r), low: this.floorAt(cos(a) * r, sin(a) * r), w: 9, lag: 0.45, hot: 0, run: 0, light: 1 }; }
       return;
     }
     const last = this.blows.at(-1), ahead = S.shown * this.Q; this.air = 0;
-    for (const [rim, h] of [0, 1].flatMap((r) => this.hand.filter((x, k) => x && k % 2 === r).map((x) => [r, x]))) {      // the four that come next rise as they heat, and drop on the beat; the others are up out of the way
+    for (let k = 0; k < ARMS; k++) { const h = this.hand[k], rim = k % 2; if (!h) continue;      // the four that come next rise as they heat, and drop on the beat; the others are up out of the way
       const b = this.blows.find((q) => q.rim === rim && q.at >= t), hit = this.blows.findLast((q) => q.rim === rim && q.at < t), left = b ? b.at - t : 9, since = hit ? t - hit.at : 9, fall = smooth(0.12, 0, left);
       h.p.y = h.low + S.up * (since < 0.1 ? 0 : smooth(0.1, 0.24, since)) * (1 + 0.35 * smooth(0.4, 0.12, left)) * (1 - fall) - 0.01; h.w = left < 0.12 || since < 0.1 ? 60 : 20; h.lag = left < 0.12 || since < 0.1 ? 0.1 : 0.4; h.hot = max(1 - since * 4, smooth(ahead, 0.05, left)); h.run = clamp(1.3 - left / ahead, 0, 2);
     }
     for (const b of this.blows) {
-      const left = b.at - t, long = b === this.blows[0] ? b.at : ahead; if (b.done || left > long) continue;
+      const left = b.at - t, long = b.shown; if (b.done || left > long) continue;
       b.m ||= b.rim ? this.sign('ring', 0, 0, { r: S.reach, inner: S.split, height: S.height }) : this.sign('disc', 0, 0, { r: S.split, height: S.height, kind: 'disc' }); b.m.set(1 - left / long);
       if (left <= 0.12 && !b.sung) { b.sung = true; if (!b.rim) sfx.underFall(max(0.02, left)); }
       if (left > 0) continue;

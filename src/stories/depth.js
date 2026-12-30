@@ -672,21 +672,21 @@ const wildNight = (kind, act, world, about, play) => story('bosses/bad-night-' +
 });
 const nightOf = (def, bad) => (bad ? withBadNight(def) : def).skills;
 
-wildNight('tanglecrown', 1, 'jungle', 'the Tanglecrown strikes 3 times in a row in place of 2 and its tail falls 4 times in place of 3, one more of each once it has shed.', (def, bad) => {
+wildNight('tanglecrown', 1, 'jungle', 'the Tanglecrown strikes 4 times in a row in place of 3 and its tail falls 4 times in place of 3, one more of each once it has shed.', (def, bad) => {
   const S = nightOf(def, bad), B = tangleFight(), got = {};
   for (const name of ['strike', 'fell']) {
     startTangle(name, B); let most = 0; step(60 * 14, () => { most = Math.max(most, B.nth); return B.state === 'stalk'; }); got[name] = most;
     B.shedDone = true; got[name + 'Angry'] = B.times(B.skill(name)); B.shedDone = false;
   }
-  return { ...got, fits: got.strike === S.strike.times && got.fell === S.fell.times && got.strikeAngry === S.strike.rawTimes && got.fellAngry === S.fell.rawTimes && S.strike.times === (bad ? 3 : 2) && S.fell.times === (bad ? 4 : 3) };
+  return { ...got, fits: got.strike === S.strike.times && got.fell === S.fell.times && got.strikeAngry === S.strike.rawTimes && got.fellAngry === S.fell.rawTimes && S.strike.times === (bad ? 4 : 3) && S.fell.times === (bad ? 4 : 3) };
 });
 
-wildNight('underbell', 2, 'mire', 'the Underbell brings down 4 arms in place of 3, all home again within the same breath, and calls 12 sleeping bugs in place of 8.', (def, bad) => {
+wildNight('underbell', 2, 'mire', 'the Underbell brings down 5 arms in place of 4, all home again within a breath, and calls 12 sleeping bugs in place of 8.', (def, bad) => {
   const S = nightOf(def, bad), B = startUnder('fall'), marks = new Set(); let secs = 0;
   step(60 * 12, () => { for (const w of B.warn) if (w.floor.material.shape === 'strip') marks.add(w); secs = Math.max(secs, B.state === 'fall' ? B.st : 0); return B.state !== 'fall'; });
   const C = underFight(); let came = 0; const was = C.wake8.bind(C); stub(C, 'wake8', () => { was(); came = C.queue.length; });
   C.go('tear'); step(60 * 12, () => came);
-  return { arms: marks.size, secs: +secs.toFixed(2), came, fits: marks.size === (bad ? 4 : 3) && marks.size === S.fall.times && Math.abs(secs - S.breath.first) < 0.05 && came === (bad ? 12 : 8) };
+  return { arms: marks.size, secs: +secs.toFixed(2), came, fits: marks.size === (bad ? 5 : 4) && marks.size === S.fall.times && secs < S.breath.first && came === (bad ? 12 : 8) };
 });
 
 wildNight('stillclaw', 3, 'shore', 'the Stillclaw keeps up to 7 pieces of salt standing in place of 6, and throws 7 in place of 5 when it throws everything.', (def, bad) => {

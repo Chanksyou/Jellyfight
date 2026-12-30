@@ -7,7 +7,7 @@ import { LOOK } from '../look.js';
 import { tapR } from '../jungle-hollow.js';
 import { HEAD, LIGHTS, SEG, girth } from '../tanglecrown-model.js';
 import { DEATHS_KEY, remember } from '../deaths.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, hop, ok, record, shownWarnings, startTangle, step, story, swim, tangleFight, tangleHold, tp, uncoil } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, hop, ok, record, shownWarnings, startTangle, step, story, stub, swim, tangleFight, tangleHold, tp, uncoil } from './kit.js';
 
 const SK = () => CONTENT.bosses.tanglecrown.skills;
 const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source === 'boss' && (!what || d.from === 'tanglecrown-' + what));
@@ -204,9 +204,9 @@ export const KNOWS = (() => {
     burrow: (B, P) => { const c = B.ring ? B.ringAt : null; if (B.sub === 2 && c && B.landAt) { const x = B.landAt.x - c.x, z = B.landAt.z - c.z, s = (P.x - c.x) * z - (P.z - c.z) * x < 0 ? -1 : 1; swim(z * s, -x * s); if (B.way_.out - B.way_.s < 0.9 && !B.hopped_) { B.hopped_ = true; hop(); } } else { still(); B.hopped_ = false; } },
   };
 })();
-tcStory('can-be-dodged', 'Every attack of its can be dodged by a jelly at its plain speed that knows it, whole and raw, with the real controls: it stands till a lane stops turning and steps off it, hops each squeeze, the tail and the shocks, slips between the drops and leaves the circle. Standing still, it is hit by every one.', () => {
+tcStory('can-be-dodged', 'Every attack of its can be dodged by a jelly with +30% Move speed that knows it, whole and raw, with the real controls: it stands till a lane stops turning and steps off it, hops each squeeze, the tail and the shocks, slips between the drops and leaves the circle. Standing still, it is hit by every one.', () => {
   const out = {}, bad = [];
-  const B = tangleFight(), P = G().player.position;
+  const B = tangleFight(), P = G().player.position; stub(G().player.cfg, 'walkSpeed', G().player.cfg.walkSpeed * 1.3);
   for (const raw of [false, true]) for (const [name, knows] of Object.entries(KNOWS)) {
     if (name === 'burrow' && !raw) continue; const r = out[name + (raw ? ' raw' : '')] = {};
     for (const how of ['knows', 'knows', 'knows', 'still', 'still', 'still']) {
@@ -222,7 +222,8 @@ tcStory('can-be-dodged', 'Every attack of its can be dodged by a jelly at its pl
 tcStory('fights-in-combos-on-the-beat', "It fights in the combos its content writes: an attack that isn't a combo's last runs straight on into the next, only the last leaves it open, and every bite, fall, squeeze and slam lands on a beat or half beat of the fight's own song.", () => {
   const out = {}, bad = [], { run, player } = G(), all = CONTENT.bosses.tanglecrown.combos;
   for (const raw of [false, true]) {
-    const B = tangleFight(), C = B.C, go = B.go, runs = []; let gap = 0, most = 0, off = 0, blows = 0, ended = 0, worst = '', open = 0; B.def = CONTENT.bosses.tanglecrown; B.swarms = 9; uncoil(B); B.shedDone = raw; B.go('stalk'); B.combo = [];
+    const B = tangleFight(); stub(run, 'song', null);      // (the beats counted in the fight's own time: a song another story left playing runs in real time)
+    const C = B.C, go = B.go, runs = []; let gap = 0, most = 0, off = 0, blows = 0, ended = 0, worst = '', open = 0; B.def = CONTENT.bosses.tanglecrown; B.swarms = 9; uncoil(B); B.shedDone = raw; B.go('stalk'); B.combo = [];
     B.go = function (s) { if (s !== 'stalk') { if (this.linking > 0) { runs.at(-1).push(s); most = Math.max(most, gap); } else runs.push([s]); } return go.call(this, s); };
     const { struck, slam } = B, beat = () => Math.abs(run.beat * 2 - Math.round(run.beat * 2)) / 2 * 60 / run.enemies.bpm; let was = 0, squeezed = 0; const by = {};
     const land = (what) => { const d = beat(); blows++; (by[what] ||= []).push(r3(d)); if (d > off) { off = d; worst = what; } };

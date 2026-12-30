@@ -20,6 +20,7 @@ import { TanglecrownModel, NB, SEG, LONG, HEAD, girth, smooth } from './tanglecr
 import { Lights } from './tanglecrown-lights.js';
 import { Trail, over, hug } from './tanglecrown-body.js';
 import { ATTACKS, NECK, TAIL } from './tanglecrown-attacks.js';
+import { ranBy } from './on-beat.js';
 import { RAD } from './jungle-hollow.js';
 import { CONTENT } from './content.js';
 import { LOOK } from './look.js';
@@ -247,12 +248,6 @@ export class Tanglecrown {
   // the camera for this moment, eased to: how much further off, steeper and further ahead than its usual fight view
   look_(dt, distance = 1, pitch = 0, ahead = 0) { const C = this.camera, V = this.view, k = 1 - exp(-2.2 * dt); C.distance = mix(C.distance, V.distance * distance, k); C.pitch = mix(C.pitch, V.pitch + pitch, k); C.ahead = mix(C.ahead, V.ahead + ahead, k); }
 
-  // how the jelly really moves over the floor, m/s, evened out a little (its `velocity` also holds a knock it hasn't taken yet)
-  ranBy(dt, P) {
-    const v = this.ran ||= V(), w = this.wasAt ||= P.clone(), k = (1 - exp(-14 * dt)) / max(dt, 1e-4), x = P.x - w.x, z = P.z - w.z, most = 1.2 * dt / max(hypot(x, z), 1.2 * dt); w.copy(P);
-    v.x += (x * most - v.x * dt) * k; v.z += (z * most - v.z * dt) * k;
-  }
-
   // ---------------------------------------------------------------- moving
   // the steady point goes toward (x, z) at `speed`, turning at most `turnRate` and never tighter than its body can; the lead weaves about it (amp m, waveLength m)
   slither(dt, x, z, speed, amp = 0.05, wave = 0.85, turnRate = 2.6, stop = 0) {
@@ -342,7 +337,7 @@ export class Tanglecrown {
   // ---------------------------------------------------------------- the fight
   update(dt, player) {
     const P = player.position, S = this.def.skills, U = this.model.uniforms;
-    this.t += dt; this.st += dt; this.hurtT -= dt; this.dt = dt; this.ranBy(dt, player.position);
+    this.t += dt; this.st += dt; this.hurtT -= dt; this.dt = dt; ranBy(this, dt, player.position);
     this.body = this.body || { radius: player.cfg.radius, height: player.cfg.height };
     U.uFlash.value = max(0, U.uFlash.value - dt * 5);
     // the swarms: at each mark of its Health, once
