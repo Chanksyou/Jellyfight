@@ -48,7 +48,7 @@ function armTurn(dt) {
     vel.set(Math.sin(yaw), 0, Math.cos(yaw)).multiplyScalar(speed);
     c.root.position.addScaledVector(vel, dt);
     c.root.rotation.y = yaw;
-    c.update(dt, { speed, walkSpeed: speed || 1, grounded: false, vy: 0, vel, swim: 0 });
+    c.update(dt, { speed, walkSpeed: 4.7, grounded: false, vy: 0, vel, swim: 0 });
     trail.copy(A.sim[4]).sub(A.goal[4]).setY(0);
   };
   for (let t = 0; t < 2; t += dt) step();                                    // settle
