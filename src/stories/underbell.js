@@ -165,7 +165,7 @@ ubStory('whole-fight-at-any-frame-rate', 'Played from the first breath to the la
 
 ubStory('presses-the-jelly', 'She keeps coming: over the first breaths of each part, the times she lies open among them, she strikes at the jelly at least so many times a minute, a wave or a pale jelly once each way and a cloud of seeds once; and in the first two parts whatever she let go of in a combo is over by the time she lies open.', () => {
   // the first part is counted over more breaths: its attacks differ most in blows, and twenty still left it to the dice (30.4 to 35.5 a minute). Its limit is halfway from the slower pace she once had (29) to hers now (33)
-  const least = { 1: 31, 2: 84, 3: 84 }, out = {}, S = SK();
+  const least = { 1: 50, 2: 165, 3: 140 }, out = {}, S = SK();
   for (const part of [1, 2, 3]) {
     const B = underFight({ part }), { mark, wave, recall, go } = B, call = B.kept.call; let blows = 0, breaths = 0, left = 0; underHold(B, [0.62, 0.9, 0.5][part - 1], 0.4); B.heldOnce = false;
     B.mark = function (shape, x, z, o) { if (o.r !== S.toll.from) blows++; return mark.call(this, shape, x, z, o); }; B.wave = function (...a) { blows += 2; return wave.apply(this, a); }; B.recall = function (...a) { blows++; return recall.apply(this, a); }; B.kept.call = function (n, k) { blows += 2 * n; return call.call(this, n, k); };

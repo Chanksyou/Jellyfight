@@ -141,15 +141,18 @@ Stories: `src/stories/wickmother.js` (`mire/wickmother-*`)
 
 ## The Underbell, the Sourmere's Boss
 
-Covers: lying on her back with the jelly on her bell (Fall, Toll, Sting, Close), tearing loose and turning over at 65%, hanging over the bog (Turn, Drop, Reach), coming down over the jelly at 30% (the Kept), the Held breath at 10%, and her healing
+Covers: lying on her back with the jelly on her bell (Fall, Drum, Toll, Sting, Close), tearing loose and turning over at 65%, hanging over the bog (Turn, Drop, Reach), coming down over the jelly at 30% (the Kept, Pulse), the Held breath at 10%, and her healing
 
-`src/underbell.js` (`Underbell`: `next()` picks each breath's attack and lays Toll or Sting over it later on;
+`src/underbell.js` (`Underbell`: `next()` plays the part's `combos` from `content/bosses.kdl`, in the order written and then at random, one attack straight after another till `limp`, where she lies open;
+`mire/underbell-fights-in-combos-on-the-beat` and `mire/underbell-can-be-dodged` guard them;
+`kick` is the jolt each blow sends through her, `tilt` how she sways and leans while she hangs;
 `air` and `gust` are her breath, `carry` the water it moves the jelly with, still on a living root;
 `mark` lays a Warning over the real ground and `refloor` bends Close's with her rim;
 `lookOver` lifts the fight camera over a bank behind the jelly;
 `solid_` is what the jelly stands on while she lies there),
-`src/underbell-attacks.js` (one method per state: `fall`, `toll`, `sting`, `close`, `tear`, `hang`, `spokes` (Turn),
-`drop`, `reach`, `settle`, `keep`, `hold`, `home`;
+`src/underbell-attacks.js` (one method per state: `fall`, `drum`, `toll`, `sting`, `close`, `tear`, `hang`, `spokes` (Turn),
+`drop`, `reach`, `settle`, `keep`, `pulse`, `hold`, `home`;
+blows land on a beat or half beat of the fight's song (`beat`, from `halfBeat` in `src/on-beat.js`), and `aim` sends every other one to where the jelly will be;
 `hand[k]` tells arm k what to do and `place` turns that into a curve),
 `src/underbell-body.js` (how she lies and moves: `Skin`, her bell as one bent curve on springs;
 `Arm`, a chain that keeps its length, stays out of the ground and off its neighbours),

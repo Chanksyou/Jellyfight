@@ -128,15 +128,18 @@ Stories: `jungle/its-own-bugs`, `jungle/a-leafcutter-throws-a-leaf`, `vocabulary
 
 ## The Tanglecrown, the test jungle's Boss
 
-Covers: its arrival (roots grab the jelly at the night's end, fade to black), its Hollow, its eight attacks, the shed, the roach swarms and its death up the taproot
+Covers: its arrival (roots grab the jelly at the night's end, fade to black), its Hollow, its nine attacks and its combos, the shed, the roach swarms and its death up the taproot
 
 `src/tanglecrown.js` (`Tanglecrown`: states `rise`, `stalk`, its attacks, `shed`, `passing`;
-`choose()` picks the next attack at random, never the same twice, only what its body has room for;
+`choose()` picks the next attack at random, never the same twice, only what its body has room for (`can`);
+that attack opens one of the `combos` in `content/bosses.kdl`, and each of a combo runs straight on into the next (`flow`, `linking`), so only the last leaves it open;
+`tanglecrown/fights-in-combos-on-the-beat` and `tanglecrown/can-be-dodged` guard them;
 `pose()` lays the body along the path its front has taken;
 its raised neck and tail are bent from where they leave the ground, never placed, so they keep their length and can't fold (`raise`, `reach`);
 `poise` says how the neck is held, `look_` leans the fight camera for each attack;
 `solid()` keeps the jelly out of its body and the husk),
-`src/tanglecrown-attacks.js` (one method per attack: `strike`, `coil`, `fell`, `sweep`, `charge`, `slam`, `spit`, `burrow`;
+`src/tanglecrown-attacks.js` (one method per attack: `strike`, `coil`, `noose`, `fell`, `sweep`, `charge`, `slam`, `spit`, `burrow`;
+`windup` and `onTheBeat` land every blow on a beat or half beat of the fight's song (`halfBeat` in `src/on-beat.js`), and `ahead` sends every other one to where the jelly will be;
 each Warning is laid with `lay`/`sign` where the body will go, and a hit lands only as the snout or tail gets there, `bite`/`touches`;
 `tanglecrown/hits-where-it-marks` guards it),
 `src/tanglecrown-body.js` (how it lies: `Trail`, the path, whose tight bends ease open;

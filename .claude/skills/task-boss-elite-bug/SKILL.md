@@ -28,6 +28,7 @@ Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-c
 4. Bugs hunt: they go round things, climb, cut the player off and don't wait their turn. `[owner, Nov 25]`
 5. Fights breathe. "we do need to have moments where the fights breathe, and then there's like new moves or attacks [...] that are hard to dodge by themselves, but the breathing part of it will let the players prepare for it" (Dec 28). So a lull comes before a hard move, and the first time a move appears it comes alone. `[owner; so: reading]`
 6. About 1 second to react, from the moment an attack's Warning shows to the moment it hits (Dec 28). In a string the first blow gets the full second; the ones after it keep one steady beat the player can learn. Existing attacks under a second are not an example to copy. `[owner; strings: reading]`
+   **Bosses since Dec 30 are quicker.** Of the Underbell and the Tanglecrown: attacks "that require more rythm and movement synergy with smaller dodge windows", hers "generally way too slow and telegraphed", and "the attacks should be combo attacks". So a Boss's Warning may show 0.55 to 0.85 s for a string's first blow and 0.4 to 0.6 s after it, still for the last 0.3 s; blows land on the beat or half beat of its song, by turns at the jelly and ahead of it; each attack runs into the next in a set combo, and the last leaves it open to hit. Every attack must still be proven dodgeable at the plain 0.42 m/s (`mire/underbell-can-be-dodged`). Elites and bugs keep the full second. `[owner, Dec 30; the numbers, and Elites: reading]`
 
 **A new idea each time**
 7. No attack that another enemy already has: "Every bug is unique and offers a different challenge." (Nov 17). The attack comes from what the creature is. Exception: a new land's ordinary bugs keep the attack and numbers of the apartment bug they replace, in a new body. `[owner; the exception: Dec 26]`
@@ -64,7 +65,7 @@ Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-c
 | 7 | No safe spot | A story that it reaches a jelly that stays far off or up high |
 | 8 | Found at a glance on a phone, in a crowd | Phone picture from the play camera |
 | 9 | Cheap enough for a phone | `elites/phone-draw-budget` or its own draw story |
-| 10 | About 1 s from Warning to hit | A table: each attack, Warning to hit, and from when it stops following the player to the hit, calm and angry |
+| 10 | About 1 s from Warning to hit (a Boss: rule 6, on the beat, in combos, proven dodgeable) | A table: each attack, Warning to hit, and from when it stops following the player to the hit, calm and angry |
 | 11 | Beating it pays off (a Boss) | A clip from the last hit to the reward |
 | 12 | It belongs to its land and has its own sound (a Boss: its own music) | One line on the story it tells; the sound list |
 

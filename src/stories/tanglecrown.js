@@ -254,7 +254,7 @@ tcStory('never-the-same-round', "It picks what suits where the jelly is, never t
   return ok(Object.keys(EVERY_ATTACK.jungle.tanglecrown).every((n) => got[n]) && !twice, { got, twice });
 });
 
-tcStory('presses-the-jelly', "It keeps coming: with each of its attacks played once and the wait before it, it strikes at the jelly at least 34 times a minute whole and 41 raw, every Shot fan and shock counted.", () => {
+tcStory('presses-the-jelly', "It keeps coming: with each of its attacks played once and the wait before it, it strikes at the jelly at least 41 times a minute whole and 46 raw, every Shot fan and shock counted.", () => {
   const S = SK(), out = {}, B = tangleFight(), { mark, quake } = B; let blows = 0;
   B.mark = function (shape, ...a) { blows++; return mark.call(this, shape, ...a); }; B.quake = function (...a) { blows++; return quake.apply(this, a); };
   B.throwPod = () => {};                                    // (the pods come with the tail's own blows)
@@ -263,7 +263,7 @@ tcStory('presses-the-jelly', "It keeps coming: with each of its attacks played o
     for (const name of Object.keys(EVERY_ATTACK.jungle.tanglecrown)) { if (name === 'burrow' && !raw) continue; startTangle(name, B); n += through(B, 60 * 14) + 60 * (raw ? S.stalk.angryTime : S.stalk.time); if (name === 'spit') blows += S.spit[raw ? 'rawTimes' : 'times']; }
     out[raw ? 'raw' : 'whole'] = r3(blows / (n / 3600));
   }
-  return ok(out.whole >= 34 && out.raw >= 41, out);
+  return ok(out.whole >= 41 && out.raw >= 46, out);
 });
 
 tcStory('swarms-at-three-marks', "At 75, 50 and 25% of its Health the walls split and 8 roaches pour out of the gaps at the jelly: three swarms a fight, never a fourth.", () => {
