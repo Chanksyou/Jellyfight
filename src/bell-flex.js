@@ -2,8 +2,10 @@
 // lower bell, past a flexion line about two thirds of the way down, squeezes in on the power stroke
 // and flares open as it relaxes, the bend running from crown to rim so the rim lags a little.
 //
+// The rim also swings (`sway`): it streams behind a swimming jelly and carries on past a stop or a turn, the crown leading.
+//
 // Every material drawn on the bell gets the same vertex patch (patchBell), reading one small uniform
-// per jelly: { x: crown's contract, y: rim's contract, z: the crown's height } in bell space. Its
+// per jelly: { x: crown's contract, y: rim's contract, z: the crown's height } in bell space, and how far its rim has swung (sway: x, z). Its
 // meshes have their placement baked into their geometry, so object space is bell space.
 // bellFlex is the same sum on the CPU, for what isn't drawn by the patch (the hat, the arm roots):
 // keep the two identical (but for the fringe's flutter, drawn only). At rest (contract 0) nothing moves at all.
@@ -30,15 +32,16 @@ export const BEND = /* glsl */ `{
   transformed.xz *= 1.0 - ${f(SQUEEZE)} * bfC * bfW - ${f(CURL)} * max(bfC, 0.0) * bfT * bfT * bfT;
   transformed.y -= ${f(STRETCH)} * bellFlex.z * bfC * bfW;
   transformed.xz *= 1.0 + ${f(FLUTTER)} * (bellFlex.x - bellFlex.y) * bfD;
+  transformed.xz += bellSway * bfW;
 }`;
 // the face's points: faceBend.xyz is a point's offset from the bell's axis and faceUp the bell's up, both in
-// its piece's own frame, and faceBend.w how far down the bell it sits (0 crown, 1 rim), all as it was wrapped
+// its piece's own frame (faceSide and faceFront its other two ways, for the sway), and faceBend.w how far down the bell it sits (0 crown, 1 rim), all as it was wrapped
 // at rest (character.js wrapFace): the same bend, moved along those
 const FACE_GLSL = /* glsl */ `{
   float bfS = faceBend.w, bfC = mix(bellFlex.x, bellFlex.y, bfS);
   float bfW = ${f(CROWN)} * bfS * bfS + ${f(1 - CROWN)} * smoothstep(${f(FLEX - 0.15)}, 1.0, bfS);
   float bfT = clamp((bfS - ${f(FLEX)}) / ${f(1 - FLEX)}, 0.0, 1.0);
-  transformed -= (${f(SQUEEZE)} * bfC * bfW + ${f(CURL)} * max(bfC, 0.0) * bfT * bfT * bfT) * faceBend.xyz + ${f(STRETCH)} * bellFlex.z * bfC * bfW * faceUp;
+  transformed -= (${f(SQUEEZE)} * bfC * bfW + ${f(CURL)} * max(bfC, 0.0) * bfT * bfT * bfT) * faceBend.xyz + ${f(STRETCH)} * bellFlex.z * bfC * bfW * faceUp - bfW * (bellSway.x * faceSide + bellSway.y * faceFront);
 }`;
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -62,7 +65,7 @@ export function bend(s, w, t3, u, out) {
 }
 
 // one jelly's uniform, shared by every material on its bell
-const owner = new WeakMap(), skins = new WeakMap(), still = { value: { x: 0, y: 0, z: 1 } };
+const owner = new WeakMap(), skins = new WeakMap(), still = { value: { x: 0, y: 0, z: 1 }, sway: { value: { x: 0, y: 0 } } };
 // what a finish draws on the shell (wild-finishes.js growSkin): compiled in with the bend
 export const wearSkin = (m, skin) => { if (skin) { skins.set(m, skin); skin.uniforms.uRest.value = m.opacity; } };
 // a finish paints over its material's colours: a copy that changes those (a Mirage, the dried-out jelly) says so here too
@@ -71,15 +74,16 @@ export function tintSkin(m, color, mix, glow = 1) {
   if (u) { u.uAs.value.copy(color); u.uAsMix.value = mix; u.uAsGlow.value = glow; }
 }
 function patch(m, shader, head, glsl) {
-  shader.uniforms.bellFlex = owner.get(m) || still;   // (a copy of a patched material keeps the rest shape)
+  const own = owner.get(m) || still;   // (a copy of a patched material keeps the rest shape)
+  shader.uniforms.bellFlex = own; shader.uniforms.bellSway = own.sway;
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nuniform vec3 bellFlex;' + head)
+    .replace('#include <common>', '#include <common>\nuniform vec3 bellFlex; uniform vec2 bellSway;' + head)
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + glsl);
   skins.get(m)?.compile(shader);
 }
 // (two sources: a copy that keeps only onBeforeCompile is keyed by its source, camera.js)
 function onBeforeCompile(shader) { patch(this, shader, '', BEND); }
-function onFaceCompile(shader) { patch(this, shader, '\nattribute vec4 faceBend;\nattribute vec3 faceUp;', FACE_GLSL); }
+function onFaceCompile(shader) { patch(this, shader, '\nattribute vec4 faceBend;\nattribute vec3 faceUp;\nattribute vec3 faceSide;\nattribute vec3 faceFront;', FACE_GLSL); }
 function cacheKey() { const s = skins.get(this); return s ? `bell-flex ${s.key}` : 'bell-flex'; }
 const faceKey = () => 'face-flex';
 
@@ -105,7 +109,8 @@ export function freezeBell(m, copy = m.clone()) {
   const own = TINT_BASE.get(m) || m.onBeforeCompile;   // (under the baked light's tint, baked-light.js)
   if (own !== onBeforeCompile && own !== onFaceCompile) return m;
   copy.onBeforeCompile = m.onBeforeCompile; copy.customProgramCacheKey = m.customProgramCacheKey;
-  owner.set(copy, { value: owner.get(m).value.clone() });
+  const was = owner.get(m);
+  owner.set(copy, { value: was.value.clone(), sway: { value: was.sway.value.clone() } });
   const skin = skins.get(m);   // (with a tint of its own, held as it looks right now)
   if (skin) skins.set(copy, skin.copy());
   return copy;

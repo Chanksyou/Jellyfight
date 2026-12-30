@@ -29,7 +29,7 @@ const K_ROOT = 700, DAMP = 0.55, STEP = 1 / 60;
 const KEEP = 0.15;
 const _v = new THREE.Vector3(), _t = new THREE.Vector3(), _n = new THREE.Vector3(), _b = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _o = new THREE.Vector3(), _d = new THREE.Vector3();
-const NO_RIM = { k: 1, dy: 0 }, _r = new THREE.Vector3();
+const NO_RIM = { k: 1, dy: 0, dx: 0, dz: 0 }, _r = new THREE.Vector3();
 const _m = new THREE.Matrix4(), _strikeCol = new THREE.Color(), _goldenCol = new THREE.Color(0xffc23a);
 const Z = new THREE.Vector3(0, 0, 1), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 // the ring's corners round the unit circle, worked out once (used for initial rest-pose bounds)
@@ -384,7 +384,7 @@ export class TentacleRig {
     T.impact = impact;
   }
 
-  // state: { localVel (not read: the chain drags behind on its own), contract (1 = squeezed, 0 = rest, below 0 = relaxed open), rim ({ k: the rim's radius scale, dy: how far it has dropped, in the rig's frame }), vy (m/s) }
+  // state: { localVel (not read: the chain drags behind on its own), contract (1 = squeezed, 0 = rest, below 0 = relaxed open), rim ({ k: the rim's radius scale, dy: how far it has dropped, dx, dz: how far it has swung, in the rig's frame }), vy (m/s) }
   update(dt, state) {
     this.work = 0;
     const rest = state.rest;           // the rest pose (character.js restPose): no clock-driven ripple or flutter
@@ -428,7 +428,7 @@ export class TentacleRig {
       for (let j = 0; j <= SEG; j++) {
         const s = j / SEG, s15 = s ** 1.5;
         const p = T.goal[j].copy(T.anchor);
-        p.x *= rim.k; p.z *= rim.k; p.y += rim.dy;
+        p.x = p.x * rim.k + rim.dx; p.z = p.z * rim.k + rim.dz; p.y += rim.dy;
         p.y -= L * s * (1 - 0.55 * fall);
         p.addScaledVector(T.out, flare * s);
         if (this.style === 'curly') { const c = this.curl * Math.sqrt(s), a = s * 14 + T.phase; p.addScaledVector(T.out, Math.cos(a) * c).addScaledVector(side, Math.sin(a) * c); }
@@ -482,7 +482,7 @@ export class TentacleRig {
           this.writeChain(tid, T, floorY, Me);
           continue;
         }
-        _r.set(T.anchor.x * rim.k, T.anchor.y + rim.dy, T.anchor.z * rim.k);   // the root rides the rim, as the chain's does
+        _r.set(T.anchor.x * rim.k + rim.dx, T.anchor.y + rim.dy, T.anchor.z * rim.k + rim.dz);   // the root rides the rim, as the chain's does
         const end = _t.copy(_r).lerp(target, T.k);
         const dist = end.distanceTo(_r);
         const ctrl = _n.copy(_r).add(end).multiplyScalar(0.5).addScaledVector(T.out, dist * 0.25);

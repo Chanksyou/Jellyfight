@@ -1719,12 +1719,27 @@
   --jelly-motion-second-width: 0.09;  /* how long it lasts (share of a stroke) */
   --jelly-motion-idle-hold: 0.33;     /* a still jelly pulses, then holds this share of the cycle (0 = pulse nonstop) */
   --jelly-motion-idle-sink: 0.02;     /* how far it sinks in that hold, in jelly heights */
-  --jelly-motion-lean-kick: 1.2;      /* how hard a change of speed tips it (rad/s per jelly-height/s): back on a start, forward on a stop */
-  --jelly-motion-lean-halflife: 0.15; /* about how many seconds the lean takes to close half the gap to where it's headed */
-  --jelly-motion-lean-freq: 2;        /* how many wobbles a second the lean settles with (0 = none) */
-  --jelly-motion-roll-kick: 0.8;      /* the same for banking into a turn */
-  --jelly-motion-roll-halflife: 0.2;
+  /* its weight (character.js BODY): every change of speed kicks springs that go on the way it was going; a kick is per walk speed gained or lost */
+  --jelly-motion-lean: 0.28;          /* how far it leans into a full swim (rad; the stroke adds up to 0.3) */
+  --jelly-motion-lean-max: 0.7;       /* the furthest it ever leans or banks (rad): it eases up to this */
+  --jelly-motion-lean-pivot: 0.35;    /* how high up the body it tips about (jelly heights; 0 = its feet) */
+  --jelly-motion-lean-kick: 16;        /* how hard a change of speed tips it (rad/s): back on a start, forward on a stop */
+  --jelly-motion-lean-halflife: 0.24; /* about how many seconds the lean takes to close half the gap to where it's headed */
+  --jelly-motion-lean-freq: 1.4;      /* how many wobbles a second the lean settles with (0 = none; lower = heavier) */
+  --jelly-motion-roll-kick: 11;        /* the same for banking into a turn */
+  --jelly-motion-roll-halflife: 0.24;
   --jelly-motion-roll-freq: 1.4;
+  --jelly-motion-sway-trail: 0.1;    /* how far the bell's rim streams behind the crown at a full swim (jelly heights) */
+  --jelly-motion-sway-kick: 4.5;      /* how hard a change of speed swings the rim on (jelly heights/s) */
+  --jelly-motion-sway-halflife: 0.24;
+  --jelly-motion-sway-freq: 1.7;
+  --jelly-motion-sway-max: 0.23;       /* the furthest the rim ever swings (jelly heights): it eases up to this */
+  --jelly-motion-pull-kick: 7;        /* how hard speeding up draws the body out along its way, and braking bunches it up */
+  --jelly-motion-pull-halflife: 0.15;
+  --jelly-motion-pull-freq: 2.2;
+  --jelly-motion-pull-max: 0.35;      /* the most it is drawn out or bunched up (share of its length) */
+  --jelly-motion-yaw-halflife: 0.14;   /* how long the body takes to come round after the way it swims */
+  --jelly-motion-yaw-freq: 1.6;       /* and how much it turns past it before it settles (0 = not at all) */
   --jelly-light: 0.9;          /* the jelly's own light on the floor around it */
   /* floor vents (src/vent-air.js): a grille, wisps of air, dust motes and tell-tale ribbons; no column of light */
   --vent-air: #eaf6ff;         /* the colour of the wisps and the motes */

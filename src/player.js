@@ -74,6 +74,7 @@ export class Player {
     this.flight = null;
     this.avatar?.tentacles?.reset();     // tentacles start on their pose, not dragged from the old spot
     this.avatar?.arms?.reset();
+    this.avatar?.settle?.();
     this.peakY = p.y;
     this.grounded = false;
     this.syncMesh();

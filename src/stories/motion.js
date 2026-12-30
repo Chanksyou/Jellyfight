@@ -3,7 +3,8 @@
 // body with weight that tips back as it starts and rocks on past upright as it stops.
 import * as THREE from 'three';
 import { thrust, thrustPeak, holdOf, strokeAt, sinkOf, spring } from '../swim.js';
-import { buildCharacter } from '../character.js';
+import { SPECIES, buildCharacter } from '../character.js';
+import { juice } from '../juice.js';
 import { ok, story } from './kit.js';
 
 story('motion/second-surge', {
@@ -38,18 +39,81 @@ function run(dt, stopAt, length) {
 }
 
 story('motion/stop-follow-through', {
-  about: 'Starting tips the jelly back, then forward into the swim; stopping rocks it on forward and through upright, and it settles inside 0.8 s. The same at 30 and 60 frames a second.',
+  about: 'Starting tips the jelly back, then forward into the swim; stopping rocks it on forward and through upright, far enough to see at play distance, and it settles inside 1.5 s. The same at 30 and 60 frames a second.',
   setup() {},
   play() {
     const a = run(1 / 30, 2, 4), b = run(1 / 60, 2, 4);
     const at = (l, from, to) => l.slice(Math.round(from * l.length / 4), Math.round(to * l.length / 4));   // seconds of a 4 s run
     const cruise = a[Math.round(1.95 * a.length / 4)];
-    const start = at(a, 0, 0.6), after = at(a, 2, 2.8), rocked = Math.max(...after), through = Math.min(...after), settled = Math.abs(at(a, 2.8, 2.85)[0]);
+    const start = at(a, 0, 0.6), after = at(a, 2, 2.8), rocked = Math.max(...after), through = Math.min(...after), settled = Math.abs(at(a, 3.5, 3.55)[0]);
     const ext = (l) => [Math.min(...at(l, 0, 0.6)), Math.max(...at(l, 2, 2.8)), Math.min(...at(l, 2, 2.8))];   // a frame's timing moves the curve a little, not how far it swings
     const peaks = Math.max(...ext(a).map((x, i) => Math.abs(x - ext(b)[i])));
     const apart = Math.max(...[...Array(39).keys()].map((i) => Math.abs(a[(i + 1) * 3 - 1] - b[(i + 1) * 6 - 1])));   // every 0.1 s
-    return ok(Math.min(...start) < -0.03 && cruise > 0.1 && rocked > cruise + 0.03 && through < -0.002 && settled < 0.005 && apart < 0.05 && peaks < 0.01,
+    return ok(Math.min(...start) < -0.1 && cruise > 0.2 && rocked > cruise + 0.15 && through < -0.05 && settled < 0.01 && apart < 0.1 && peaks < 0.02,
       { tipsBack: +Math.min(...start).toFixed(3), cruise: +cruise.toFixed(3), rocked: +rocked.toFixed(3), through: +through.toFixed(3), settled: +settled.toFixed(4), peaks: +peaks.toFixed(4), apart: +apart.toFixed(4) });
+  },
+});
+
+// Swim flat out, then turn the other way at 1 s, facing round like player.js does. Every frame: the lean and the rim's
+// swing along the old way (+z in the room), how far the body is turned, and how long it is along its way.
+function reverse(dt, body, calm = false) {
+  const c = buildCharacter({ body }, 0.089), g = new THREE.Group(), vel = new THREE.Vector3(), out = [], was = juice.calm;
+  g.add(c.root); juice.calm = calm;
+  const up = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3();
+  for (let t = 0, face = 0; t < 3 - 1e-9; t += dt) {
+    vel.z += ((t < 1 ? WALK : -WALK) - vel.z) * (1 - Math.exp(-15 * dt));
+    if (Math.abs(vel.z) > 0.02) { const to = vel.z > 0 ? 0 : Math.PI; face += (to - face) * (1 - Math.exp(-12 * dt)); }
+    g.rotation.y = face;
+    c.update(dt, { speed: vel.length(), walkSpeed: WALK, grounded: true, vy: 0, swim: 0.5, vel });
+    g.updateMatrixWorld(true);
+    c.lean.matrixWorld.extractBasis(x, y, z);
+    out.push({ lean: up.copy(y).normalize().z, swing: z.normalize().z * c.sway.y + x.normalize().z * c.sway.x, turned: Math.acos(THREE.MathUtils.clamp(z.z, -1, 1)), over: Math.sin(face) * z.z - Math.cos(face) * z.x, long: c.squash.scale.z });
+  }
+  c.dispose(); juice.calm = was;
+  return out;
+}
+
+story('motion/turning-back-carries-its-weight', {
+  about: 'Swimming one way and then the other, the body goes on leaning the old way while it brakes, bunches up, and its rim swings on ahead of it; it comes round after the way it faces and a little past it, draws out as it speeds up again, and settles into the new way. Every species, much alike at 30 and 60 frames a second, and about half as much or less with Reduce effects.',
+  setup() {},
+  play() {
+    const bad = [], seen = {};
+    const sum = (l) => {
+      const at = (from, to) => l.slice(Math.round(from * l.length / 3), Math.round(to * l.length / 3)), before = at(0.95, 1)[0], turn = at(1, 1.6), end = l.at(-1);
+      return { on: Math.max(...turn.map((f) => f.lean)) - before.lean, swing: Math.max(...turn.map((f) => f.swing)), bunched: 1 - Math.min(...turn.map((f) => f.long)), drawn: Math.max(...turn.map((f) => f.long)) - 1,
+        late: Math.max(...turn.map((f) => Math.abs(f.over))), past: Math.min(Math.max(...at(1, 2.2).map((f) => f.over)), Math.max(...at(1, 2.2).map((f) => -f.over))), end: end.lean + before.lean, turned: end.turned };
+    };
+    for (const body of Object.keys(SPECIES)) {
+      const a = sum(reverse(1 / 30, body)), b = sum(reverse(1 / 60, body));
+      seen[body] = a;
+      if (!(a.on > 0.05 && a.swing > 0.06 && a.bunched > 0.06 && a.drawn > 0.06 && a.late > 0.5 && a.past > 0.01 && Math.abs(a.end) < 0.05 && a.turned > 2.7)
+        || ['on', 'swing', 'bunched', 'drawn'].some((k) => Math.abs(a[k] - b[k]) > 0.35 * Math.max(a[k], b[k]))) { bad.push(body); seen[body + ' at 60'] = b; }
+    }
+    const calm = sum(reverse(1 / 60, 'nettle', true)), full = sum(reverse(1 / 60, 'nettle'));
+    return ok(!bad.length && calm.swing < full.swing * 0.55 && calm.bunched < full.bunched * 0.55, { bad, calm, full, ...(bad.length ? seen : {}) });
+  },
+});
+
+story('motion/a-somersault-turns-nothing-else', {
+  about: 'Thrown head over heels at a steady speed, the body never swings round or tips on its own as it passes upside down; and put down somewhere else, it brings none of its lean or swing along.',
+  setup() {},
+  play() {
+    const c = buildCharacter({ body: 'nettle' }, 0.089), g = new THREE.Group(), vel = new THREE.Vector3(0.2, 0, 0.3), was = new THREE.Vector3();
+    g.add(c.root); g.rotation.order = 'YXZ'; g.rotation.y = 0.6;
+    const step = () => c.update(1 / 60, { speed: vel.length(), walkSpeed: WALK, grounded: false, vy: 0, swim: 0.5, vel });
+    for (let i = 0; i < 90; i++) step();   // settled into its swim
+    let most = 0;
+    for (let i = 1; i <= 36; i++) {
+      was.set(c.lean.rotation.x, c.lean.rotation.y, c.lean.rotation.z);
+      g.rotation.x = i / 36 * Math.PI * 2; step();
+      most = Math.max(most, Math.abs(c.lean.rotation.x - was.x), Math.abs(c.lean.rotation.y - was.y), Math.abs(c.lean.rotation.z - was.z));
+    }
+    vel.set(0, 0, -0.42); g.rotation.set(0, 0, 0); step(); step();
+    const swung = c.sway.length();
+    c.settle(); vel.set(0, 0, 0); step();
+    const kept = Math.max(c.sway.length(), Math.abs(c.lean.rotation.y), Math.abs(c.lean.rotation.z), Math.abs(c.lean.rotation.x));
+    c.dispose();
+    return ok(most < 0.1 && swung > 0.02 && kept < 0.02, { most, swung, kept });
   },
 });
 

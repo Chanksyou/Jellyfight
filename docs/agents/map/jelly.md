@@ -248,7 +248,8 @@ Covers: (bell flex, swim stroke and lean, tentacle and oral-arm physics)
 The bell's bend: `src/bell-flex.js` (the bell's shader patch;
 `patchFace`, the face's own: its materials bend each point by the `faceBend`/`faceUp` attributes the wrap writes, so the face uploads nothing a frame;
 and the `bellFlex` CPU mirror, which hats and tentacle roots follow);
-the stroke, second surge, idle hold and lean/roll springs: `src/swim.js`;
+the stroke, second surge, idle hold and the `spring`: `src/swim.js`;
+its weight (lean, bank, the rim's `sway`, stretching and bunching up, turning late): `BODY` in `src/character.js`, held in the room while the jelly turns, drawn only (the speed, steering and hit area are `src/player.js`);
 the tentacles: `src/tentacles.js`;
 the oral arms: `src/arms.js`;
 the chain step they share: `src/chain.js`;
