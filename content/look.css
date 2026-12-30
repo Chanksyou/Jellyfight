@@ -1675,7 +1675,7 @@
   --detail-roughness: 0.18;    /* micro-roughness swing driven by the fine surface grain on Standard materials (baked-ao.js) */
 
   /* --- the jelly ------------------------------------------------------------- */
-  --jelly-draw: 1.18;          /* a desktop draws the jelly this much bigger (picture only: hit size, camera and effects stay) */
+  --jelly-draw: 1.18;          /* a desktop draws the jelly this much bigger (picture only: hit size, camera and effects stay; the new world's is --new-world-jelly-*) */
   --phone-jelly-draw: 1.22;    /* a phone draws the jelly this much bigger (picture only: hit size, camera and effects stay) */
   --jelly-scale: 1;            /* 1 = 8.9 cm tall; collision grows with it */
   --jelly-color: #2ff0c4;      /* default look: bell and tentacles (the Look screen can change it) */
@@ -2881,6 +2881,14 @@
   /* --- the camera ------------------------------------------------------------ */
   --camera-distance: 0.765;    /* meters behind the jelly at the start (was 0.9, 15% closer); the wheel still zooms out to 0.9 */
   --camera-distance-phone: 0.595; /* was 0.7 */
+  /* the new world (jungle, bog, Salt Flats, Morrow Sands) has its own: its hills need a longer, flatter view, so the jelly is bigger there.
+     Each --new-world-<name> stands in for --<name> on its pages. Its fights' own views stay as they are */
+  --new-world-camera-distance: 0.834;        /* 9% further back than the apartment's */
+  --new-world-camera-distance-phone: 0.684;  /* 15% */
+  --new-world-camera-tilt: 0.91;             /* 8 degrees flatter */
+  --new-world-jelly-scale: 1.3;              /* its real size, the same on every screen (one leaderboard): hits and walls too, not only the picture ... */
+  --new-world-jelly-draw: 1;                 /* ... so it is drawn at just that size */
+  --new-world-phone-jelly-draw: 1;
   --shower-curtain-opacity: 0.25; /* see-through fabric; the rod and rings stay solid */
   --boss-see-through: 0.15;     /* how solid what a boss arena sees through looks during its fight (a stage's boss `seeThrough`: the Clog's shower curtain) */
   --boss-force-field: 0;        /* 1: draw every boss arena's force field (0: invisible, still solid, so the camera can stand behind it; a stage's boss `forceField: true` draws its own: the Vacuum's) */
