@@ -143,7 +143,7 @@ export class Elder {
         // the light is inside it: it wells up in the cracks, along a few sap veins that come near the skin and sink away again
         float rim = 1.0 - max(0.0, dot(n0, eye / far)), glow = 1.3 * W.sap + 0.03 * rim * rim * rim;
         col += mix(uBell, uSick, sick) * uEmit * glow * ((0.6 + 0.3 * uBloom) * (1.0 - 0.3 * sick * (0.5 + 0.5 * sin(uT * 3.0 - s * 9.0))) + p * (1.0 - 0.8 * sick) * 2.0);
-        gl_FragColor = vec4(mix(col, uHaze, vAir), 1.0);${OUT}`,
+        gl_FragColor = vec4(mix(col, forestAir(-eye), vAir), 1.0);${OUT}`,
     }, 'the Elderbell\'s roots');
 
     const strip = new THREE.BufferGeometry();

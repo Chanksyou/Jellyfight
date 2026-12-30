@@ -222,17 +222,17 @@ export function buildGrove(root, uniforms, land, random) {
       uniform vec3 uBell, uBellHeart, uRootA, uRootB, uMossA, uMossB; uniform float uBeat, uBloom, uThrough; uniform sampler2D uForest, uLeaves; uniform highp sampler2DArray uDetail;
       varying vec3 vAt, vN, vWay;
       // the air between the trees, y over their feet: as pale as the land's haze where it meets the land, dark up under the leaves, a little moon in it on one side
-      vec3 airAt(float y) { float m = max(0.0, dot(normalize(vAt.xz), normalize(uMoonDir.xz))); return uHaze * mix(1.25, 0.4, smoothstep(1.4, 7.0, y)) + uMist * (0.03 + 0.1 * m * m) * smoothstep(0.6, 2.4, y) * smoothstep(8.0, 2.6, y); }
+      vec3 airAt(float y, vec3 haze) { float m = max(0.0, dot(normalize(vAt.xz), normalize(uMoonDir.xz))); return haze * mix(1.25, 0.4, smoothstep(1.4, 7.0, y)) + uMist * (0.03 + 0.1 * m * m) * smoothstep(0.6, 2.4, y) * smoothstep(8.0, 2.6, y); }
       // the night over the leaves, along e: thin cloud drifting, and the moon behind it
-      vec3 nightAt(vec3 e) {
+      vec3 nightAt(vec3 e, vec3 haze) {
         float m = max(0.0, dot(e, uMoonDir)), m2 = m * m, m8 = m2 * m2 * m2 * m2; vec2 q = e.xz / (e.y + 0.35);
         float cloud = 0.6 * texture2D(uNoise, q * 0.16 + uT * 0.0012).r + 0.4 * texture2D(uNoise, q * 0.47 - uT * 0.0016).g;
-        return mix(0.12, 1.0, smoothstep(0.3, 0.85, e.y)) * mix(uHaze * 1.5 + uMist * 0.12, uMist * 0.62, smoothstep(0.32, 0.72, cloud)) + uMoon * ((0.05 + 0.16 * cloud) * m2 + (0.25 + 0.35 * cloud) * m8 + 1.1 * pow(m, 90.0));
+        return mix(0.12, 1.0, smoothstep(0.3, 0.85, e.y)) * mix(haze * 1.5 + uMist * 0.12, uMist * 0.62, smoothstep(0.32, 0.72, cloud)) + uMoon * ((0.05 + 0.16 * cloud) * m2 + (0.25 + 0.35 * cloud) * m8 + 1.1 * pow(m, 90.0));
       }
       void main() {
         #include <logdepthbuf_fragment>
         bool thin = vWay.z > 9.0; float y = vWay.x, off = vWay.z < 0.0 ? -1.0 - vWay.z : thin ? vWay.z - 10.0 : vWay.z, high = vAt.y - (${foot.toFixed(3)}), alpha = 1.0;
-        vec3 air = airAt(high), c;
+        vec3 haze = forestAir(vAt - cameraPosition), air = airAt(high, haze), c;
         if (off > 6.5 && !thin) {
           vec3 e = normalize(vAt - cameraPosition), leaf = vec3(0.8, 1.05, 1.1) * uNight; float to = max(0.0, dot(e, uMoonDir)), glow = to * to * to;   // (how nearly the moon is behind it)
           if (off > 7.5) {       // a spray: dark where it shades itself, and the moon through its leaves
@@ -240,14 +240,14 @@ export function buildGrove(root, uniforms, land, random) {
             alpha = clamp((t - 0.24) / w + 0.5, 0.0, 1.0);
             if (alpha < 0.05) discard;
             c = mix(uMossA, uMossB, tone) * (leaf * (0.7 + 0.8 * tone) + uMoon * (0.4 + 0.6 * canopy(vAt.xz)) * uThrough * (0.12 + 0.5 * glow) * (0.3 + tone)) * mix(0.35, 1.0, smoothstep(0.33, 0.45, t));
-            c = mix(c, uHaze + uMist * 0.1, 0.15 + 0.4 * smoothstep(4.8, 6.4, high));   // (the higher, the more of the night's haze is before it)
+            c = mix(c, haze + uMist * 0.1, 0.15 + 0.4 * smoothstep(4.8, 6.4, high));   // (the higher, the more of the night's haze is before it)
           } else {               // the crowns above, two depths of them, winding gaps between, and the night
-            c = nightAt(e); vec2 on = e.xz / max(e.y, 0.22), p;
+            c = nightAt(e, haze); vec2 on = e.xz / max(e.y, 0.22), p;
             for (int i = 0; i < 2; i++) {
               float far = 1.0 - float(i); p = vAt.xz + on * (0.3 + 1.9 * far); p = i == 0 ? vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6) : p;
               vec4 n = texture2D(uNoise, p * 0.052 + 0.31 * far); float crown = smoothstep(0.0, 0.13, abs(n.r - 0.5) + 0.05 * (n.g - 0.5)), t = texture2D(uLeaves, p / (2.3 + 0.5 * far), 1.2 * far).r, cut = mix(1.0, 0.3, crown), full = smoothstep(cut - 0.06 - 0.12 * far, cut + 0.12 + 0.12 * far, t);   // (the farther ones softer)
               vec3 own = mix(uMossA, uMossB, t) * (leaf * (0.2 + 0.45 * t) + uMoon * uThrough * glow * 0.3 * (1.2 - crown)) + air * 0.45;
-              c = mix(c, mix(own, uHaze + uMist * 0.16, 0.3 + 0.45 * far), full);
+              c = mix(c, mix(own, haze + uMist * 0.16, 0.3 + 0.45 * far), full);
             }
           }
         } else if (off > 3.9) {  // ferns
@@ -259,7 +259,7 @@ export function buildGrove(root, uniforms, land, random) {
           c = mix(c, air, 0.3 + 0.72 * (off - 4.0));
         } else if (off > 2.0) {  // the last trees, nothing but shapes, the farther the paler
           vec4 f = texture2D(uForest, vec2(vWay.y, clamp(y / ${HIGH.toFixed(1)}, 0.004, 0.996))), g = texture2D(uForest, vec2(vWay.y * 5.0 / 3.0 + 0.21, clamp(y / ${HIGH.toFixed(1)}, 0.004, 0.996)));
-          float low = smoothstep(3.5, 0.4, y); air = mix(air, nightAt(normalize(vAt - cameraPosition)), smoothstep(3.0, 7.0, y));   // (over their heads, the night)
+          float low = smoothstep(3.5, 0.4, y); air = mix(air, nightAt(normalize(vAt - cameraPosition), haze), smoothstep(3.0, 7.0, y));   // (over their heads, the night)
           c = mix(air, air * 0.82, g.g * (1.0 - 0.6 * low)); c = mix(c, air * 0.68, f.g * (1.0 - 0.5 * low)); c = mix(c, air * 0.45, f.r * (1.0 - 0.45 * low));
         } else {
           vec3 eye = cameraPosition - vAt; float far = length(eye);
@@ -289,8 +289,8 @@ export function buildGrove(root, uniforms, land, random) {
             c += uBell * uEmit * line * crack * (thin ? 0.15 : 1.0) * (1.0 - 0.7 * moss) * (0.16 * wells + 0.5 * rise * (0.35 + 0.65 * wells));
             c += air * 0.35 * edge_ * edge_ * edge_;   // (the haze behind it, creeping round its sides)
           }
-          c = mix(mix(air, nightAt(-eye / far) * 0.45, smoothstep(4.0, 7.5, high)), c, (1.0 - 0.6 * off) * smoothstep(${TALL.toFixed(1)}, 3.0, high) * 0.9);
-          c = mix(c, uHaze, 0.5 * smoothstep(1.7, 0.3, high));
+          c = mix(mix(air, nightAt(-eye / far, haze) * 0.45, smoothstep(4.0, 7.5, high)), c, (1.0 - 0.6 * off) * smoothstep(${TALL.toFixed(1)}, 3.0, high) * 0.9);
+          c = mix(c, haze, 0.5 * smoothstep(1.7, 0.3, high));
         }
         gl_FragColor = vec4(c, alpha);
         #include <tonemapping_fragment>
