@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1372 moves the skull of a Marked Boss beside its name, where it no longer covers Treasures on a phone, and takes it away the moment the Boss is beaten.
+
 v1371 pulls the camera back in all four lands of Again, Little Light (15% on phones, 9% on a computer) and tilts it 8 degrees flatter, so you see over half as much ground again ahead of you and slopes and ledges show their height. The jelly there is really 30% bigger, not only drawn bigger: what you see is what gets hit, on phones and computers alike. The apartment and the Elite and Boss fight views are unchanged. So that a bigger jelly can still walk out of everything, a few attacks there give way by a centimetre or so: the Holdfast's bite, butt and climb, the Broodkeeper's whistle, the Wickmother's breath, the Veilcrane's stepping rings, and the Farbell's Skip and Toll; the Stillclaw's flick stops following you slightly sooner.
 
 v1370 smooths the leveling curve in both worlds. The first level-up still takes 3 XP; the next six cost more (9, 16, 26, 38, 53, 70, from 5, 7, 10, 13, 18, 24), and after that each level costs 1.14 times the last instead of 30 XP more. Bugs drop the same XP. A run played well now gains about 7, 6, 5 and 4 levels in acts 1 to 4, where it was 9, 4, 4 and 4, so act 1's Boss is met one or two levels lower.
