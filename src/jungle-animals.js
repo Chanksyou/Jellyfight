@@ -330,7 +330,8 @@ export class Animals {
     const v = Math.min(home ? Math.max(0, l - 0.0112) : l, a.go * dt), was = a.y;
     if (l > 1e-5) { a.x += dx / l * v; a.z += dz / l * v; }
 const top = smooth(0.026, 0.011, Math.hypot(a.x - H.x, a.z - H.z));
-    a.y += (mix(this.banks.height(a.x, a.z), H.y + 0.02, top) - a.y) * (1 - Math.exp(-20 * dt));   // (over its chimney)
+    const up = (mix(this.banks.height(a.x, a.z), H.y + 0.02, top) - a.y) * (1 - Math.exp(-20 * dt)), most = 0.25 * dt;   // (over its chimney)
+    a.y += Math.max(-most, Math.min(most, up));   // (it climbs the lip of a cut bank, and isn't put on top of it)
     const slope = v > 1e-5 ? Math.max(-1, Math.min(1, Math.atan2(a.y - was, v))) : a.nose;
     a.nose += ((a.rear > 0 ? 0.5 + 0.08 * Math.sin(this.t * 9 + a.seed * 9) : a.does === 'pick' ? -0.22 + 0.12 * Math.sin(this.t * 8 + a.seed * 9) : slope) - a.nose) * (1 - Math.exp(-10 * dt));
     a.grown = 1;
