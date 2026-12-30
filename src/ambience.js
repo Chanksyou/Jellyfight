@@ -19,6 +19,10 @@ const glides = (...params) => { for (const p of params) if (p) p.automationRate 
 
 // A layer builds its nodes into `out` and returns { stop(at), gain? }. `n` is the shared noise.
 // air(): noise through a filter, its level breathing slowly (lfo: Hz, depth 0..1 of its level).
+// An oscillator on a gain takes four times the work of the noise it swells, so a slow swell is set by hand: whoever listens for the layer calls its `breathe`,
+// ten times a second, which up to SLOW Hz is, smoothed, the same swell
+const SLOW = 0.9;
+const byHand = (c, param, level, hz, depth) => { const from = c.currentTime; return (t) => param.setTargetAtTime(level * (1 + depth * Math.sin(6.2832 * hz * (t - from))), t, 0.1); };
 const air = (type, freq, q, level, lfo = 0, depth = 0) => (c, out, n) => {
   const src = c.createBufferSource(); src.buffer = n; src.loop = true;
   src.loopStart = 0; src.loopEnd = n.duration; src.playbackRate.value = 1;
@@ -26,13 +30,15 @@ const air = (type, freq, q, level, lfo = 0, depth = 0) => (c, out, n) => {
   const g = c.createGain(); g.gain.value = level;
   src.connect(f).connect(g).connect(out);
   const stops = [src];
-  if (lfo) {
+  const breathe = lfo && lfo <= SLOW ? byHand(c, g.gain, level, lfo, depth) : null;
+  if (lfo) glides(g.gain);
+  if (lfo && !breathe) {
     const o = c.createOscillator(), d = c.createGain();
-    o.frequency.value = lfo; d.gain.value = level * depth; glides(g.gain);
+    o.frequency.value = lfo; d.gain.value = level * depth;
     o.connect(d).connect(g.gain); stops.push(o); o.start();
   }
   src.start(0, Math.random() * (n.duration - 0.1));
-  return { stop: (at) => stops.forEach((s) => s.stop(at)), gain: g.gain, level };
+  return { stop: (at) => stops.forEach((s) => s.stop(at)), gain: g.gain, level, listen: breathe && ((p, t) => breathe(t)), breathe };
 };
 // hum(): sines at a base pitch and its harmonics, each a little quieter than the one below
 const hum = (base, level, harmonics = [1, 2, 3], wobble = 0.05) => (c, out) => {
@@ -43,9 +49,10 @@ const hum = (base, level, harmonics = [1, 2, 3], wobble = 0.05) => (c, out) => {
     const hg = c.createGain(); hg.gain.value = 1 / (1 + i * 1.6);
     o.connect(hg).connect(g); o.start(); stops.push(o);
   });
-  const l = c.createOscillator(), d = c.createGain();   // the motor's load wandering a little
-  l.frequency.value = 0.11; d.gain.value = level * wobble; glides(g.gain); l.connect(d).connect(g.gain); l.start(); stops.push(l);
-  return { stop: (at) => stops.forEach((s) => s.stop(at)), gain: g.gain, level };
+  glides(g.gain);
+  const wander = wobble ? byHand(c, g.gain, level, 0.11, wobble) : null, layer = { stop: (at) => stops.forEach((s) => s.stop(at)), gain: g.gain, level, busy: 0 };   // the motor's load wandering a little (busy: till when something else has its gain)
+  if (wander) layer.breathe = (t) => { if (t >= layer.busy) wander(t); };
+  return layer;
 };
 
 // A point appliance or a span of window glass. Pan towards the nearest part of a wide source.
@@ -59,6 +66,7 @@ const placed = (make, x, z, reach, halfWidth = 0, behindDoor = null, drive = nul
   else filter.connect(out);
   const layer = make(c, gain, n);
   layer.listen = (p, t, powered) => {
+    layer.breathe?.(t);
     const dx = x - p.x, side = Math.sign(dx) * Math.max(0, Math.abs(dx) - halfWidth), dz = z - p.z;
     const distance = Math.hypot(side, dz), near = 1 / (1 + (distance / reach) ** 2);
     // Across a doorway the room falls away. Smooth both changes so crossing the threshold never clicks.
@@ -89,25 +97,26 @@ const heard = (make, how, side = (h) => h.side) => (c, out, n) => {
   gain.gain.value = 0; glides(gain.gain, pan?.pan);
   if (pan) gain.connect(pan).connect(out); else gain.connect(out);
   const layer = make(c, gain, n);
-  layer.listen = (p, t, powered, hears) => { gain.gain.setTargetAtTime(hears ? how(hears, t) : 0, t, 0.35); pan?.pan.setTargetAtTime((hears ? side(hears, p) * 0.6 : 0) || 0, t, 0.3); };
+  layer.listen = (p, t, powered, hears) => { layer.breathe?.(t); gain.gain.setTargetAtTime(hears ? how(hears, t) : 0, t, 0.35); pan?.pan.setTargetAtTime((hears ? side(hears, p) * 0.6 : 0) || 0, t, 0.3); };
+  layer.unplug = () => (pan || gain).disconnect();
   return layer;
 };
-// Out of doors most of it is out of hearing most of the time, so a layer is only there while it can be heard: built when `loud` first gives it something, put away 3 s after it last did
+// Out of doors most of it is out of hearing most of the time, so a layer is only there while it can be heard: built when `loud` first gives it something, put away 3 s after it last did (and unplugged: what mixes several voices works on after they end)
 const asNeeded = (make, loud) => (c, out, n) => {
   let L = null, last = 0;
   return {
     stop: (at) => L?.stop(at),
-    listen(p, t, powered, h) { if (h && loud(h, t) > 0.001) { L ||= make(c, out, n); last = t; } else if (L && t > last + 3) { L.stop(t); L = null; } L?.listen(p, t, powered, h); },
+    listen(p, t, powered, h) { if (h && loud(h, t) > 0.001) { L ||= make(c, out, n); last = t; } else if (L && t > last + 3) { L.stop(t); L.unplug?.(); L = null; } L?.listen(p, t, powered, h); },
   };
 };
 const near = (make, how, side) => asNeeded(heard(make, how, side), how);
 // insects: two high notes trembling fast, swelling and sinking slowly
 const crickets = (pitch, shake, swell, level) => (c, out) => {
-  const o = c.createOscillator(), am = c.createGain(), slow = c.createGain(), a = c.createOscillator(), b = c.createOscillator(), ad = c.createGain(), bd = c.createGain();
-  o.frequency.value = pitch; am.gain.value = 0.5; ad.gain.value = 0.5; a.frequency.value = shake; slow.gain.value = level * 0.55; bd.gain.value = level * 0.45; b.frequency.value = swell; glides(slow.gain);
-  a.connect(ad).connect(am.gain); b.connect(bd).connect(slow.gain); o.connect(am).connect(slow).connect(out);
-  for (const s of [o, a, b]) s.start();
-  return { stop: (at) => [o, a, b].forEach((s) => s.stop(at)), gain: slow.gain, level };
+  const o = c.createOscillator(), am = c.createGain(), slow = c.createGain(), a = c.createOscillator(), ad = c.createGain();
+  o.frequency.value = pitch; am.gain.value = 0.5; ad.gain.value = 0.5; a.frequency.value = shake; slow.gain.value = level * 0.55; glides(slow.gain);
+  a.connect(ad).connect(am.gain); o.connect(am).connect(slow).connect(out);
+  for (const s of [o, a]) s.start();
+  return { stop: (at) => [o, a].forEach((s) => s.stop(at)), gain: slow.gain, level, breathe: byHand(c, slow.gain, level * 0.55, swell, 0.45 / 0.55) };
 };
 const RIVER = [near(air('lowpass', 700, 0.6, 0.16, 0.31, 0.2), (h) => h.water), near(air('bandpass', 1500, 0.9, 0.12, 1.7, 0.35), (h) => h.water * h.water)];   // its body, and its chatter close by
 const JUNGLE = [
@@ -167,6 +176,12 @@ const lastToads = (pitch, shake, level, from, leaves, talk) => near(crickets(pit
 // seven seconds of air, another in each ear, and white: the noise the rooms share has next to nothing over 2 kHz. Worked out once
 let AIR = null;
 const openAir = () => { if (AIR) return AIR; const R = 32000; AIR = new AudioBuffer({ numberOfChannels: 2, length: R * 7, sampleRate: R }); for (const k of [0, 1]) { const d = AIR.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; } return AIR; };
+// a way out of a voice that is silent most of the time: unplugged from `out`, where all its parts cost nothing, but while `loud` gives it something and 4 s after
+const rarely = (w, out) => {
+  const end = w.p || w.g; let on = false, last = 0; end.disconnect();
+  w.loud = (v, t, k) => { if (v > 1e-4) { last = t; if (!on) { on = true; end.connect(out); } } else if (on && t > last + 4) { on = false; end.disconnect(); } w.g.gain.setTargetAtTime(v, t, k); };
+  return w;
+};
 // one voice of it, and ways out of that: each a filter, a level and a side of its own (k-rate: what glides over half a second is worked out again 350 times a second and not 48,000, which is most of what all this costs)
 const stream = (c, out) => {
   const s = c.createBufferSource(); s.buffer = openAir(); s.loop = true; s.start(0, rnd() * 6);
@@ -176,7 +191,7 @@ const stream = (c, out) => {
 // a dead tree, glassy in a salt tower, from where they stand. Where the river has been it is lower and softer
 const NOTES = [[233, 262, 311], [698, 784, 932]], swells = (h, t) => Math.min(1, 0.5 + 0.34 * Math.sin(t * 0.41) + 0.2 * Math.sin(t * 0.153 + 2) + 0.5 * h.gust);
 const SALT_WIND = (c, out) => {
-  const src = stream(c, out), flat = src.way('bandpass', 700, 0.7), rush = src.way('bandpass', 1700, 0.8), salt = src.way('bandpass', 5200, 0.9), ring = [src.way('bandpass', 262, 38), src.way('bandpass', 784, 55)]; let turn = -1, which = -1;
+  const src = stream(c, out), flat = src.way('bandpass', 700, 0.7), rush = src.way('bandpass', 1700, 0.8), salt = src.way('bandpass', 5200, 0.9), ring = [src.way('bandpass', 262, 38), src.way('bandpass', 784, 55)].map((w) => rarely(w, out)); let turn = -1, which = -1;
   return {
     stop: src.stop,
     listen(p, t, powered, h) {
@@ -189,20 +204,20 @@ const SALT_WIND = (c, out) => {
       // (a note lasts one turn of 7 s, from nothing to nothing; about one turn in three has one)
       const now = Math.floor(t / 7), u = t / 7 - now;
       if (now !== turn) { turn = now; const r = nth(now); which = r < 0.19 ? 0 : r < 0.36 ? 1 : -1; if (which >= 0) ring[which].f.frequency.setValueAtTime(NOTES[which][Math.floor(nth(now + 0.5) * 3)], t); }
-      for (let i = 0; i < 2; i++) { const near = i ? h.tower : h.tree, side = i ? h.towerSide : h.treeSide; set(ring[i].g.gain, i === which ? open * near * swell * Math.sin(Math.PI * u) ** 2 * (i ? 0.24 : 0.13) : 0, 0.4); if (ring[i].p) set(ring[i].p.pan, side * 0.7); }
+      for (let i = 0; i < 2; i++) { const near = i ? h.tower : h.tree, side = i ? h.towerSide : h.treeSide; ring[i].loud(i === which ? open * near * swell * Math.sin(Math.PI * u) ** 2 * (i ? 0.24 : 0.13) : 0, t, 0.4); if (ring[i].p) set(ring[i].p.pan, side * 0.7); }
     },
   };
 };
 // the sea the shore was, out beyond where the bog is not: one wave after another, 9 to 15 s from one to the next and no two as high. Each gathers, goes over, and draws back hissing
 const wave = (t, every, from) => { const u = t / every + from, i = Math.floor(u), at = u - i + 0.16 * (nth(i + from * 7) - 0.5), high = 0.45 + 0.55 * nth(i * 3 + from), up = Math.min(1, Math.max(0, at / 0.42)); return { gather: high * up * up * (3 - 2 * up) * Math.min(1, Math.max(0, (0.72 - at) / 0.26)), wash: high * Math.min(1, Math.max(0, (at - 0.36) / 0.12)) * Math.max(0, 1 - (at - 0.36) / 0.56) ** 2 }; };
 const SURF = (c, out) => {
-  const src = stream(c, out), ways = [[11.3, 0.2, 0.25], [14.9, 0.65, -0.3]].map(([every, from, off]) => ({ every, from, off, low: src.way('bandpass', 520, 0.8), top: src.way('bandpass', 2400, 0.6) }));
+  const src = stream(c, out), ways = [[11.3, 0.2, 0.25], [14.9, 0.65, -0.3]].map(([every, from, off]) => ({ every, from, off, low: src.way('bandpass', 520, 0.8), top: rarely(src.way('bandpass', 2400, 0.6), out) }));
   return {
     stop: src.stop,
     listen(p, t, powered, h) {
       if (!h) return;
       const on = still(h) * wide(h) * (1 - 0.25 * h.bog) * (1 - 0.5 * h.crystals), set = (param, v, k = 0.5) => param.setTargetAtTime(v, t, k);
-      for (const w of ways) { const { gather, wash } = wave(t, w.every, w.from); set(w.low.g.gain, on * (0.1 + 0.9 * gather) * 0.036); set(w.low.f.frequency, 430 + 520 * gather); set(w.top.g.gain, on * wash * 0.026, 0.3); set(w.top.f.frequency, 3300 - 1500 * wash, 0.6); if (w.low.p) { set(w.low.p.pan, w.off - 0.4 * h.bogSide); set(w.top.p.pan, w.off * 1.4 - 0.4 * h.bogSide); } }
+      for (const w of ways) { const { gather, wash } = wave(t, w.every, w.from); set(w.low.g.gain, on * (0.1 + 0.9 * gather) * 0.036); set(w.low.f.frequency, 430 + 520 * gather); w.top.loud(on * wash * 0.026, t, 0.3); set(w.top.f.frequency, 3300 - 1500 * wash, 0.6); if (w.low.p) { set(w.low.p.pan, w.off - 0.4 * h.bogSide); set(w.top.p.pan, w.off * 1.4 - 0.4 * h.bogSide); } }
     },
   };
 };
@@ -213,9 +228,9 @@ export const SCALE = [466, 523, 622, 698, 784, 932, 1047, 1245, 1397, 1568];
 const worked = (secs, fill, f0, level, how, side, drift = 0.12, R = 24000) => {
   let b = null; const ready = () => { if (!b) { b = new AudioBuffer({ numberOfChannels: 2, length: Math.round(R * secs), sampleRate: R }); fill([b.getChannelData(0), b.getChannelData(1)], R); } };
   const layer = near((c, to) => {
-    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = drift && c.createOscillator(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = f0; f.Q.value = -3; g.gain.value = level;
-    s.connect(f).connect(g).connect(to); s.start(0, rnd() * (secs - 0.1)); if (o) { const by = c.createGain(); o.frequency.value = 0.07; by.gain.value = drift; o.connect(by).connect(s.playbackRate); o.start(); }
-    return { stop: (at) => { s.stop(at); o && o.stop(at); } };
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = f0; f.Q.value = -3; g.gain.value = level;
+    s.connect(f).connect(g).connect(to); s.start(0, rnd() * (secs - 0.1));
+    return { stop: (at) => s.stop(at), breathe: drift ? byHand(c, s.playbackRate, 1, 0.07, drift) : null };
   }, how, side);
   return (c, out, n) => { ready(); return layer(c, out, n); };
 };
@@ -240,9 +255,9 @@ const cricket = (hz, gap, own, level, x, z) => worked(8 * gap, (d, R) => { for (
 const plain = (h) => 1 - 0.7 * Math.max(h.pools, 0.6 * h.reef, h.crystals), alone = (h) => h.spring * plain(h) * still(h);
 // Glass, down in the crater: long notes, each swelling and dying in a time of its own, so that no two chords are the same; and under them two so close that they turn slowly against each other
 const GLASS = asNeeded((c, out) => {
-  const v = [[0, 0, 0.0045], [0, 0, 0.0035], [11, 4, 0.005], [13.7, 6, 0.0036], [17.3, 8, 0.0028]].map(([turn, from, k], i) => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner?.(); o.frequency.value = SCALE[from] + 0.31 * (i === 1); g.gain.value = 0; o.connect(g); if (p) { p.pan.value = [-0.4, 0.4, -0.6, 0.6, 0.1][i]; g.connect(p).connect(out); } else g.connect(out); o.start(); return { o, g, turn, from, k, now: -1 }; });
+  const v = [[0, 0, 0.0045], [0, 0, 0.0035], [11, 4, 0.005], [13.7, 6, 0.0036], [17.3, 8, 0.0028]].map(([turn, from, k], i) => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner?.(); glides(o.frequency, g.gain, p?.pan); o.frequency.value = SCALE[from] + 0.31 * (i === 1); g.gain.value = 0; o.connect(g); if (p) { p.pan.value = [-0.4, 0.4, -0.6, 0.6, 0.1][i]; g.connect(p).connect(out); } else g.connect(out); o.start(); return { o, g, turn, from, k, now: -1 }; });
   return {
-    stop: (at) => v.forEach((q) => q.o.stop(at)),
+    stop: (at) => v.forEach((q) => q.o.stop(at)), unplug: () => v.forEach((q) => (q.p || q.g).disconnect()),
     listen(p, t, powered, h) {
       const on = h ? h.crystals * still(h) : 0;
       for (const q of v) {
@@ -256,10 +271,10 @@ const GLASS = asNeeded((c, out) => {
 // The dunes: loose sand hissing over the crests as the wind swells, and that wind in the ribs, hollow, its note rising with it (and an octave up, for a phone's speaker)
 const DUNES = asNeeded((c, out, n) => {
   const s = c.createBufferSource(); s.buffer = n; s.loop = true; s.start(0, 2.1);
-  const way = (type, hz, q) => { const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner?.(); f.type = type; f.frequency.value = hz; f.Q.value = q; g.gain.value = 0; s.connect(f).connect(g); if (p) g.connect(p).connect(out); else g.connect(out); return { f, g, p }; };
+  const way = (type, hz, q) => { const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner?.(); glides(f.frequency, g.gain, p?.pan); f.type = type; f.frequency.value = hz; f.Q.value = q; g.gain.value = 0; s.connect(f).connect(g); if (p) g.connect(p).connect(out); else g.connect(out); return { f, g, p }; };
   const sand = way('bandpass', 4300, 0.6), ribs = [way('bandpass', 311, 24), way('bandpass', 622, 34)];
   return {
-    stop: (at) => s.stop(at),
+    stop: (at) => s.stop(at), unplug: () => [sand, ...ribs].forEach((r) => (r.p || r.g).disconnect()),
     listen(p, t, powered, h) {
       const on = h ? h.bones * still(h) : 0, up = h ? swells(h, t) : 0, set = (param, v, k = 0.5) => param.setTargetAtTime(v, t, k);
       set(sand.g.gain, on * (0.1 + 0.9 * up ** 3) * 0.95); set(sand.f.frequency, 3600 + 1500 * up); if (sand.p) set(sand.p.pan, 0.6 * Math.sin(t * 0.23));
@@ -275,7 +290,7 @@ const SHORE = [
   worked(11, LAPS, 5200, 0.14, (h) => (0.18 + 0.82 * h.lap) * plain(h) * still(h) * (1 - 0.7 * h.bones), (h) => h.lapSide, 0.12, 16000),   // water, never far off, and loud beside it
   worked(9, TICKING, 9000, 0.13, (h) => (1 - 0.8 * h.awake) * (1 - h.bones) * (0.35 + 0.65 * h.gust) * small(h) * still(h), () => 0),
   cricket(3136, 0.47, 1, 0.11, -1.2, 0.3), cricket(3729, 0.61, 4, 0.09, 1.1, 0.7), cricket(2793, 0.74, 8, 0.07, 0.4, -1.2),   // (F, G and A flat, high up)
-  ...RIVER.map((layer) => asNeeded(layer, (h) => h.water)),
+  ...RIVER,
   near(air('bandpass', 620, 0.4, 0.17, 0.071, 0.3), (h) => h.woke * still(h), () => 0),   // water everywhere, a long way off: more with every third that wakes
   near(air('lowpass', 460, 0.6, 0.26, 0.83, 0.18), (h) => h.rush, (h) => h.rushSide), near(air('bandpass', 1700, 0.5, 0.2, 2.1, 0.25), (h) => h.rush * h.rush, (h) => h.rushSide),   // a river let go, coming: its weight, and its foam
   grains(26, 420, 1300, 0.016, 0.5, 2200, 0.065, alone, (h) => h.springSide), near(hum(174.6, 0.0035, [1, 1.498, 2.996], 0.3), alone, () => 0),   // a spring: a trickle, round and slow, and something warm under it
@@ -292,24 +307,24 @@ const gone = (h) => 1 - 0.85 * h.drawn, inWell = (h) => h.well * (0.6 + 0.4 * h.
 // the wind off the sea, wide and soft; and as it swells it finds the high ground's own voice: the black columns hollow and low, the eaten rock many thin notes, close together
 const SEA_WIND = (c, out, n) => {
   const src = c.createBufferSource(); src.buffer = n; src.loop = true; src.start(0, 1.1);
-  const way = (q, hz = 900) => { const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner?.(); f.type = 'bandpass'; f.Q.value = q; f.frequency.value = hz; g.gain.value = 0; src.connect(f).connect(g); if (p) g.connect(p).connect(out); else g.connect(out); return { f, g, p }; };
-  const flat = way(0.6), pipes = [175, 233, 262].map((hz) => way(30, hz)), cells = [932, 1047, 1397].map((hz) => way(48, hz));
+  const way = (q, hz = 900) => { const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner?.(); glides(f.frequency, g.gain, p?.pan); f.type = 'bandpass'; f.Q.value = q; f.frequency.value = hz; g.gain.value = 0; src.connect(f).connect(g); if (p) g.connect(p).connect(out); else g.connect(out); return { f, g, p }; };
+  const flat = way(0.6), pipes = [175, 233, 262].map((hz) => rarely(way(30, hz), out)), cells = [932, 1047, 1397].map((hz) => rarely(way(48, hz), out));
   return {
     stop: (at) => src.stop(at),
     listen(p, t, powered, h) {
       if (!h) return;
       const set = (param, v, k = 0.5) => param.setTargetAtTime(v, t, k), swell = swells(h, t), high = Math.max(h.columns, h.comb, h.dune);
       set(flat.g.gain, (0.05 + 0.95 * swell * swell) * (0.075 + 0.075 * high)); set(flat.f.frequency, (560 + 420 * high) * (0.75 + 0.5 * swell)); if (flat.p) set(flat.p.pan, 0.45 * Math.sin(t * 0.08));
-      pipes.forEach((r, i) => { set(r.g.gain, h.columns * swell * swell * Math.max(0, Math.sin(t * (0.31 + 0.07 * i) + i * 2.1)) * 0.5, 0.6); if (r.p) set(r.p.pan, h.columnsSide * 0.5 + 0.3 * (i - 1)); });
-      cells.forEach((r, i) => { set(r.g.gain, h.comb * swell * swell * Math.max(0, Math.sin(t * (0.43 + 0.09 * i) + i * 1.7)) * 0.8, 0.4); set(r.f.frequency, [932, 1047, 1397][i] * (0.985 + 0.03 * swell), 0.8); if (r.p) set(r.p.pan, h.combSide * 0.5 + 0.35 * (i - 1)); });
+      pipes.forEach((r, i) => { r.loud(h.columns * swell * swell * Math.max(0, Math.sin(t * (0.31 + 0.07 * i) + i * 2.1)) * 0.5, t, 0.6); if (r.p) set(r.p.pan, h.columnsSide * 0.5 + 0.3 * (i - 1)); });
+      cells.forEach((r, i) => { r.loud(h.comb * swell * swell * Math.max(0, Math.sin(t * (0.43 + 0.09 * i) + i * 1.7)) * 0.8, t, 0.4); set(r.f.frequency, [932, 1047, 1397][i] * (0.985 + 0.03 * swell), 0.8); if (r.p) set(r.p.pan, h.combSide * 0.5 + 0.35 * (i - 1)); });
     },
   };
 };
 // The Well: a breath that does not end, and in it a few long notes, each of which comes up out of nothing, holds, lets itself up one step, and is gone. More of them as the dawn comes
 const WELL_SONG = asNeeded((c, out) => {
-  const v = [[13, 0, 0.0065], [17.3, 2, 0.0055], [21.7, 4, 0.004], [11.9, 6, 0.003]].map(([turn, from, k], i) => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner?.(); o.frequency.value = SCALE[from] / 2; g.gain.value = 0; o.connect(g); if (p) { p.pan.value = [-0.3, 0.3, -0.55, 0.55][i]; g.connect(p).connect(out); } else g.connect(out); o.start(); return { o, g, turn, from, k, now: -1 }; });
+  const v = [[13, 0, 0.0065], [17.3, 2, 0.0055], [21.7, 4, 0.004], [11.9, 6, 0.003]].map(([turn, from, k], i) => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner?.(); glides(o.frequency, g.gain, p?.pan); o.frequency.value = SCALE[from] / 2; g.gain.value = 0; o.connect(g); if (p) { p.pan.value = [-0.3, 0.3, -0.55, 0.55][i]; g.connect(p).connect(out); } else g.connect(out); o.start(); return { o, g, turn, from, k, now: -1 }; });
   return {
-    stop: (at) => v.forEach((q) => q.o.stop(at)),
+    stop: (at) => v.forEach((q) => q.o.stop(at)), unplug: () => v.forEach((q) => (q.p || q.g).disconnect()),
     listen(p, t, powered, h) {
       const on = h ? inWell(h) : 0;
       v.forEach((q, i) => {
@@ -327,7 +342,7 @@ const COAST = [
   near(air('bandpass', 3100, 0.45, 0.2, 7.3, 0.12), (h) => h.wash, (h) => h.surfSide * 0.7), near(air('bandpass', 5400, 0.7, 0.13, 3.1, 0.25), (h) => h.back, (h) => h.surfSide * 0.6),       // running up the sand; and drawing back through it
   grains(34, 1500, 4800, 0.0014, 0, 5600, 0.1, (h) => h.back, (h) => h.surfSide * 0.8),                                                                                                      // with all the small stones and shells
   near(air('lowpass', 340, 0.6, 0.42, 0.9, 0.2), (h) => h.surge, (h) => h.surfSide), near(air('bandpass', 1900, 0.4, 0.26, 2.3, 0.2), (h) => h.surge * h.surge, (h) => h.surfSide),             // the long one, coming in
-  ...RIVER.map((layer) => asNeeded(layer, (h) => h.water)), near(air('lowpass', 1000, 0.5, 0.17, 1.3, 0.12), (h) => h.fall, (h) => h.fallSide), near(air('bandpass', 2700, 0.5, 0.09, 2.7, 0.15), (h) => h.fall, (h) => h.fallSide),   // the river the shore let go; and where it comes down
+  ...RIVER, near(air('lowpass', 1000, 0.5, 0.17, 1.3, 0.12), (h) => h.fall, (h) => h.fallSide), near(air('bandpass', 2700, 0.5, 0.09, 2.7, 0.15), (h) => h.fall, (h) => h.fallSide),   // the river the shore let go; and where it comes down
   near(air('bandpass', 640, 1.1, 0.065, 0.31, 0.95), (h) => h.lap, (h) => h.lapSide), near(air('bandpass', 1150, 1.4, 0.05, 0.47, 0.95), (h) => h.lap * h.lap, (h) => h.lapSide * 0.4),        // still water turning over at an edge
   near(hum(58.27, 0.03, [1, 2.003, 3.01, 4.02], 0.35), (h) => inWell(h) * 0.9, (h) => h.wellSide), near(air('bandpass', 350, 1.4, 0.1, 0.09, 0.6), inWell, (h) => h.wellSide), WELL_SONG,
   near(hum(77.8, 0.02, [1, 2.01, 3.02, 5.03], 0.3), (h, t) => h.dune * Math.max(0, swells(h, t) - 0.55) * 2.2, (h) => h.duneSide * 0.5), near(air('bandpass', 4300, 0.6, 0.18), (h, t) => h.dune * swells(h, t) ** 3 * 0.8, (h, p) => h.duneSide * 0.6),   // a great dune, humming under its breath while the wind has hold of it, and the sand going over its crest
@@ -693,6 +708,7 @@ export class Ambience {
     if (e === FRIDGE_KICK && BEDS[this.act]?.includes(FRIDGE)) {
       // The compressor catches, then settles back into its steady hum.
       const motor = this.layers[BEDS[this.act].indexOf(FRIDGE)];
+      motor.busy = c.currentTime + 9;
       motor.gain.setTargetAtTime(motor.level * 1.32, c.currentTime + 0.1, 0.4);
       motor.gain.setTargetAtTime(motor.level, c.currentTime + 3, 1.4);
     }

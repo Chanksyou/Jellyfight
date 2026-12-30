@@ -538,11 +538,13 @@ const ROOM = { off: false, boss: false, intensity: 0, paused: false, dawn: 0 };
 async function renderBed(act, state = {}, secs = 5) {
   const { Ambience } = await import('../ambience.js'), R = 16000, oc = new OfflineAudioContext(1, R * secs, R);
   const A = new Ambience(oc, oc.destination);
-  A.update(0, { ...ROOM, act, ...state }, { x: 3, z: 3, rx: 1, rz: 0 });
+  const listen = () => A.update(0.1, { ...ROOM, act, ...state }, { x: 3, z: 3, rx: 1, rz: 0 });   // ten times a second, as in play: its slow swells are set then
+  A.once = () => false;   // the bed alone
+  listen(); for (let t = 0.1; t < secs; t += 0.1) oc.suspend(t).then(() => { listen(); oc.resume(); });
   const d = (await oc.startRendering()).getChannelData(0), from = R * 2;
-  let sum = 0, peak = 0, cross = 0, bad = 0;
-  for (let i = from; i < d.length; i++) { const a = d[i]; if (!Number.isFinite(a)) bad++; sum += a * a; peak = Math.max(peak, Math.abs(a)); if (i > from && (a >= 0) !== (d[i - 1] >= 0)) cross++; }
-  return { rms: Math.sqrt(sum / (d.length - from)), peak, zcr: cross / (d.length - from), bad, layers: A.layers.length };
+  let sum = 0, peak = 0, high = 0, bad = 0;
+  for (let i = from; i < d.length; i++) { const a = d[i]; if (!Number.isFinite(a)) bad++; sum += a * a; peak = Math.max(peak, Math.abs(a)); high += (a - 2 * d[i - 1] + d[i - 2]) ** 2; }
+  return { rms: Math.sqrt(sum / (d.length - from)), peak, high: Math.sqrt(high / sum), bad, layers: A.layers.length };
 }
 
 story('sound/ambience-turns-with-the-listener', {
@@ -571,8 +573,8 @@ story('sound/ambience-has-a-bed-per-act', {
     for (const act of [1, 2, 3, 4]) beds.push(await renderBed(act));
     const [a1, a2, a3, a4] = beds, same = BEDS[4].every((l) => BEDS[1].includes(l)) && BEDS[1].length === BEDS[4].length + 2;   // act 1 adds its rain
     const heard = beds.every((b) => b.rms > 0.002 && b.peak < 0.35 && !b.bad && b.layers > 0);
-    const apart = Math.abs(a2.zcr - a1.zcr) > 0.004 && Math.abs(a3.zcr - a1.zcr) > 0.002 && Math.abs(a3.zcr - a2.zcr) > 0.002;
-    return ok(heard && apart && same && Math.abs(a4.rms - a1.rms) < a1.rms * 0.35, { beds: beds.map((b) => ({ rms: +b.rms.toFixed(4), peak: +b.peak.toFixed(3), zcr: +b.zcr.toFixed(3), layers: b.layers })), same });
+    const apart = a2.high > a1.high * 1.5 && a3.high < a1.high * 0.5;   // how much of it is high up: 0.053, 0.024 and 0.005, each within 5% on any roll
+    return ok(heard && apart && same && Math.abs(a4.rms - a1.rms) < a1.rms * 0.35, { beds: beds.map((b) => ({ rms: +b.rms.toFixed(4), peak: +b.peak.toFixed(3), high: +b.high.toFixed(4), layers: b.layers })), same });
   },
 });
 
@@ -743,6 +745,65 @@ story('sound/music-hits-reuse-their-noise-lanes', {
       if (Math.sqrt(e / d.length) > 0.05) loud++;
     }
     return ok(Object.keys(want).every((k) => got[k] === want[k] && lanes[k] <= 4) && loud === 5, { got, lanes, loud });
+  },
+});
+
+// what is wired to what, from now on: `at(out)` gives every node whose sound reaches `out`, all of which Chrome works at, sounding or not; `slow` counts the oscillators under 1 Hz that turn a knob
+function wiring() {
+  const into = new Map(), { connect, disconnect } = AudioNode.prototype, W = { slow: 0, at(out, seen = new Set()) { for (const n of into.get(out) || []) if (!seen.has(n)) { seen.add(n); W.at(n, seen); } return seen; } };
+  stub(AudioNode.prototype, 'connect', function (to, ...a) { if (to instanceof AudioNode) into.set(to, (into.get(to) || new Set()).add(this)); else if (this instanceof GainNode && [...into.get(this) || []].some((o) => o instanceof OscillatorNode && o.frequency.value < 1)) W.slow++; return connect.call(this, to, ...a); });
+  stub(AudioNode.prototype, 'disconnect', function (...a) { for (const [to, from] of into) if (!a.length || a[0] === to) from.delete(this); return disconnect.apply(this, a); });
+  return W;
+}
+
+story('sound/the-musics-hall-and-echo-rest', {
+  about: 'The music\'s reverb and echo are plugged in while a song that is heard in them plays and till it has died away. Over a recording only the drums play: they never plug in the echo, and the reverb only for a crash and its tail. Left in, the two took more work than all the rest of the music, all the time, and a phone\'s sound broke up. The crash rings on as long as ever.',
+  setup() {},
+  async play() {
+    const { Music } = await import('../music.js'), W = wiring(), R = 16000;
+    const night = async (song, I, secs, then) => {
+      const c = new OfflineAudioContext(2, R * secs, R), m = new Music(c, c.destination), crash = m.crash.bind(m), rooms = [], hits = []; m.I = m.target = I; m.play(song, 0);
+      m.crash = (t, v) => { if (v > 0.0005) hits.push(t); return crash(t, v); };
+      const look = () => { m.schedule(c.currentTime + 0.2); const on = [...W.at(c.destination)]; rooms.push([c.currentTime, on.some((n) => n instanceof ConvolverNode), on.some((n) => n instanceof DelayNode)]); };
+      look(); for (let t = 0.25; t < secs; t += 0.25) c.suspend(t).then(() => { if (then && c.currentTime === 2) m.play(then, 0.5); look(); c.resume(); });
+      const d = (await c.startRendering()).getChannelData(0), loud = (from, to) => { let e = 0; const a = d.subarray(Math.floor(from * R), Math.floor(to * R)); for (const v of a) e += v * v; return Math.sqrt(e / a.length); };
+      return { rooms, hits, loud };
+    };
+    const soft = await night('kit124', 0.3, 6), hard = await night('kit124', 1, 20), song = await night('bloom', 0.8, 14, 'kit124');
+    const hall = (n) => n.rooms.filter((r) => r[1]).length / n.rooms.length, echo = (n) => n.rooms.filter((r) => r[2]).length;
+    const covered = hard.hits.length > 0 && hard.hits.every((t) => hard.rooms.every(([at, on]) => at < t || at > t + 3.4 || on));
+    const sung = song.rooms.every(([at, h, e]) => at > 9 || (h && e)), rests = !song.rooms.at(-1)[2];
+    return ok(hall(soft) === 0 && !echo(soft) && covered && hall(hard) < 0.5 && !echo(hard) && sung && rests, { soft: hall(soft), hard: hall(hard), echo: [echo(soft), echo(hard)], hits: hard.hits.length, covered, sung, rests });
+  },
+});
+
+story('sound/the-fridge-hum-swells-when-its-motor-catches', {
+  about: 'When the fridge kicks in, its hum rises by a third and settles over some seconds: its slow wandering waits till that is over and then goes on.',
+  setup() {},
+  async play() {
+    const { Ambience, ONCE } = await import('../ambience.js');
+    const c = new OfflineAudioContext(2, 128, 16000), A = new Ambience(c, c.destination), HERE = { x: 3, z: 3, rx: 1, rz: 0 }, kick = ONCE[1].find((e) => e.name === 'fridge-kick'); let t = 0; Object.defineProperty(c, 'currentTime', { get: () => t });
+    const once = A.once.bind(A), go = (secs) => { for (let i = 0; i < secs * 10; i++) { t += 0.1; A.update(0.1, { ...ROOM, act: 1 }, HERE); } }; A.once = () => false; go(1);
+    const motor = A.layers[0], asked = []; stub(motor.gain, 'setTargetAtTime', (v, at) => asked.push([v / motor.level, at])); const from = t; once(kick, HERE, 1, ROOM); go(20);
+    const risen = asked.filter(([, at]) => at < from + 2.9), later = asked.filter(([, at]) => at > from + 10);
+    return ok(risen.length === 1 && risen[0][0] > 1.3 && later.length > 50, { risen, later: later.length });
+  },
+});
+
+story('sound/a-lands-bed-is-light-on-a-phone', {
+  about: 'The sound of each new land is little work for a phone: only so many parts are plugged in, out in the open and with everything heard at once, for what can no longer be heard is unplugged, no slow oscillator turns a knob (four times the work of the noise it swells), and whatever glides is worked out in steps, not 48,000 times a second.',
+  setup() {},
+  async play() {
+    const { Ambience } = await import('../ambience.js'), W = wiring(), { setTargetAtTime } = AudioParam.prototype, got = {}, HERE = { x: 0, z: 0, rx: 1, rz: 0 }; let bus = null, act = '', t = 0; const dear = new Set();
+    stub(AudioParam.prototype, 'setTargetAtTime', function (...a) { if (this !== bus && this.automationRate !== 'k-rate') dear.add(act); return setTargetAtTime.apply(this, a); });
+    const hears = (all) => new Proxy({}, { get: (o, k) => (/[sS]ide$/.test(k) ? 0 : k === 'calm' ? 1 : k === 'gust' ? 0.3 : all) });
+    for (act of ['jungle', 'mire', 'shore', 'coast']) {
+      const c = new OfflineAudioContext(2, 128, 16000), A = new Ambience(c, c.destination); t = 0; Object.defineProperty(c, 'currentTime', { get: () => t }); bus = A.bus.gain; A.once = () => false;
+      const mean = (h, secs) => { let n = 0; for (let i = 0; i < secs * 10; i++) { t += 0.1; A.update(0.1, { act, off: false, boss: false, intensity: 0, paused: false, dawn: 0, hears: h }, HERE); n += W.at(A.bus).size; } return Math.round(n / secs / 10); };
+      mean(hears(1), 20); mean(hears(0), 10); got[act] = [mean(hears(0), 120), mean(hears(1), 120)];   // (parts plugged in, on average; first all that there is comes and goes again)
+    }
+    const MOST = { jungle: [16, 38], mire: [27, 64], shore: [50, 125], coast: [21, 165] };   // a little over what they are now; a new sound may raise them, once its cost is known
+    return ok(Object.keys(MOST).every((k) => got[k][0] <= MOST[k][0] && got[k][1] <= MOST[k][1]) && !W.slow && !dear.size, { got, slow: W.slow, dear: [...dear] });
   },
 });
 
