@@ -2650,5 +2650,124 @@
    }
   ],
   "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
+ "boss-underbell.mp3": {
+  "from": [
+   {
+    "role": "under-rise",
+    "soundza": "Leather Stretch Pull (cmx5p0756ylv87pqmsut5ojvg, https://soundza.com/sound/leather-stretch-pull); Rubber Stretch Squelch (cmx5npdznrceym506fwjs5bgp, https://soundza.com/sound/rubber-stretch-squelch); Underwater Bubbling (cmukdxx4c2e1zmn76gdj72g3u, https://soundza.com/sound/underwater-bubbling); Wet Rubber Stretch (cmx8df1v1qw6dj86jsswpxhyo, https://soundza.com/sound/wet-rubber-stretch)",
+    "date": "2026-12-30",
+    "edits": "3 takes: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-fall",
+    "soundza": "Body Splash Into Water (cmvi9z55vdazeqpj0m9c3tjvy, https://soundza.com/sound/body-splash-into-water); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Squelching Footsteps On Mud (cmvffy7s3uba71t4grkc1o100, https://soundza.com/sound/squelching-footsteps-on-mud); Wet Body Drop (cmvi9q1dzivhuaisi48eusi0g, https://soundza.com/sound/wet-body-drop); Wet Cloth Fish Slapping (cmv0gv3imfuaa6ckv5qmqqfyg, https://soundza.com/sound/wet-cloth-fish-slapping); Wet Towel Floor Impact (cmviacabaxa18ks0h2otqo2io, https://soundza.com/sound/wet-towel-floor-impact)",
+    "date": "2026-12-30",
+    "edits": "4 takes: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-stab",
+    "soundza": "Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Squelching Footsteps On Mud (cmvffy7s3uba71t4grkc1o100, https://soundza.com/sound/squelching-footsteps-on-mud); Wet Cloth Fish Slapping (cmv0gv3imfuaa6ckv5qmqqfyg, https://soundza.com/sound/wet-cloth-fish-slapping); Wet Impact Flesh Hit (cmviabb3h3e5vea48zzxxee4g, https://soundza.com/sound/wet-impact-flesh-hit); Wet Splat Impact (cmv8vtd2e1c290oed7rslu2n6, https://soundza.com/sound/wet-splat-impact)",
+    "date": "2026-12-30",
+    "edits": "4 takes: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-burst",
+    "soundza": "Large Water Splash (cmvovnu51je45gp28i6jg8uvb, https://soundza.com/sound/large-water-splash); Squelching Footsteps On Mud (cmvffy7s3uba71t4grkc1o100, https://soundza.com/sound/squelching-footsteps-on-mud); Water Gulps (cmv918rfatfexp8h5k44z4r7d, https://soundza.com/sound/water-gulps); Wet Splat Impact (cmv8vtd2e1c290oed7rslu2n6, https://soundza.com/sound/wet-splat-impact)",
+    "date": "2026-12-30",
+    "edits": "3 takes: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-drag",
+    "soundza": "Rubber Stretch Squelch (cmx5npdznrceym506fwjs5bgp, https://soundza.com/sound/rubber-stretch-squelch); Squelching Footsteps On Mud (cmvffy7s3uba71t4grkc1o100, https://soundza.com/sound/squelching-footsteps-on-mud); Stone Scrape Drag (cmvl83dkl5j1ozubuhqwx39x0, https://soundza.com/sound/stone-scrape-drag); Underwater Bubbling (cmukdxx4c2e1zmn76gdj72g3u, https://soundza.com/sound/underwater-bubbling)",
+    "date": "2026-12-30",
+    "edits": "2 takes: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-toll",
+    "soundza": "Church Bell Tolling (cmv8z5vyw2c0zmu9ia8yogr8n, https://soundza.com/sound/church-bell-tolling); Deep Bass Thump (cmujfjufewmhzlr96k6mqcbnl, https://soundza.com/sound/deep-bass-thump); Underwater Bubbling (cmukdxx4c2e1zmn76gdj72g3u, https://soundza.com/sound/underwater-bubbling); Underwater Perc 13 (cmv5sxlxa020y06l6przsf82l, https://soundza.com/sound/underwater-perc-13); Underwater Thunder Rumble (cmvl7fzjibwr41d01ob8dc3ix, https://soundza.com/sound/underwater-thunder-rumble)",
+    "date": "2026-12-30",
+    "edits": "2 takes: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-toll-back",
+    "soundza": "Church Bell Tolling (cmv8z5vyw2c0zmu9ia8yogr8n, https://soundza.com/sound/church-bell-tolling); Deep Bass Thump (cmujfjufewmhzlr96k6mqcbnl, https://soundza.com/sound/deep-bass-thump); Reverse Reverbed Breath Whoosh (cmujfot33m18pdkflxyvk11ih, https://soundza.com/sound/reverse-reverbed-breath-whoosh); Underwater Bubbling (cmukdxx4c2e1zmn76gdj72g3u, https://soundza.com/sound/underwater-bubbling); Underwater Perc 13 (cmv5sxlxa020y06l6przsf82l, https://soundza.com/sound/underwater-perc-13); Underwater Thunder Rumble (cmvl7fzjibwr41d01ob8dc3ix, https://soundza.com/sound/underwater-thunder-rumble)",
+    "date": "2026-12-30",
+    "edits": "1 take: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-seeds",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Soft Poof (cmvjpg9jfuezguz4lb35ijvwv, https://soundza.com/sound/soft-poof); Water Gulps (cmv918rfatfexp8h5k44z4r7d, https://soundza.com/sound/water-gulps); Water On Burning Wood Sizzle (cmvl5opztewru0mq32k9q5r0h, https://soundza.com/sound/water-on-burning-wood-sizzle)",
+    "date": "2026-12-30",
+    "edits": "2 takes: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-seeds-back",
+    "soundza": "Reverse Reverbed Breath Whoosh (cmujfot33m18pdkflxyvk11ih, https://soundza.com/sound/reverse-reverbed-breath-whoosh); Water On Burning Wood Sizzle (cmvl5opztewru0mq32k9q5r0h, https://soundza.com/sound/water-on-burning-wood-sizzle)",
+    "date": "2026-12-30",
+    "edits": "1 take: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-close",
+    "soundza": "Body Splash Into Water (cmvi9z55vdazeqpj0m9c3tjvy, https://soundza.com/sound/body-splash-into-water); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Water Gulps (cmv918rfatfexp8h5k44z4r7d, https://soundza.com/sound/water-gulps); Wet Cloth Fish Slapping (cmv0gv3imfuaa6ckv5qmqqfyg, https://soundza.com/sound/wet-cloth-fish-slapping); Wet Towel Floor Impact (cmviacabaxa18ks0h2otqo2io, https://soundza.com/sound/wet-towel-floor-impact)",
+    "date": "2026-12-30",
+    "edits": "2 takes: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-drop",
+    "soundza": "Body Fall With Leaf Crush (cmvi9sxl744yuhzqeo7kddda5, https://soundza.com/sound/body-fall-with-leaf-crush); Church Bell Tolling (cmv8z5vyw2c0zmu9ia8yogr8n, https://soundza.com/sound/church-bell-tolling); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Huge Layered Water Splash (cmtxr9fc1x2mig3fxghc2psch, https://soundza.com/sound/huge-layered-water-splash); Squelching Footsteps On Mud (cmvffy7s3uba71t4grkc1o100, https://soundza.com/sound/squelching-footsteps-on-mud); Wet Cloth Fish Slapping (cmv0gv3imfuaa6ckv5qmqqfyg, https://soundza.com/sound/wet-cloth-fish-slapping); Wet Towel Floor Impact (cmviacabaxa18ks0h2otqo2io, https://soundza.com/sound/wet-towel-floor-impact)",
+    "date": "2026-12-30",
+    "edits": "2 takes: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-snap",
+    "soundza": "Body Splash Into Water (cmvi9z55vdazeqpj0m9c3tjvy, https://soundza.com/sound/body-splash-into-water); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Wet Cloth Fish Slapping (cmv0gv3imfuaa6ckv5qmqqfyg, https://soundza.com/sound/wet-cloth-fish-slapping); Wet Towel Floor Impact (cmviacabaxa18ks0h2otqo2io, https://soundza.com/sound/wet-towel-floor-impact)",
+    "date": "2026-12-30",
+    "edits": "2 takes: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-tear",
+    "soundza": "Gut Rip Gore Effect (cmviaif3nx159z4y8h6daik3b, https://soundza.com/sound/gut-rip-gore-effect); Leather Belt Crack (cmvib1cf5zibnu74zsd8nj4cy, https://soundza.com/sound/leather-belt-crack); Leather Stretch Pull (cmx5p0756ylv87pqmsut5ojvg, https://soundza.com/sound/leather-stretch-pull); Squelching Footsteps On Mud (cmvffy7s3uba71t4grkc1o100, https://soundza.com/sound/squelching-footsteps-on-mud); Wet Towel Floor Impact (cmviacabaxa18ks0h2otqo2io, https://soundza.com/sound/wet-towel-floor-impact)",
+    "date": "2026-12-30",
+    "edits": "2 takes: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-roll",
+    "soundza": "Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Huge Layered Water Splash (cmtxr9fc1x2mig3fxghc2psch, https://soundza.com/sound/huge-layered-water-splash); Squelching Footsteps On Mud (cmvffy7s3uba71t4grkc1o100, https://soundza.com/sound/squelching-footsteps-on-mud); Underwater Thunder Rumble (cmvl7fzjibwr41d01ob8dc3ix, https://soundza.com/sound/underwater-thunder-rumble); Underwater Whale Song Ambience (cmukbims03xfbn26xvrlmtzoj, https://soundza.com/sound/underwater-whale-song-ambience)",
+    "date": "2026-12-30",
+    "edits": "1 take: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-out",
+    "soundza": "Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Underwater Whale Song Ambience (cmukbims03xfbn26xvrlmtzoj, https://soundza.com/sound/underwater-whale-song-ambience)",
+    "date": "2026-12-30",
+    "edits": "2 takes: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-in",
+    "soundza": "Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Reverse Reverbed Breath Whoosh (cmujfot33m18pdkflxyvk11ih, https://soundza.com/sound/reverse-reverbed-breath-whoosh); Underwater Bubbling (cmukdxx4c2e1zmn76gdj72g3u, https://soundza.com/sound/underwater-bubbling)",
+    "date": "2026-12-30",
+    "edits": "1 take: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-wake",
+    "soundza": "Gut Rip Gore Effect (cmviaif3nx159z4y8h6daik3b, https://soundza.com/sound/gut-rip-gore-effect); Huge Layered Water Splash (cmtxr9fc1x2mig3fxghc2psch, https://soundza.com/sound/huge-layered-water-splash); Squelching Footsteps On Mud (cmvffy7s3uba71t4grkc1o100, https://soundza.com/sound/squelching-footsteps-on-mud); Underwater Thunder Rumble (cmvl7fzjibwr41d01ob8dc3ix, https://soundza.com/sound/underwater-thunder-rumble); Underwater Whale Song Ambience (cmukbims03xfbn26xvrlmtzoj, https://soundza.com/sound/underwater-whale-song-ambience)",
+    "date": "2026-12-30",
+    "edits": "1 take: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-hurt",
+    "soundza": "Ice Crack Long (cmv0giimulhzte0ovdw1eyuti, https://soundza.com/sound/ice-crack-long); Underwater Whale Song Ambience (cmukbims03xfbn26xvrlmtzoj, https://soundza.com/sound/underwater-whale-song-ambience); Wet Impact Flesh Hit (cmviabb3h3e5vea48zzxxee4g, https://soundza.com/sound/wet-impact-flesh-hit)",
+    "date": "2026-12-30",
+    "edits": "3 takes: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "under-drain",
+    "soundza": "Huge Layered Water Splash (cmtxr9fc1x2mig3fxghc2psch, https://soundza.com/sound/huge-layered-water-splash); Underwater Bubbling (cmukdxx4c2e1zmn76gdj72g3u, https://soundza.com/sound/underwater-bubbling); Water Gulps (cmv918rfatfexp8h5k44z4r7d, https://soundza.com/sound/water-gulps)",
+    "date": "2026-12-30",
+    "edits": "1 take: slowed or sped up, filtered and laid over each other, starts or ends lined up, a low sine sweep under the blows; mono 24 kHz, 48 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
  }
 }

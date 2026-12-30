@@ -194,7 +194,13 @@ The `under…` methods in `src/sfx.js` (after the Tanglecrown's), made from `gla
 the fight,
 `src/underbell.js`, plays them
 
-All synthesized: no pack has a role for her yet, and `node tests/check.mjs` refuses a `sample()` role no pack has, so each take's `if (sample('under-…', …)) return;` goes in after its method's guard together with its pack ([Sound](../sound.md)).
+Nineteen of them (her arms, breath, moans, the Toll, the seeds, her rim, the drop) have recordings over them once the pack `boss-underbell` is in: wet cloth, rubber, mud and one bell under water, with what is worked out in `src/sfx.js` a third as loud under them.
+Her lamps, the lost jellies, the held breath, the healing and the Elderbell's heartbeat stay worked out: they ring, and what hits does not.
+Her blows may be 0.29 s apart, so `under-fall` and `under-stab` takes stay under 0.4 s.
+On Dec 30 the owner chose to turn her quieter attacks up: each came up by 0.6 of what it was under -27 dB (10 dB at most), and the Toll, its answer, the drop and the close stayed as they were.
+`sound/underbell-sounds-are-recorded` measures every take against what it lies over: that lift within 2 dB, a phone's share (above 400 Hz) no more than 2 dB lower, and each blow loudest on its moment.
+Her breaths and moans are `yields`, not `urgent`: her fight has up to six takes sounding at once, and at six the jelly's own hit takes a voice from one of these or is silent (`sound/underbell-sounds-leave-room-for-the-jellys-hits`).
+`underSpokes` stays worked out: no attack of hers plays it since her patterns changed.
 Everything sits round D, the Elderbell's note: minor while she is sick, major once she heals (`underBloom`).
 An attack or its tell keeps 85% of its energy above 400 Hz, the rest 45%;
 one given `secs` is silent by then, and `underIn`, `underHold` and `underTollBack` (1.6 s) stop dead.

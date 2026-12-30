@@ -173,6 +173,34 @@
         "roots-grab": { "cue": ["rootsGrab"], "vol": 0.5, "mode": "replace", "takes": ["boss-tanglecrown/grab-1.wav"] }
       }
     },
+    "boss-underbell": {
+      "for": ["boss underbell"],
+      "native24": true,
+      "kbps": 48,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "under-rise": { "cue": ["underRise", 1], "vol": 0.395, "mode": "layer", "takes": ["boss-underbell/rise-1.wav", "boss-underbell/rise-2.wav", "boss-underbell/rise-3.wav"] },
+        "under-fall": { "cue": ["underFall", 0.1], "vol": 0.487, "mode": "layer", "takes": ["boss-underbell/fall-1.wav", "boss-underbell/fall-2.wav", "boss-underbell/fall-3.wav", "boss-underbell/fall-4.wav"] },
+        "under-stab": { "cue": ["underStab", 1], "vol": 0.48, "mode": "layer", "takes": ["boss-underbell/stab-1.wav", "boss-underbell/stab-2.wav", "boss-underbell/stab-3.wav", "boss-underbell/stab-4.wav"] },
+        "under-burst": { "cue": ["underBurst"], "vol": 0.319, "mode": "layer", "takes": ["boss-underbell/burst-1.wav", "boss-underbell/burst-2.wav", "boss-underbell/burst-3.wav"] },
+        "under-drag": { "cue": ["underDrag", 0.9], "vol": 0.432, "mode": "layer", "takes": ["boss-underbell/drag-1.wav", "boss-underbell/drag-2.wav"] },
+        "under-toll": { "cue": ["underToll"], "vol": 0.451, "mode": "layer", "takes": ["boss-underbell/toll-1.wav", "boss-underbell/toll-2.wav"] },
+        "under-toll-back": { "cue": ["underTollBack"], "vol": 0.413, "mode": "layer", "takes": ["boss-underbell/toll-back-1.wav"] },
+        "under-seeds": { "cue": ["underSeeds"], "vol": 0.246, "mode": "layer", "takes": ["boss-underbell/seeds-1.wav", "boss-underbell/seeds-2.wav"] },
+        "under-seeds-back": { "cue": ["underSeedsBack", 1.4], "vol": 0.295, "mode": "layer", "takes": ["boss-underbell/seeds-back-1.wav"] },
+        "under-close": { "cue": ["underClose"], "vol": 0.481, "mode": "layer", "takes": ["boss-underbell/close-1.wav", "boss-underbell/close-2.wav"] },
+        "under-drop": { "cue": ["underDrop"], "vol": 0.428, "mode": "layer", "takes": ["boss-underbell/drop-1.wav", "boss-underbell/drop-2.wav"] },
+        "under-snap": { "cue": ["underSnap"], "vol": 0.59, "mode": "layer", "takes": ["boss-underbell/snap-1.wav", "boss-underbell/snap-2.wav"] },
+        "under-tear": { "cue": ["underTear", 0], "vol": 0.468, "mode": "layer", "takes": ["boss-underbell/tear-1.wav", "boss-underbell/tear-2.wav"] },
+        "under-roll": { "cue": ["underRoll", 2.6], "vol": 0.333, "mode": "layer", "takes": ["boss-underbell/roll-1.wav"] },
+        "under-out": { "cue": ["underOut", 2], "vol": 0.14, "mode": "layer", "takes": ["boss-underbell/out-1.wav", "boss-underbell/out-2.wav"] },
+        "under-in": { "cue": ["underIn", 2], "vol": 0.172, "mode": "layer", "takes": ["boss-underbell/in-1.wav"] },
+        "under-wake": { "cue": ["underWake"], "vol": 0.245, "mode": "layer", "takes": ["boss-underbell/wake-1.wav"] },
+        "under-hurt": { "cue": ["underHurt"], "vol": 0.159, "mode": "layer", "takes": ["boss-underbell/hurt-1.wav", "boss-underbell/hurt-2.wav", "boss-underbell/hurt-3.wav"] },
+        "under-drain": { "cue": ["underDrain", 2.5], "vol": 0.118, "mode": "layer", "takes": ["boss-underbell/drain-1.wav"] }
+      }
+    },
     "boss-stillclaw": {
       "for": ["boss stillclaw"],
       "native24": true,
