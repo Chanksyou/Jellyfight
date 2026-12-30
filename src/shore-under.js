@@ -270,7 +270,7 @@ export function crackNet(land, uniforms) {
 class Motes {
   constructor({ land, uniforms, seed, livelyAt }) {
     this.land = land; this.livelyAt = livelyAt; this.random = rng(seed + 617); this.net = crackNet(land, uniforms); this.swell = uniforms.uSwell.value;
-    this.all = Array.from({ length: MOTES }, () => ({ x: 0, z: 0, y: 0, a: 0, s: 0, v: 0, back: 0, side: 0, own: 0, size: 0, show: 0, bold: 0, seen: false, pour: 0, way: 0, wait: 0 }));
+    this.all = Array.from({ length: MOTES }, () => ({ x: 0, z: 0, y: 0, a: 0, s: 0, v: 0, back: 0, side: 0, own: 0, size: 0, show: 0, bold: 0, seen: false, pour: 0, way: 0, wait: 0, lost: false }));
     this.legs = Array.from({ length: LEGS }, () => ({ s: 0, long: 0, A: [], B: [], la: 0, lb: 0 })); this.p = { x: 0, z: 0, y: 0, u: 0, w: 0, open: 0 }; this.vx = this.vz = 0; this.lx = this.lz = 0; this.told = 0; this.passes = 0;
     bus.on('land', ({ pos, drop }) => { if (drop > 0.05) this.pourFrom(pos); }); this.reset();
   }
@@ -295,7 +295,7 @@ class Motes {
     }
     if (start < 0 || open < 6) return false;
     this.begin(start); this.state = 'come'; this.t = 0; this.head = 0; this.go = 0.3; this.hold = this.flees = 0; this.spread = 1; this.stop = -1; this.hue = R(); this.many = Math.max(8, Math.round(MOTES * (0.62 + 0.38 * R()) * Math.min(1, this.livelyAt(P.x, P.z) + 0.15) * (view.low ? 0.55 : 1)));
-    let back = 0; for (let i = 0; i < this.many; i++) { const m = this.all[i]; back += i ? 0.012 + 0.034 * R() ** 1.6 : 0; Object.assign(m, { s: -back, back, v: 0, side: R() < 0.5 ? 1 : 0, own: R(), size: (i < 3 ? 0.027 : 0.02) * (0.8 + 0.45 * R()), show: 0, pour: 0 }); }
+    let back = 0; for (let i = 0; i < this.many; i++) { const m = this.all[i]; back += i ? 0.012 + 0.034 * R() ** 1.6 : 0; Object.assign(m, { s: -back, back, v: 0, side: R() < 0.5 ? 1 : 0, own: R(), size: (i < 3 ? 0.027 : 0.02) * (0.8 + 0.45 * R()), show: 0, pour: 0, lost: false }); }
     this.next(view); return true;
   }
   // which way on, where cracks meet
@@ -346,9 +346,11 @@ class Motes {
       if (m.pour > 0 && (m.wait -= dt) < 0) { m.pour -= dt; want = m.way * 0.85 * smooth(0, 0.7, m.pour); m.v += (want - m.v) * ease(dt, 11); if (m.way > 0 && m.s > this.head) this.head = m.s; m.pour = Math.max(0, m.pour); }
       else { want = clamp(this.go * (this.head > m.back ? 0.8 : 1) + (this.head - m.back * this.spread - m.s) * (2.2 + 2.6 * m.own), -0.05, 1.25) + (this.state === 'gather' ? 0.014 * Math.sin(this.t * (0.8 + m.own) + m.own * 40) : 0); m.v += (want - m.v) * ease(dt, 4 + 4 * m.own); }
       m.s = Math.max(low - 1, m.s + m.v * dt); while (m.s > this.end - 0.001 || this.head > this.end - 0.001) this.next(view);
-      this.place(Math.max(low, m.s), m.side, p); const o = 0.0028 * Math.sin(this.t * (2 + 2 * m.own) + m.own * 50), qx = p.x + p.w * o, qz = p.z - p.u * o, u = ease(dt, 26); if (m.show < 0.01) { m.x = qx; m.z = qz; m.y = p.y; m.a = Math.atan2(p.u, p.w); } else { m.x += (qx - m.x) * u; m.z += (qz - m.z) * u; m.y += (p.y - m.y) * u; m.a += turn(m.a, Math.atan2(p.u * Math.sign(m.v || 1), p.w * Math.sign(m.v || 1))) * ease(dt, 10); }
+      // (left behind where the way is no longer known, it goes out where it is; and shows again once it has caught up)
+      if (m.s < low && low > 0) m.lost = true; else if (m.show < 0.01) m.lost = false;
+      this.place(Math.max(low, m.s), m.side, p); const o = 0.0028 * Math.sin(this.t * (2 + 2 * m.own) + m.own * 50), qx = p.x + p.w * o, qz = p.z - p.u * o, u = ease(dt, 26); if (m.show < 0.01) { m.x = qx; m.z = qz; m.y = p.y; m.a = Math.atan2(p.u, p.w); } else if (!m.lost) { m.x += (qx - m.x) * u; m.z += (qz - m.z) * u; m.y += (p.y - m.y) * u; m.a += turn(m.a, Math.atan2(p.u * Math.sign(m.v || 1), p.w * Math.sign(m.v || 1))) * ease(dt, 10); }
       // it shows where there is a crack to be seen, and goes dark under a bug, and before the tide
-      let show = m.s < low ? 0 : smooth(0.03, 0.25, p.open); for (let q = 0; q < alarm.n; q++) { const b = alarm.list[q]; if ((b.x - m.x) ** 2 + (b.z - m.z) ** 2 < 0.0196) show *= 0.12; } if (swell.y > 0.02 && Math.abs(Math.hypot(m.x, m.z) - swell.x - 0.1) < 0.5) show = 0;
+      let show = m.lost || m.s < low ? 0 : smooth(0.03, 0.25, p.open); for (let q = 0; q < alarm.n; q++) { const b = alarm.list[q]; if ((b.x - m.x) ** 2 + (b.z - m.z) ** 2 < 0.0196) show *= 0.12; } if (swell.y > 0.02 && Math.abs(Math.hypot(m.x, m.z) - swell.x - 0.1) < 0.5) show = 0;
       if (pan?.has(m.x, m.z)) { show = 0; m.show = 0; }
       m.show += (show - m.show) * ease(dt, show > m.show ? 3.5 : 6); m.open = p.open; m.lit = m.show * (0.72 + 0.28 * Math.sin(this.t * (1.1 + m.own) + m.own * 30)); if (m.show > 0.03 && view.sees(m.x, m.y, m.z, 0.06)) left++;
     }
