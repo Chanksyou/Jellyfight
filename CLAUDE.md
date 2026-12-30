@@ -40,8 +40,8 @@ Every change by every agent (Claude Code, Codex, Antigravity) takes these seven 
 
 | Lane | What | Effort | Before you build | Before it merges |
 |---|---|---|---|---|
-| **Tune** | Numbers only, `look.css`, a layout, docs | low (docs agents read: medium) | Nothing | Green Game checks |
-| **Change** | Anything else that isn't below | medium | Nothing | Scorecard, cross-review, green Game checks |
+| **Tune** | Numbers in `content/`, `look.css`, a baked layout, docs (a number in `src/` is a Change) | low (docs agents read: medium) | Nothing | Green Game checks |
+| **Change** | Anything else that isn't below | medium; high on a Boss or Elite | Nothing | Scorecard, cross-review, green Game checks |
 | **Fix** | Something is broken | high | A story that fails because of it | The same |
 | **New** | A new act, Boss, Elite or system, or a redesigned screen | high for a Boss or Elite, else medium | A short concept and the owner's go | The same, and the owner's first look at a Boss, Elite or act |
 
@@ -51,14 +51,15 @@ Every change by every agent (Claude Code, Codex, Antigravity) takes these seven 
    *Gate: main isn't red (else [fix it first](#when-something-goes-wrong)), and no open pull request already does this work (else continue that one).*
 2. **Read** the playbook AGENTS.md names, the two taste files, then only the map sections a search for the request's words finds.
    Open longer guides at the part you are changing. *Gate: you can write the request, your reading of it and its lane in one line.*
-3. **Build** the smallest complete change, with its story and, for a game change, its `changes/` note. *Gate: the story passes, and fails without the change.*
-4. **Look** at it in real play and fill in the playbook's scorecard. Fix every fail now, all in one round. *Gate: no row fails; what you couldn't check says so.*
+3. **Build** the smallest complete change, with its story and, for a game change, its `changes/` note. *Gate: the story passes, and fails without the change.
+   A Tune needs only what its playbook lists; docs, tools and `look.css` numbers need no story.*
+4. **Look** at it in real play, if players could see or hear it, and fill in the playbook's scorecard. Fix every fail now, all in one round. *Gate: no row fails; what you couldn't check says so.*
 5. **Check:** commit, then `node tools/ready.mjs`. It finds conflicts, a missing note, open pull requests on the same files, and
    plays the guards and the stories nearest your change, in a few minutes. *Gate: it prints `Ready`.*
-6. **Push once** and open the pull request with the template filled in, the `Ready` line included. Wait for its events; don't poll.
-   Read all the feedback, fix it in one round, run step 5 again, push once. *Gate: `Game checks` pass, and the lane's review.*
+6. **Push once** and open the pull request with the template filled in, the `Ready` line included. Give the owner the link and the Preview link, so they can play it before it merges.
+   Wait for its events; don't poll. Read all the feedback, fix it in one round, run step 5 again, push once. *Gate: `Game checks` pass, and the lane's review.*
 7. **Land it.** Whoever opened a pull request merges it: green and left open is unfinished work. If you must stop, write in the pull request what is
-   left and who has it. *Gate: merged, and the owner told in a few lines: what changed in play, the Preview link, what wasn't checked.*
+   left and who has it. *Gate: merged, and the owner told in a few lines: what changed in play and what wasn't checked.*
 
 **The owner's standing approval:** merge a pull request the owner asked for once the required `Game checks` pass (and
 the Review gate too, once it is required); no further yes is needed, except for what
@@ -71,7 +72,7 @@ A local push to `main` still needs the owner's word, a clean checkout and a full
   and closes it when that workflow next passes. While one is open, fix it and merge nothing else. If it is a flake, say so on the issue and re-run the failed jobs.
 - **Game checks fail on your pull request:** read the failing lines of that job's log, replay the story (`node tests/run.mjs <name>`, with `--seed=N` if the
   log names one) and fix the cause. After a second failure that isn't a runner flake, raise effort to high; after a third, stop and take the log and what you tried to the owner.
-- **The `conflict` label or the Conflict watch comment** (`.github/workflows/conflict-watch.yml`): merge `origin/main` and push at once. GitHub runs no checks on a conflicted pull request.
+- **The `conflict` label or the Conflict watch comment** (`.github/workflows/conflict-watch.yml`): merge `origin/main` and push at once, without step 5 unless you had to resolve code by hand. GitHub runs no checks on a conflicted pull request.
 - **Don't push while checks run** unless you know they will fail: each push cancels the run and starts its 13 jobs again. The account runs 40 at once, so three runs fill it.
 
 ### What the checks are

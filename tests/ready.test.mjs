@@ -17,10 +17,18 @@ test('a source file brings the story files named after it, new stories included'
 test('a file that builds its names from its own area still brings its stories', () => {
   assert.deepEqual(near(['src/veilcrane.js'], { 'veilcrane.js': "story('veilcrane/' + name, {});" }, { 'veilcrane/slams': 5, 'coast/a-veilcrane': 5 }).names, ['veilcrane/slams']);
 });
-test('an edited story file comes first, with the stories a helper names for it', () => {
-  const r = near(['src/farbell.js', 'src/stories/nightmantle.js'], stories, times, 10);
-  assert.deepEqual(r.names.slice(0, 2).sort(), ['coast/nightmantle-dives', 'coast/nightmantle-well-it-greets-you']);
-  assert.ok(r.left.includes('coast/farbell-rings'));
+test('names a helper puts together are found, and a file no story is named after goes by who mentions it', () => {
+  const own = { 'act2-bosses.js': "// Stories: the Clog (src/clog.js)\nact2('clog-lash', {" };
+  assert.deepEqual(near(['src/clog.js'], own, { 'act2/clog-lash': 5, 'act3/croc': 5 }).names, ['act2/clog-lash']);
+});
+test('an edited story file comes first', () => {
+  assert.deepEqual(near(['src/farbell.js', 'src/stories/nightmantle.js'], stories, times, 10).names.sort(), ['coast/nightmantle-dives', 'coast/nightmantle-well-it-greets-you']);
+});
+test('it stops at the budget, and says which files have no story near', () => {
+  const r = near(['src/farbell.js', 'src/odd.js'], stories, times, 5);
+  assert.equal(r.names.length + r.left.length, 3);
+  assert.ok(r.left.length >= 1);
+  assert.deepEqual(r.bare, ['src/odd.js']);
 });
 test('a game change needs a note; stories, tools and docs do not', () => {
   assert.equal(needsNote(['src/run.js']), true);
