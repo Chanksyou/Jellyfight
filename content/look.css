@@ -1392,25 +1392,25 @@
   --stillclaw-worn-wind: #bff0e0;  --stillclaw-worn-lightning: #b8a4ff;  --stillclaw-worn-fire: #ff6428;  --stillclaw-worn-ice: #62c6ff; --stillclaw-worn-ice-white: #cfe2ea;  --stillclaw-worn-poison: #6fe05a;  --stillclaw-worn-prism: #ffa8ea;
 
   /* --- the Paleshore (?shore=1, src/shore.js), the salt after the bog. As above: a `--shore-…` value stands in for the `--jungle-…` one of the
-     same name there, and the rest are its own. Salt stays a night-time grey-blue: a white floor would swallow the jelly and every shot --- */
-  --shore-sky-light: #7a8db4;    --shore-under-light: #353a46;   /* what falls from the open sky, and what comes back up off the salt */
-  --shore-night: 0.78;  --shore-mist-lit: 1 0;  --shore-jelly-light: 0.02;  --shore-jelly-soft: 0.012 0.3;  --shore-glow: 1;  --shore-leaf-through: 1;  --shore-leaf-wax: 1;  --grade-split-shore: 0.2;  --grade-grain-shore: 0.008;
-  --grade-shadow-shore: #6989ce;  --grade-highlight-shore: #94eeeb;  --dof-far-shore: 2.5;  --dof-far-ramp-shore: 1.5;  --dof-far-blur-shore: 0.8;
-  --grade-darks-shore: 0.06 0.2;  --grade-mids-shore: 1.6;  --grade-sat-shore: 1.12;  --shore-leaf-rich: 1.35 1.02;  --shore-foot-shade: 0;  --shore-moss-a: #2b3a2c;  --shore-moss-b: #667654;  --shore-soil-a: #2a221e;  --shore-soil-b: #786454;  --shore-bark-a: #2b211c;  --shore-bark-b: #8a7058;   /* its contrast, its plants' colours and the shade at their feet (the jungle's names, above) */
-  --shore-moon: #fbe9cf;         --shore-moon-up: 0.42;          /* the moon's light on the ground, and how high it comes from (rise over run) */
+     same name there, and the rest are its own. Salt stays a night's, deep blue in its hollows and warm along its edges: a white floor would swallow the jelly and every shot --- */
+  --shore-sky-light: #6484bc;    --shore-under-light: #2a3854;   /* what falls from the open sky, and what comes back up off the salt */
+  --shore-night: 0.78;  --shore-mist-lit: 1 0;  --shore-jelly-light: 0.02;  --shore-jelly-soft: 0.012 0.3;  --shore-glow: 1;  --shore-leaf-through: 1;  --shore-leaf-wax: 1;  --grade-split-shore: 0.25;  --grade-grain-shore: 0.008;
+  --grade-shadow-shore: #6496ce;  --grade-highlight-shore: #ffecd6;  --dof-far-shore: 2.5;  --dof-far-ramp-shore: 1.5;  --dof-far-blur-shore: 0.8;
+  --grade-darks-shore: 0.07 0.36;  --grade-mids-shore: 1.6;  --grade-sat-shore: 1.3;  --shore-leaf-rich: 1.35 1.02;  --shore-foot-shade: 0;  --shore-moss-a: #2b3a2c;  --shore-moss-b: #667654;  --shore-soil-a: #2a221e;  --shore-soil-b: #786454;  --shore-bark-a: #2b211c;  --shore-bark-b: #8a7058;   /* its contrast, its plants' colours and the shade at their feet (the jungle's names, above) */
+  --shore-moon: #fbe7ca;         --shore-moon-up: 0.42;          /* the moon's light on the ground, and how high it comes from (rise over run) */
   --shore-moon-hangs: 0.12;      --shore-moon-glow: #e6ebf2;     /* how high the moon is seen, and its face */
   --shore-air-low: #4a5d7a;      --shore-air-high: #121b36;      --shore-bog-air: #0f1a18;   /* the sky near the horizon, overhead, and over the bog it has come out of */
   --shore-dawn-a: #ffa45c;       --shore-dawn-b: #d9805c;        /* the line of dawn that comes up along the edge of the world as the shore wakes */
-  --shore-quiet: 0.16;           /* how far all the shore's scenery sinks into its haze, and how much thinner its blown salt is, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the tide, the thin salt and the lightning */
-  --haze-shore: 0.2;             --haze-color-shore: #41526a;    --shore-mist: 0.4;  --shore-mist-color: #6f8098;  --shore-mist-wade: 0.24 0.74;
+  --shore-quiet: 0.06;           /* how far all the shore's scenery sinks into its haze, and how much thinner its blown salt is, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the tide, the thin salt and the lightning */
+  --haze-shore: 0.16;            --haze-color-shore: #31456a;    --shore-mist: 0.28;  --shore-mist-color: #5a7096;  --shore-mist-wade: 0.24 0.74;
   --shore-grit: 6 0.9 1 1.3;   /* the scan of a real crust, on the salt close up: how many to a metre, how strong its light and dark, its slopes, and how far off it is gone (m) */
-  --shore-salt-a: #3f4757;       --shore-salt-b: #aea9a4;        --shore-salt-dust: #777273;   /* the salt: in its hollows, along its raised edges, and the dust blown over it */
-  --shore-crack: #12151e;        --shore-peat: #241d17;          --shore-moss: #5e6e5a;        /* down in a crack; and what the bog has left on it */
+  --shore-salt-a: #2b405c;       --shore-salt-b: #b2a798;        --shore-salt-dust: #777273;   /* the salt: in its hollows, along its raised edges, and the dust blown over it */
+  --shore-crack: #0b0e18;        --shore-peat: #241d17;          --shore-moss: #5e6e5a;        /* down in a crack; and what the bog has left on it */
   --shore-crack-light: 1.5 0.55 0.5 2.3;   /* how bright a crack is under a pulse, where the jelly has just been, along a trail, and by a bug */
   --shore-pulse: #63cdb9;        --shore-trail: #63cdb9;         /* the light in the cracks, and in the trails to the high grounds */
   --shore-film: 0.85;             --shore-glint: 1.25;             /* how much of a mirror the water standing on woken plates is; how much the crystals glint (0 none) */
   --shore-brine: #102244;        --shore-rim: #aab6c6;         /* the pools asleep, and the salt along their edge (awake each has the colour of what lies on its bed) */
-  --shore-mineral-gold: #b59a62;  --shore-mineral-clay: #b9805e;  --shore-mineral-copper: #5c9c90;  --shore-mineral-violet: #8179a8;  --shore-mineral-bone: #b8ad9a;  --shore-mineral-moss: #7f8f5c;  --shore-mineral-deep: #5a78a0;  --shore-mineral: 2.3;   /* what is in the salt: only the hue counts, not how light it is; and how strong all of them are (0 none) */
+  --shore-mineral-gold: #b59a62;  --shore-mineral-clay: #a6846d;  --shore-mineral-copper: #5c9c90;  --shore-mineral-violet: #8179a8;  --shore-mineral-bone: #b8ad9a;  --shore-mineral-moss: #7f8f5c;  --shore-mineral-deep: #5a78a0;  --shore-mineral: 2.7;   /* what is in the salt: only the hue counts, not how light it is; and how strong all of them are (0 none) */
   --shore-river-shoal: #457f88;  --shore-river-deep: #0a1c38;    --shore-river-foam: #9fb4ba;  --shore-river-alive: #62f0e0;  --shore-river-caustics: 0.3;   /* the last: how much its small quick things show (glints, flecks, drops, the light on its bed); the water stays quieter than the bugs */
   --shore-corrupt: #e0288c;      --shore-corrupt-edge: #e8409c;  --shore-corrupt-streaks: 1.15;  --shore-corrupt-body: 0.5;  --shore-corrupt-size: 1;  --shore-corrupt-halo: 0.1;  --shore-corrupt-grit: 0.8;   /* the corruption here: a pinkish magenta, and grainy (grit: 0 smooth .. 1), as if rubbed on in salt */
   --shore-mark-look: 1.5 0.009 2 0.5;   /* that corruption on the shore's own Elites (src/shore-mark.js): how bright, how wide a streak (m), how fine its grain (more is finer), how bright the outline */
