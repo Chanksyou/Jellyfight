@@ -111,7 +111,7 @@ export function jungleUniforms(weave) {
   return {
     uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uWake: { value: new THREE.Vector2(1e3, 1e3) }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.05), uJellySoft: { value: new THREE.Vector2(...LOOK.nums('jungle-jelly-soft', [0.014, 0.2])) },
     uWeave: { value: weave.texture }, uLand: { value: null }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uBank: { value: null }, uNoise: { value: noisePicture() }, uSkins: { value: skinPicture() },
-    uLies: { value: new THREE.Vector4(loadScans.has('jungle') ? LOOK.num('jungle-lie', 1) : 0, 1 / LOOK.num('jungle-lie-size', 0.6), LOOK.num('jungle-lie-dip', 0.45), LOOK.num('jungle-lie-relief', 0.8)) },
+    uLies: { value: new THREE.Vector4(loadScans.has('jungle') ? LOOK.num('jungle-lie', 1) : 0, 1 / LOOK.num('jungle-lie-size', 0.8), LOOK.num('jungle-lie-dip', 0.3), LOOK.num('jungle-lie-relief', 0.9)) },
     uSurface: { value: new THREE.Vector3(...LOOK.nums('jungle-surface', [0.68, 0.65, 0.45])) },
     uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#95a1aa'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
     uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uCorruptEdge: c('jungle-corrupt-edge', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
@@ -143,8 +143,8 @@ vec3 forestAir(vec3 ray) {
 export const LIES = /* glsl */`
 uniform vec4 uLies;       // how much of it there is, repeats a metre, how high the dips reach, how strong its slopes are
 vec2 lieAt(vec2 p, float broad, float drift) { return (p + (vec2(broad, drift) - 0.5) * 0.12) * uLies.y; }   // (pushed about, so the repeats don't line up)
-float dipAt(float high) { return smoothstep(uLies.z + 0.12, uLies.z - 0.12, high); }
-vec3 lieTint(float light) { return (0.35 + 1.3 * light) * mix(vec3(0.8, 0.86, 0.9), vec3(1.25, 1.12, 0.75), light); }
+float dipAt(float high) { return smoothstep(uLies.z + 0.09, uLies.z - 0.07, high); }
+vec3 lieTint(float light) { return (0.2 + 1.6 * light) * mix(vec3(0.8, 0.86, 0.9), vec3(1.25, 1.12, 0.75), light); }
 float lieHere(float up) { return uLies.x * smoothstep(0.68, 0.88, up); }      // (not down a bank: it would smear)
 `;
 export const SHARED = /* glsl */`
@@ -596,9 +596,10 @@ void main() {
   }
   // how it lies (LIES): from higher up than the sprigs can be told apart, this is what shows
   vec4 lie = vec4(0.0, 0.0, 0.5, 1.0); float lies = lieHere(n.y) * (1.0 - vBark) * (1.0 - smoothstep(uClose.w * 1.5, uClose.w * 3.0, far));
-  if (lies > 0.0) { lie = read(4.0, lieAt(vAt.xz, broad, drift), stepX.xz * uLies.y, stepY.xz * uLies.y); moss *= mix(vec3(1.0), lieTint(lie.b), lies); bump += vec3(lie.x, 0.0, lie.y) * lies * uLies.w; }
-  float bare = clamp(0.5 * lies * dipAt(lie.a) + steep * 1.15 + worn + bar * 1.4 + 0.5 * smoothstep(0.6, 0.75, texture2D(uNoise, q * 0.9 + 0.3).g), 0.0, 1.0);
+  if (lies > 0.0) { lie = read(4.0, lieAt(vAt.xz, broad, drift), stepX.xz * uLies.y, stepY.xz * uLies.y); moss *= mix(vec3(1.0), lieTint(lie.b), lies); }
+  float bare = clamp(0.9 * lies * dipAt(lie.a) + steep * 1.15 + worn + bar * 1.4 + 0.5 * smoothstep(0.6, 0.75, texture2D(uNoise, q * 0.9 + 0.3).g), 0.0, 1.0);
   bare = mix(bare, 1.0 - smoothstep(0.55, 0.9, n.y + 0.5 * (broad - 0.5)), vBark);
+  bump += vec3(lie.x, 0.0, lie.y) * lies * uLies.w * (1.0 - bare);
   soil = mix(soil, bark, vBark);
   // close up: every sprig, crumb, crack and fibre; and the moss gives way to what is under it tuft by tuft
   if (near > 0.0) {
