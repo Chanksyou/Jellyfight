@@ -26,7 +26,8 @@ Covers: the hills, the three high grounds and the roads to them, the cliffs, the
 
 `src/jungle-land.js` (the hills, the three high grounds and the roads to them, the river's bed, the cliffs too tall to jump, the check that every spot can be walked to, and where the worn trails run),
 `src/jungle-trails.js` (how a trail is worn into the ground and what lies along it),
-`src/jungle-floor.js` (the pile of moss and the small things lying on the ground close to the jelly, in a window that travels with it),
+`src/jungle-floor.js` (the pile of moss and the small things lying on the ground close to the jelly, in a window that travels with it;
+`layers`: how many skins the moss is drawn in, one fewer with the scans, because each reads them),
 `LIES` in `src/jungle-shader.js` (how the moss lies, in clumps with bare earth between, read from a photo scan of a forest floor by the ground and by that pile alike;
 `--jungle-lie*` in `content/look.css`, story `jungle/the-moss-lies-in-clumps`),
 `src/jungle-rim.js` (the edge of the map: the giant roots over the wall of rock that `src/jungle-land.js` stands up at `PLAY`, how they come down, fork and are drawn finely only near the jelly, their skin `rootSkin`: `--jungle-rim-sap` is the light in its cracks;
@@ -65,6 +66,9 @@ Wading slows the jelly by `wade` in `src/config.js`
 
 `src/jungle-plants.js` (`PLANTS`: a new plant is one entry;
 `REGIONS`: what grows best in each corner, and the colour it lends),
+`src/jungle-pictures.js` (`Pictures`: from `--jungle-picture-from` on the jungle's plants are flat pictures, drawn at load by the plants' own shaders and all one draw, on a phone and on Medium;
+a new plant gets its picture by itself;
+story `jungle/far-plants-are-pictures`),
 `src/jungle-company.js` (`COMPANY`: which plants stand together: each kind's layer, how wide its colonies are and what ground, water, rock or taller plant it keeps to;
 how much grows stays `many` and `where` in `PLANTS`;
 story `jungle/plants-keep-company`),
@@ -73,7 +77,7 @@ and the canopy over the land, a mesh of its own drawn only when a view looks up:
 `forest` draws the picture its ferns and farthest trees are cut from, `leaves` the canopy's;
 stories `jungle/the-far-grove-stands-past-the-edge`, `jungle/leaves-close-over-the-land`),
 `src/jungle-weave.js` (the Weave: the map of glow, nectar, fear and footprints everything reads and writes);
-the skins of plants and animals close up are `SKINS` in `src/jungle-shader.js` (one picture, a layer each), and a kind's `scan: [coloured parts, pale parts]` puts it in photo-scanned ones where the land's scans are loaded (the Puffcap, and the Mossback in `src/jungle-animals.js`;
+the skins of plants and animals close up are `SKINS` in `src/jungle-shader.js` (one picture, a layer each), and a kind's `scan: [coloured parts, pale parts]` puts it in photo-scanned ones where the land's scans are loaded, in the colours of its `scanTint` if it has one (the Puffcap, and the Mossback in `src/jungle-animals.js`;
 made by `scannedSkins` in `src/jungle-textures.js` from the ground's own scans, so nothing more is downloaded;
 story `jungle/a-scanned-skin-costs-no-shape`)
 

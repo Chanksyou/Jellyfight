@@ -129,7 +129,7 @@ export function wake(U, P, dt) {
   if (d > 0.45) { const far = d > 2 ? 0 : 0.45 / d; W.set(P.x + (W.x - P.x) * far, P.z + (W.y - P.z) * far); }   // (beyond 2 m it was put there, not swum)
 }
 // Each ray has its own bearing. Keep the vertical view finite and neutral.
-const FOREST_AIR = /* glsl */`
+export const FOREST_AIR = /* glsl */`
 uniform vec2 uForestWay;
 uniform vec3 uForestShade, uForestLight;
 vec3 forestAir(vec3 ray) {
@@ -497,10 +497,10 @@ function richer(v) {
   return v;
 }
 
-// One kind of plant or animal. skin: that of its coloured parts, and of its pale ones (SKINS); scan: the photo-scanned ones it wears instead where the scans are loaded; open: [at rest, by glow, by nectar, shut by fear]; tall: its height (m)
-export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4', open = [0, 0, 0, 0], veins = [0.8, 0], bend = 1, tall = 0.1, sheen = 0.5, skin = ['leaf', 'blade'], scan, cut, pairs = 1, petals = 0, stands, hang = 0, spots = 0, stripe = 0, dew = 0.2, sway = [0.9, 0.3, 0, 0.1], ring = [6, 0.3], posed = false, walks = false }) {
+// One kind of plant or animal. skin: that of its coloured parts, and of its pale ones (SKINS); scan: the photo-scanned ones it wears instead where the scans are loaded, and scanTint their colours; open: [at rest, by glow, by nectar, shut by fear]; tall: its height (m)
+export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4', open = [0, 0, 0, 0], veins = [0.8, 0], bend = 1, tall = 0.1, sheen = 0.5, skin = ['leaf', 'blade'], scan, scanTint = tint, cut, pairs = 1, petals = 0, stands, hang = 0, spots = 0, stripe = 0, dew = 0.2, sway = [0.9, 0.3, 0, 0.1], ring = [6, 0.3], posed = false, walks = false }) {
   const c = (hex) => ({ value: new THREE.Color(hex).convertSRGBToLinear() }), leaf = (hex) => { const v = c(hex); return posed ? v : richer(v); };
-  if (scan && loadScans.has('land')) skin = scan;
+  if (scan && loadScans.has('land')) { skin = scan; tint = scanTint; }
   return new THREE.ShaderMaterial({
     name: posed ? 'jungle animal' : 'jungle plant', vertexShader: LIVING_VERTEX, fragmentShader: LIVING_FRAGMENT, side: THREE.DoubleSide,
     ...(cut && SOFT_EDGE), defines: { ...(loadScans.has('jungle') && { SCANNED: 1 }), ...(shared.uForestWay && { FOREST: 1 }), ...(cut && { CUT: CUTS[cut] }), ...((stands ?? tall >= 0.06) && !hang && !posed && { STANDS: 1 }), ...(walks && { WALKS: 1 }) },

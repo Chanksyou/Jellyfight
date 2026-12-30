@@ -2679,11 +2679,13 @@ export class Run {
   // The closest open spot to `at` (rings out to 50 cm), on the same surface if there is one there
   openSpotNear(at) {
     const P = this.player.position, solid = this.elites.covers(at.x, at.y, at.z, this.cfg); let other = null;
+    // a rock stands between it and the jelly, at the jelly's height
+    const behind = (p) => { const from = _drop.set(P.x, P.y + 0.05, P.z), to = p.clone(); to.y += 0.05; const far = to.sub(from).length(); return !!this.world.castAll(from, to.normalize(), far); };
     const open = (a, d) => {
       const x = at.x + Math.cos(a) * d, z = at.z + Math.sin(a) * d, r = this.openSpot([x, at.y, z]);
       if (!r.ok || this.elites.covers(x, r.y, z, this.cfg) || solid && Math.hypot(x - P.x, z - P.z) < REACH) return null;
       const spot = new THREE.Vector3(x, r.y, z);
-      if (Math.abs(r.y - at.y) < 0.1) return spot;
+      if (Math.abs(r.y - at.y) < 0.1 && !(solid && behind(spot))) return spot;
       other ||= spot; return null;
     };
     // a new world's Elite lies there, solid: beside it, on the jelly's side of it if that is open, else ever
