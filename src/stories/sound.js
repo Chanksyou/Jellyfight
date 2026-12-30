@@ -777,8 +777,21 @@ story('sound/the-musics-hall-and-echo-rest', {
   },
 });
 
+story('sound/the-fridge-hum-swells-when-its-motor-catches', {
+  about: 'When the fridge kicks in, its hum rises by a third and settles over some seconds: its slow wandering waits till that is over and then goes on.',
+  setup() {},
+  async play() {
+    const { Ambience, ONCE } = await import('../ambience.js');
+    const c = new OfflineAudioContext(2, 128, 16000), A = new Ambience(c, c.destination), HERE = { x: 3, z: 3, rx: 1, rz: 0 }, kick = ONCE[1].find((e) => e.name === 'fridge-kick'); let t = 0; Object.defineProperty(c, 'currentTime', { get: () => t });
+    const once = A.once.bind(A), go = (secs) => { for (let i = 0; i < secs * 10; i++) { t += 0.1; A.update(0.1, { ...ROOM, act: 1 }, HERE); } }; A.once = () => false; go(1);
+    const motor = A.layers[0], asked = []; stub(motor.gain, 'setTargetAtTime', (v, at) => asked.push([v / motor.level, at])); const from = t; once(kick, HERE, 1, ROOM); go(20);
+    const risen = asked.filter(([, at]) => at < from + 2.9), later = asked.filter(([, at]) => at > from + 10);
+    return ok(risen.length === 1 && risen[0][0] > 1.3 && later.length > 50, { risen, later: later.length });
+  },
+});
+
 story('sound/a-lands-bed-is-light-on-a-phone', {
-  about: 'The sound of each new land is little work for a phone: at most 100 parts plugged in out in the open and 200 with everything, for what can no longer be heard is unplugged, no slow oscillator turns a knob (four times the work of the noise it swells), and whatever glides is worked out in steps, not 48,000 times a second.',
+  about: 'The sound of each new land is little work for a phone: only so many parts are plugged in, out in the open and with everything heard at once, for what can no longer be heard is unplugged, no slow oscillator turns a knob (four times the work of the noise it swells), and whatever glides is worked out in steps, not 48,000 times a second.',
   setup() {},
   async play() {
     const { Ambience } = await import('../ambience.js'), W = wiring(), { setTargetAtTime } = AudioParam.prototype, got = {}, HERE = { x: 0, z: 0, rx: 1, rz: 0 }; let bus = null, act = '', t = 0; const dear = new Set();
@@ -789,7 +802,8 @@ story('sound/a-lands-bed-is-light-on-a-phone', {
       const mean = (h, secs) => { let n = 0; for (let i = 0; i < secs * 10; i++) { t += 0.1; A.update(0.1, { act, off: false, boss: false, intensity: 0, paused: false, dawn: 0, hears: h }, HERE); n += W.at(A.bus).size; } return Math.round(n / secs / 10); };
       mean(hears(1), 20); mean(hears(0), 10); got[act] = [mean(hears(0), 120), mean(hears(1), 120)];   // (parts plugged in, on average; first all that there is comes and goes again)
     }
-    return ok(Object.values(got).every(([open, all]) => open <= 100 && all <= 200) && !W.slow && !dear.size, { got, slow: W.slow, dear: [...dear] });
+    const MOST = { jungle: [16, 38], mire: [27, 64], shore: [50, 125], coast: [21, 165] };   // a little over what they are now; a new sound may raise them, once its cost is known
+    return ok(Object.keys(MOST).every((k) => got[k][0] <= MOST[k][0] && got[k][1] <= MOST[k][1]) && !W.slow && !dear.size, { got, slow: W.slow, dear: [...dear] });
   },
 });
 

@@ -257,7 +257,7 @@ const plain = (h) => 1 - 0.7 * Math.max(h.pools, 0.6 * h.reef, h.crystals), alon
 const GLASS = asNeeded((c, out) => {
   const v = [[0, 0, 0.0045], [0, 0, 0.0035], [11, 4, 0.005], [13.7, 6, 0.0036], [17.3, 8, 0.0028]].map(([turn, from, k], i) => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner?.(); glides(o.frequency, g.gain, p?.pan); o.frequency.value = SCALE[from] + 0.31 * (i === 1); g.gain.value = 0; o.connect(g); if (p) { p.pan.value = [-0.4, 0.4, -0.6, 0.6, 0.1][i]; g.connect(p).connect(out); } else g.connect(out); o.start(); return { o, g, turn, from, k, now: -1 }; });
   return {
-    stop: (at) => v.forEach((q) => q.o.stop(at)),
+    stop: (at) => v.forEach((q) => q.o.stop(at)), unplug: () => v.forEach((q) => (q.p || q.g).disconnect()),
     listen(p, t, powered, h) {
       const on = h ? h.crystals * still(h) : 0;
       for (const q of v) {
@@ -274,7 +274,7 @@ const DUNES = asNeeded((c, out, n) => {
   const way = (type, hz, q) => { const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner?.(); glides(f.frequency, g.gain, p?.pan); f.type = type; f.frequency.value = hz; f.Q.value = q; g.gain.value = 0; s.connect(f).connect(g); if (p) g.connect(p).connect(out); else g.connect(out); return { f, g, p }; };
   const sand = way('bandpass', 4300, 0.6), ribs = [way('bandpass', 311, 24), way('bandpass', 622, 34)];
   return {
-    stop: (at) => s.stop(at),
+    stop: (at) => s.stop(at), unplug: () => [sand, ...ribs].forEach((r) => (r.p || r.g).disconnect()),
     listen(p, t, powered, h) {
       const on = h ? h.bones * still(h) : 0, up = h ? swells(h, t) : 0, set = (param, v, k = 0.5) => param.setTargetAtTime(v, t, k);
       set(sand.g.gain, on * (0.1 + 0.9 * up ** 3) * 0.95); set(sand.f.frequency, 3600 + 1500 * up); if (sand.p) set(sand.p.pan, 0.6 * Math.sin(t * 0.23));
@@ -290,7 +290,7 @@ const SHORE = [
   worked(11, LAPS, 5200, 0.14, (h) => (0.18 + 0.82 * h.lap) * plain(h) * still(h) * (1 - 0.7 * h.bones), (h) => h.lapSide, 0.12, 16000),   // water, never far off, and loud beside it
   worked(9, TICKING, 9000, 0.13, (h) => (1 - 0.8 * h.awake) * (1 - h.bones) * (0.35 + 0.65 * h.gust) * small(h) * still(h), () => 0),
   cricket(3136, 0.47, 1, 0.11, -1.2, 0.3), cricket(3729, 0.61, 4, 0.09, 1.1, 0.7), cricket(2793, 0.74, 8, 0.07, 0.4, -1.2),   // (F, G and A flat, high up)
-  ...RIVER.map((layer) => asNeeded(layer, (h) => h.water)),
+  ...RIVER,
   near(air('bandpass', 620, 0.4, 0.17, 0.071, 0.3), (h) => h.woke * still(h), () => 0),   // water everywhere, a long way off: more with every third that wakes
   near(air('lowpass', 460, 0.6, 0.26, 0.83, 0.18), (h) => h.rush, (h) => h.rushSide), near(air('bandpass', 1700, 0.5, 0.2, 2.1, 0.25), (h) => h.rush * h.rush, (h) => h.rushSide),   // a river let go, coming: its weight, and its foam
   grains(26, 420, 1300, 0.016, 0.5, 2200, 0.065, alone, (h) => h.springSide), near(hum(174.6, 0.0035, [1, 1.498, 2.996], 0.3), alone, () => 0),   // a spring: a trickle, round and slow, and something warm under it
@@ -324,7 +324,7 @@ const SEA_WIND = (c, out, n) => {
 const WELL_SONG = asNeeded((c, out) => {
   const v = [[13, 0, 0.0065], [17.3, 2, 0.0055], [21.7, 4, 0.004], [11.9, 6, 0.003]].map(([turn, from, k], i) => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner?.(); glides(o.frequency, g.gain, p?.pan); o.frequency.value = SCALE[from] / 2; g.gain.value = 0; o.connect(g); if (p) { p.pan.value = [-0.3, 0.3, -0.55, 0.55][i]; g.connect(p).connect(out); } else g.connect(out); o.start(); return { o, g, turn, from, k, now: -1 }; });
   return {
-    stop: (at) => v.forEach((q) => q.o.stop(at)),
+    stop: (at) => v.forEach((q) => q.o.stop(at)), unplug: () => v.forEach((q) => (q.p || q.g).disconnect()),
     listen(p, t, powered, h) {
       const on = h ? inWell(h) : 0;
       v.forEach((q, i) => {
@@ -342,7 +342,7 @@ const COAST = [
   near(air('bandpass', 3100, 0.45, 0.2, 7.3, 0.12), (h) => h.wash, (h) => h.surfSide * 0.7), near(air('bandpass', 5400, 0.7, 0.13, 3.1, 0.25), (h) => h.back, (h) => h.surfSide * 0.6),       // running up the sand; and drawing back through it
   grains(34, 1500, 4800, 0.0014, 0, 5600, 0.1, (h) => h.back, (h) => h.surfSide * 0.8),                                                                                                      // with all the small stones and shells
   near(air('lowpass', 340, 0.6, 0.42, 0.9, 0.2), (h) => h.surge, (h) => h.surfSide), near(air('bandpass', 1900, 0.4, 0.26, 2.3, 0.2), (h) => h.surge * h.surge, (h) => h.surfSide),             // the long one, coming in
-  ...RIVER.map((layer) => asNeeded(layer, (h) => h.water)), near(air('lowpass', 1000, 0.5, 0.17, 1.3, 0.12), (h) => h.fall, (h) => h.fallSide), near(air('bandpass', 2700, 0.5, 0.09, 2.7, 0.15), (h) => h.fall, (h) => h.fallSide),   // the river the shore let go; and where it comes down
+  ...RIVER, near(air('lowpass', 1000, 0.5, 0.17, 1.3, 0.12), (h) => h.fall, (h) => h.fallSide), near(air('bandpass', 2700, 0.5, 0.09, 2.7, 0.15), (h) => h.fall, (h) => h.fallSide),   // the river the shore let go; and where it comes down
   near(air('bandpass', 640, 1.1, 0.065, 0.31, 0.95), (h) => h.lap, (h) => h.lapSide), near(air('bandpass', 1150, 1.4, 0.05, 0.47, 0.95), (h) => h.lap * h.lap, (h) => h.lapSide * 0.4),        // still water turning over at an edge
   near(hum(58.27, 0.03, [1, 2.003, 3.01, 4.02], 0.35), (h) => inWell(h) * 0.9, (h) => h.wellSide), near(air('bandpass', 350, 1.4, 0.1, 0.09, 0.6), inWell, (h) => h.wellSide), WELL_SONG,
   near(hum(77.8, 0.02, [1, 2.01, 3.02, 5.03], 0.3), (h, t) => h.dune * Math.max(0, swells(h, t) - 0.55) * 2.2, (h) => h.duneSide * 0.5), near(air('bandpass', 4300, 0.6, 0.18), (h, t) => h.dune * swells(h, t) ** 3 * 0.8, (h, p) => h.duneSide * 0.6),   // a great dune, humming under its breath while the wind has hold of it, and the sand going over its crest
