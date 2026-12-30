@@ -5,13 +5,12 @@
 // Each Warning is known by its shape: ribs climb and stop dead · leap goes up and is gone · light falls · the Toll thins out upward to nothing · the wave sinks away, side after
 // side · the undertow drags · the rim shuts everything from the top down.
 import { aside, plink, tone } from './ambience.js';
-import { audio, makeRoom, takeFrom } from './sfx.js';
+import { record, secs, slide } from './recorded.js';
+import { audio, makeRoom } from './sfx.js';
 import { hiss, rnd } from './shore-sound.js';
 
 // up to `level` at `peak` (0..1 of `dur`) and down to nothing at `dur`; a peak near 1 is a stress let go all at once
 const swell = (g, t, dur, level, peak) => { g.gain.value = 0; const top = t + Math.min(dur * peak, dur - 0.012); g.gain.setValueAtTime(level * 0.03, t); g.gain.exponentialRampToValueAtTime(level, top); if (peak < 0.9) g.gain.exponentialRampToValueAtTime(level * 0.02, t + dur - 0.01); g.gain.linearRampToValueAtTime(0, t + dur); };
-// (`value` too: until its first event a note would be at 440, and in a deep one that is a click)
-const slide = (p, path, t, dur) => { p.value = path[0]; p.setValueAtTime(path[0], t); path.slice(1).forEach((f, i) => p.exponentialRampToValueAtTime(f, t + dur * (i + 1) / (path.length - 1))); };
 // water, breath, sand: noise through a filter that slides along `path` (Hz)
 function wash(c, out, n, t, path, q, dur, level, peak = 0.4, type = 'bandpass') {
   const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = n; s.loop = true; f.type = type; f.Q.value = q; slide(f.frequency, path, t, dur); swell(g, t, dur, level, peak);
@@ -36,7 +35,6 @@ function torn(c, out, drive, level, low = 420) { const g = c.createGain(), w = c
 const both = (c, out, drive, level, low) => { const g = c.createGain(), v = c.createGain(); v.gain.value = 0.6; g.connect(v).connect(out); g.connect(torn(c, out, drive, level, low)); return g; };
 const DEEP = 58.27, NOTES = [233, 277, 311, 349, 466, 523, 622, 698];           // the Well's own note, and the ones the others hum
 const some = (k) => Array.from({ length: k }, (_, i) => (k > 1 ? 1.7 * i / (k - 1) - 0.85 : 0));   // k places across, side to side
-const secs = (s, lo, hi) => Math.min(hi, Math.max(lo, s));
 
 // level, reach, gap, long, takes, own: as in shore-sound.js SOUNDS (all are `own`: a Boss fight turns the rest of the strand down, not these)
 export const FARBELL = {
@@ -280,22 +278,7 @@ const RECORDED = {
   'farbell-shot': [0.35, ['bell-shot', 0.8]],
   'farbell-wave': [0.35, ['bell-wave', 0.65]],
 };
-const FULL = new Set(['farbell-fall', 'farbell-grasp', 'farbell-surge', 'farbell-ribs']);      // (their `size` is seconds, not how hard)
-// one layer. No two times alike: how fast, how bright, and when; not only its pitch, which the ear hears through
-function lay(c, out, t, q, loud, size, { at = 0, most = 0, side = 0, fill = null, end = null }) {
-  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), d = fill && secs(size, ...fill), v = loud * q.vol, when = t + at + Math.random() * most / 1000 + (end ? secs(size, ...end) : 0);
-  let rate = rnd(0.94, 1.06), from = 0; if (d) { rate = Math.min(1.2, Math.max(0.8, q.length / d)); from = Math.max(0, q.length - d * rate); }      // (the last of it, if it is longer than it may be)
-  s.buffer = q.buf; f.type = 'highshelf'; f.frequency.value = 1800; f.gain.value = rnd(-3, 2); s.connect(f).connect(g).connect(side ? aside(c, out, rnd(-side, side)) : out);
-  if (d) { slide(s.playbackRate, [rate * 0.9, rate, rate * 1.08], when, d); g.gain.value = 0; g.gain.setValueAtTime(v * 0.03, when); g.gain.exponentialRampToValueAtTime(v, when + d - 0.012); g.gain.linearRampToValueAtTime(0, when + d); } else { s.playbackRate.value = rate; g.gain.value = v; }
-  s.start(when, q.start + from, d ? undefined : q.length); if (d) s.stop(when + d + 0.01);
-}
-for (const [name, [under, ...layers]] of Object.entries(RECORDED)) {
-  const e = FARBELL[name], { play } = e;
-  e.play = (c, out, t, n, hard, take) => {
-    const got = layers.map(([role]) => takeFrom(role)); if (got.includes(null)) return play(c, out, t, n, hard, take);
-    const g = c.createGain(), k = FULL.has(name) ? 1 : 0.6 + 0.4 * Math.min(1, hard); g.gain.value = under; g.connect(out); play(c, g, t, n, hard, take); layers.forEach(([, loud, o = {}], i) => lay(c, out, t, got[i], loud * k, hard, o));
-  };
-}
+record(FARBELL, RECORDED, ['farbell-fall', 'farbell-grasp', 'farbell-surge', 'farbell-ribs']);      // (their `size` is seconds, not how hard)
 // How they are played. `most`: how many of one are heard at once; one more, and the oldest fades. `room`: [s, how deep], what the music and the jelly's own shots step back by, for the
 // heaviest: the game's own dip (sfx.js makeRoom), and only where the game is what is playing (a story draws these somewhere else). Of a run of arms only the first: while one still sounds the next takes no more room, or the jelly's shots would be faint for whole attacks
 const RINGING = {};                             // [{ c, g, end }] of each that has a `most`

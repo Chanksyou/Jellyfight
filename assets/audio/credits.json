@@ -2187,5 +2187,464 @@
    }
   ],
   "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
+ "elite-nightmantle.mp3": {
+  "from": [
+   {
+    "role": "night-burst",
+    "soundza": "Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Fabric Flaps (cmw7najl8f3978sb5ma5s5rfw, https://soundza.com/sound/fabric-flaps); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Stone Impact Rubble Debris 5 (cmvou7ige6zgsklhd8zfpsc7p, https://soundza.com/sound/stone-impact-rubble-debris-5)",
+    "date": "2026-12-30",
+    "edits": "3 takes: heavy cloth, sand and a whale: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "night-cry",
+    "soundza": "Giant Beast Roar (https://soundza.com/sound/giant-beast-roar); Underwater Whale Song Ambience (cmukbims03xfbn26xvrlmtzoj, https://soundza.com/sound/underwater-whale-song-ambience)",
+    "date": "2026-12-30",
+    "edits": "3 takes: heavy cloth, sand and a whale: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "night-dawn",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Giant Beast Roar (https://soundza.com/sound/giant-beast-roar); Underwater Whale Song Ambience (cmukbims03xfbn26xvrlmtzoj, https://soundza.com/sound/underwater-whale-song-ambience)",
+    "date": "2026-12-30",
+    "edits": "2 takes: heavy cloth, sand and a whale: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "night-drain",
+    "soundza": "Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Sand Pouring (cmvl8isy2fy6fpvplxkaqioah, https://soundza.com/sound/sand-pouring); Sandfall Pour (cmvl7z0o8plty9qc47zqdg018, https://soundza.com/sound/sandfall-pour); Underwater Whale Song Ambience (cmukbims03xfbn26xvrlmtzoj, https://soundza.com/sound/underwater-whale-song-ambience)",
+    "date": "2026-12-30",
+    "edits": "1 take: heavy cloth, sand and a whale: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "night-fall",
+    "soundza": "Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Underwater Whale Song Ambience (cmukbims03xfbn26xvrlmtzoj, https://soundza.com/sound/underwater-whale-song-ambience)",
+    "date": "2026-12-30",
+    "edits": "2 takes: heavy cloth, sand and a whale: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "night-fold",
+    "soundza": "Body Fall On Carpet (cmvi9qrj94h84v2jt12hk5q4n, https://soundza.com/sound/body-fall-on-carpet); Fabric Flaps (cmw7najl8f3978sb5ma5s5rfw, https://soundza.com/sound/fabric-flaps); Heavy Cloth (cmuymqzse000p06n5huievyms, https://soundza.com/sound/heavy-cloth)",
+    "date": "2026-12-30",
+    "edits": "3 takes: heavy cloth, sand and a whale: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "night-jaw",
+    "soundza": "Heavy Cloth (cmuymqzse000p06n5huievyms, https://soundza.com/sound/heavy-cloth); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Leather Belt Crack (cmvib1cf5zibnu74zsd8nj4cy, https://soundza.com/sound/leather-belt-crack); Monster Bite (cmvr69fw3boe9tuocfj5rsknl, https://soundza.com/sound/monster-bite)",
+    "date": "2026-12-30",
+    "edits": "3 takes: heavy cloth, sand and a whale: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "night-land",
+    "soundza": "Body Fall On Carpet (cmvi9qrj94h84v2jt12hk5q4n, https://soundza.com/sound/body-fall-on-carpet); Fabric Flaps (cmw7najl8f3978sb5ma5s5rfw, https://soundza.com/sound/fabric-flaps); Heavy Cloth (cmuymqzse000p06n5huievyms, https://soundza.com/sound/heavy-cloth); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Sand Pouring (cmvl8isy2fy6fpvplxkaqioah, https://soundza.com/sound/sand-pouring)",
+    "date": "2026-12-30",
+    "edits": "3 takes: heavy cloth, sand and a whale: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "night-lash",
+    "soundza": "Heavy Cloth (cmuymqzse000p06n5huievyms, https://soundza.com/sound/heavy-cloth); Leather Belt Crack (cmvib1cf5zibnu74zsd8nj4cy, https://soundza.com/sound/leather-belt-crack); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Whip Cracks (cmx5o1jw8g08a7i7b1af5j6t2, https://soundza.com/sound/whip-cracks)",
+    "date": "2026-12-30",
+    "edits": "3 takes: heavy cloth, sand and a whale: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "night-pour",
+    "soundza": "Body Fall On Carpet (cmvi9qrj94h84v2jt12hk5q4n, https://soundza.com/sound/body-fall-on-carpet); Sand Pouring (cmvl8isy2fy6fpvplxkaqioah, https://soundza.com/sound/sand-pouring); Sandfall Pour (cmvl7z0o8plty9qc47zqdg018, https://soundza.com/sound/sandfall-pour)",
+    "date": "2026-12-30",
+    "edits": "3 takes: heavy cloth, sand and a whale: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "night-slide",
+    "soundza": "Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Rock Crumbling (cmvl7sapwfexua5n60pqfvhsw, https://soundza.com/sound/rock-crumbling); Sand Pouring (cmvl8isy2fy6fpvplxkaqioah, https://soundza.com/sound/sand-pouring); Sandfall Pour (cmvl7z0o8plty9qc47zqdg018, https://soundza.com/sound/sandfall-pour)",
+    "date": "2026-12-30",
+    "edits": "2 takes: heavy cloth, sand and a whale: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "night-voice",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Giant Beast Roar (https://soundza.com/sound/giant-beast-roar); Underwater Whale Song Ambience (cmukbims03xfbn26xvrlmtzoj, https://soundza.com/sound/underwater-whale-song-ambience)",
+    "date": "2026-12-30",
+    "edits": "3 takes: heavy cloth, sand and a whale: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "night-wing",
+    "soundza": "Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Fabric Flaps (cmw7najl8f3978sb5ma5s5rfw, https://soundza.com/sound/fabric-flaps); Fast Cable Whoosh (cmujffw8b2an6jwenoz4r1gxb, https://soundza.com/sound/fast-cable-whoosh)",
+    "date": "2026-12-30",
+    "edits": "3 takes: heavy cloth, sand and a whale: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
+ "elite-holdfast.mp3": {
+  "from": [
+   {
+    "role": "hold-bite",
+    "soundza": "Bone Crunch Fast (cmvialdjf5frou831scddd3oy, https://soundza.com/sound/bone-crunch-fast); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Leather Belt Crack (cmvib1cf5zibnu74zsd8nj4cy, https://soundza.com/sound/leather-belt-crack); Monster Bite (cmvr69fw3boe9tuocfj5rsknl, https://soundza.com/sound/monster-bite); Stone Impact Rubble Debris 5 (cmvou7ige6zgsklhd8zfpsc7p, https://soundza.com/sound/stone-impact-rubble-debris-5)",
+    "date": "2026-12-30",
+    "edits": "3 takes: stone, leather and a camel: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "hold-claws",
+    "soundza": "Bone Crunch Fast (cmvialdjf5frou831scddd3oy, https://soundza.com/sound/bone-crunch-fast); Stone Scrape Drag (cmvl83dkl5j1ozubuhqwx39x0, https://soundza.com/sound/stone-scrape-drag); Stone Wall Scrape (cmvr3u5h586a4x4vx06ox0efo, https://soundza.com/sound/stone-wall-scrape)",
+    "date": "2026-12-30",
+    "edits": "4 takes: stone, leather and a camel: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "hold-gather",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Camel Groan 1 (cmwy4yvd8003x07le3e2s0elg, https://soundza.com/sound/camel-groan-1)",
+    "date": "2026-12-30",
+    "edits": "2 takes: stone, leather and a camel: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "hold-groan",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Camel Groan 1 (cmwy4yvd8003x07le3e2s0elg, https://soundza.com/sound/camel-groan-1); Camel Groan 2 (cmwy4yvd8003y07ledt87yz6s, https://soundza.com/sound/camel-groan-2); Lion Growl (cmvr6ugmav082efh2knb32af0, https://soundza.com/sound/lion-growl)",
+    "date": "2026-12-30",
+    "edits": "2 takes: stone, leather and a camel: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "hold-grunt",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Camel Groan 1 (cmwy4yvd8003x07le3e2s0elg, https://soundza.com/sound/camel-groan-1); Camel Groan 2 (cmwy4yvd8003y07ledt87yz6s, https://soundza.com/sound/camel-groan-2); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud)",
+    "date": "2026-12-30",
+    "edits": "3 takes: stone, leather and a camel: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "hold-rage",
+    "soundza": "Angry Snake Hissing (cmv0gc2k5klfi7qrcv51b527s, https://soundza.com/sound/angry-snake-hissing); Beast Growl 2 (cmwy6hz5r00i607le9bwnxzy0, https://soundza.com/sound/beast-growl-2-1); Camel Groan 1 (cmwy4yvd8003x07le3e2s0elg, https://soundza.com/sound/camel-groan-1); Camel Groan 2 (cmwy4yvd8003y07ledt87yz6s, https://soundza.com/sound/camel-groan-2); Lion Growl (cmvr6ugmav082efh2knb32af0, https://soundza.com/sound/lion-growl)",
+    "date": "2026-12-30",
+    "edits": "2 takes: stone, leather and a camel: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "hold-rubble",
+    "soundza": "Rock Crumbling (cmvl7sapwfexua5n60pqfvhsw, https://soundza.com/sound/rock-crumbling); Rocks Falling And Settling (cmvl7vgp6b7bu3b9ulc90smeo, https://soundza.com/sound/rocks-falling-and-settling); Stone Scrape Drag (cmvl83dkl5j1ozubuhqwx39x0, https://soundza.com/sound/stone-scrape-drag)",
+    "date": "2026-12-30",
+    "edits": "4 takes: stone, leather and a camel: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "hold-snarl",
+    "soundza": "Angry Snake Hissing (cmv0gc2k5klfi7qrcv51b527s, https://soundza.com/sound/angry-snake-hissing); Beast Growl 2 (cmwy6hz5r00i607le9bwnxzy0, https://soundza.com/sound/beast-growl-2-1); Camel Groan 1 (cmwy4yvd8003x07le3e2s0elg, https://soundza.com/sound/camel-groan-1); Camel Groan 2 (cmwy4yvd8003y07ledt87yz6s, https://soundza.com/sound/camel-groan-2)",
+    "date": "2026-12-30",
+    "edits": "3 takes: stone, leather and a camel: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "hold-splash",
+    "soundza": "Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Large Water Splash (cmvovnu51je45gp28i6jg8uvb, https://soundza.com/sound/large-water-splash)",
+    "date": "2026-12-30",
+    "edits": "1 take: stone, leather and a camel: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "hold-spray",
+    "soundza": "Angry Snake Hissing (cmv0gc2k5klfi7qrcv51b527s, https://soundza.com/sound/angry-snake-hissing); Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Camel Groan 1 (cmwy4yvd8003x07le3e2s0elg, https://soundza.com/sound/camel-groan-1); Camel Groan 2 (cmwy4yvd8003y07ledt87yz6s, https://soundza.com/sound/camel-groan-2); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Sand Pouring (cmvl8isy2fy6fpvplxkaqioah, https://soundza.com/sound/sand-pouring)",
+    "date": "2026-12-30",
+    "edits": "2 takes: stone, leather and a camel: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "hold-stone",
+    "soundza": "Leather Belt Crack (cmvib1cf5zibnu74zsd8nj4cy, https://soundza.com/sound/leather-belt-crack); Rock Crumbling (cmvl7sapwfexua5n60pqfvhsw, https://soundza.com/sound/rock-crumbling); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Stone Dropping Impact (cmvl7xyfvwg0a3hnxek9v03mn, https://soundza.com/sound/stone-dropping-impact); Stone Impact Rubble Debris 5 (cmvou7ige6zgsklhd8zfpsc7p, https://soundza.com/sound/stone-impact-rubble-debris-5)",
+    "date": "2026-12-30",
+    "edits": "4 takes: stone, leather and a camel: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "hold-tear",
+    "soundza": "Leather Belt Crack (cmvib1cf5zibnu74zsd8nj4cy, https://soundza.com/sound/leather-belt-crack); Leather Stretch Pull (cmx5p0756ylv87pqmsut5ojvg, https://soundza.com/sound/leather-stretch-pull)",
+    "date": "2026-12-30",
+    "edits": "2 takes: stone, leather and a camel: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "hold-whip",
+    "soundza": "Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Fast Cable Whoosh (cmujffw8b2an6jwenoz4r1gxb, https://soundza.com/sound/fast-cable-whoosh); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Leather Belt Crack (cmvib1cf5zibnu74zsd8nj4cy, https://soundza.com/sound/leather-belt-crack); Stone Impact Rubble Debris 5 (cmvou7ige6zgsklhd8zfpsc7p, https://soundza.com/sound/stone-impact-rubble-debris-5); Whip Cracks (cmx5o1jw8g08a7i7b1af5j6t2, https://soundza.com/sound/whip-cracks)",
+    "date": "2026-12-30",
+    "edits": "3 takes: stone, leather and a camel: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
+ "elite-broodkeeper.mp3": {
+  "from": [
+   {
+    "role": "keeper-blow",
+    "soundza": "Angry Snake Hissing (cmv0gc2k5klfi7qrcv51b527s, https://soundza.com/sound/angry-snake-hissing); Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Body Fall With Leaf Crush (cmvi9sxl744yuhzqeo7kddda5, https://soundza.com/sound/body-fall-with-leaf-crush); Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Heavy Cloth (cmuymqzse000p06n5huievyms, https://soundza.com/sound/heavy-cloth); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud)",
+    "date": "2026-12-30",
+    "edits": "3 takes: whips, bone, cloth and a great throat: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "keeper-breath",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Chair Creak Tension (cmx5oecv7hkcq4l18y4pbd57i, https://soundza.com/sound/chair-creak-tension); Lion Growl (cmvr6ugmav082efh2knb32af0, https://soundza.com/sound/lion-growl)",
+    "date": "2026-12-30",
+    "edits": "2 takes: whips, bone, cloth and a great throat: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "keeper-call",
+    "soundza": "Elephant Trumpets And Growls (cmv90pf47jbzkrva1ikjqoexr, https://soundza.com/sound/elephant-trumpets-and-growls); Giant Beast Roar (https://soundza.com/sound/giant-beast-roar); Orc Dying Screech (cmvr83a5l0ks11s0t8z4n6gae, https://soundza.com/sound/orc-dying-screech)",
+    "date": "2026-12-30",
+    "edits": "2 takes: whips, bone, cloth and a great throat: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "keeper-crack",
+    "soundza": "Leather Belt Crack (cmvib1cf5zibnu74zsd8nj4cy, https://soundza.com/sound/leather-belt-crack); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Sand Pouring (cmvl8isy2fy6fpvplxkaqioah, https://soundza.com/sound/sand-pouring); Stone Dropping Impact (cmvl7xyfvwg0a3hnxek9v03mn, https://soundza.com/sound/stone-dropping-impact); Stone Impact Rubble Debris 5 (cmvou7ige6zgsklhd8zfpsc7p, https://soundza.com/sound/stone-impact-rubble-debris-5)",
+    "date": "2026-12-30",
+    "edits": "3 takes: whips, bone, cloth and a great throat: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "keeper-creak",
+    "soundza": "Chair Creak Tension (cmx5oecv7hkcq4l18y4pbd57i, https://soundza.com/sound/chair-creak-tension); Giant Beast Roar (https://soundza.com/sound/giant-beast-roar); Leather Stretch Pull (cmx5p0756ylv87pqmsut5ojvg, https://soundza.com/sound/leather-stretch-pull)",
+    "date": "2026-12-30",
+    "edits": "3 takes: whips, bone, cloth and a great throat: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "keeper-cry",
+    "soundza": "Giant Beast Roar (https://soundza.com/sound/giant-beast-roar); Orc Dying Screech (cmvr83a5l0ks11s0t8z4n6gae, https://soundza.com/sound/orc-dying-screech); Scream 1 (cmv0i8j9j01hd06l8tput4bjo, https://soundza.com/sound/scream-1)",
+    "date": "2026-12-30",
+    "edits": "3 takes: whips, bone, cloth and a great throat: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "keeper-growl",
+    "soundza": "Chair Creak Tension (cmx5oecv7hkcq4l18y4pbd57i, https://soundza.com/sound/chair-creak-tension); Elephant Trumpets And Growls (cmv90pf47jbzkrva1ikjqoexr, https://soundza.com/sound/elephant-trumpets-and-growls); Giant Beast Roar (https://soundza.com/sound/giant-beast-roar); Lion Growl (cmvr6ugmav082efh2knb32af0, https://soundza.com/sound/lion-growl); Orc Dying Screech (cmvr83a5l0ks11s0t8z4n6gae, https://soundza.com/sound/orc-dying-screech); Scream 1 (cmv0i8j9j01hd06l8tput4bjo, https://soundza.com/sound/scream-1)",
+    "date": "2026-12-30",
+    "edits": "3 takes: whips, bone, cloth and a great throat: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "keeper-hiss",
+    "soundza": "Angry Snake Hissing (cmv0gc2k5klfi7qrcv51b527s, https://soundza.com/sound/angry-snake-hissing); Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Lion Growl (cmvr6ugmav082efh2knb32af0, https://soundza.com/sound/lion-growl)",
+    "date": "2026-12-30",
+    "edits": "3 takes: whips, bone, cloth and a great throat: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "keeper-lash",
+    "soundza": "Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Body Fall With Leaf Crush (cmvi9sxl744yuhzqeo7kddda5, https://soundza.com/sound/body-fall-with-leaf-crush); Fast Cable Whoosh (cmujffw8b2an6jwenoz4r1gxb, https://soundza.com/sound/fast-cable-whoosh); Heavy Cloth (cmuymqzse000p06n5huievyms, https://soundza.com/sound/heavy-cloth); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Leather Belt Crack (cmvib1cf5zibnu74zsd8nj4cy, https://soundza.com/sound/leather-belt-crack); Whip Cracks (cmx5o1jw8g08a7i7b1af5j6t2, https://soundza.com/sound/whip-cracks)",
+    "date": "2026-12-30",
+    "edits": "3 takes: whips, bone, cloth and a great throat: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "keeper-quill",
+    "soundza": "Fast Cable Whoosh (cmujffw8b2an6jwenoz4r1gxb, https://soundza.com/sound/fast-cable-whoosh); Whip Cracks (cmx5o1jw8g08a7i7b1af5j6t2, https://soundza.com/sound/whip-cracks)",
+    "date": "2026-12-30",
+    "edits": "3 takes: whips, bone, cloth and a great throat: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "keeper-roar",
+    "soundza": "Chair Creak Tension (cmx5oecv7hkcq4l18y4pbd57i, https://soundza.com/sound/chair-creak-tension); Giant Beast Roar (https://soundza.com/sound/giant-beast-roar)",
+    "date": "2026-12-30",
+    "edits": "3 takes: whips, bone, cloth and a great throat: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "keeper-rustle",
+    "soundza": "Body Fall With Leaf Crush (cmvi9sxl744yuhzqeo7kddda5, https://soundza.com/sound/body-fall-with-leaf-crush); Bone Crunch Fast (cmvialdjf5frou831scddd3oy, https://soundza.com/sound/bone-crunch-fast)",
+    "date": "2026-12-30",
+    "edits": "3 takes: whips, bone, cloth and a great throat: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "keeper-snap",
+    "soundza": "Bone Crunch Fast (cmvialdjf5frou831scddd3oy, https://soundza.com/sound/bone-crunch-fast); Chair Creak Tension (cmx5oecv7hkcq4l18y4pbd57i, https://soundza.com/sound/chair-creak-tension); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Leather Belt Crack (cmvib1cf5zibnu74zsd8nj4cy, https://soundza.com/sound/leather-belt-crack); Monster Bite (cmvr69fw3boe9tuocfj5rsknl, https://soundza.com/sound/monster-bite)",
+    "date": "2026-12-30",
+    "edits": "3 takes: whips, bone, cloth and a great throat: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "keeper-spines",
+    "soundza": "Bone Crunch Fast (cmvialdjf5frou831scddd3oy, https://soundza.com/sound/bone-crunch-fast); Chair Creak Tension (cmx5oecv7hkcq4l18y4pbd57i, https://soundza.com/sound/chair-creak-tension); Heavy Cloth (cmuymqzse000p06n5huievyms, https://soundza.com/sound/heavy-cloth); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Leather Belt Crack (cmvib1cf5zibnu74zsd8nj4cy, https://soundza.com/sound/leather-belt-crack)",
+    "date": "2026-12-30",
+    "edits": "3 takes: whips, bone, cloth and a great throat: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "keeper-swoop",
+    "soundza": "Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Body Fall With Leaf Crush (cmvi9sxl744yuhzqeo7kddda5, https://soundza.com/sound/body-fall-with-leaf-crush); Giant Beast Roar (https://soundza.com/sound/giant-beast-roar); Whip Woosh (cmviavn96jtmg1ue59xt6set1, https://soundza.com/sound/whip-woosh)",
+    "date": "2026-12-30",
+    "edits": "2 takes: whips, bone, cloth and a great throat: slowed or sped up and laid over each other, starts lined up; mono 48 kHz, 96 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
+ "elite-headphones.mp3": {
+  "from": [
+   {
+    "role": "headphones-wave",
+    "soundza": "Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Deep Bass Thump (cmujfjufewmhzlr96k6mqcbnl, https://soundza.com/sound/deep-bass-thump); Fabric Flaps (cmw7najl8f3978sb5ma5s5rfw, https://soundza.com/sound/fabric-flaps); Metal Bowl Clunk (cmx5mdxsa4nflvinw3sfefbwc, https://soundza.com/sound/metal-bowl-clunk); Soft Poof (cmvjpg9jfuezguz4lb35ijvwv, https://soundza.com/sound/soft-poof)",
+    "date": "2026-12-30",
+    "edits": "3 takes: a deep thump pushed until it buzzes, a puff of air and a swipe after it; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "headphones-shove",
+    "soundza": "Deep Bass Thump (cmujfjufewmhzlr96k6mqcbnl, https://soundza.com/sound/deep-bass-thump); Pillow Punch (cmviae61oapu3fm6vuwkvzly2, https://soundza.com/sound/pillow-punch); Soft Poof (cmvjpg9jfuezguz4lb35ijvwv, https://soundza.com/sound/soft-poof)",
+    "date": "2026-12-30",
+    "edits": "2 takes: a deep thump pushed until it buzzes, a puff of air and a swipe after it; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "headphones-bass",
+    "soundza": "Chair Creak Tension (cmx5oecv7hkcq4l18y4pbd57i, https://soundza.com/sound/chair-creak-tension); Deep Bass Thump (cmujfjufewmhzlr96k6mqcbnl, https://soundza.com/sound/deep-bass-thump); Fast Cable Whoosh (cmujffw8b2an6jwenoz4r1gxb, https://soundza.com/sound/fast-cable-whoosh); Wooden Door Slam (cmx890x2kfjczwo0k5p4uhk75, https://soundza.com/sound/wooden-door-slam)",
+    "date": "2026-12-30",
+    "edits": "2 takes: a deep thump pushed until it buzzes, a puff of air and a swipe after it; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "headphones-land",
+    "soundza": "Deep Bass Thump (cmujfjufewmhzlr96k6mqcbnl, https://soundza.com/sound/deep-bass-thump); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Pillow Punch (cmviae61oapu3fm6vuwkvzly2, https://soundza.com/sound/pillow-punch); Stone Impact Rubble Debris 5 (cmvou7ige6zgsklhd8zfpsc7p, https://soundza.com/sound/stone-impact-rubble-debris-5)",
+    "date": "2026-12-30",
+    "edits": "2 takes: a deep thump pushed until it buzzes, a puff of air and a swipe after it; mono 48 kHz, 96 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
+ "elite-coffer.mp3": {
+  "from": [
+   {
+    "role": "coffer-wheeze",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Chair Creak Tension (cmx5oecv7hkcq4l18y4pbd57i, https://soundza.com/sound/chair-creak-tension); Monsters Dying Breath (cmvr827or6rf4b6wkxxrtfx7j, https://soundza.com/sound/monsters-dying-breath)",
+    "date": "2026-12-30",
+    "edits": "1 take: a door and a chest lid for the wood, a bite and leather for its tongue, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "coffer-slam",
+    "soundza": "Bone Crunch Fast (cmvialdjf5frou831scddd3oy, https://soundza.com/sound/bone-crunch-fast); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Heavy Wooden Chest Lid Close (cmvr2apwnn27o3pmmlkaez5qo, https://soundza.com/sound/heavy-wooden-chest-lid-close); Metal Bowl Clunk (cmx5mdxsa4nflvinw3sfefbwc, https://soundza.com/sound/metal-bowl-clunk); Wooden Door Slam (cmx890x2kfjczwo0k5p4uhk75, https://soundza.com/sound/wooden-door-slam)",
+    "date": "2026-12-30",
+    "edits": "3 takes: a door and a chest lid for the wood, a bite and leather for its tongue, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "coffer-creak",
+    "soundza": "Chair Creak Tension (cmx5oecv7hkcq4l18y4pbd57i, https://soundza.com/sound/chair-creak-tension)",
+    "date": "2026-12-30",
+    "edits": "2 takes: a door and a chest lid for the wood, a bite and leather for its tongue, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "coffer-lash",
+    "soundza": "Fast Cable Whoosh (cmujffw8b2an6jwenoz4r1gxb, https://soundza.com/sound/fast-cable-whoosh); Leather Belt Crack (cmvib1cf5zibnu74zsd8nj4cy, https://soundza.com/sound/leather-belt-crack); Leather Stretch Pull (cmx5p0756ylv87pqmsut5ojvg, https://soundza.com/sound/leather-stretch-pull); Whip Cracks (cmx5o1jw8g08a7i7b1af5j6t2, https://soundza.com/sound/whip-cracks)",
+    "date": "2026-12-30",
+    "edits": "2 takes: a door and a chest lid for the wood, a bite and leather for its tongue, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "coffer-latch",
+    "soundza": "Heavy Cloth (cmuymqzse000p06n5huievyms, https://soundza.com/sound/heavy-cloth); Leather Stretch Pull (cmx5p0756ylv87pqmsut5ojvg, https://soundza.com/sound/leather-stretch-pull); Monster Bite (cmvr69fw3boe9tuocfj5rsknl, https://soundza.com/sound/monster-bite)",
+    "date": "2026-12-30",
+    "edits": "2 takes: a door and a chest lid for the wood, a bite and leather for its tongue, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "coffer-chomp",
+    "soundza": "Bone Crunch Fast (cmvialdjf5frou831scddd3oy, https://soundza.com/sound/bone-crunch-fast); Heavy Wooden Chest Lid Close (cmvr2apwnn27o3pmmlkaez5qo, https://soundza.com/sound/heavy-wooden-chest-lid-close); Monster Bite (cmvr69fw3boe9tuocfj5rsknl, https://soundza.com/sound/monster-bite); Wooden Door Slam (cmx890x2kfjczwo0k5p4uhk75, https://soundza.com/sound/wooden-door-slam)",
+    "date": "2026-12-30",
+    "edits": "2 takes: a door and a chest lid for the wood, a bite and leather for its tongue, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "coffer-crunch",
+    "soundza": "Bone Crunch Fast (cmvialdjf5frou831scddd3oy, https://soundza.com/sound/bone-crunch-fast); Monster Bite (cmvr69fw3boe9tuocfj5rsknl, https://soundza.com/sound/monster-bite)",
+    "date": "2026-12-30",
+    "edits": "3 takes: a door and a chest lid for the wood, a bite and leather for its tongue, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "coffer-spit",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Camel Groan 2 (cmwy4yvd8003y07ledt87yz6s, https://soundza.com/sound/camel-groan-2); Monster Bite (cmvr69fw3boe9tuocfj5rsknl, https://soundza.com/sound/monster-bite)",
+    "date": "2026-12-30",
+    "edits": "1 take: a door and a chest lid for the wood, a bite and leather for its tongue, starts lined up; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "coffer-jewel",
+    "soundza": "Heavy Wooden Chest Lid Close (cmvr2apwnn27o3pmmlkaez5qo, https://soundza.com/sound/heavy-wooden-chest-lid-close); Ice Crack Long (cmv0giimulhzte0ovdw1eyuti, https://soundza.com/sound/ice-crack-long); Metal Bowl Clunk (cmx5mdxsa4nflvinw3sfefbwc, https://soundza.com/sound/metal-bowl-clunk)",
+    "date": "2026-12-30",
+    "edits": "2 takes: a door and a chest lid for the wood, a bite and leather for its tongue, starts lined up; mono 48 kHz, 96 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
+ "elite-croc.mp3": {
+  "from": [
+   {
+    "role": "croc-thump",
+    "soundza": "Body Fall On Carpet (cmvi9qrj94h84v2jt12hk5q4n, https://soundza.com/sound/body-fall-on-carpet); Clothes Hitting Wall (cmx89mfk47cxjgxe2zxnllzeb, https://soundza.com/sound/clothes-hitting-wall); Fabric Flaps (cmw7najl8f3978sb5ma5s5rfw, https://soundza.com/sound/fabric-flaps); Heavy Cloth (cmuymqzse000p06n5huievyms, https://soundza.com/sound/heavy-cloth); Pillow Punch (cmviae61oapu3fm6vuwkvzly2, https://soundza.com/sound/pillow-punch)",
+    "date": "2026-12-30",
+    "edits": "4 takes: cloth and stuffing hit together, slowed, a hiss for its throat; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "croc-leap",
+    "soundza": "Angry Snake Hissing (cmv0gc2k5klfi7qrcv51b527s, https://soundza.com/sound/angry-snake-hissing); Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Heavy Cloth (cmuymqzse000p06n5huievyms, https://soundza.com/sound/heavy-cloth); Lion Growl (cmvr6ugmav082efh2knb32af0, https://soundza.com/sound/lion-growl)",
+    "date": "2026-12-30",
+    "edits": "2 takes: cloth and stuffing hit together, slowed, a hiss for its throat; mono 48 kHz, 96 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
+ "elite-pillow.mp3": {
+  "from": [
+   {
+    "role": "pillow-inhale",
+    "soundza": "Chair Creak Tension (cmx5oecv7hkcq4l18y4pbd57i, https://soundza.com/sound/chair-creak-tension); Reverse Reverbed Breath Whoosh (cmujfot33m18pdkflxyvk11ih, https://soundza.com/sound/reverse-reverbed-breath-whoosh)",
+    "date": "2026-12-30",
+    "edits": "1 take: a soft puff and a pillow hit, breath and sand for the dust; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "pillow-puff",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Fabric Flaps (cmw7najl8f3978sb5ma5s5rfw, https://soundza.com/sound/fabric-flaps); Pillow Punch (cmviae61oapu3fm6vuwkvzly2, https://soundza.com/sound/pillow-punch); Sand Pouring (cmvl8isy2fy6fpvplxkaqioah, https://soundza.com/sound/sand-pouring); Soft Poof (cmvjpg9jfuezguz4lb35ijvwv, https://soundza.com/sound/soft-poof)",
+    "date": "2026-12-30",
+    "edits": "3 takes: a soft puff and a pillow hit, breath and sand for the dust; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "pillow-burst",
+    "soundza": "Angry Snake Hissing (cmv0gc2k5klfi7qrcv51b527s, https://soundza.com/sound/angry-snake-hissing); Leather Belt Crack (cmvib1cf5zibnu74zsd8nj4cy, https://soundza.com/sound/leather-belt-crack); Pillow Punch (cmviae61oapu3fm6vuwkvzly2, https://soundza.com/sound/pillow-punch); Sand Pouring (cmvl8isy2fy6fpvplxkaqioah, https://soundza.com/sound/sand-pouring); Soft Poof (cmvjpg9jfuezguz4lb35ijvwv, https://soundza.com/sound/soft-poof)",
+    "date": "2026-12-30",
+    "edits": "3 takes: a soft puff and a pillow hit, breath and sand for the dust; mono 48 kHz, 96 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
+ "elite-bull.mp3": {
+  "from": [
+   {
+    "role": "bull-rush",
+    "soundza": "Clothes Hitting Wall (cmx89mfk47cxjgxe2zxnllzeb, https://soundza.com/sound/clothes-hitting-wall); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Heavy Wooden Chest Lid Close (cmvr2apwnn27o3pmmlkaez5qo, https://soundza.com/sound/heavy-wooden-chest-lid-close); Leather Belt Crack (cmvib1cf5zibnu74zsd8nj4cy, https://soundza.com/sound/leather-belt-crack); Pillow Punch (cmviae61oapu3fm6vuwkvzly2, https://soundza.com/sound/pillow-punch); Wooden Door Slam (cmx890x2kfjczwo0k5p4uhk75, https://soundza.com/sound/wooden-door-slam)",
+    "date": "2026-12-30",
+    "edits": "3 takes: a door, a pillow and a dull thud for its hooves and weight, a pig slowed for its nose; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "bull-stamp",
+    "soundza": "Heavy Cloth (cmuymqzse000p06n5huievyms, https://soundza.com/sound/heavy-cloth); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Leather Belt Crack (cmvib1cf5zibnu74zsd8nj4cy, https://soundza.com/sound/leather-belt-crack); Wooden Door Slam (cmx890x2kfjczwo0k5p4uhk75, https://soundza.com/sound/wooden-door-slam)",
+    "date": "2026-12-30",
+    "edits": "3 takes: a door, a pillow and a dull thud for its hooves and weight, a pig slowed for its nose; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "bull-snort",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Camel Groan 2 (cmwy4yvd8003y07ledt87yz6s, https://soundza.com/sound/camel-groan-2); Pig Multiple Snorts (cmv9101rhf4nm1779hqv27mtg, https://soundza.com/sound/pig-multiple-snorts)",
+    "date": "2026-12-30",
+    "edits": "3 takes: a door, a pillow and a dull thud for its hooves and weight, a pig slowed for its nose; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "bull-burst",
+    "soundza": "Bone Crunch Fast (cmvialdjf5frou831scddd3oy, https://soundza.com/sound/bone-crunch-fast); Clothes Hitting Wall (cmx89mfk47cxjgxe2zxnllzeb, https://soundza.com/sound/clothes-hitting-wall); Fabric Flaps (cmw7najl8f3978sb5ma5s5rfw, https://soundza.com/sound/fabric-flaps); Pillow Punch (cmviae61oapu3fm6vuwkvzly2, https://soundza.com/sound/pillow-punch)",
+    "date": "2026-12-30",
+    "edits": "3 takes: a door, a pillow and a dull thud for its hooves and weight, a pig slowed for its nose; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "bull-shot",
+    "soundza": "Fast Cable Whoosh (cmujffw8b2an6jwenoz4r1gxb, https://soundza.com/sound/fast-cable-whoosh); Soft Poof (cmvjpg9jfuezguz4lb35ijvwv, https://soundza.com/sound/soft-poof)",
+    "date": "2026-12-30",
+    "edits": "2 takes: a door, a pillow and a dull thud for its hooves and weight, a pig slowed for its nose; mono 48 kHz, 96 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
+ "elite-bowl.mp3": {
+  "from": [
+   {
+    "role": "bowl-strike",
+    "soundza": "Church Bell Tolling (cmv8z5vyw2c0zmu9ia8yogr8n, https://soundza.com/sound/church-bell-tolling); Crystal Wine Glass Hum (cmx5hy1mfe7udc8m2k90gfd8r, https://soundza.com/sound/crystal-wine-glass-hum); Heavy Wooden Chest Lid Close (cmvr2apwnn27o3pmmlkaez5qo, https://soundza.com/sound/heavy-wooden-chest-lid-close); Metal Bowl Clunk (cmx5mdxsa4nflvinw3sfefbwc, https://soundza.com/sound/metal-bowl-clunk)",
+    "date": "2026-12-30",
+    "edits": "2 takes: a glass rubbed, slowed to the bowl's own notes, over a bell and a bowl knocked; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "bowl-sing",
+    "soundza": "Crystal Wine Glass Hum (cmx5hy1mfe7udc8m2k90gfd8r, https://soundza.com/sound/crystal-wine-glass-hum); Stone Scrape Drag (cmvl83dkl5j1ozubuhqwx39x0, https://soundza.com/sound/stone-scrape-drag)",
+    "date": "2026-12-30",
+    "edits": "1 take: a glass rubbed, slowed to the bowl's own notes, over a bell and a bowl knocked; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "bowl-hum",
+    "soundza": "Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Bulgarian Gong Crash (cmw7ih9rodg8hjh8e1tdox197, https://soundza.com/sound/bulgarian-gong-crash); Church Bell Tolling (cmv8z5vyw2c0zmu9ia8yogr8n, https://soundza.com/sound/church-bell-tolling); Crystal Wine Glass Hum (cmx5hy1mfe7udc8m2k90gfd8r, https://soundza.com/sound/crystal-wine-glass-hum); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Metal Bowl Clunk (cmx5mdxsa4nflvinw3sfefbwc, https://soundza.com/sound/metal-bowl-clunk)",
+    "date": "2026-12-30",
+    "edits": "1 take: a glass rubbed, slowed to the bowl's own notes, over a bell and a bowl knocked; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "bowl-echo",
+    "soundza": "Crystal Wine Glass Hum (cmx5hy1mfe7udc8m2k90gfd8r, https://soundza.com/sound/crystal-wine-glass-hum); Reverse Reverbed Breath Whoosh (cmujfot33m18pdkflxyvk11ih, https://soundza.com/sound/reverse-reverbed-breath-whoosh)",
+    "date": "2026-12-30",
+    "edits": "1 take: a glass rubbed, slowed to the bowl's own notes, over a bell and a bowl knocked; mono 48 kHz, 96 kbps MP3"
+   },
+   {
+    "role": "bowl-hit",
+    "soundza": "Church Bell Tolling (cmv8z5vyw2c0zmu9ia8yogr8n, https://soundza.com/sound/church-bell-tolling); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Metal Bowl Clunk (cmx5mdxsa4nflvinw3sfefbwc, https://soundza.com/sound/metal-bowl-clunk); Pillow Punch (cmviae61oapu3fm6vuwkvzly2, https://soundza.com/sound/pillow-punch)",
+    "date": "2026-12-30",
+    "edits": "2 takes: a glass rubbed, slowed to the bowl's own notes, over a bell and a bowl knocked; mono 48 kHz, 96 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
  }
 }

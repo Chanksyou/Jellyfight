@@ -1,5 +1,5 @@
 // Stories: what the Morrowstrand sounds like (ambience.js `BEDS.coast`, `ONCE.coast`; coast.js `hears`; coast-sound.js), played on coast number 7. Nobody listens here: levels and sides are measured. Shared helpers are in ./kit.js and ./coast.js; src/stories.js imports this file in order.
-import { G, fresh, ok, step, story, stub, tp } from './kit.js';
+import { G, bareAndRecorded, fresh, ok, step, story, stub, tp } from './kit.js';
 import { Ambience, BEDS, ONCE } from '../ambience.js';
 import { bus } from '../events.js';
 import { audio, setMuted, unlock } from '../sfx.js';
@@ -56,14 +56,14 @@ story('coast/each-small-sound-is-heard-where-it-is', {
     plays.forEach(([kind, d], i) => c.suspend(i * T).then(() => { bus.emit('coast_sound', { kind, pos: { x: P.x + e[0] * d, y: P.y, z: P.z + e[2] * d }, size: 0.8 }); c.resume(); }));
     const s = await c.startRendering(), got = plays.map(([kind], i) => { let peak = 0, end = 0; const [l, r] = [0, 1].map((k) => { const q = s.getChannelData(k).subarray(i * T * RATE, (i + 1) * T * RATE); for (let j = 0; j < q.length; j++) { const v = Math.abs(q[j]); peak = Math.max(peak, v); if (v > 4e-4) end = Math.max(end, j / RATE); } return level(q, 0, q.length); }); return { kind, peak, end, l, r }; });
     // (0.0015 is only `there at all`: silence is 0. The quietest, a step in sand, comes to about 0.002, a little more or less with the roll)
-    const known = got.slice(0, names.length), [left, past, no] = got.slice(names.length), heard = known.filter((g) => !(g.peak > 0.0015 && g.peak < 0.3 && g.r > g.l && g.end < Math.max(0.6, SOUNDS[g.kind].long ?? 0) + 0.8));
+    const known = got.slice(0, names.length), [left, past, no] = got.slice(names.length), heard = known.filter((g) => !(g.peak > 0.0015 && g.peak < (SOUNDS[g.kind].recorded ? 0.45 : 0.3) && g.r > g.l && g.end < Math.max(0.6, SOUNDS[g.kind].long ?? 0) + 0.8));
     const takes = {}; for (const k of names) stub(SOUNDS[k], 'play', (c_, o, t, n, hard, take) => { (takes[k] ||= []).push(take); }); for (let i = 0; i < 6; i++) for (const kind of names) { A.stirred = {}; A.ringing = []; bus.emit('coast_sound', { kind, pos: P, size: 0.5 }); }
     const varied = names.every((k) => takes[k].length === 6 && takes[k].every((v, i) => v < SOUNDS[k].takes && (SOUNDS[k].takes === 1 || v !== takes[k][i - 1])));
     return ok(!heard.length && left.l > left.r && past.peak === 0 && no.peak === 0 && varied, round({ wrong: heard, left, past: past.peak, no: no.peak, varied }));
   },
 });
 
-story('coast/broodkeeper-sounds-carry', {
+bareAndRecorded('coast/broodkeeper-sounds-carry', 'elite-broodkeeper', 'keeper-snap', {
   about: 'On a phone\'s small speaker, with nothing under 200 Hz, every threat of the Broodkeeper\'s is still heard. His wind-ups end louder than they begin. A dozen of his spines let go one after another do not clip, nor hush each other.',
   coast: true,
   setup() { fresh({ bubbles: false, elites: false }); },
@@ -73,7 +73,7 @@ story('coast/broodkeeper-sounds-carry', {
     const from = names.length * secs, let_ = []; for (let i = 0; i < 12; i++) c.suspend(from + 0.048 * i).then(() => { let_.push(sound(A, 'brood-quill', HERE, 1, HERE, 1, 0, SOUNDS)); c.resume(); });
     const d = (await c.startRendering()).getChannelData(0), part = (at, a, b) => level(d, Math.round((at + a) * RATE), Math.round((at + b) * RATE)), heard = names.map((k, i) => { let best = 0; for (let t = 0; t < 1.6; t += 0.1) best = Math.max(best, part(i * secs, t, t + 0.1)); return [k, best]; });
     const climbs = winds.map((k, i) => { const end = SOUNDS[`brood-${k}`].long * 0.8; return [k, part(i * secs, end - 0.15, end) / part(i * secs, 0.02, 0.17)]; }), peak = d.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-    return ok(heard.every(([, v]) => v > 0.012) && climbs.every(([, v]) => v > 1.5) && let_.length === 12 && let_.every(Boolean) && peak < 0.3, round({ heard, climbs, let_: let_.length, peak }));
+    return ok(heard.every(([, v]) => v > 0.012) && climbs.every(([, v]) => v > 1.5) && let_.length === 12 && let_.every(Boolean) && peak < 0.45, round({ heard, climbs, let_: let_.length, peak }));
   },
 });
 

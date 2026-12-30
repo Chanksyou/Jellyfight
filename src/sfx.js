@@ -466,7 +466,7 @@ function gap(name, ms) {
   return true;
 }
 
-// every sound made inside quieter(k, play) is k times as loud (a whole family turned down at once)
+// every sound made inside quieter(k, play) is k times as loud (a whole family turned down at once, or up)
 let loud = 1;
 function quieter(k, play) { const was = loud; loud = was * k; try { return play(); } finally { loud = was; } }   // multiplies: a family inside another keeps both
 // a synthesized sound under a recorded take: a light top (0.35) if a take started since `before` (the `taken` of that moment),
@@ -2698,11 +2698,14 @@ export const sfx = {
   // the Alligator (elites.js): a soft plush thump on the bed, its tail or its whole body landing
   // (k: how heavy) a fabric slap, the plush body's thump, then a soft patter as the quilt settles
   crocThump(k = 1) {
-    if (!ready() || !gap('crocThump', 60)) return; const j = jitter(0.1);
-    noise(1500 * j, 1.2, 0.035, 0.12 * Math.min(1, k), 'bandpass', 0, 600);
-    noise(260 * j, 0.8, 0.18 * k, 0.3, 'lowpass', 0, 90); tone('sine', 110 * j, 45, 0.22 * k, 0.22);
-    for (let i = 0; i < 3; i++) noise((500 + Math.random() * 400) * j, 1.5, 0.04, 0.05 * Math.min(1, k), 'lowpass', 0.07 + i * 0.05 + Math.random() * 0.02);
+      if (!ready() || !gap('crocThump', 60)) return; const before = taken; if (sample('croc-thump', { urgent: true, vol: 0.6 + 0.3 * k, rate: 1.16 - 0.14 * k })) return; under(before, () => { const j = jitter(0.1);
+      noise(1500 * j, 1.2, 0.035, 0.12 * Math.min(1, k), 'bandpass', 0, 600);
+      noise(260 * j, 0.8, 0.18 * k, 0.3, 'lowpass', 0, 90); tone('sine', 110 * j, 45, 0.22 * k, 0.22);
+      for (let i = 0; i < 3; i++) noise((500 + Math.random() * 400) * j, 1.5, 0.04, 0.05 * Math.min(1, k), 'lowpass', 0.07 + i * 0.05 + Math.random() * 0.02);
+    });
   },
+  // its leap: it shoves off the quilt with a hiss and a heave of air
+  crocLeap() { if (!ready()) return; const before = taken; if (sample('croc-leap', { urgent: true })) return; under(before, () => { sfx.wind(true); sfx.crocThump(0.5); }); },
   // the Great White One (shark.js): every attack has its own sound, wet and heavy like a plush
   // shark in a sheet of water
   // its jaws snapping shut: a breath in, a hard clack, a felt crunch and a deep chomp under it
@@ -2768,64 +2771,74 @@ export const sfx = {
   // puff for each spiral beat, a spiral Shot striking, the snort sending its little bulls off and
   // a little bull bursting (hit: on the jelly, heavier)
   bullRush() {
-    if (!ready()) return; const j = jitter(0.1);
-    noise(2600 * j, 1, 0.04, 0.2, 'bandpass'); noise(300 * j, 0.7, 0.6, 0.38, 'lowpass', 0, 60); tone('sine', 120 * j, 38, 0.5, 0.3);
-    for (let i = 0; i < 5; i++) noise((700 + Math.random() * 600) * j, 2, 0.04, 0.05, 'lowpass', 0.1 + i * 0.06 + Math.random() * 0.03);
+      if (!ready()) return; const before = taken; if (sample('bull-rush', { urgent: true })) return; under(before, () => { const j = jitter(0.1);
+      noise(2600 * j, 1, 0.04, 0.2, 'bandpass'); noise(300 * j, 0.7, 0.6, 0.38, 'lowpass', 0, 60); tone('sine', 120 * j, 38, 0.5, 0.3);
+      for (let i = 0; i < 5; i++) noise((700 + Math.random() * 600) * j, 2, 0.04, 0.05, 'lowpass', 0.1 + i * 0.06 + Math.random() * 0.03);
+    });
   },
-  bullShot() { if (!ready() || !gap('bullShot', 70)) return; const j = jitter(0.15); noise(1800 * j, 2, 0.05, 0.05, 'bandpass', 0, 3200 * j); tone('sine', 260 * j, 140 * j, 0.05, 0.035); },
-  bullHit() { if (!ready() || !gap('bullHit', 60)) return; const j = jitter(0.12); noise(3000 * j, 2, 0.03, 0.1, 'bandpass'); tone('sine', 180 * j, 70 * j, 0.09, 0.1); noise(900 * j, 1.5, 0.05, 0.04, 'lowpass', 0.05); },
-  bullSnort() { if (!ready()) return; const j = jitter(0.1); for (let i = 0; i < 2; i++) noise(900 * j, 1.2, 0.12, 0.12, 'bandpass', i * 0.14, 400); tone('sawtooth', 90 * j, 70 * j, 0.25, 0.03, 0.04); },
+  // its hoof on the table top, stamping before it runs
+  bullStamp() { if (!ready() || !gap('bullStamp', 60)) return; const j = jitter(0.1), before = taken; if (sample('bull-stamp', { urgent: true })) return; under(before, () => { noise(1500 * j, 1.2, 0.035, 0.06, 'bandpass', 0, 600); noise(260 * j, 0.8, 0.09, 0.3, 'lowpass', 0, 90); tone('sine', 110 * j, 45, 0.11, 0.22); }); },
+  bullShot() { if (!ready() || !gap('bullShot', 70)) return; const before = taken; if (sample('bull-shot', { max: 2 })) return; under(before, () => { const j = jitter(0.15); noise(1800 * j, 2, 0.05, 0.05, 'bandpass', 0, 3200 * j); tone('sine', 260 * j, 140 * j, 0.05, 0.035); }); },
+  bullHit() { if (!ready() || !gap('bullHit', 60)) return; quieter(2.8, () => { const j = jitter(0.12); noise(3000 * j, 2, 0.03, 0.1, 'bandpass'); tone('sine', 180 * j, 70 * j, 0.09, 0.1); noise(900 * j, 1.5, 0.05, 0.04, 'lowpass', 0.05); }); },
+  bullSnort() { if (!ready()) return; const before = taken; if (sample('bull-snort', { urgent: true })) return; under(before, () => { const j = jitter(0.1); for (let i = 0; i < 2; i++) noise(900 * j, 1.2, 0.12, 0.12, 'bandpass', i * 0.14, 400); tone('sawtooth', 90 * j, 70 * j, 0.25, 0.03, 0.04); }); },
   bullMini(hit = false) {
-    if (!ready() || !gap('bullMini', 30)) return; const j = jitter(0.12);
-    noise(2400 * j, 1.5, 0.03, 0.12, 'bandpass'); tone('sine', (hit ? 130 : 200) * j, 50, hit ? 0.2 : 0.1, hit ? 0.2 : 0.12);
-    for (let i = 0; i < (hit ? 4 : 2); i++) noise((800 + Math.random() * 500) * j, 2, 0.03, 0.04, 'lowpass', 0.05 + i * 0.04);
+      if (!ready() || !gap('bullMini', 30)) return; const before = taken; if (sample('bull-burst', { urgent: true, vol: hit ? 1.3 : 1, rate: hit ? 0.85 : 1 })) return; under(before, () => { const j = jitter(0.12);
+      noise(2400 * j, 1.5, 0.03, 0.12, 'bandpass'); tone('sine', (hit ? 130 : 200) * j, 50, hit ? 0.2 : 0.1, hit ? 0.2 : 0.12);
+      for (let i = 0; i < (hit ? 4 : 2); i++) noise((800 + Math.random() * 500) * j, 2, 0.03, 0.04, 'lowpass', 0.05 + i * 0.04);
+    });
   },
   // the Latticework Coffer (elites.js): its bellows wheezing out as the lid shoots off (dur: how
   // long it unfolds) and the lid slamming down; its lid creaking open (dur), the tongue lashing
   // out (and snapping back), latching on wet, and the chomp; its jewels pinging off its lid (k:
   // which one, each a little higher), whistling down (dur: how long they fall) and cracking apart
   cofferWheeze(dur = 0.5) {
-    if (!ready()) return;
-    noise(700, 1.2, dur, 0.14, 'bandpass', 0, 2200);
-    for (const f of [196, 247, 294]) tone('sawtooth', f * jitter(0.02), f * 1.06, dur, 0.018);   // a reedy accordion chord
+      if (!ready()) return; const before = taken; if (sample('coffer-wheeze', { urgent: true, secs: dur })) return; under(before, () => {
+      noise(700, 1.2, dur, 0.14, 'bandpass', 0, 2200);
+      for (const f of [196, 247, 294]) tone('sawtooth', f * jitter(0.02), f * 1.06, dur, 0.018);   // a reedy accordion chord
+    });
   },
   cofferSlam() {
-    if (!ready() || !gap('cofferSlam', 60)) return; const j = jitter(0.1);
-    noise(3200 * j, 2, 0.03, 0.12, 'bandpass'); noise(320 * j, 0.8, 0.16, 0.32, 'lowpass', 0, 90); tone('square', 140 * j, 55, 0.12, 0.08);
-    for (let i = 0; i < 3; i++) { const f = (900 + Math.random() * 700) * j; tone('triangle', f, f * 0.8, 0.03, 0.025, 0.05 + i * 0.04 + Math.random() * 0.02); }   // the lattice rattling
+      if (!ready() || !gap('cofferSlam', 60)) return; const before = taken; if (sample('coffer-slam', { urgent: true })) return; under(before, () => { const j = jitter(0.1);
+      noise(3200 * j, 2, 0.03, 0.12, 'bandpass'); noise(320 * j, 0.8, 0.16, 0.32, 'lowpass', 0, 90); tone('square', 140 * j, 55, 0.12, 0.08);
+      for (let i = 0; i < 3; i++) { const f = (900 + Math.random() * 700) * j; tone('triangle', f, f * 0.8, 0.03, 0.025, 0.05 + i * 0.04 + Math.random() * 0.02); }   // the lattice rattling
+    });
   },
-  cofferCreak(dur = 0.4) { if (!ready()) return; tone('sawtooth', 70, 110, dur, 0.05); noise(1100, 6, dur, 0.06, 'bandpass', 0, 600); },
-  tongueLash() { if (!ready() || !gap('tongueLash', 80)) return; noise(5000, 0.7, 0.07, 0.25, 'highpass'); noise(1400, 1.5, 0.12, 0.14, 'bandpass', 0, 3600); },
-  tongueLatch() { if (!ready()) return; noise(600, 1.4, 0.18, 0.25, 'lowpass', 0, 200); tone('sine', 300, 120, 0.15, 0.12); tone('sine', 520, 260, 0.08, 0.05, 0.05); },
-  cofferChomp() { if (!ready()) return; const j = jitter(0.1); noise(900 * j, 0.9, 0.12, 0.35, 'lowpass', 0, 160); tone('square', 220 * j, 60, 0.1, 0.1); noise(4000 * j, 1.5, 0.04, 0.2, 'bandpass', 0.02); tone('sine', 90 * j, 40, 0.22, 0.25); noise(1600, 1, 0.16, 0.12, 'lowpass', 0.05, 500); },
+  cofferCreak(dur = 0.4) { if (!ready()) return; const before = taken; if (sample('coffer-creak', { urgent: true, secs: dur })) return; under(before, () => { tone('sawtooth', 70, 110, dur, 0.05); noise(1100, 6, dur, 0.06, 'bandpass', 0, 600); }); },
+  tongueLash() { if (!ready() || !gap('tongueLash', 80)) return; const before = taken; if (sample('coffer-lash', { urgent: true })) return; under(before, () => { noise(5000, 0.7, 0.07, 0.25, 'highpass'); noise(1400, 1.5, 0.12, 0.14, 'bandpass', 0, 3600); }); },
+  tongueLatch() { if (!ready()) return; const before = taken; if (sample('coffer-latch', { urgent: true })) return; under(before, () => { noise(600, 1.4, 0.18, 0.25, 'lowpass', 0, 200); tone('sine', 300, 120, 0.15, 0.12); tone('sine', 520, 260, 0.08, 0.05, 0.05); }); },
+  cofferChomp() { if (!ready()) return; const before = taken; if (sample('coffer-chomp', { urgent: true })) return; under(before, () => { const j = jitter(0.1); noise(900 * j, 0.9, 0.12, 0.35, 'lowpass', 0, 160); tone('square', 220 * j, 60, 0.1, 0.1); noise(4000 * j, 1.5, 0.04, 0.2, 'bandpass', 0.02); tone('sine', 90 * j, 40, 0.22, 0.25); noise(1600, 1, 0.16, 0.12, 'lowpass', 0.05, 500); }); },
   // chewing on the jelly: a short wet crunch each bite, its pitch a little different every time;
   // the spit: a wet splat and a puff of air
-  cofferCrunch() { if (!ready() || !gap('cofferCrunch', 60)) return; const j = jitter(0.15); noise(2600 * j, 1.2, 0.07, 0.22, 'bandpass', 0, 900); tone('square', 160 * j, 70, 0.06, 0.07); noise(700 * j, 0.8, 0.1, 0.12, 'lowpass', 0.02, 250); },
-  cofferSpit() { if (!ready()) return; const j = jitter(0.1); noise(1200 * j, 0.7, 0.18, 0.22, 'lowpass', 0, 3200); tone('sine', 420 * j, 160, 0.12, 0.08); noise(5000, 1, 0.06, 0.08, 'highpass', 0.08); },
+  cofferCrunch() { if (!ready() || !gap('cofferCrunch', 60)) return; const before = taken; if (sample('coffer-crunch', { urgent: true })) return; under(before, () => { const j = jitter(0.15); noise(2600 * j, 1.2, 0.07, 0.22, 'bandpass', 0, 900); tone('square', 160 * j, 70, 0.06, 0.07); noise(700 * j, 0.8, 0.1, 0.12, 'lowpass', 0.02, 250); }); },
+  cofferSpit() { if (!ready()) return; const before = taken; if (sample('coffer-spit', { urgent: true })) return; under(before, () => { const j = jitter(0.1); noise(1200 * j, 0.7, 0.18, 0.22, 'lowpass', 0, 3200); tone('sine', 420 * j, 160, 0.12, 0.08); noise(5000, 1, 0.06, 0.08, 'highpass', 0.08); }); },
   // the Singing Bowl: a struck rim (a wooden tok, then the bowl's long inharmonic ring; the faster
   // second ring of an angry bar a fourth higher), the rim rubbed into song, the hum let go, a ring's echo coming back, one landing
+  // (its takes are at the bowl's own pitch: the notes worked out under one keep to it, or the two would beat)
   bowlStrike(high = false) {
-    if (!ready() || !gap('bowlStrike', 80)) return; const j = jitter(0.03), f = (high ? 293 : 220) * j;
-    noise(2400 * j, 2, 0.03, 0.14, 'bandpass'); tone('triangle', 900 * j, 500 * j, 0.04, 0.08);       // the striker's tok
-    for (const [m, v, d] of [[1, 0.13, 2.4], [1.006, 0.07, 2.2], [2.71, 0.06, 1.5], [5.13, 0.03, 0.9], [8.27, 0.015, 0.5]]) tone('sine', f * m, f * m * 0.997, d, v);
-    patter(3, 0.05, 0.25, 0.025);                                                                   // the glints falling
+      if (!ready() || !gap('bowlStrike', 80)) return; const before = taken; if (sample('bowl-strike', { urgent: true, steady: true, rate: high ? 293 / 220 : 1 })) return; under(before, () => { const j = taken === before ? jitter(0.03) : 1, f = (high ? 293 : 220) * j;
+      noise(2400 * j, 2, 0.03, 0.14, 'bandpass'); tone('triangle', 900 * j, 500 * j, 0.04, 0.08);       // the striker's tok
+      for (const [m, v, d] of [[1, 0.13, 2.4], [1.006, 0.07, 2.2], [2.71, 0.06, 1.5], [5.13, 0.03, 0.9], [8.27, 0.015, 0.5]]) tone('sine', f * m, f * m * 0.997, d, v);
+      patter(3, 0.05, 0.25, 0.025);                                                                   // the glints falling
+    });
   },
   bowlSing(dur = 1.5) {
-    if (!ready()) return; const j = jitter(0.03), f = 440 * j;
-    for (let k = 0; k < 6; k++) { tone('sine', f, f * 1.003, dur * 0.45, 0.012 + k * 0.01, k * dur / 7); tone('sine', f * 2.71, f * 2.72, dur * 0.3, 0.004 + k * 0.003, k * dur / 7); }   // swelling as it's rubbed
-    noise(1800 * j, 4, dur, 0.025, 'bandpass', 0, 2600 * j);                                          // the rub round the rim
+      if (!ready()) return; const before = taken; if (sample('bowl-sing', { urgent: true, steady: true, peakAt: now() + dur })) return; const j = taken === before ? jitter(0.03) : 1, f = 440 * j;
+      for (let k = 0; k < 6; k++) { tone('sine', f, f * 1.003, dur * 0.45, 0.012 + k * 0.01, k * dur / 7); tone('sine', f * 2.71, f * 2.72, dur * 0.3, 0.004 + k * 0.003, k * dur / 7); }   // swelling as it's rubbed
+      noise(1800 * j, 4, dur, 0.025, 'bandpass', 0, 2600 * j);                                          // the rub round the rim
   },
   bowlHum() {                                                                                    // the swelled song let go: a wide, low, beating swell and a bright shimmer over it
-    if (!ready()) return; const j = jitter(0.03), f = 110 * j;
-    tone('sine', f, f * 0.99, 1.4, 0.2); tone('sine', f * 1.014, f * 1.0, 1.4, 0.15); tone('sine', f * 2, f * 1.98, 1, 0.08); tone('sine', f * 2.71, f * 2.68, 0.7, 0.04);
-    noise(900 * j, 1.2, 0.5, 0.12, 'lowpass', 0, 220); noise(5200, 2, 0.04, 0.06, 'highpass'); patter(4, 0.03, 0.3, 0.025);
+      if (!ready()) return; const before = taken; if (sample('bowl-hum', { urgent: true, steady: true })) return; under(before, () => { const j = taken === before ? jitter(0.03) : 1, f = 110 * j;
+      tone('sine', f, f * 0.99, 1.4, 0.2); tone('sine', f * 1.014, f * 1.0, 1.4, 0.15); tone('sine', f * 2, f * 1.98, 1, 0.08); tone('sine', f * 2.71, f * 2.68, 0.7, 0.04);
+      noise(900 * j, 1.2, 0.5, 0.12, 'lowpass', 0, 220); noise(5200, 2, 0.04, 0.06, 'highpass'); patter(4, 0.03, 0.3, 0.025);
+    });
   },
   bowlEcho() {                                                                                    // a ring coming back in: the strike's ring, softer and a step down
-    if (!ready() || !gap('bowlEcho', 80)) return; const j = jitter(0.03), f = 185 * j;
-    for (const [m, v, d] of [[1, 0.07, 1.4], [2.71, 0.03, 0.8], [5.13, 0.015, 0.5]]) tone('sine', f * m, f * m * 0.99, d, v);
-    noise(1800 * j, 2, 0.2, 0.04, 'bandpass', 0, 600);
+      if (!ready() || !gap('bowlEcho', 80)) return; const before = taken; if (sample('bowl-echo', { urgent: true, steady: true })) return; under(before, () => { const j = taken === before ? jitter(0.03) : 1, f = 185 * j;
+      for (const [m, v, d] of [[1, 0.07, 1.4], [2.71, 0.03, 0.8], [5.13, 0.015, 0.5]]) tone('sine', f * m, f * m * 0.99, d, v);
+      noise(1800 * j, 2, 0.2, 0.04, 'bandpass', 0, 600);
+    });
   },
-  bowlHit() { if (!ready() || !gap('bowlHit', 60)) return; const j = jitter(0.08); tone('sine', 180 * j, 90, 0.16, 0.16); noise(1100 * j, 1, 0.08, 0.1, 'lowpass'); tone('sine', 1320 * j, 1300 * j, 0.25, 0.025, 0.02); patter(4, 0.03, 0.2, 0.03); },
+  bowlHit() { if (!ready() || !gap('bowlHit', 60)) return; const before = taken; if (sample('bowl-hit', { urgent: true })) return; under(before, () => { const j = jitter(0.08); tone('sine', 180 * j, 90, 0.16, 0.16); noise(1100 * j, 1, 0.08, 0.1, 'lowpass'); tone('sine', 1320 * j, 1300 * j, 0.25, 0.025, 0.02); patter(4, 0.03, 0.2, 0.03); }); },
   // the Veilcrane (elites.js): breath, glass and wood on soft moss. Its takes are real birds, feathers, cloth and soil (pack elite-veilcrane):
   // its calls, telegraphs and big hits keep these sounds as a light top (under), the rest play recorded alone. Its voice: a hollow two-note crane trumpet (an odd-harmonic
   // reed through a soft lowpass, breath riding on its pitch, a glassy overtone left ringing). hope asks (the second note
@@ -4570,38 +4583,42 @@ export const sfx = {
   // the Mushroom Pillow: a long soft breath in, the spores puffed out (a plush pff, a sparkle as they
   // scatter, the whoosh they drift on), spores settling (soft ticks), the spots bursting as columns
   // (a rising hiss and a pop, a dull thud on the jelly) and its Fairy ring caps sprouting
-  pillowInhale(dur = 1) { if (!ready()) return; const j = jitter(0.05); noise(700 * j, 1.5, dur, 0.05, 'bandpass', 0, 2200 * j); tone('sine', 110 * j, 150 * j, dur, 0.03); },
+  pillowInhale(dur = 1) { if (!ready()) return; if (sample('pillow-inhale', { urgent: true, peakAt: now() + dur })) return; const j = jitter(0.05); noise(700 * j, 1.5, dur, 0.05, 'bandpass', 0, 2200 * j); tone('sine', 110 * j, 150 * j, dur, 0.03); },
   pillowPuff() {
-    if (!ready() || !gap('pillowPuff', 80)) return; const j = jitter(0.08);
-    noise(900 * j, 0.8, 0.25, 0.22, 'lowpass', 0, 300); tone('sine', 130 * j, 70, 0.18, 0.12);    // the pff
-    noise(7000 * j, 2, 0.3, 0.05, 'highpass', 0.04); noise(1500 * j, 1, 0.6, 0.04, 'bandpass', 0.08, 600);   // the sparkle, then the drift
+      if (!ready() || !gap('pillowPuff', 80)) return; const before = taken; if (sample('pillow-puff', { urgent: true })) return; under(before, () => { const j = jitter(0.08);
+      noise(900 * j, 0.8, 0.25, 0.22, 'lowpass', 0, 300); tone('sine', 130 * j, 70, 0.18, 0.12);    // the pff
+      noise(7000 * j, 2, 0.3, 0.05, 'highpass', 0.04); noise(1500 * j, 1, 0.6, 0.04, 'bandpass', 0.08, 600);   // the sparkle, then the drift
+    });
   },
-  pillowSettle(n = 5) { if (!ready()) return; patter(Math.min(n, 6), 0, 0.25, 0.02); noise(4000, 2, 0.08, 0.03, 'highpass'); },
+  pillowSettle(n = 5) { if (!ready()) return; quieter(3.2, () => { patter(Math.min(n, 6), 0, 0.25, 0.02); noise(4000, 2, 0.08, 0.03, 'highpass'); }); },
   pillowBurst(struck = false) {
-    if (!ready() || !gap('pillowBurst', 80)) return; const j = jitter(0.08);
-    noise(600 * j, 1.2, 0.3, 0.16, 'bandpass', 0, 5000 * j); tone('triangle', 260 * j, 520 * j, 0.12, 0.08);   // the columns hiss up and pop
-    noise(800 * j, 0.7, 0.5, 0.07, 'lowpass', 0.12, 200); patter(4, 0.15, 0.3, 0.02);                         // the dust settling
-    if (struck) { tone('sine', 160 * j, 80, 0.16, 0.16); noise(1100 * j, 1, 0.08, 0.1, 'lowpass'); }
+      if (!ready() || !gap('pillowBurst', 80)) return; const before = taken; if (sample('pillow-burst', { urgent: true, vol: struck ? 1.2 : 1, rate: struck ? 0.88 : 1 })) return; under(before, () => { const j = jitter(0.08);
+      noise(600 * j, 1.2, 0.3, 0.16, 'bandpass', 0, 5000 * j); tone('triangle', 260 * j, 520 * j, 0.12, 0.08);   // the columns hiss up and pop
+      noise(800 * j, 0.7, 0.5, 0.07, 'lowpass', 0.12, 200); patter(4, 0.15, 0.3, 0.02);                         // the dust settling
+      if (struck) { tone('sine', 160 * j, 80, 0.16, 0.16); noise(1100 * j, 1, 0.08, 0.1, 'lowpass'); }
+    });
   },
   // the Headphones: a sound wave let go (a speaker's click, a deep whoomp, the air rushing after it;
   // the two cups a tone apart), a jelly it shoves (a soft wobbling thump), the hum of the bass winding
   // up, a bass Shot (a sub drop with a buzz) and one landing (a thud and a crackle)
   headphonesWave(cup = 0) {
-    if (!ready() || !gap('headphonesWave', 80)) return; const j = jitter(0.06) * (cup ? 1.12 : 1);
-    noise(3800 * j, 3, 0.02, 0.1, 'bandpass'); tone('sine', 140 * j, 55 * j, 0.3, 0.2);
-    noise(900 * j, 0.8, 0.45, 0.06, 'bandpass', 0.03, 2600 * j);
+      if (!ready() || !gap('headphonesWave', 80)) return; const before = taken; if (sample('headphones-wave', { urgent: true, rate: cup ? 1.12 : 1 })) return; under(before, () => { const j = jitter(0.06) * (cup ? 1.12 : 1);
+      noise(3800 * j, 3, 0.02, 0.1, 'bandpass'); tone('sine', 140 * j, 55 * j, 0.3, 0.2);
+      noise(900 * j, 0.8, 0.45, 0.06, 'bandpass', 0.03, 2600 * j);
+    });
   },
-  headphonesShove() { if (!ready() || !gap('headphonesShove', 80)) return; const j = jitter(0.1); tone('sine', 220 * j, 120 * j, 0.14, 0.09); tone('sine', 330 * j, 180 * j, 0.1, 0.04, 0.04); noise(1400 * j, 1, 0.12, 0.05, 'lowpass'); },
-  headphonesHum(dur = 1.5) { if (!ready()) return; const j = jitter(0.04); tone('sawtooth', 55 * j, 62 * j, dur, 0.025); tone('sine', 110 * j, 124 * j, dur, 0.04); noise(300 * j, 2, dur, 0.02, 'lowpass', 0, 900); },
+  headphonesShove() { if (!ready() || !gap('headphonesShove', 80)) return; const before = taken; if (sample('headphones-shove', { urgent: true })) return; under(before, () => { const j = jitter(0.1); tone('sine', 220 * j, 120 * j, 0.14, 0.09); tone('sine', 330 * j, 180 * j, 0.1, 0.04, 0.04); noise(1400 * j, 1, 0.12, 0.05, 'lowpass'); }); },
+  headphonesHum(dur = 1.5) { if (!ready()) return; quieter(3, () => { const j = jitter(0.04); tone('sawtooth', 55 * j, 62 * j, dur, 0.025); tone('sine', 110 * j, 124 * j, dur, 0.04); noise(300 * j, 2, dur, 0.02, 'lowpass', 0, 900); }); },
   headphonesBass() {
-    if (!ready() || !gap('headphonesBass', 60)) return; const j = jitter(0.08);
-    tone('sine', 160 * j, 45 * j, 0.25, 0.22); tone('square', 80 * j, 40 * j, 0.12, 0.05); noise(2400 * j, 1.5, 0.05, 0.08, 'bandpass');
-    noise(1200 * j, 1, 0.25, 0.04, 'bandpass', 0.03, 400 * j);                                       // the whoosh as it flies off
+      if (!ready() || !gap('headphonesBass', 60)) return; const before = taken; if (sample('headphones-bass', { urgent: true })) return; under(before, () => { const j = jitter(0.08);
+      tone('sine', 160 * j, 45 * j, 0.25, 0.22); tone('square', 80 * j, 40 * j, 0.12, 0.05); noise(2400 * j, 1.5, 0.05, 0.08, 'bandpass');
+      noise(1200 * j, 1, 0.25, 0.04, 'bandpass', 0.03, 400 * j);                                       // the whoosh as it flies off
+    });
   },
-  headphonesBassHit() { if (!ready() || !gap('headphonesBassHit', 60)) return; const j = jitter(0.08); tone('sine', 120 * j, 50, 0.18, 0.18); noise(1000 * j, 1, 0.08, 0.1, 'lowpass'); noise(6000 * j, 2, 0.06, 0.04, 'highpass', 0.02); patter(4, 0.03, 0.2, 0.025); },
-  jewelLaunch(k = 0) { if (!ready() || !gap('jewelLaunch', 25)) return; const f = 1600 * Math.pow(2, (k % 12) / 24) * jitter(0.03); tone('triangle', f, f * 1.5, 0.08, 0.05); },
-  jewelWhistle(dur = 0.25) { if (!ready()) return; const j = jitter(0.06); tone('sine', 2600 * j, 700 * j, dur, 0.06); tone('sine', 2750 * j, 760 * j, dur, 0.03); },
-  jewelCrack() { if (!ready()) return; const j = jitter(0.08); noise(6500 * j, 0.8, 0.06, 0.3, 'highpass'); for (let k = 0; k < 5; k++) { const f = (2200 + k * 450) * j * jitter(0.05); tone('triangle', f, f * 0.9, 0.09, 0.04, k * 0.02 + Math.random() * 0.015); } noise(500 * j, 0.8, 0.2, 0.2, 'lowpass', 0, 150); },
+  headphonesBassHit() { if (!ready() || !gap('headphonesBassHit', 60)) return; const before = taken; if (sample('headphones-land', { urgent: true })) return; under(before, () => { const j = jitter(0.08); tone('sine', 120 * j, 50, 0.18, 0.18); noise(1000 * j, 1, 0.08, 0.1, 'lowpass'); noise(6000 * j, 2, 0.06, 0.04, 'highpass', 0.02); patter(4, 0.03, 0.2, 0.025); }); },
+  jewelLaunch(k = 0) { if (!ready() || !gap('jewelLaunch', 25)) return; quieter(3.2, () => { const f = 1600 * Math.pow(2, (k % 12) / 24) * jitter(0.03); tone('triangle', f, f * 1.5, 0.08, 0.05); }); },
+  jewelWhistle(dur = 0.25) { if (!ready()) return; quieter(2.6, () => { const j = jitter(0.06); tone('sine', 2600 * j, 700 * j, dur, 0.06); tone('sine', 2750 * j, 760 * j, dur, 0.03); }); },
+  jewelCrack() { if (!ready()) return; const before = taken; if (sample('coffer-jewel', { urgent: true })) return; under(before, () => { const j = jitter(0.08); noise(6500 * j, 0.8, 0.06, 0.3, 'highpass'); for (let k = 0; k < 5; k++) { const f = (2200 + k * 450) * j * jitter(0.05); tone('triangle', f, f * 0.9, 0.09, 0.04, k * 0.02 + Math.random() * 0.015); } noise(500 * j, 0.8, 0.2, 0.2, 'lowpass', 0, 150); }); },
   clockTick() { if (!ready() || !gap('clockTick', 70)) return; tone('square', 2400, 2200, 0.012, 0.03); noise(5000, 6, 0.01, 0.04, 'bandpass'); },
   clockSweep() { if (!ready()) return; const j = jitter(0.08); if (sample('clock-sweep', { urgent: true })) return; tone('square', 1800 * j, 1600 * j, 0.03, 0.05); noise(900 * j, 0.8, 0.5, 0.2, 'bandpass', 0, 3000); tone('sawtooth', 160 * j, 420 * j, 0.45, 0.05); },
   // gilt striking: a bright clang (transient), a thud if it caught the jelly (body), and the

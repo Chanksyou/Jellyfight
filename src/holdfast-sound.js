@@ -1,7 +1,8 @@
 // What the Holdfast sounds like (src/holdfast.js): claws on black rock, a dry throat and salt blown out of it, stone that breaks, and its crest, which is a row of thin glass rods: each hit it keeps
-// rings one more, a step up from the last, and they fall silent one by one as it gives them back. All worked out here, no recordings; put into the coast's own (coast-sound.js SOUNDS, which says
+// rings one more, a step up from the last, and they fall silent one by one as it gives them back. Worked out here, with recordings over its body, its throat and its blows (at the end); put into the coast's own (coast-sound.js SOUNDS, which says
 // what the numbers are) and played by it: bus.emit('coast_sound', { kind: 'holdfast-…', pos, size })
 import { aside, tone } from './ambience.js';
+import { record } from './recorded.js';
 import { hiss, knock, rnd } from './shore-sound.js';
 
 // a column struck: a low blow, the crack over it, and the bits coming down
@@ -61,3 +62,29 @@ export const HOLDFAST = {
   'holdfast-splash': { level: 0.09, reach: 8, gap: 0.4, long: 1.4, takes: 2, own: true, play(c, out, t, n, hard, take) { tone(c, out, t, 210 + 20 * take, 78, 0.2, 0.8); hiss(c, out, n, t, 2300, 600, 0.6, 0.5, 0.9, 0.012); hiss(c, out, n, t + 0.1, 4200, 2600, 0.7, 0.8, 0.3, 0.15); for (let i = 0; i < 7; i++) { const f = rnd(320, 720); tone(c, aside(c, out, rnd(-0.5, 0.5)), t + 0.12 + rnd(0, 0.6), f, f * 1.7, 0.06, 0.3); } } },
   'holdfast-swims': { level: 0.045, reach: 6, gap: 0.3, takes: 3, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 1500 + 200 * take, 700, 0.8, 0.34, 0.7, 0.08); for (let i = 0; i < 3 + take; i++) { const f = rnd(420, 900); tone(c, out, t + rnd(0.03, 0.3), f, f * 1.6, 0.045, 0.4); } } },
 };
+
+// what is recorded of it (the elite-holdfast pack), over what is worked out above: recorded.js says how to read this. Its rods are never recorded, and stay as loud as they were
+record(HOLDFAST, {
+  'holdfast-wakes': [0.4, ['hold-groan', 0.48], ['hold-rubble', 0.25]],
+  'holdfast-angry': [0.35, ['hold-rage', 1.4], ['hold-stone', 0.63]],
+  'holdfast-snarls': [0.35, ['hold-snarl', 1.7]],
+  'holdfast-bites': [0.3, ['hold-bite', 2.1], ['hold-grunt', 0.99, { at: 0.03 }]],
+  'holdfast-hurt': [0.35, ['hold-grunt', 0.35]],
+  'holdfast-tears': [0.35, ['hold-tear', 1.8]],
+  'holdfast-claws': [0.35, ['hold-claws', 0.36]],
+  'holdfast-crouch': [0.6, ['hold-claws', 2], ['hold-snarl', 1.7, { fill: [0.6, 0.6], at: 0.05 }]],
+  'holdfast-leaps': [0.35, ['hold-claws', 0.65], ['hold-grunt', 0.79]],
+  'holdfast-lands': [0.3, ['hold-stone', 1.9], ['hold-rubble', 0.9, { at: 0.06, most: 40, side: 0.5, over: 0.5 }]],
+  'holdfast-nods': [0.4, ['hold-grunt', 0.44]],
+  'holdfast-charges': [0.5, ['hold-snarl', 1.4], ['hold-rubble', 0.59, { at: 0.05 }]],
+  'holdfast-stopped': [0.3, ['hold-stone', 2.5], ['hold-rubble', 1.9, { at: 0.05 }], ['hold-grunt', 1.4, { at: 0.06 }]],
+  'holdfast-gathers': [0.8, ['hold-gather', 1.5]],
+  'holdfast-sprays': [0.3, ['hold-spray', 1.5]],
+  'holdfast-whips': [0.3, ['hold-whip', 2.2]],
+  'holdfast-digs': [0.45, ['hold-stone', 1.7], ['hold-stone', 1.4, { at: 0.075, most: 20, side: 0.5 }], ['hold-rubble', 1.1, { at: 0.14, side: 0.5 }], ['hold-snarl', 0.83, { at: 0.05 }]],
+  'holdfast-pays': [0.5, ['hold-stone', 2.7], ['hold-rubble', 0.95, { at: 0.06, most: 40, side: 0.6 }]],
+  'holdfast-spent': [0.6, ['hold-groan', 1.6]],
+  'holdfast-climbs': [0.35, ['hold-claws', 0.56], ['hold-claws', 0.46, { at: 0.14, most: 20, side: 0.4 }]],
+  'holdfast-lets-go': [0.75, ['hold-groan', 1.1]],
+  'holdfast-splash': [0.4, ['hold-splash', 1.9]],
+});
