@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1363 The vast shadow that glides over the Salt Flats had grown darker with the richer colors. It takes as much light as it used to.
+
 v1362 stops drawing plants and wall roots that are out of view in all four lands of the new world, and draws most of the Living Jungle's distant small plants as flat pictures on phones and on Medium. On Medium the room this frees lets more plants show in the distance when you look down from high ground.
 
 v1361 gives the Living Jungle's Mossbacks a horn-coloured shell, so that they are no longer lost in the moss, and draws the moss round the jelly in four skins, not five, which makes up for the time its photo scan takes to draw. It also stops a beaten Elite's Treasure from landing behind a rock, where a straight swim to it was blocked.
