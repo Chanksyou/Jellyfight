@@ -969,7 +969,7 @@ story('jungle/scans-take-the-drawn-ground\'s-place', {
 });
 
 story('jungle/a-scanned-skin-costs-no-shape', {
-  about: 'The Puffcap and the Mossback wear photo-scanned skins: a cracked cap and a barky stalk, a plated shell and a scaly hide. They have as many triangles as before and share one picture with every other plant, in which each scanned skin, and the scanned leaf every plant with leaves wears, is about as light as the drawn ones and has slopes of its own; and no other plant or animal wears theirs.',
+  about: 'The Puffcap and the Mossback wear photo-scanned skins: a cracked cap and a barky stalk, a plated shell and a scaly hide. They have as many triangles as before and share one picture with every other plant, in which each scanned skin, and the scanned leaf every plant with leaves wears, is about as light as the drawn ones and has slopes of its own; and no other plant or animal wears theirs. The Mossback\'s shell is at least half as light again as the moss it walks on, so it is not lost there.',
   jungle: true,
   setup() { fresh(); },
   play() {
@@ -977,19 +977,20 @@ story('jungle/a-scanned-skin-costs-no-shape', {
     const cap = one(kinds, 'puffcap'), beast = one(herds, 'mossback'), P = cap.mesh.material.uniforms.uSkins.value, { data, width, height, depth } = P.image, size = width * height * 4;
     const skins = Array.from({ length: depth }, (_, q) => { let light = 0, slope = 0; for (let k = q * size; k < (q + 1) * size; k += 4) { light += data[k + 2]; slope += Math.abs(data[k] - 127.5) + Math.abs(data[k + 1] - 127.5); } return [Math.round(light * 4 / size), Math.round(slope * 4 / size)]; });
     const shared = beast.mesh.material.uniforms.uSkins.value === P, plain = [...kinds, ...herds].filter((k) => k !== cap && k !== beast).every((k) => worn(k).every((v) => v <= SKINS.moss));
+    const light = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, shell = +(light(beast.mesh.material.uniforms.uTintA.value) / light(J.floor.moss.material.uniforms.uMossB.value)).toFixed(2);
     const triangles = [cap.shapes[0].index.count / 3, beast.triangles];
-    return ok(depth === 8 && shared && plain && String(worn(cap)) === String([SKINS.puff, SKINS.stipe]) && String(worn(beast)) === String([SKINS.shell, SKINS.hide]) && triangles[0] <= 350 && triangles[1] <= 268 && [skins[0], ...skins.slice(4)].every(([l, s]) => l > 85 && l < 150 && s > 4) && loadScans.has('jungle'),
-      { depth, shared, plain, worn: [worn(cap), worn(beast)], triangles, skins });
+    return ok(depth === 8 && shared && plain && String(worn(cap)) === String([SKINS.puff, SKINS.stipe]) && String(worn(beast)) === String([SKINS.shell, SKINS.hide]) && triangles[0] <= 350 && triangles[1] <= 268 && [skins[0], ...skins.slice(4)].every(([l, s]) => l > 85 && l < 150 && s > 4) && shell > 1.5 && loadScans.has('jungle'),
+      { depth, shared, plain, worn: [worn(cap), worn(beast)], triangles, skins, shell });
   },
 });
 
 story('jungle/the-moss-lies-in-clumps', {
-  about: 'The jungle\'s moss lies in clumps with bare earth in the dips between them, read from a photo scan of a forest floor: from the play camera it changes a good part of the picture, is as light on the whole as without it, and adds no draw and no triangle. The ground and the moss round the jelly read the same picture.',
+  about: 'The jungle\'s moss lies in clumps with bare earth in the dips between them, read from a photo scan of a forest floor: from the play camera it changes a good part of the picture, is as light on the whole as without it, and adds no draw and no triangle. The ground and the moss round the jelly read the same picture, and that moss is drawn in four skins, not five, to pay for it.',
   jungle: true, readback: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false }); const J = jungle(), p = J.land.river[Math.floor(J.land.river.length * 0.4)]; stand(p.x, p.z + 0.35); step(55); },
   play() {
     const { gfx, APT } = G(), gl = APT.renderer.getContext(), J = jungle(), lies = J.uniforms.uLies.value, was = lies.x, { grain } = GRADE, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
-    const moss = J.floor.moss.material.uniforms, one = moss.uLies.value === lies && moss.uDetail.value === closeUp();
+    const moss = J.floor.moss.material.uniforms, one = moss.uLies.value === lies && moss.uDetail.value === closeUp(), skins = J.floor.moss.geometry.instanceCount;
     const shot = () => {
       gfx.render();
       const pixels = new Uint8Array(w * h * 4), { calls, triangles } = APT.renderer.info.render;
@@ -1002,7 +1003,7 @@ story('jungle/the-moss-lies-in-clumps', {
       let other = 0, a = 0, b = 0;
       for (let i = 1; i < on.pixels.length; i += 4) { a += on.pixels[i]; b += off.pixels[i]; if (Math.abs(on.pixels[i] - off.pixels[i]) > 3) other++; }
       const seen = +(other / (w * h)).toFixed(3), light = +(a / b).toFixed(3);
-      return ok(was === 1 && one && seen > 0.05 && light > 0.85 && light < 1.15 && on.calls === off.calls && on.triangles === off.triangles, { was, one, seen, light, draws: [on.calls, off.calls], triangles: [on.triangles, off.triangles] });
+      return ok(was === 1 && one && skins === 4 && seen > 0.05 && light > 0.85 && light < 1.15 && on.calls === off.calls && on.triangles === off.triangles, { was, one, skins, seen, light, draws: [on.calls, off.calls], triangles: [on.triangles, off.triangles] });
     } finally { lies.x = was; GRADE.grain = grain; }
   },
 });
