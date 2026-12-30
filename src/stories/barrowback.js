@@ -70,13 +70,13 @@ bbStory('heave-comes-again-wider', 'It crashes down more than once in a row, eac
 });
 
 bbStory('spit-leads-you', "Every other gob is aimed at where you're going: stand still and they all hit, swim straight on and the led one does, change course as it locks and none does. Angry, it spits more.", () => {
-  const S = SK().spit, still = startBarrow('spit', { at: [0, 0.75] }), a = record('damage_taken'); let most = 0; whole(still, () => { most = Math.max(most, shownWarnings().floor.length); });
+  const S = SK().spit, still = startBarrow('spit', { at: [0, 0.6] }), a = record('damage_taken'); let most = 0; whole(still, () => { most = Math.max(most, shownWarnings().floor.length); });
   const stood = hits(a).length, swim = (turns) => {
     const { player, APT } = G(), P = player.position, e = startBarrow('spit', { at: [0.39, 0.46] }), b = record('damage_taken'), Q = e.brain; let way = 0.7, r = 0.6, off = false;   // (along the flat east of its ground, away from the drops)
     whole(e, () => { off ||= turns && Q.marks.some((m) => m.lead && Q.t >= m.lock); if (off) r = Math.max(0.2, r - 0.45 / 60); else way += 0.45 / 60 / r; P.x = Q.home.x + Math.sin(way) * r; P.z = Q.home.z + Math.cos(way) * r; P.y = APT.jungle.land.at(P.x, P.z) + 0.001; });
     return hits(b).length;
   };
-  const on = swim(false), turned = swim(true), g = startBarrow('spit', { at: [0, 0.75], angry: true }); let gobs = 0; whole(g, () => { gobs = Math.max(gobs, g.brain.marks.length); });
+  const on = swim(false), turned = swim(true), g = startBarrow('spit', { at: [0, 0.6], angry: true }); let gobs = 0; whole(g, () => { gobs = Math.max(gobs, g.brain.marks.length); });
   return ok(stood >= 2 && most >= 1 && on >= 1 && !turned && gobs === S.angrySpits, say({ stood, most, on, turned, gobs }));
 });
 
@@ -220,7 +220,7 @@ bbStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real 
   await wait(1500); const missing = [];
   for (const [role, r] of Object.entries(packs['elite-barrowback'].roles)) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(350); }
   const log = cueLog(() => 0);
-  whole(startBarrow('snap', { at: [0, 0.28] })); whole(startBarrow('heave', { at: [0.22, 0] })); whole(startBarrow('spit', { at: [0, 0.75] })); whole(startBarrow('lure', { at: [0, 0.5] }));
+  whole(startBarrow('snap', { at: [0, 0.28] })); whole(startBarrow('heave', { at: [0.22, 0] })); whole(startBarrow('spit', { at: [0, 0.6] })); whole(startBarrow('lure', { at: [0, 0.5] }));
   cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['barrowSnap', 'barrowHeave', 'barrowLand', 'barrowGulp', 'barrowSpit', 'barrowSplat', 'barrowLunge', 'barrowBite', 'barrowTug'].filter((c) => !seen.has(c));
   return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
 });

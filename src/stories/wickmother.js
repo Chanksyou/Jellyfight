@@ -85,14 +85,14 @@ function squares(opts, go = () => {}) {
 }
 
 wmStory('squares-go-up-in-turn', 'Further off she beats time with her tail and chequered squares of flame go up all over her ground on the beat of the song, one colour and then the other, but for once the same twice running. Stand still and yours burns you, at the top of a jump just the same: the flames stand 60 cm tall. Angry, the double comes sooner.', () => {
-  const S = SK().squares, calm = squares({ at: [0, 0.6] }), jump = squares({ at: [0, 0.6] }, () => { put(wick(), wick().brain.px, wick().brain.pz); G().player.position.y += 0.2; }), angry = squares({ at: [0, 0.6], angry: true });
+  const S = SK().squares, calm = squares({ at: [0, 0.48] }), jump = squares({ at: [0, 0.48] }, () => { put(wick(), wick().brain.px, wick().brain.pz); G().player.position.y += 0.2; }), angry = squares({ at: [0, 0.48], angry: true });
   const twice = (t) => [...t].findIndex((c, i) => i && c === t[i - 1]), once = (t) => [...t].filter((c, i) => i && c === t[i - 1]).length === 1, all = [calm, jump, angry];
   return ok(all.every((o) => o.blows.length === 8 && o.blows.every((b) => b.off < 0.04) && once(o.tune) && o.took.length >= 3 && o.took.length <= 5 && o.took.every((d) => d === S.dmg) && !o.left && o.tall > 5) && twice(calm.tune) === S.double && twice(angry.tune) === S.angryDouble, say(all.map((o) => ({ tune: o.tune, took: o.took, tall: o.tall, left: o.left, blows: o.blows.map((b) => [b.at, b.off, b.warned]) }))));
 });
 
 wmStory('squares-can-be-stepped', "A jelly that does nothing till 0.3 s after each Warning, then swims to the nearest unlit square at no more than 0.42 m/s, is never burnt, wherever on her ground she starts it, calm or angry. The squares reach as far as her level ground does, so there is no edge to wait behind.", () => {
   const S = SK().squares, out = [], dt = 1 / 60, r = G().player.cfg?.radius ?? 0.0306;
-  for (const angry of [false, true]) for (const at of [[0, 0.6], [-0.45, 0.35], [0.3, -0.45], [0, 0.25], [0.25, 0.2], [-0.3, -0.3]]) {
+  for (const angry of [false, true]) for (const at of [[0, 0.48], [-0.45, 0.35], [0.3, -0.45], [0, 0.25], [0.25, 0.2], [-0.3, -0.3]]) {
     let me = null, most = 0, edge = null;
     const o = squares({ at, angry }, (B) => {
       const s = S.cell, D = B.board, flat = (x, z) => Math.abs(B.model.ground(x, z) - D.y) < 0.06; me ||= { x: B.px, z: B.pz, vx: 0, vz: 0 }; let gx = me.x, gz = me.z;
@@ -112,7 +112,7 @@ wmStory('squares-can-be-stepped', "A jelly that does nothing till 0.3 s after ea
 wmStory('squares-go-out-when-you-leave', "Leave her ground, or beat her, with her squares alight and they all go out at once: no Warning, no flame but her own eggs', and nothing more burns you.", () => {
   const out = [];
   for (const how of ['left', 'beaten']) {
-    const e = startWick('squares', { at: [0, 0.6] }), B = e.brain, eggs = B.model.eggs.length; step(400, () => B.move === 'squares' && B.t > B.marks[2].at + 0.05); const n = () => B.model.flames.mesh.geometry.instanceCount, was = [shownWarnings().floor.length, n()], log = record('damage_taken');
+    const e = startWick('squares', { at: [0, 0.48] }), B = e.brain, eggs = B.model.eggs.length; step(400, () => B.move === 'squares' && B.t > B.marks[2].at + 0.05); const n = () => B.model.flames.mesh.geometry.instanceCount, was = [shownWarnings().floor.length, n()], log = record('damage_taken');
     if (how === 'left') { const P = wickSpot(0, 2.2); tp(P.x, P.y, P.z); step(2); tp(P.x, P.y, P.z); } else e.damage(1e6); step(30); const w = shownWarnings(); out.push({ how, was, left: w.floor.length + w.volume.length, fires: n() - eggs, hits: hits(log).length, marks: B.marks.length });
   }
   return ok(out.every((o) => o.was[0] > 0 && o.was[1] > 20 && !o.left && o.fires <= 2 && !o.hits && !o.marks), out);
@@ -187,7 +187,7 @@ wmStory('her-sounds-are-recordings', 'Every sound role in her pack plays a real 
   await wait(1500); const missing = [];
   for (const [role, r] of Object.entries(packs['elite-wickmother'].roles)) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(450); }
   const log = cueLog(() => 0);
-  whole(startWick('wick', { at: [0, 0.35] })); whole(startWick('breath', { at: [0, 0.3] })); whole(startWick('squares', { at: [0, 0.75] })); whole(startWick('vigil', { at: [0, 0.3] }));
+  whole(startWick('wick', { at: [0, 0.35] })); whole(startWick('breath', { at: [0, 0.3] })); whole(startWick('squares', { at: [0, 0.48] })); whole(startWick('vigil', { at: [0, 0.3] }));
   cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['wickInhale', 'wickSlick', 'wickLick', 'wickRun', 'wickBreath', 'wickWhip', 'wickBurst', 'wickVigil', 'wickGutter', 'wickStep'].filter((c) => !seen.has(c));
   return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
 });
