@@ -126,6 +126,32 @@
         "still-hush": { "cue": ["stillHush"], "vol": 0.55, "mode": "layer", "takes": ["boss-stillclaw/hush-1.wav"] }
       }
     },
+    "boss-farbell": {
+      "for": ["boss farbell"],
+      "player": "src/farbell-sound.js",
+      "native24": true,
+      "kbps": 48,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "bell-slam": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/slam-1.wav", "boss-farbell/slam-2.wav", "boss-farbell/slam-3.wav", "boss-farbell/slam-4.wav"] },
+        "bell-break": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/break-1.wav", "boss-farbell/break-2.wav", "boss-farbell/break-3.wav"] },
+        "bell-tail": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/tail-1.wav", "boss-farbell/tail-2.wav", "boss-farbell/tail-3.wav", "boss-farbell/tail-4.wav"] },
+        "bell-swing": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/swing-1.wav", "boss-farbell/swing-2.wav", "boss-farbell/swing-3.wav"] },
+        "bell-fall": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/fall-1.wav", "boss-farbell/fall-2.wav", "boss-farbell/fall-3.wav"] },
+        "bell-stretch": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/stretch-1.wav", "boss-farbell/stretch-2.wav"] },
+        "bell-snap": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/snap-1.wav", "boss-farbell/snap-2.wav"] },
+        "bell-sinks": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/sinks-1.wav", "boss-farbell/sinks-2.wav"] },
+        "bell-roar": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/roar-1.wav", "boss-farbell/roar-2.wav"] },
+        "bell-rage": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/rage-1.wav", "boss-farbell/rage-2.wav", "boss-farbell/rage-3.wav"] },
+        "bell-growl": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/growl-1.wav", "boss-farbell/growl-2.wav"] },
+        "bell-jaws": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/jaws-1.wav", "boss-farbell/jaws-2.wav"] },
+        "bell-toll": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/toll-1.wav"] },
+        "bell-ribs": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/ribs-1.wav"] },
+        "bell-shot": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/shot-1.wav", "boss-farbell/shot-2.wav", "boss-farbell/shot-3.wav"] },
+        "bell-wave": { "vol": 1, "mode": "layer", "takes": ["boss-farbell/wave-1.wav"] }
+      }
+    },
     "elite-barrowback": {
       "for": ["elite barrowback"],
       "native24": true,

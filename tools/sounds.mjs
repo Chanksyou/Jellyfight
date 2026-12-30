@@ -54,7 +54,7 @@ for (const [name, pack] of Object.entries(manifest.packs)) {
   const parts = [new Float32Array(gap * RATE)], roles = {};
   let at = gap;
   for (const [role, r] of Object.entries(pack.roles)) {
-    roles[role] = { cue: r.cue, vol: r.vol, mode: r.mode, takes: [] };
+    roles[role] = { ...(r.cue && { cue: r.cue }), vol: r.vol, mode: r.mode, takes: [] };
     for (const file of r.takes) {
       const t = take(file, r.cap, pack.trimQuiet);
       roles[role].takes.push({ start: +at.toFixed(4), length: +(t.pcm.length / RATE).toFixed(4), peak: +t.peak.toFixed(4) });
@@ -68,7 +68,7 @@ for (const [name, pack] of Object.entries(manifest.packs)) {
   // written to the file itself, not a pipe: ffmpeg then adds the LAME header that tells decoders to skip the encoder delay
   ffmpeg(['-y', '-f', 'f32le', '-ar', String(RATE), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', `${pack.kbps ?? KBPS}k`, path.join(OUT, file)], Buffer.from(all.buffer));
   const bytes = fs.statSync(path.join(OUT, file)).size;
-  packs[name] = { file, for: pack.for, bytes, ...(pack.native24 && { native24: true }), seconds: +(all.length / RATE).toFixed(2), roles };
+  packs[name] = { file, for: pack.for, ...(pack.player && { player: pack.player }), bytes, ...(pack.native24 && { native24: true }), seconds: +(all.length / RATE).toFixed(2), roles };
   console.log(`${file}: ${Object.keys(roles).length} roles, ${Object.values(roles).reduce((n, r) => n + r.takes.length, 0)} takes, ${(all.length / RATE).toFixed(1)} s, ${(bytes / 1024).toFixed(1)} KB`);
 }
 for (const name of Object.keys(packs)) if (!manifest.packs[name]) delete packs[name];   // a pack taken out of the manifest

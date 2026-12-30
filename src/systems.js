@@ -28,7 +28,7 @@ export class Clock {
     this.last = performance.now();
   }
   tick(now) {
-    const dt = Math.min(this.maxDt, (now - this.last) / 1000);
+    const dt = Math.max(0, Math.min(this.maxDt, (now - this.last) / 1000));   // never backwards: a frame's own time can be a little before the page's
     this.last = now;
     const slow = juice.stop > 0 ? this.hitStopScale : juice.slowT > 0 ? juice.slowK : 1;
     juice.stop = Math.max(0, juice.stop - dt);
