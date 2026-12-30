@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { PLAY, smooth } from './jungle-land.js';
 import { livingMesh, stem, pod } from './jungle-plants.js';
 import { livingMaterial } from './jungle-shader.js';
+import { loadScans } from './jungle-textures.js';
 import { upload } from './batch.js';
 
 const mix = (a, b, k) => a + (b - a) * k;
@@ -50,11 +51,12 @@ const KINDS = {
     },
   },
   mossback: {
-    many: 18, walks: true, tint: ['#5d6f42', '#6f7a48'], pale: '#b8935c', glow: '#a9e08f', veins: [0.3, 0.1], sheen: 0.35, tall: 0.03, skin: ['leaf', 'cap'],
+    many: 18, walks: true, tint: ['#5d6f42', '#6f7a48'], pale: '#b8935c', glow: '#a9e08f', veins: [0.3, 0.1], sheen: 0.35, tall: 0.03, skin: ['leaf', 'cap'], scan: ['shell', 'hide'],
     shape: (S, r) => {
+      const scanned = loadScans.has('land');
       // a domed shell (low when shut), a garden growing on it, a head and four legs it draws in. The legs come out from under the shell, bent, to feet seen from above
-      S.sheet(5, 12, (u, v, k) => { const a = v * TAU, R = 0.021 * Math.cos(u * Math.PI / 2) * (1 + 0.05 * Math.sin(a * 5)); return [Math.cos(a) * R, (k ? 0.006 : 0.0005) + 0.0155 * Math.sin(u * Math.PI / 2), Math.sin(a) * R * 1.2]; }, (u) => [0.4 + 0.6 * u, 1, 0], (u, v) => [Math.abs(v * 12 % 2 - 1), u]);
-      for (let i = 0; i < 16; i++) { const a = r() * TAU, d = r() * 0.014, h = 0.0155 * Math.sqrt(1 - (d / 0.021) ** 2), l = 0.006 + r() * 0.008, y = r() * TAU; S.sheet(1, 1, (u, v, k) => [Math.cos(a) * d + Math.cos(y) * (v - 0.5) * 0.003 * (1 - u * 0.8) + u * 0.002, (k ? 0.006 : 0.0005) + h + l * u * (k ? 1 : 0.5), Math.sin(a) * d * 1.2 + Math.sin(y) * (v - 0.5) * 0.003], (u) => [1, 1, 0.5 * u]); }
+      S.sheet(5, 12, (u, v, k) => { const a = v * TAU, R = 0.021 * Math.cos(u * Math.PI / 2) * (1 + 0.05 * Math.sin(a * 5)); return [Math.cos(a) * R, (k ? 0.006 : 0.0005) + 0.0155 * Math.sin(u * Math.PI / 2), Math.sin(a) * R * 1.2]; }, (u) => [scanned ? 0 : 0.4 + 0.6 * u, 1, 0], (u, v) => (scanned ? [(1 - u) * Math.cos(v * TAU), 0.5 + 0.5 * (1 - u) * Math.sin(v * TAU)] : [Math.abs(v * 12 % 2 - 1), u]));   // (its plates are laid out from above)
+      for (let i = 0; i < 16; i++) { const a = r() * TAU, d = r() * 0.014, h = 0.0155 * Math.sqrt(1 - (d / 0.021) ** 2), l = 0.006 + r() * 0.008, y = r() * TAU; S.sheet(1, 1, (u, v, k) => [Math.cos(a) * d + Math.cos(y) * (v - 0.5) * 0.003 * (1 - u * 0.8) + u * 0.002, (k ? 0.006 : 0.0005) + h + l * u * (k ? 1 : 0.5), Math.sin(a) * d * 1.2 + Math.sin(y) * (v - 0.5) * 0.003], (u) => [1, 1, 0.5 * u], scanned ? (u, v) => [0.45 + 0.14 * v, 0.3 + 0.12 * u] : undefined); }
       S.petal = [5, 0, 0];
       S.sheet(4, 6, (u, v, k) => { const a = v * TAU, R = 0.0055 * Math.sin(Math.PI * (0.08 + 0.87 * u)) * (k ? 1 : 0.6); return [Math.cos(a) * R, 0.008 + Math.sin(a) * R * 0.8, (k ? 0.022 : 0.012) + u * 0.013 * (k ? 1 : 0.4)]; }, () => [0.7, 0, 0]);
       FEET.forEach(([x, z], i) => {
