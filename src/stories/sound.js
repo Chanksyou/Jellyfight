@@ -806,7 +806,7 @@ story('sound/acts-explore-over-recorded-beds', {
 
 story('sound/the-sands-explore-over-their-own-bed', {
   about: 'The Morrow Sands (the new world\'s act 4) explore over their own recording, not the apartment\'s act 4 bed, with the game\'s drums on it at the same tempo; the file is under 0.6 MB and holds all of its loop.',
-  coast: true, setup() {},
+  coast: true, setup() { fresh({ elites: false }); },
   async play() {
     const { TRACKS, recordingOf, synthFor, isBed } = await import('../song-track.js'), { run } = G(), st = run.musicState(), name = recordingOf(st), T = TRACKS[name];
     const bytes = await (await fetch(T.url)).arrayBuffer(), buf = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(bytes), seconds = buf.duration, loop = T.bars * 240 / T.bpm;

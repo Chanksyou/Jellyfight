@@ -591,8 +591,8 @@ export function startVacuum(attack, at = VAC_JELLY) {
 export function bossHits() { const b = []; offs.push(bus.on('damage_taken', (d) => { if (d.source === 'boss' && !d.drain) b.push(d); })); return b; }
 // the Warnings showing in the scene: floor shapes and volumes (the Vacuum hides its own, never removes them)
 export function shownWarnings() {
-  // (the sun's line, a hazard's Warning that always shows, is no attack's)
-  const shown = (o) => o.visible && o.material?.opacity > 0 && o !== G().run.sunrise?.vol;
+  // (the sun's line, a hazard's Warning that always shows, is no attack's; the batcher's instanced copies are of marks counted already, and stay as last drawn until the next frame)
+  const shown = (o) => o.visible && !o.isInstancedMesh && o.material?.opacity > 0 && o !== G().run.sunrise?.vol;
   const kids = G().APT.scene.children.filter(shown);
   return { floor: kids.filter((o) => o.material instanceof TeleMaterial), volume: kids.filter((o) => o.material instanceof VolumeMaterial) };
 }
