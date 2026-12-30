@@ -149,6 +149,17 @@ float lieHere(float up) { return uLies.x * smoothstep(0.68, 0.88, up); }      //
 `;
 export const SHARED = /* glsl */`
 ${FOREST_AIR}
+// The paint's alpha holds contact shade at the edges and a light face inside.
+uniform vec3 uFlake;
+vec3 underfoot(vec3 colour, float amount, vec3 at, float slope, vec2 grain) {
+  // Eroded seams dip along a bank, breaking up in the existing grain.
+  float bed = abs(fract(dot(at, vec3(0.5, 9.0, -0.7)) + grain.x * 1.4 + 0.18 * grain.y) - 0.5);
+  colour *= 1.0 + slope * (0.21 * grain.y - 0.52 * (1.0 - smoothstep(0.02, 0.19, bed)));
+  amount *= 1.0 - slope;
+
+  float face = smoothstep(0.29, 0.62, amount);
+  return mix(colour * (1.0 - 0.5 * min(amount, 0.32)), uFlake * (0.25 + amount * (0.52 + grain.y)), face * 0.73);
+}
 uniform vec3 uSurface;   // wet grain, bank contact, deposits
 uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight, uNight, uHush;   // uNight: how much of the sky's light reaches the floor; uHush: how much of the haze lies over what is near, too (the Paleshore's and the Morrowstrand's scenery: shore.js, coast.js)
 uniform vec2 uJellySoft;     // the jelly's light: its size squared, so it never burns out right under it, and how far it reaches round onto the ground
@@ -269,18 +280,33 @@ void main() {
     // it answers the jelly beside it, where the jelly has just been, and a bug that has scared it, in the way of its own kind (uSway, uRing).
     // No two of a kind do it quite alike: the bigger the stiffer, each to its own side, some sooner than others
     vec3 mid = aRoot.xyz + vec3(0.0, uTall * aRoot.w * 0.6, 0.0), eye = cameraPosition - uJ;
-    vec2 away = aRoot.xz - uJ.xz; away /= length(away) + 1e-3;
+    // Part alongside the path, not radially around the jelly's current position.
+    // Retain the bend in the wake, so a stalk does not flip as the jelly crosses it.
+    vec2 offset = aRoot.xz - uJ.xz, trail = uWake - uJ.xz;
+    float run2 = dot(trail, trail), alongTrail = clamp(dot(offset, trail) / (run2 + 0.0004), 0.0, 1.0);
+    vec2 side = offset - trail * alongTrail;
+    float brushed = (1.0 - smoothstep(0.025, 0.14, length(side))) * smoothstep(0.001, 0.025, run2)
+                  * (1.0 - smoothstep(0.07, 0.24, abs(aRoot.y - uJ.y)));
+    vec2 away = mix(offset, side - trail * 0.12, brushed);
+    away /= sqrt(dot(away, away) + 0.0003);
     float mood = dice(seed, 21.0), each = dice(seed + 0.43, leaf), far_ = distance(aRoot.xz, uJ.xz), stiff = (0.65 + 0.7 * mood) * mix(1.25, 0.75, smoothstep(0.35, 1.2, aRoot.w));
     float beside = smoothstep(uTall * 1.1 + 0.05 + 0.06 * mood, 0.04, far_) * smoothstep(0.25, 0.08, abs(aRoot.y - uJ.y));
-    float touch = clamp(max(beside, max(w.a * 0.55, w.b * 0.6)), 0.0, 1.0);
+    float touch = clamp(max(max(beside, brushed * (1.0 - 0.55 * alongTrail)), max(w.a * 0.55, w.b * 0.6)), 0.0, 1.0);
     // the leaves on the jelly's side give way first
     vec2 out2 = p.xz / (length(p.xz) + 0.004);
     float faces = max(0.0, -dot(out2, away)), own_ = mix(1.0, (0.25 + 1.1 * faces) * (0.6 + 0.8 * each), uSway.y);
     turnBy((mood - 0.5) * 1.3, away);
     float a2 = uSway.z * touch * faces * (each < 0.5 ? -0.5 - each : each);                                   // (some swing aside round the stem)
     turnBy(a2, p.xz); turnBy(a2, n.xz);
-    float give = min(1.15, touch * uSway.x * own_ * stiff), ring = w.a * (1.0 - beside) * uRing.y * stiff, turnT = uT * uRing.x * (0.8 + 0.4 * mood) + seed * 40.0 + leaf * 1.7;   // ring: still swinging after the jelly has gone by
-    p.xz += abs(up) * (away * (give + ring * sin(turnT)) + vec2(-away.y, away.x) * ring * 0.6 * cos(turnT * 0.83));
+    float give = min(1.15, touch * uSway.x * own_ * stiff), ring = w.a * (1.0 - max(beside, brushed)) * uRing.y * stiff, turnT = uT * uRing.x * (0.8 + 0.4 * mood) + seed * 40.0 + leaf * 1.7;   // ring: still swinging after the jelly has gone by
+    // The flexible tips lag the stem. Tilt their normals with the bend, so the
+    // moon catches the returning leaf instead of shining on a stationary normal.
+    float tip = clamp(aMat.x, 0.0, 1.0);
+    vec2 bow = away * (give + ring * sin(turnT - tip)) + vec2(-away.y, away.x) * ring * 0.6 * cos(turnT * 0.83);
+    bow += b * uWind.xy * gust * (0.08 + 0.08 * swing + 0.05 * sin(uT * pace - tip * 1.7 + seed * 16.0 + leaf * 0.7));   // (from upright to downwind, hardly ever against it, and none of it in still air or under water)
+    p.xz += abs(up) * bow;
+    vec2 tilt = bow * tip * 0.65;
+    n += vec3(tilt.x * n.y, -dot(n.xz, tilt), tilt.y);
     p.y *= 1.0 - min(0.85, 0.7 * give + uSway.w * (touch + 0.8 * ring * sin(turnT * 1.3)));
     // and whatever it is, it lies down out of the jelly's sight
     float along = clamp(dot(mid - uJ, eye) / dot(eye, eye), 0.0, 1.0);
@@ -641,6 +667,7 @@ void main() {
   col = mix(col, moss * 0.58, foot * 0.65 * bare);
   col *= (1.0 - 0.5 * lip) * (1.0 - 0.65 * foot * foot);
   n = normalize(mix(n + bump, vec3(0.0, 1.0, 0.0), puddle));
+  col = underfoot(col, (1.0 - paint.a) * (1.0 - vBark) * (1.0 - step(0.05, cobble)), vAt, (1.0 - vBark) * (1.0 - smoothstep(0.52, 0.94, vN.y)), rock.gb);
   float dark = paint.g * (1.0 - vBark);
   vec3 skyShade = mix(vec3(1.0), vec3(0.76, 0.88, 1.06), dark * 0.55);
   vec3 moon = uMoon * canopy(vAt.xz) * (1.0 - 0.95 * dark), L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.30 * dark) * skyShade + moon * max(0.0, dot(n, uMoonDir));

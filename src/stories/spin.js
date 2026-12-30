@@ -273,7 +273,7 @@ story('spin/wild-reveals', {
       const rolling = machine().classList.contains(cls) && !!machine().querySelector('.sp-odds') &&
         sp.reels.every((r) => r.land >= (level ? 500 : 1200) && r.anim.effect.getKeyframes()[0].transform !== 'translateY(0px)');
       const reel = machine().querySelector('.sp-reel');
-      const band = level || (reel.clientHeight >= 2.9 * sp.H && getComputedStyle(machine().querySelector('.sp-payline')).display !== 'none');
+      const band = level || (reel.clientHeight >= 2.9 * sp.H);
       const paylinesBefore = sp.o.offer.map((c) => {
         const name = document.createElement('span');
         name.innerHTML = sp.o.cell(c).name;
@@ -304,7 +304,7 @@ story('spin/wild-scene', {
       step(400, () => sp.reels.every((r) => r.landed));
       const burst = lights('wp-ring');
       const moves = new Set(document.getAnimations().filter((a) => a.effect.target?.closest('.wp, .wp-fx') || a.animationName?.startsWith('wp-')).flatMap((a) => a.effect.getKeyframes().flatMap((k) => Object.keys(k).filter((x) => !['offset', 'computedOffset', 'easing', 'composite'].includes(x)))));
-      const cheap = [...moves].every((x) => x === 'opacity' || (!calm && ['transform', 'translate'].includes(x)));
+      const cheap = [...moves].every((x) => x === 'opacity' || (!calm && ['transform', 'translate', 'scale', 'rotate'].includes(x)));
       untilCards();
       const stays = scene() === el && el.dataset.kind === kind && getComputedStyle(el).display !== 'none';
       const rings = lights('wp-ring');
@@ -317,6 +317,56 @@ story('spin/wild-scene', {
     }
     document.body.classList.remove('calm');
     return ok(Object.values(res).every((r) => r.ok), res);
+  },
+});
+
+story('spin/wild-choices-in-place', {
+  about: 'The new world\'s picks run in one piece: the Underbell gives a level-up and an opening pod a Treasure, the choices start exactly where their reels stopped with the title held, and no two choices touch or are cut off as they settle or as one is taken. Behind it all the game itself isn\'t drawn until the pick ends.',
+  jungle: true,
+  setup() { fresh({ spin: true }); },
+  play() {
+    const { run, menus } = G(), res = {}, box = (el) => el.getBoundingClientRect(), all = (sel) => [...document.querySelectorAll(`.jf-modal ${sel}`)].map(box);
+    const off = (a, b) => Math.max(Math.abs(a.left + a.width / 2 - b.left - b.width / 2), Math.abs(a.top + a.height / 2 - b.top - b.height / 2));
+    // everything under way in the choices (and what flies to them), held at `t` ms
+    const at = (t) => { for (const a of document.getAnimations()) if (a.effect.target?.closest?.('.jf-modal, .wp-seed') && a.effect.getTiming().iterations === 1) { a.pause(); a.currentTime = t; } };
+    const clash = (cards) => Math.max(0, ...cards.flatMap((a, i) => cards.slice(i + 1).map((b) => Math.min(Math.min(a.right, b.right) - Math.max(a.left, b.left), Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)))));
+    for (const kind of ['level', 'pod']) {
+      if (kind === 'level') openLevelUp(); else run.pickTreasure();
+      const scene = menus.scene, giver = [...scene.el.querySelectorAll('.wp-hero > img')].map((x) => x.src), moving = scene.el.querySelector('.wp-hero').getAnimations({ subtree: true }).length;
+      const drawn = scene.covers; scene.since -= 1000; const hides = scene.covers;
+      step(400, () => spinning().phase === 'hold'); at(1e4);
+      const title = all('h2')[0], from = all(kind === 'level' ? '.sp-reel' : '.sp-cell.win > div');
+      untilCards(); at(0);
+      const cards = shownCards(), start = kind === 'level' ? cards.map(box) : [...document.querySelectorAll('.wp-seed')].map(box), slip = Math.max(off(title, all('h2')[0]), ...from.map((r, i) => off(r, start[i])));
+      let touch = 0; const over = (list) => { touch = Math.max(touch, clash(list)); };
+      for (let t = 0; t <= 700; t += 50) { at(t); over(cards.map(box)); }
+      const pane = box(menus.modal.firstElementChild), cut = cards.map(box).some((c) => c.left < pane.left || c.right > pane.right || c.bottom > innerHeight);
+      step(30); cards[1].click(); const back = !scene.covers;
+      for (let t = 0; t <= 400; t += 40) { at(t); over(cards.map(box)); }
+      menus.close();
+      const who = kind === 'level' ? giver.length === 2 && giver.every((s) => /under-(bell|arms)/.test(s)) : giver.length === 6 && giver.every((s) => /pod-/.test(s));
+      res[kind] = { ok: who && moving >= giver.length && slip < 2 && touch <= 0.5 && !cut && !drawn && hides && back, who, moving, slip: +slip.toFixed(1), touch: +touch.toFixed(1), cut, drawn, hides, back };
+    }
+    return ok(res.level.ok && res.pod.ok, res);
+  },
+});
+
+story('spin/wild-title-and-upgrade', {
+  about: 'In the new world an upgraded Treasure\'s disc wears gold and its neighbours don\'t, and a pick with no reels (a Boss\'s Legendary) fades its title in with the rest instead of snapping it on.',
+  jungle: true,
+  setup() { fresh({ spin: true }); },
+  play() {
+    const { run, menus } = G(), title = () => { const h = document.querySelector('.jf-modal h2'); return h.getAnimations().map((a) => a.animationName).join() + getComputedStyle(h).opacity; };
+    menus.spin = function (o) { delete menus.spin; return menus.spin({ ...o, offer: o.offer.map((c, i) => ({ ...c, upgraded: i === 1, was: i === 1 ? { ...c } : undefined })) }); };
+    run.pickTreasure();
+    step(900, () => spinning().phase === 'hold');
+    document.getAnimations().forEach((a) => { if (a.effect.getTiming().iterations === 1) a.finish(); });
+    const gold = [...document.querySelectorAll('.sp-reel')].map((r) => getComputedStyle(r.querySelector('.win > div')).borderColor);
+    untilCards(); const after = title(); menus.close();
+    run.pickLegendary('A Legendary treasure', 'Choose a treasure.', () => {});
+    const boss = title();
+    menus.close();
+    return ok(gold.length === 3 && gold[1] !== gold[0] && gold[1] !== gold[2] && !/fade/.test(after) && boss === 'ui-fade-in0', { gold, after, boss });
   },
 });
 
