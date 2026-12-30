@@ -246,8 +246,8 @@ export function buildJungle(scene, seed) {
   const relics = layRelics({ here: 'jungle', root, uniforms, spots, keep: homely, at, roads: land.roads, taken: (x, z, r) => taken(x, z, r) || byHome(x, z), dry: (x, z) => shore(x, z) > 0.3, seed, sky: 'vec3 hazeOf(vec3 d) { return forestAir(d); }\n' });
   uniforms.uGlowMap.value = glowMap(); uniforms.uPaint.value = paint(); uniforms.uCast.value = castMap(); uniforms.uBank.value = banks.picture();
   function castMap() {
-    const n = 64, d = new Uint8Array(n * n * 4), square = 2 * HALF / n;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const w = share((i + 0.5) * square - HALF, (j + 0.5) * square - HALF); for (let c = 0; c < 3; c++) d[(j * n + i) * 4 + c] = 127.5 * w.reduce((sum, v, q) => sum + v * regions[q].cast[c], 0); }
+    const n = 64, d = new Uint8Array(n * n * 4), square = 2 * HALF / n, much = LOOK.num('jungle-region-tint', 1);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const w = share((i + 0.5) * square - HALF, (j + 0.5) * square - HALF); for (let c = 0; c < 3; c++) d[(j * n + i) * 4 + c] = 127.5 * w.reduce((sum, v, q) => sum + v * regions[q].cast[c], 0) ** much; }
     const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
     return t;
   }

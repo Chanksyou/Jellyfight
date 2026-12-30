@@ -91,11 +91,11 @@ export function frond(S, { yaw, len, rise, droop, nu = 6, nv = 2 }) {
   }, (u) => [u, 1, 0]);
 }
 // a round stem along path(u, open) -> [x, y, z, r]
-export function stem(S, path, { nu = 6, sides = 4, tinted = 1, glow = () => 0 } = {}) {
+export function stem(S, path, { nu = 6, sides = 4, tinted = 1, glow = () => 0, uv = (u) => [0.5, u] } = {}) {
   S.sheet(nu, sides, (u, v, k) => {
     const [x, y, z, r] = path(u, k), a = v * TAU;
     return [x + Math.cos(a) * r, y + Math.sin(a * 2) * r * 0.2, z + Math.sin(a) * r];
-  }, (u) => [u, tinted, glow(u)], (u) => [0.5, u]);
+  }, (u) => [u, tinted, glow(u)], uv);
 }
 // something round and closed: r(u) its outline from the bottom (0) to the top (1), in each pose
 export function pod(S, [x, y, z], { r, tall, nu = 5, sides = 7, tinted = 1, glow = () => 0, bend = 1, hang = 0 }) {
@@ -320,7 +320,7 @@ export const PLANTS = {
   // Puffcaps swell as a pulse arrives, then let go their nectar (jungle.js: each clump listens to the Weave)
   puffcap: {
     whole: true, many: 320, size: [0.45, 1.15], tall: 0.07, far: [3.0, 4.2], shade: 0.05, gap: 0.09, listens: true, light: ['#b46fa4', 0.2], sway: [0.16, 0.3, 0, 0.32], ring: [11, 0.22],
-    tint: ['#6d5273', '#7d5a68'], pale: '#a8988f', glow: '#d79fce', skin: ['cap', 'blade'], open: [0, 1.3, 0, 0.5], veins: [0.25, 1], bend: 0.2, sheen: 0.6,
+    tint: ['#6d5273', '#7d5a68'], pale: '#a8988f', glow: '#d79fce', skin: ['cap', 'blade'], scan: ['puff', 'stipe'], open: [0, 1.3, 0, 0.5], veins: [0.25, 1], bend: 0.2, sheen: 0.6,
     where: (S) => (0.08 + 0.92 * S.thread) * (1 - 0.93 * S.trail) * (S.slope < 1 ? 1 : 0.2),
     shape: (S, r) => {
       for (let i = 0; i < 5; i++) {
@@ -328,7 +328,7 @@ export const PLANTS = {
         const a = i * 2.4 + r(), d = i ? 0.024 + r() * 0.03 : 0, big = i ? 0.35 + r() * 0.45 : 1, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.045 * big, lean = i ? 0.25 : 0, m = i ? 10 : 18, own = a * 4;
         const X = (u) => x * (1 + lean * u), Z = (u) => z * (1 + lean * u);
         // the stem, swollen at its foot
-        stem(S, (u, k) => [X(u), h * u * mix(1, 0.86, k), Z(u), big * (0.0072 - 0.0066 * u + 0.0032 * u * u)], { nu: i ? 1 : 3, sides: i ? 4 : 6, tinted: 0 });
+        stem(S, (u, k) => [X(u), h * u * mix(1, 0.86, k), Z(u), big * (0.0072 - 0.0066 * u + 0.0032 * u * u)], { nu: i ? 1 : 3, sides: i ? 4 : 6, tinted: 0, uv: (u, v) => [0.35 + 0.3 * zig(v, 2), u] });
         // the cap, a dome not quite round at rest, a ball when it swells, its rim rolled under; the rim and the gills hold the light
         const edge = (A) => 1 + 0.045 * Math.sin(A * 2 + own) + 0.03 * Math.sin(A * 3 - own), foot = (k) => h * mix(0.86, 0.72, k), sag = (A) => big * 0.0018 * Math.sin(A * 3 + own);
         S.sheet(i ? [0.05, 0.4, 1] : [0, 0.05, 0.28, 0.62, 1], m, (u, v, k) => {

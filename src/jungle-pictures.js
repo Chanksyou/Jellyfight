@@ -23,7 +23,7 @@ function moonlit({ mesh, kind }, moon) {
     const m = (y * Math.sin(UP) + z * Math.cos(UP) < 0 ? -1 : 1) * (x * level * Math.cos(b) + y * moon.y + z * level * Math.sin(b));
     sum += thick ? 1.35 * Math.max(0, (m + 0.3) / 1.3) : Math.max(0, (m + 0.3) / 1.3) + 1.8 * Math.max(0, (0.2 - m) / 1.2);
   }
-  return 1.4 * sum / N.count / 16;   // (1.4: measured, so that a field of pictures is as bright as the same field of plants)
+  return sum / N.count / 16;
 }
 
 export class Pictures {

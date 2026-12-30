@@ -1135,12 +1135,12 @@
   /* --- the test jungle (?jungle=1, src/jungle.js): it has no lamps, so the sky, the moon, the jelly and the Weave light it --- */
   --jungle-sky-light: #7c99a3;   /* what falls from the canopy's gaps, on everything facing up */
   --jungle-under-light: #36383d; /* and what comes back up from the ground */
-  --jungle-moon: #c6d8e4;        /* the patches of moonlight that drift with the wind */
+  --jungle-moon: #fff9e6;        /* the patches of moonlight that drift with the wind: near white, so brown earth and green leaves keep their own colours in it */
   --jungle-moon-from: -0.78 0.38 -0.5;   /* low raking moon so hills, Heartroots and stones carve real shadows */
-  --jungle-jelly-light: 0.05;            /* how far the jelly lights the leaves and moss round it (0.011 before the night darkened) */
+  --jungle-jelly-light: 0.056;           /* how far the jelly lights the leaves and moss round it (0.011 before the night darkened) */
   --jungle-jelly-soft: 0.014 0.2;        /* how soft that light is right under the jelly (bigger: no burnt-out spot), and how far it reaches round onto flat ground (0 to 1) */
   --jungle-night: 0.3;                   /* how much of the sky's light reaches the floor: low, so the jelly and what glows make pools of light (1 = the old, even look) */
-  --jungle-mist-lit: 0.4 0.5;            /* the mist's own colour, and how much it takes of the light glowing beneath it (1 0 = plain grey mist) */
+  --jungle-mist-lit: 0.28 0.5;           /* the mist's own colour, and how much it takes of the light glowing beneath it (1 0 = plain grey mist) */
   --jungle-beams: 2;  --jungle-beam-light: 0.24;  --jungle-beam-width: 0.34;   /* broad, faint shafts of moonlight from above the view down to the brightest patches near the jelly, with dust in them: how many at most (0 none; Medium and High only), how bright, half their width (m) */
   --jungle-leaf-relief: 1.05;            /* a plant's skin close up: how deep its veins, cells and moss tufts stand (0 flat) */
   --jungle-leaf-through: 2.2;              /* how much light comes through a leaf lit from behind */
@@ -1148,7 +1148,7 @@
   --jungle-leaf-torn: 1;                 /* holes and torn edges in some leaves (0 none) */
   --jungle-leaf-dew: 1;                  /* beads of dew on leaves, close up (times each plant's `dew`; 0 none) */
   --jungle-leaf-wax: 2;                  /* how the moon and the jelly shine on damp leaves (times each plant's `sheen`) */
-  --jungle-glow: 1.5;                      /* everything the jungle lights itself with (0 = a dark jungle) */
+  --jungle-glow: 1.2;                      /* everything the jungle lights itself with (0 = a dark jungle) */
   --jungle-wind: 1;                      /* how hard the one wind blows on plants, spores, Glimmers, Skeins and mist (0 = still air) */
   --jungle-wind-gusts: 0.5 0.35;         /* its gusts: how big (m) and how fast they roll downwind (m/s) */
   --jungle-wind-turn: 0.03;              /* how fast the wind turns round (radians a second) */
@@ -1157,31 +1157,36 @@
   --jungle-rain-light: 1;                /* how bright its drops and their rings are */
   --jungle-rain-nod: 0.01;               /* how far a leaf nods, slowly, while it rains (m; 0 = no nod) */
   --jungle-pulse: #63cdb9;       /* a pulse running along the Weave */
-  --jungle-corrupt: #ff1a0c;     /* the corruption in the jungle's bugs, and in the ground and plants they pass */
-  --jungle-corrupt-edge: #ff2814; /* and where it burns out: the rim of a bug, the fringe of each crack */
-  --jungle-corrupt-streaks: 1.7; --jungle-corrupt-wide: 0.04;   /* the streaks torn across a bug's own colours: how bright, and how wide against its body (how they lie: CORRUPT_LOOK in src/enemies.js) */
-  --jungle-corrupt-rim: 0.8;     /* the corruption's light round its outline, strongest where a streak runs off it. Much more and the whole bug turns that colour */
+  --jungle-corrupt: #ff1408;     /* the corruption in the jungle's bugs, and in the ground and plants they pass */
+  --jungle-corrupt-edge: #ff1c0e; /* and where it burns out: the rim of a bug, the fringe of each crack */
+  --jungle-corrupt-streaks: 1.35; --jungle-corrupt-wide: 0.05;   /* the streaks torn across a bug's own colours: how bright, and how wide against its body (how they lie: CORRUPT_LOOK in src/enemies.js) */
+  --jungle-corrupt-rim: 1;     /* the corruption's light round its outline, strongest where a streak runs off it. Much more and the whole bug turns that colour */
   --jungle-corrupt-size: 1.25;   /* how big the bugs are here against the apartment's: what is drawn and what can be hit alike */
-  --jungle-corrupt-body: 0.85;   /* its own colours between the streaks (under 1 = darker) */
+  --jungle-corrupt-body: 0.92;   /* its own colours between the streaks (under 1 = darker) */
   --jungle-corrupt-halo: 0.15;    /* the haze of light round each bug */
-  --jungle-corrupt-shadow: 0.14;  --jungle-corrupt-shadow-size: 1.5;   /* the red in the shadow under each bug (0 = a plain shadow), and its size against the bug */
+  --jungle-corrupt-shadow: 0.2;  --jungle-corrupt-shadow-size: 1.5;   /* the red in the shadow under each bug (0 = a plain shadow), and its size against the bug */
   --jungle-corrupt-trail: 0.02 0.6;   /* what a bug sickens where it walks: how far past its body (m), and how badly (0 to 1) */
-  --jungle-corrupt-ground: 0.45;   /* the red in the ground and plants round it (0 none) */
+  --jungle-corrupt-ground: 0.55;   /* the red in the ground and plants round it (0 none) */
   --jungle-nectar: #d9a05e;      /* nectar: in the air, on the moss, in a Lacewing's body */
-  --haze-jungle: 0.38;           --haze-color-jungle: #1a272c;   /* the far trees sink into this */
+  --haze-jungle: 0.32;           --haze-color-jungle: #1a272c;   /* the far trees sink into this */
   --jungle-moon-haze: #315263;   /* the open canopy facing the moon */
-  --grade-split-jungle: 0.25;    --grade-shadow-jungle: #4f9fc0; --grade-highlight-jungle: #ffc08a;   /* a film's split tone: darks lean teal-blue, glows warm (0 = none; strong colours, the corruption and Warnings, keep their hue) */
+  --grade-split-jungle: 0.08;    --grade-shadow-jungle: #4f9fc0; --grade-highlight-jungle: #ffc08a;   /* a film's split tone: darks lean teal-blue, glows warm (0 = none; strong colours, the corruption and Warnings, keep their hue) */
+  --grade-darks-jungle: 0.045 0.4;  --grade-mids-jungle: 1.8;  --grade-sat-jungle: 1.1;   /* contrast, on every tier: how far up the darks reach (0-1) and how much of the darkest is kept, how much brighter the middle is, and how strong colour is (Medium and High) */
   --grade-grain-jungle: 0.03;    /* fine moving film grain, of full white, to hide banding in the dark (0 = none; Medium and High) */
   --dof-far-jungle: 2.5;         --dof-far-ramp-jungle: 1.5;     --dof-far-blur-jungle: 0.8;   /* High (desktop): only what lies this many m past the jelly softens, fully this many m further, this much of the apartment's blur (sharp round every bug and Warning) */
   --jungle-mist: 0.62;           --jungle-mist-color: #6d8791;   /* the mist lying in the hollows */
   --jungle-mist-wade: 0.5 0.38;  /* the opening the jelly draws in it: how wide (m), and how much of a wisp is left in the middle (0 to 1) */
-  --jungle-moss-a: #2b3a2c;      --jungle-moss-b: #667654;       /* moss, dark to light */
+  --jungle-moss-a: #253f24;      --jungle-moss-b: #5e8c48;       /* moss, dark to light */
   --jungle-picture-from: 1.3;            /* how far from the camera the jungle's plants become flat pictures (m; phones and Medium): nearer is lighter to draw, further is truer */
   --jungle-rim-sap: 1;                   /* the light down in the cracks of the roots round the jungle's edge (0 none) */
   --jungle-rim-lichen: #7c897c;          /* the pale crusts on every root's bark (jungle-wood.js) */
-  --jungle-soil-a: #2a221e;      --jungle-soil-b: #786454;       /* the banks' bare soil */
-  --jungle-bark-a: #2b211c;      --jungle-bark-b: #8a7058;       /* the Heartroots */
+  --jungle-soil-a: #33241a;      --jungle-soil-b: #85674c;       /* the banks' bare soil */
+  --jungle-bark-a: #33241a;      --jungle-bark-b: #9a7350;       /* the Heartroots */
+  --jungle-leaf-rich: 1.35 0.98; /* every plant's own colour: how far it stands from grey (1 = as jungle-plants.js has it), and how warm it leans */
+  --jungle-region-tint: 0.45;    /* how far each corner of the jungle tints its moss and leaves its own way (1 = as REGIONS in jungle-plants.js has it, 0 = all alike) */
+  --jungle-foot-shade: 0.65;     /* how much of all the light, the jelly's too, is gone at the foot of what grows (0 none) */
   --jungle-detail-size: 0.1;    --jungle-detail-tone: 0.95;     --jungle-detail-relief: 1.6;   --jungle-detail-deep: 0.007;   --jungle-detail-far: 1.1;   /* the ground, rock and bark close up: how big a picture lies on it (m), how strong its light and dark and its bumps are (0 none), how deep it looks (m), and how far off it is gone (m) */
+  --jungle-lie: 1;   --jungle-lie-size: 0.8;   --jungle-lie-dip: 0.3;   --jungle-lie-relief: 0.9;   /* how the moss lies, in clumps with bare ground in the dips, from a photo scan of a forest floor: how much of it there is (0 none), how big a picture is (m), how high the dips reach (0..1), how strong its slopes are */
   --jungle-moss-pile: 0.006;             /* how high the moss stands round the jelly (m; 0 none) */
   --jungle-moss-pile-light: 1;           /* how light that moss is: set so its patch is no darker than the ground it runs out into, or it shows as a disc */
   --jungle-litter-a: #4a3524;    --jungle-litter-b: #a5814c;     --jungle-litter-cup: #a87a55;   /* fallen leaves and husks, dark to pale, and the cup fungi (never red: that is the bugs') */
@@ -1320,21 +1325,22 @@
 
   /* --- the Sourmere (?mire=1, src/mire.js), the bog after the jungle. A `--mire-…` value stands in for the `--jungle-…` one of the
      same name there (so any jungle value above can be given here too), and the rest are its own --- */
-  --mire-sky-light: #8b9c98;     --mire-under-light: #35352f;    /* an open sky: more light from above, less from the ground */
-  --mire-night: 1;  --mire-mist-lit: 1 0;  --mire-jelly-light: 0.011;  --mire-jelly-soft: 0.01 0.25;  --mire-glow: 1;  --mire-leaf-through: 1;  --mire-leaf-wax: 1;  --grade-split-mire: 0.34;  --grade-grain-mire: 0.014;
+  --mire-sky-light: #8499a3;     --mire-under-light: #35352f;    /* an open sky: more light from above, less from the ground */
+  --mire-night: 1;  --mire-mist-lit: 1 0;  --mire-jelly-light: 0.011;  --mire-jelly-soft: 0.01 0.25;  --mire-glow: 1;  --mire-leaf-through: 1;  --mire-leaf-wax: 1;  --grade-split-mire: 0.18;  --grade-grain-mire: 0.014;
   --grade-shadow-mire: #569687;  --grade-highlight-mire: #ffca88;  --dof-far-mire: 2.5;  --dof-far-ramp-mire: 1.5;  --dof-far-blur-mire: 0.8;   /* the open bog keeps its even light */
+  --grade-darks-mire: 0.05 0.5;  --grade-mids-mire: 1.75;  --grade-sat-mire: 1.12;  --mire-leaf-rich: 1.3 1;  --mire-foot-shade: 0.5;   /* its contrast, its plants' colours and the shade at their feet (the jungle's names, above) */
   --mire-moss-pile-light: 1.5;   --mire-mist-wade: 0.24 0.74;   /* nothing round the jelly may show as a circle: its moss as light as the ground, and the mist only thinned where it wades */
-  --mire-moon: #dcdcc0;          --mire-moon-up: 0.36;           /* the moon stands low, behind the Underbell as seen from the start; how high its light comes from (rise over run) */
+  --mire-moon: #f2e9cf;          --mire-moon-up: 0.36;           /* the moon stands low, behind the Underbell as seen from the start; how high its light comes from (rise over run) */
   --mire-moon-hangs: 0.11;       /* and how high it is seen */
   --mire-moon-glow: #dfe0be;     --mire-air-low: #44534c;       --mire-air-high: #0b1316;   /* the sky: round the moon, near the horizon, overhead */
   --mire-jungle-glow: #3fb39b;   /* the jungle's lights over the cliff it ends on */
   --mire-nectar: #e2a24c;        /* sap: what the plants that eat give back */
-  --haze-mire: 0.27;             --haze-color-mire: #2a3835;    --mire-mist: 0.6;  --mire-mist-color: #72837c;
-  --mire-moss-a: #37382c;        --mire-moss-b: #96937a;        /* ash-grey moss, dark to light */
-  --mire-soil-a: #17110e;        --mire-soil-b: #5a4634;        /* peat */
-  --mire-bark-a: #2b2621;        --mire-bark-b: #9a907e;        /* drowned wood, bleached */
+  --haze-mire: 0.27;             --haze-color-mire: #2a3835;    --mire-mist: 0.34;  --mire-mist-color: #566159;   /* thin and dark enough that the pools under it stay tea-black */
+  --mire-moss-a: #1f2c1e;        --mire-moss-b: #71855c;        /* olive moss, dark to light: green enough to stay clear of the sour water's yellow (--mire-sour) */
+  --mire-soil-a: #1c120b;        --mire-soil-b: #744a2a;        /* peat */
+  --mire-bark-a: #33281e;        --mire-bark-b: #c4ad88;        /* drowned wood, bleached */
   --mire-rim-sap: 0.5;           --mire-rim-lichen: #a3a596;    --mire-rim-grain: 0.5;   /* the light down in the cracks of the bank's roots and the dead trees (0 none); the lichen on every root; how short the plates of their bark are (1 as in the jungle) */
-  --mire-litter-a: #46331f;      --mire-litter-b: #b48a4c;      --mire-litter-cup: #a08468;
+  --mire-litter-a: #4a2c16;      --mire-litter-b: #b07238;      --mire-litter-cup: #a08468;   /* russet, never red */
   --mire-river-shoal: #4a9288;   --mire-river-deep: #0a2428;    --mire-river-foam: #cddcd0;
   --mire-water-tea: #5a3a1c;     --mire-water-black: #070d0d;   /* the water: brown over the shallows, black under them */
   --mire-sour: #c9f227;          --mire-sour-deep: #46540f;     /* sour water: its rim and its marbling, and the body of it. Never on anything that is safe */
@@ -1387,25 +1393,26 @@
   --stillclaw-worn-wind: #bff0e0;  --stillclaw-worn-lightning: #b8a4ff;  --stillclaw-worn-fire: #ff6428;  --stillclaw-worn-ice: #62c6ff; --stillclaw-worn-ice-white: #cfe2ea;  --stillclaw-worn-poison: #6fe05a;  --stillclaw-worn-prism: #ffa8ea;
 
   /* --- the Paleshore (?shore=1, src/shore.js), the salt after the bog. As above: a `--shore-…` value stands in for the `--jungle-…` one of the
-     same name there, and the rest are its own. Salt stays a night-time grey-blue: a white floor would swallow the jelly and every shot --- */
-  --shore-sky-light: #8b95a8;    --shore-under-light: #353a46;   /* what falls from the open sky, and what comes back up off the salt */
-  --shore-night: 0.78;  --shore-mist-lit: 1 0;  --shore-jelly-light: 0.02;  --shore-jelly-soft: 0.012 0.3;  --shore-glow: 1;  --shore-leaf-through: 1;  --shore-leaf-wax: 1;  --grade-split-shore: 0.32;  --grade-grain-shore: 0.008;
-  --grade-shadow-shore: #6989ce;  --grade-highlight-shore: #94eeeb;  --dof-far-shore: 2.5;  --dof-far-ramp-shore: 1.5;  --dof-far-blur-shore: 0.8;
-  --shore-moon: #e6e2d8;         --shore-moon-up: 0.42;          /* the moon's light on the ground, and how high it comes from (rise over run) */
+     same name there, and the rest are its own. Salt stays a night's, deep blue in its hollows and warm along its edges: a white floor would swallow the jelly and every shot --- */
+  --shore-sky-light: #6484bc;    --shore-under-light: #2a3854;   /* what falls from the open sky, and what comes back up off the salt */
+  --shore-night: 0.78;  --shore-mist-lit: 1 0;  --shore-jelly-light: 0.02;  --shore-jelly-soft: 0.012 0.3;  --shore-glow: 1;  --shore-leaf-through: 1;  --shore-leaf-wax: 1;  --grade-split-shore: 0.25;  --grade-grain-shore: 0.008;
+  --grade-shadow-shore: #6496ce;  --grade-highlight-shore: #ffecd6;  --dof-far-shore: 2.5;  --dof-far-ramp-shore: 1.5;  --dof-far-blur-shore: 0.8;
+  --grade-darks-shore: 0.07 0.36;  --grade-mids-shore: 1.6;  --grade-sat-shore: 1.3;  --shore-leaf-rich: 1.35 1.02;  --shore-foot-shade: 0;  --shore-moss-a: #2b3a2c;  --shore-moss-b: #667654;  --shore-soil-a: #2a221e;  --shore-soil-b: #786454;  --shore-bark-a: #2b211c;  --shore-bark-b: #8a7058;   /* its contrast, its plants' colours and the shade at their feet (the jungle's names, above) */
+  --shore-moon: #fbe7ca;         --shore-moon-up: 0.42;          /* the moon's light on the ground, and how high it comes from (rise over run) */
   --shore-moon-hangs: 0.12;      --shore-moon-glow: #e6ebf2;     /* how high the moon is seen, and its face */
   --shore-air-low: #4a5d7a;      --shore-air-high: #121b36;      --shore-bog-air: #0f1a18;   /* the sky near the horizon, overhead, and over the bog it has come out of */
   --shore-dawn-a: #ffa45c;       --shore-dawn-b: #d9805c;        /* the line of dawn that comes up along the edge of the world as the shore wakes */
-  --shore-quiet: 0.22;           /* how far all the shore's scenery sinks into its haze, and how much thinner its blown salt is, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the tide, the thin salt and the lightning */
-  --haze-shore: 0.2;             --haze-color-shore: #41526a;    --shore-mist: 0.5;  --shore-mist-color: #6f8098;  --shore-mist-wade: 0.24 0.74;
+  --shore-quiet: 0.19;           /* how far all the shore's scenery sinks into its haze, and how much thinner its blown salt is, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the tide, the thin salt and the lightning */
+  --haze-shore: 0.16;            --haze-color-shore: #31456a;    --shore-mist: 0.32;  --shore-mist-color: #64799a;  --shore-mist-wade: 0.24 0.74;
   --shore-grit: 6 0.9 1 1.3;   /* the scan of a real crust, on the salt close up: how many to a metre, how strong its light and dark, its slopes, and how far off it is gone (m) */
-  --shore-salt-a: #4a515f;       --shore-salt-b: #a2a9b6;        --shore-salt-dust: #777273;   /* the salt: in its hollows, along its raised edges, and the dust blown over it */
-  --shore-crack: #12151e;        --shore-peat: #241d17;          --shore-moss: #5e6e5a;        /* down in a crack; and what the bog has left on it */
+  --shore-salt-a: #2b405c;       --shore-salt-b: #b2a798;        --shore-salt-dust: #777273;   /* the salt: in its hollows, along its raised edges, and the dust blown over it */
+  --shore-crack: #0b0e18;        --shore-peat: #241d17;          --shore-moss: #5e6e5a;        /* down in a crack; and what the bog has left on it */
   --shore-crack-light: 1.5 0.55 0.5 2.3;   /* how bright a crack is under a pulse, where the jelly has just been, along a trail, and by a bug */
   --shore-pulse: #63cdb9;        --shore-trail: #63cdb9;         /* the light in the cracks, and in the trails to the high grounds */
   --shore-film: 0.85;             --shore-glint: 1.25;             /* how much of a mirror the water standing on woken plates is; how much the crystals glint (0 none) */
   --shore-brine: #102244;        --shore-rim: #aab6c6;         /* the pools asleep, and the salt along their edge (awake each has the colour of what lies on its bed) */
-  --shore-mineral-gold: #b59a62;  --shore-mineral-clay: #b9805e;  --shore-mineral-copper: #5c9c90;  --shore-mineral-violet: #8179a8;  --shore-mineral-bone: #b8ad9a;  --shore-mineral-moss: #7f8f5c;  --shore-mineral-deep: #5a78a0;  --shore-mineral: 1.7;   /* what is in the salt: only the hue counts, not how light it is; and how strong all of them are (0 none) */
-  --shore-river-shoal: #457f88;  --shore-river-deep: #0a1c38;    --shore-river-foam: #9fb4ba;  --shore-river-alive: #62f0e0;  --shore-river-caustics: 0.3;   /* the last: how much its small quick things show (glints, flecks, drops, the light on its bed); the water stays quieter than the bugs */
+  --shore-mineral-gold: #b59a62;  --shore-mineral-clay: #a6846d;  --shore-mineral-copper: #5c9c90;  --shore-mineral-violet: #8179a8;  --shore-mineral-bone: #b8ad9a;  --shore-mineral-moss: #7f8f5c;  --shore-mineral-deep: #5a78a0;  --shore-mineral: 2.7;   /* what is in the salt: only the hue counts, not how light it is; and how strong all of them are (0 none) */
+  --shore-river-shoal: #3a7480;  --shore-river-deep: #07152c;    --shore-river-foam: #9fb4ba;  --shore-river-alive: #62f0e0;  --shore-river-caustics: 0.3;   /* the last: how much its small quick things show (glints, flecks, drops, the light on its bed); the water stays quieter than the bugs */
   --shore-corrupt: #e0288c;      --shore-corrupt-edge: #e8409c;  --shore-corrupt-streaks: 1.15;  --shore-corrupt-body: 0.5;  --shore-corrupt-size: 1;  --shore-corrupt-halo: 0.1;  --shore-corrupt-grit: 0.8;   /* the corruption here: a pinkish magenta, and grainy (grit: 0 smooth .. 1), as if rubbed on in salt */
   --shore-mark-look: 1.5 0.009 2 0.5;   /* that corruption on the shore's own Elites (src/shore-mark.js): how bright, how wide a streak (m), how fine its grain (more is finer), how bright the outline */
   --shore-actor-sky: #b4c4de;    --shore-actor-under: #3e4452;   --shore-actor-fill: 1.5;  --shore-actor-moon: #dfe8f6;  --shore-actor-key: 1.7;
@@ -1465,26 +1472,27 @@
   --shore-under-back: #93a184 #a89c6c #a3b0ae;   --shore-under-flank: #e4ecc8 #f0e2b0 #f2f6ec;   --shore-under-mote: #e0d2a0 #b9c892;   /* the three kinds of small fish: down their backs, along their sides; the lights in the cracks, each between these two */
 
   /* --- the Morrowstrand (?coast=1, src/coast.js), sand and the open sea before sunrise. As above: a `--coast-…` value stands in for the `--jungle-…` one of the
-     same name there, and the rest are its own. The sand stays a dusk grey: a bright beach would swallow the jelly and every shot --- */
-  --coast-sky-light: #8492b8;    --coast-under-light: #3a3c4c;   /* what falls from the open sky, and what comes back up off the sand */
-  --coast-night: 0.8;  --coast-mist-lit: 1 0;  --coast-jelly-light: 0.02;  --coast-jelly-soft: 0.012 0.3;  --coast-glow: 1;  --coast-leaf-through: 1.4;  --coast-leaf-wax: 1;  --grade-split-coast: 0.38;  --grade-grain-coast: 0.008;
-  --grade-shadow-coast: #8379ba;  --grade-highlight-coast: #ffb67c;  --dof-far-coast: 3;  --dof-far-ramp-coast: 2;  --dof-far-blur-coast: 0.7;
-  --coast-moon: #d8a898;         --coast-light-up: 0.34;         /* the light before the sun on the ground, and how high it comes from (rise over run) */
-  --coast-air-low: #56668f;      --coast-air-high: #101838;      --coast-air-shade: #2d3b61;   /* the sky near the horizon, overhead, and in the earth's shadow across from the dawn */
+     same name there, and the rest are its own. The sand is warm where the dawn lies on it and blue in its shade, and stays dusky: a bright beach would swallow the jelly and every shot --- */
+  --coast-sky-light: #4c8cba;    --coast-under-light: #3a3b3e;   /* what falls from the open sky, and what comes back up off the sand */
+  --coast-night: 0.8;  --coast-mist-lit: 1 0;  --coast-jelly-light: 0.02;  --coast-jelly-soft: 0.012 0.3;  --coast-glow: 1;  --coast-leaf-through: 1.4;  --coast-leaf-wax: 1;  --grade-split-coast: 0.2;  --grade-grain-coast: 0.008;
+  --grade-shadow-coast: #5a90bc;  --grade-highlight-coast: #ffb67c;  --dof-far-coast: 3;  --dof-far-ramp-coast: 2;  --dof-far-blur-coast: 0.7;
+  --grade-darks-coast: 0.05 0.4;  --grade-mids-coast: 1.6;  --grade-sat-coast: 1.12;  --coast-leaf-rich: 1.35 1.02;  --coast-foot-shade: 0;  --coast-moss-a: #2b3a2c;  --coast-moss-b: #667654;  --coast-soil-a: #2a221e;  --coast-soil-b: #786454;  --coast-bark-a: #2b211c;  --coast-bark-b: #8a7058;   /* its contrast, its plants' colours and the shade at their feet (the jungle's names, above) */
+  --coast-moon: #ffb67e;         --coast-light-up: 0.34;         /* the light before the sun on the ground, and how high it comes from (rise over run) */
+  --coast-air-low: #3f6f8a;      --coast-air-high: #0c2136;      --coast-air-shade: #22455d;   /* the sky near the horizon, overhead, and in the earth's shadow across from the dawn */
   --coast-rose: #b0707f;         --coast-apricot: #e0a088;       --coast-belt: #80658a;        /* the dawn: over the light, in it, and the hem of the shadow across from it */
   --coast-air-cloud: 0.8;        --coast-air-morning: 0.9;       /* how much cloud; how bright the last star is */
   /* (its Elites' and its Boss's own values stand under their names at the end of the coast's block) */
   --coast-quiet: 0.14;           /* how far all the strand's scenery sinks into its haze, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the long wave, the slipping sand and the sinking sand */
-  --haze-coast: 0.13;            --haze-color-coast: #4a5a82;    --coast-mist: 0.5;  --coast-mist-color: #7484a6;  --coast-mist-wade: 0.24 0.74;
-  --coast-sand: #a2988c;         --coast-sand-low: #625d5c;      --coast-sand-dune: #b0a392;   /* the sand: where it is pale, in its hollows, and blown clean on the dunes */
+  --haze-coast: 0.13;            --haze-color-coast: #2f5872;    --coast-mist: 0.35;  --coast-mist-color: #5f869e;  --coast-mist-wade: 0.24 0.74;
+  --coast-sand: #997f62;         --coast-sand-low: #3e3d44;      --coast-sand-dune: #a68964;   /* the sand: where it is pale, in its hollows, and blown clean on the dunes */
   --coast-grit: 6 0.9 1 1.3;   /* the scans of real sand and rock close up: how many to a metre, how strong their light and dark, their slopes, and how far off they are gone (m) */
   --coast-sand-look: 1 1 0.5 0.8;   /* how deep its ripples are, how dark it goes when it is wet, how much it glints, how much of the sky it holds */
   --coast-salt: #97a1b3;         /* the last of the salt: a few broken plates, and a crust on the end of the old cliff */
-  --coast-sea-shoal: #4f8f96;    --coast-sea-deep: #0d2238;      --coast-sea-foam: #d0d8e2;    --coast-sea-fire: #3f8fe8;   /* the sea: over sand, over depth, its foam, and what lights up in it where it is torn */
+  --coast-sea-shoal: #2f9aa4;    --coast-sea-deep: #0a2742;      --coast-sea-foam: #ccdcde;    --coast-sea-fire: #3f8fe8;   /* the sea: over sand, over depth, its foam, and what lights up in it where it is torn */
   --coast-sea-look: 9 1.35 0.7 1;    /* how fast it closes over the bed, how much foam, how much of that light, how rough it is */
-  --coast-river-shoal: #4f8f96;  --coast-river-deep: #0d2238;    --coast-river-foam: #d0d8e2;  --coast-river-alive: #4fa8f0;  --coast-river-caustics: 0.4;
+  --coast-river-shoal: #2f9aa4;  --coast-river-deep: #0a2742;    --coast-river-foam: #ccdcde;  --coast-river-alive: #4fa8f0;  --coast-river-caustics: 0.4;
   --coast-pulse: #63cdb9;        --coast-trail: #63cdb9;         /* the light in the sand under the jelly's step, and in the trails to the high grounds */
-  --coast-corrupt: #f0e2cc;      --coast-corrupt-edge: #fff4e2;  --coast-corrupt-streaks: 1;  --coast-corrupt-body: 0.5;  --coast-corrupt-size: 1;  --coast-corrupt-halo: 0.08;   /* the corruption here: mother-of-pearl, a pale ivory. The Warnings of this act's bugs are yellow, amber and green, so it is none of those */
+  --coast-corrupt: #f0e2cc;      --coast-corrupt-edge: #fff4e2;  --coast-corrupt-streaks: 1.45;  --coast-corrupt-body: 0.3;  --coast-corrupt-size: 1;  --coast-corrupt-halo: 0.08;   /* the corruption here: mother-of-pearl, a pale ivory. The Warnings of this act's bugs are yellow, amber and green, so it is none of those */
   --coast-actor-sky: #a8b8e0;    --coast-actor-under: #45424e;   --coast-actor-fill: 1.5;  --coast-actor-moon: #f0cdbc;  --coast-actor-key: 1.7;
 
   /* the coast: its rocks (coast-rocks.js, coast-sand.js) */
@@ -1544,7 +1552,7 @@
 
 
   /* the coast: what is in its air (coast-air.js) */
-  --coast-air-mist: #8797b6;     --coast-air-mist-look: 12 0.6;   /* the ribbons of sea mist; how many there are about, and how thick */
+  --coast-air-mist: #86a1b4;     --coast-air-mist-look: 12 0.6;   /* the ribbons of sea mist; how many there are about, and how thick */
   --coast-air-light: #9cc6e0;    --coast-air-light-look: 30 0.5;  /* the lights that go inland from the Well (they are half this, half --coast-well-light); how many, how bright: never as bright as a bug */
   --coast-air-flock: 40;         --coast-air-bird: #3f3d47;       --coast-air-bird-under: #8f94a0;   /* how many of the small birds; their backs, and their pale sides as they turn */
   --coast-air-sand: 0.6;         /* how much sand smokes along the ground in a gust */

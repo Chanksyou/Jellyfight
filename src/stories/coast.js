@@ -198,7 +198,7 @@ story('coast/every-shader-is-whole', {
 });
 
 story('coast/the-sand-is-never-white', {
-  about: "The sand stays a dusk grey, before the dawn and at the end of it: seen from the play camera the picture away from the jelly is never brighter on average than a third of white, and the jelly stands out at least three times as bright.",
+  about: "The sand stays dusky, before the dawn and at the end of it: seen from the play camera the picture away from the jelly is never brighter on average than a third of white, and the jelly stands out at least three times as bright.",
   coast: true, readback: true,
   setup() { fresh({ bubbles: false, elites: false, lash: false }); },
   play() {
