@@ -363,8 +363,9 @@ story('sound/a-voice-on-its-way-out-is-not-turned-up-again', {
       const loaded = await S.loadPack('jelly-fire'), started = watchTakes(ctx), raised = [], { setValueAtTime } = AudioParam.prototype;
       const fly = () => S.sample('fire-flight', { max: 3 }), stops = []; let clock = performance.now(); performance.now = () => (clock += 1000);   // (past every repeat gap)
       for (let i = 0; i < 3; i++) stops.push(S.sfx.fireLaunch());
-      delete performance.now; await wait(150);
-      stops[0]?.(); const n = started.length; await wait(15);
+      const from = ctx.currentTime, heard = async (s) => { for (let i = 0; i < 400 && ctx.currentTime < from + s; i++) await wait(5); };   // (the sound's own clock: it runs behind on a busy machine)
+      delete performance.now; await heard(0.15);
+      stops[0]?.(); const n = started.length, cut = ctx.currentTime; await heard(cut - from + 0.012);
       stub(AudioParam.prototype, 'setValueAtTime', function (v, ...a) { if (v > 0) raised.push(v); return setValueAtTime.call(this, v, ...a); });
       fly();
       return ok(loaded && n === 3 && typeof stops[0] === 'function' && started.length === 4 && !raised.length, { loaded, n, after: started.length, raised });
