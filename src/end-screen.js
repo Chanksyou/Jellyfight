@@ -152,7 +152,7 @@ export function topDamage(dealt, n = 3) {
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 // What a run has to show for itself: its time, Level and bugs as chips, and, with `tiles`, a kit tile for each
-// evolution and Treasure it has (×N if taken again), put in the screen above its numbers
+// evolution and Treasure it has (with its level above 1), put in the screen above its numbers
 export function dressEnd(modal, run, { tiles = true, memorial = null } = {}) {
   const panel = modal.querySelector('.jf-panel');
   if (!panel) return;
@@ -173,11 +173,11 @@ export function dressEnd(modal, run, { tiles = true, memorial = null } = {}) {
     left.append(div('jf-result', 'Score <b>' + shown.toLocaleString() + '</b>' + personal));
     if (pieces.length) left.append(div('jf-result', pieces.map(esc).join(' · ')));
   } else (dead ? right : left).append(chips);
-  // every evolution and Treasure taken, as the pause screen's shelf lists them (name, copies or Level, what it does)
+  // every evolution and Treasure taken, as the pause screen's shelf lists them (name, Level, what it does)
   const list = tiles ? bagRows(run).map((x) => ({ ...x, n: x.evolution ? 1 : run.owned.count(x.id) })) : [];
   const s = stagger();   // the tiles arrive one after another, all within a third of a second
   if (list.length) {
-    const row = div('jf-tiles', list.map((x, i) => `<button type="button" class="ui-tile jf-tile${x.evolution ? ' jf-evo' : ''}" style="--d:${Math.min(i * s, 360)}ms" data-t="${i}" aria-pressed="false" aria-label="${esc(x.name)}${x.tag ? ` ${esc(x.tag)}` : ''}">${art(x.evolution ? 'evolutions' : 'treasures', x.id, x.icon, true)}${x.n > 1 ? `<small>×${x.n}</small>` : ''}</button>`).join(''));
+    const row = div('jf-tiles', list.map((x, i) => `<button type="button" class="ui-tile jf-tile${x.evolution ? ' jf-evo' : ''}" style="--d:${Math.min(i * s, 360)}ms" data-t="${i}" aria-pressed="false" aria-label="${esc(x.name)}${x.tag ? ` ${esc(x.tag)}` : ''}">${art(x.evolution ? 'evolutions' : 'treasures', x.id, x.icon, true)}${x.n > 1 ? `<small>${x.n}</small>` : ''}</button>`).join(''));
     const tip = div('jf-tip');
     tip.hidden = true; tip.setAttribute('aria-live', 'polite');
     // hover on a computer, a tap on a phone, or keyboard focus: shows that one's details under the row

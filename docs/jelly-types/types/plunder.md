@@ -30,11 +30,10 @@ Pierce (Bobby Pin) carries it through more bugs; little jellies (Jelly Mould) fi
 
 - `dealTreasures` deals a Treasure pick, again on each Re-spin with `treasure-respin`'s Luck added per Re-spin used; `treasureActions` builds the pick's buttons (`ui.choose` actions).
 - Pair Up (`spin-match 2`): any rarity twice on a Treasure Spin (the highest, below Legendary) upgrades 1 of them a rarity (`threeOfAKindTreasures` in `src/stats.js`).
-- Trade (`spin-option "trade"`): skips the offer and levels up `count` random owned Treasures that can take another level or copy, levelled ones first, never a Legendary. Disabled with none.
+- Trade (`spin-option "trade"`): skips the offer and levels up `count` random owned Treasures that can take another level, levelled ones first, never a Legendary. Disabled with none.
 - Gamble won: take `takes` of the cards, one pick at a time; `takes` as many as offered takes them all at once. Lost: `speed`% Move speed and `damage`% Attack damage for the act (`Run.actBonus`, kept on a reload, gone next act).
 - `chest-rarity-mult`: a rarity's weight in `rollChest` and in the Spin's Luck panel (`tierOdds` `rarityMult`).
-- `stack-cap`: plain stackable Treasures (no levels, stack= above 1, not Legendary) stack that high (`Run.stackCap`).
-- `on-stack`: each copy stacked onto one you have raises a stat for the run (`Run.gain`, into `Run.grown`).
+- `on-treasure-level`: each time a Treasure levels up, raises a stat for the run (`Run.gain`, into `Run.grown`).
 - `on-treasure` and `on-treasure-stats`: when you touch a Treasure in the room (`Run.treasureOpened`), not on a Store Coupon pick or a Re-spin.
 - `treasure-save`: once per act, after Snooze and Immortal Jelly, a killing hit gives up 1 random non-Legendary Treasure and holds you at half Health. With only Legendaries, no save.
 - `per of="epic-treasures"` / `"legendary-treasures"`: copies owned of that rarity; Legendary counts evolutions too (`Run.ownedOf`).
@@ -60,7 +59,7 @@ Defeat 15 Elites across all runs.
 | Cursed Doubloon | 7 in 10 Doubloons do 1.35x, the rest 0.5x | `roll-damage chance=0.7 high=1.35 low=0.5` |
 | Broadside | Every 6th shot: 1 more Doubloon per Epic or Legendary owned, up to 6 | `broadside every=6 most=6 spread=28` |
 | Overclocked Hoard | On a Wanted kill: every Treasure cooldown -3 s | `wanted-up cooldown=3` |
-| Smuggler's Cut | Stack to 8; each stack +8% Attack damage for the run | `stack-cap 8`, `on-stack "bubble-damage" 8 percent=#true` |
+| Smuggler's Cut | When a Treasure levels up: +8% Attack damage for the run | `on-treasure-level "bubble-damage" 8 percent=#true` |
 | Treasure Map | 35% more Treasures; opening one Blasts bugs within 20 cm for 4x and Stuns 1 s | `more-treasures 35`, `on-treasure { ring 0.2 dmg=2.2 stun=1 }` (ring dmg is x power, 1.8 Attack damage) |
 | Black Spot | Wanted every 7.5 s, 40% more damage, Elites too; a Wanted Elite kill 1 in 2 for an extra Treasure | `wanted-up every=0.5 vuln=0.4 elites=#true elite-drop=0.5` |
 | Dead Man's Hoard | Opening a Treasure: +3 Health and +3 Shield for the act (Shield up to +12); once per act a fatal hit gives up a Treasure to hold at 50% | `on-treasure-stats …`, `treasure-save health=0.5` |

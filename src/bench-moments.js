@@ -7,9 +7,9 @@
 // can't be hurt and bugs are held at 14 (act 3's most at once) with Health no attack gets through.
 
 // the runs tests/run.mjs carries into later acts
-const CARRY2 = { score: 5000, level: 6, xp: 0, purse: 4, stats: { health: 130 }, owned: [['goldRing', 1]], grown: 0, growCount: 0 };
-const CARRY3 = { score: 12000, level: 10, xp: 0, purse: 6, stats: { health: 160 }, owned: [['goldRing', 1], ['nailClipper', 1]], grown: 0, growCount: 0, evolved: ['manOWar', 'upsideDown'] };
-const CARRY4 = { score: 24000, level: 15, xp: 0, purse: 8, stats: { health: 200 }, owned: [['goldRing', 1], ['nailClipper', 1]], grown: 0, growCount: 0, evolved: ['manOWar', 'upsideDown', 'cinder'] };
+const CARRY2 = { score: 5000, level: 6, xp: 0, purse: 4, stats: { health: 130 }, owned: [['redEnvelope', 1]], grown: 0, growCount: 0 };
+const CARRY3 = { score: 12000, level: 10, xp: 0, purse: 6, stats: { health: 160 }, owned: [['redEnvelope', 1], ['nailClipper', 1]], grown: 0, growCount: 0, evolved: ['manOWar', 'upsideDown'] };
+const CARRY4 = { score: 24000, level: 15, xp: 0, purse: 8, stats: { health: 200 }, owned: [['redEnvelope', 1], ['nailClipper', 1]], grown: 0, growCount: 0, evolved: ['manOWar', 'upsideDown', 'cinder'] };
 // which act and scene each page opens, with the run it carries in (stages.js goToAct)
 export const PAGES = {
   act1: {},

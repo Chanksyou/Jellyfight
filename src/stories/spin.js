@@ -290,6 +290,53 @@ story('spin/wild-reveals', {
   },
 });
 
+story('spin/wild-scene', {
+  about: 'Both wild picks stand in the living land: it comes with the reels, throws light at each landing, stays on under the cards, sends the taken one off with a burst, and is gone with the screen. Reduce effects: no light flies.',
+  jungle: true,
+  setup() { fresh({ spin: true }); },
+  play() {
+    const { run, menus } = G(), res = {}, scene = () => document.querySelector('.wp'), lights = (cls) => document.querySelectorAll(`.wp-fx .${cls}`).length;
+    for (const calm of [false, true]) for (const kind of ['level', 'pod']) {
+      document.body.classList.toggle('calm', calm);
+      if (kind === 'level') openLevelUp(); else run.pickTreasure();
+      const el = scene(), sp = spinning(), corners = [...(el?.querySelectorAll('.wp-spray') || [])].map((x) => x.getBoundingClientRect()), growth = corners.length === 3 && corners.every((c) => c.left < innerWidth - c.width / 2 && c.right > c.width / 2) && !!el.querySelector('.pc-scene'), behind = el && +getComputedStyle(el).zIndex < +getComputedStyle(menus.modal).zIndex && getComputedStyle(el).pointerEvents === 'none';
+      const flying = lights('wp-orb');
+      step(400, () => sp.reels.every((r) => r.landed));
+      const burst = lights('wp-ring');
+      const moves = new Set(document.getAnimations().filter((a) => a.effect.target?.closest('.wp, .wp-fx') || a.animationName?.startsWith('wp-')).flatMap((a) => a.effect.getKeyframes().flatMap((k) => Object.keys(k).filter((x) => !['offset', 'computedOffset', 'easing', 'composite'].includes(x)))));
+      const cheap = [...moves].every((x) => x === 'opacity' || (!calm && ['transform', 'translate'].includes(x)));
+      untilCards();
+      const stays = scene() === el && el.dataset.kind === kind && getComputedStyle(el).display !== 'none';
+      const rings = lights('wp-ring');
+      step(30);   // (the cards take a tap once they have settled)
+      shownCards()[0].click();
+      const off = el.classList.contains('leave') && (calm || lights('wp-ring') === rings + 1);
+      menus.close();
+      const lit = calm ? !flying && !burst : flying >= sp.reels.length && burst >= sp.reels.length;
+      res[`${kind}${calm ? ' calm' : ''}`] = { ok: growth && behind && cheap && lit && stays && off && !scene() && !document.querySelector('.wp-fx'), growth, behind, flying, burst, stays, off, gone: !scene(), moves: [...moves] };
+    }
+    document.body.classList.remove('calm');
+    return ok(Object.values(res).every((r) => r.ok), res);
+  },
+});
+
+story('spin/wild-scene-hands-over', {
+  about: 'A screen that takes the modal while a wild pick is still leaving (an Attack upgrade right after a Legendary) shows at full strength, with no land left over it.',
+  jungle: true,
+  setup() { fresh({ spin: true }); },
+  play() {
+    const { run, menus } = G();
+    run.pickTreasure(); untilCards(); step(30);
+    shownCards()[0].click();
+    const leaving = getComputedStyle(document.querySelector('.wp')).display !== 'none' && menus.modal.classList.contains('wp-leave');
+    run.pickUpgrade(run.nextAct, () => {}); step(2);
+    menus.modal.getAnimations().forEach((a) => a.finish());
+    const modal = getComputedStyle(menus.modal), wp = document.querySelector('.wp'), m = { leaving, cards: shownCards().length, opacity: +modal.opacity, land: !!wp && getComputedStyle(wp).display !== 'none' };
+    menus.close();
+    return ok(leaving && m.cards > 1 && m.opacity === 1 && !m.land, m);
+  },
+});
+
 story('spin/cards-follow-the-spin', {
   about: 'A level-up and a chest open on the machine, not the cards; each reel lands on the offered card in order, and the cards deal in by themselves once the reels have landed and held (no tap needed).',
   setup() { fresh({ spin: true }); },

@@ -23,7 +23,7 @@ const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 // elite's own numbers, and the skill numbers the boss and elite files share (their headers).
 const HINTS = {
   hp: 'its Health', r: 'body radius (m)', dmg: 'Health taken per hit', xp: 'XP it drops',
-  contact: 'damage when it bumps into you', stack: 'how many copies you can own (1–5)',
+  contact: 'damage when it bumps into you', levels: 'how many levels it has (1–5): its text needs a number for each',
   aggro: 'how close (m) you get before it wakes', touch: 'the Health touching its body costs, once a second', angry: 'the Health fraction under which it turns angry',
   recover: 'rest between attacks runs down this many × as fast', tempo: 'each attack plays this many × as fast',
   base: 'XP for the first level-up', growth: 'each level-up needs this many × the XP of the last, up to the steady level',
@@ -77,7 +77,7 @@ function wordFields(where, node, registry, path, out) {
 }
 
 // One content entry's numbers: its own numeric props first (a bug's hp/r/dmg/xp, a treasure's
-// stack), then its words; a treasure's levels get their own word lists, labelled Lv2, Lv3.
+// levels), then its words; a treasure's levels get their own word lists, labelled Lv2, Lv3.
 function entryFields(where, node, registry, skip = []) {
   const out = [];
   for (const k of Object.keys(node.props)) if (isNum(node.props[k]) && !skip.includes(k)) out.push(leaf(where, k, node.props, k, OWN_HINTS[k] || ''));
@@ -95,7 +95,7 @@ let groups = null;
 export function balanceGroups() {
   if (groups) return groups;
   const build = (nodes, compiled, kind, file, registry, extra = () => ({})) => nodes.map((n, i) => ({
-    kind, id: n.args[0], ...extra(compiled?.[i]), file, icon: compiled?.[i]?.icon || n.props.icon || (kind === 'boss' ? '👹' : kind === 'elite' ? '👺' : '🐞'), name: n.props.name || n.args[0], desc: n.props.text || '',
+    kind, id: n.args[0], ...extra(compiled?.[i]), file, icon: compiled?.[i]?.icon || n.props.icon || (kind === 'boss' ? '👹' : kind === 'elite' ? '👺' : '🐞'), name: n.props.name || n.args[0], desc: compiled?.[i]?.text || n.props.text || '',
     fields: entryFields(`${file} · ${n.props.name || n.args[0]}`, n, registry),
   }));
   const lu = CONTENT.nodes.levelups;

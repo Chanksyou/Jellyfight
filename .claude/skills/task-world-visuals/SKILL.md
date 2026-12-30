@@ -7,7 +7,7 @@ description: Playbook for how Jelly Run's world looks, covering lands, rooms, pl
 
 ## Read first
 - `docs/taste/shared.md`, `docs/taste/refused.md`; for the new world also `docs/taste/story.md`.
-- `docs/agents/where-things-live.md`: search it for the land, plant, prop or light.
+- `docs/agents/map/`: search it for the land, plant, prop or light.
 - `CLAUDE.md` rules 4 and 7: look values live in `content/look.css`, and phones come first.
 - `.claude/skills/jelly-phone-performance/SKILL.md` if you add geometry, transparency or anything that moves.
 - An act 1 layout, plant or prop change is made in act 4 in the same pull request.

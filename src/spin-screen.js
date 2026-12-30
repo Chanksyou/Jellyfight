@@ -234,6 +234,7 @@ export class Spin {
       return { el, strip, anim: strip.animate(g.keys, { duration: D, delay: lever, fill: 'both' }), fastAt: lever, fastEnd: lever + g.fast, land: lever + D, fast: false, landed: false, card: this.o.offer[i] };
     });
     sfx.spinTick(ticks);
+    o.scene?.send([...root.querySelectorAll('.sp-reel')].map((el) => el.getBoundingClientRect()), this.times.stops.map((x) => x + lever));
     root.classList.add('sp-rolling');
     this.phase = 'roll';
   }
@@ -271,6 +272,7 @@ export class Spin {
     r.anim.finish();   // (the game's clock rules: a reel is where it lands even if the page fell behind)
     r.el.classList.remove('fast', 'rolling');
     r.el.classList.add('landed');
+    this.o.scene?.burst(r.el.getBoundingClientRect(), tierOf(r.card));
     if (this.o.wild) sfx.bloom(TIERS.indexOf(tierOf(r.card)));
     else sfx.spinStop(TIERS.indexOf(tierOf(r.card)), 0);
   }

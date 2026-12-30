@@ -284,6 +284,8 @@
   --signal-trail: #a98bff;       /* the violet in its ribbon */
   --signal-length: 2.8;          /* the dart's length, in its radii */
   --signal-trail-life: 0.16;     /* s each mote of its ribbon hangs in the air */
+  --mark-elite-most: 0.06;       /* the skull over a Marked Elite is at most this wide (m) */
+  --mark-elite-lift: 0.05;       /* ... and floats this much higher (m), clear of its Health bar */
   --signal-mark-color: #9fe8ff;  /* the glow and pulsing ring on the Signalled bug */
   --signal-mark-radius: 2.4;     /* that ring, in the bug's radii */
   --signal-mark-every: 0.6;      /* s between its pulses (held still in Reduce effects: the glow only) */
@@ -460,12 +462,7 @@
   --buff-slice-half: #e8d9c0;        /* Pizza Cutter: the two halves of the bug */
   --buff-fangs: #ff7aa8;             /* Plastic Fangs: the ruby-pink orb from the bitten bug to the bell */
   --buff-juice: #a8ff8a;             /* Juice Box: the citrus-mint orb from the bug that was crit */
-  --buff-sock: #d8ecff;              /* Odd Sock: the pale skid streak behind the slipped bug */
-  --buff-skid-length: 5;             /* Odd Sock: skid streak length, in the bug's radii */
-  --buff-skid-width: 0.004;          /* Odd Sock: skid streak width (m) */
   --buff-slash-width: 0.002;         /* the thin slashes: Pizza Cutter's slash, Letter Opener's cut, Laser Pointer's glint lines, Pocket Watch's hand (m) */
-  --buff-skid-life: 0.5;             /* Odd Sock: s the skid streak shows */
-  --slip-spins: 2;                   /* Odd Sock: turns the slipped bug spins through during its stun (none with Reduce effects) */
   --buff-bite-size: 0.012;           /* Plastic Fangs: the bite glint on the bug (m) */
   --shield-full-glow: 0.18;          /* Oven Mitt (shield-full-damage): how much brighter the full Shield burns */
   --treasure-disco-0: #d8beff;      /* Disco Ball: the four pastels its light steps through on the beat (lilac, pink, ice, mint) */
@@ -615,6 +612,10 @@
   --wild-stops-treasure: 1250ms 1800ms 2350ms;
   --wild-hold-levelup: 260ms;
   --wild-hold-treasure: 480ms;
+  --wild-pick-fly: 520;           /* ms a light takes from the jelly or the pod to the place its choice lands (wild-pick.js) */
+  --wild-pick-trail: 6;           /* how many beads each of those lights is made of */
+  --wild-pick-motes: 5 8 13 20;   /* sparks thrown as a choice is revealed: Common, Rare, Epic, Legendary (taken: 1.6 times these) */
+  --wild-pick-flood: 0.34;        /* how strongly a Legendary's colour washes over the land; Epic and Rare are less */
   --chest-grab: 0.085;            /* m: how close the jelly's feet must come to a golden chest to open it (the chest itself is ~3 cm wide) */
   --xp-size: 0.007;               /* an XP sphere's radius (m); a big one is 1.9x this */
   --xp-gem-scale: 1.25;           /* the crystal's size against the old sphere radius, so it reads as big as the bead */

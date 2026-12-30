@@ -2,12 +2,17 @@
 // page looks the same, but two pull requests that edit different sentences of one paragraph or
 // bullet no longer touch the same line, and git merges them without a conflict.
 //
-//   node tools/one-sentence.mjs      rewrap README.md (node tests/check.mjs fails until you do)
+// The map (docs/agents/map/*.md) goes further, one fact per line: its lines also end at ";" and
+// between the files of a list, since most edits there add a clause or a file.
+//
+//   node tools/one-sentence.mjs      rewrap README.md and the map (node tests/check.mjs fails until you do)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const README = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../README.md');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const README = path.join(ROOT, 'README.md'), MAP = path.join(ROOT, 'docs/agents/map');
+export const mapFiles = () => fs.readdirSync(MAP).filter((f) => f.endsWith('.md')).map((f) => path.join(MAP, f));
 
 // a sentence ends at . ? or ! (and any closing marks after it), then a space, then a capital
 const END = /[.?!][)"'*_]*$/;
@@ -42,7 +47,24 @@ export function oneSentencePerLine(text) {
   }).join('\n');
 }
 
+export function oneFactPerLine(text) {
+  return text.split('\n').flatMap((line) => {
+    if (/^\s*(#|\||<)/.test(line)) return [line];
+    const out = [];
+    let start = 0, code = false;
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] === '`') { code = !code; continue; }
+      if (code || line[i] !== ' ' || i <= start) continue;
+      const done = line.slice(start, i), next = line.slice(i + 1);
+      const ends = done.endsWith(';') || END.test(done) && !NOT_AN_END.test(done) && /^(?:\*\*|["(_])?[A-Z`]/.test(next)
+        || done.endsWith('),') && next.startsWith('`') || done.endsWith(',') && /^`(?:src|content|assets|tools)\//.test(next);
+      if (ends && next && !RISKY.test(next)) { out.push(done); start = i + 1; }
+    }
+    return [...out, line.slice(start).trimEnd()];
+  }).join('\n');
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const text = fs.readFileSync(README, 'utf8');
-  fs.writeFileSync(README, oneSentencePerLine(text));
+  fs.writeFileSync(README, oneSentencePerLine(fs.readFileSync(README, 'utf8')));
+  for (const f of mapFiles()) fs.writeFileSync(f, oneFactPerLine(fs.readFileSync(f, 'utf8')));
 }
