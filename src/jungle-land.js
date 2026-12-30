@@ -50,7 +50,114 @@ export function noise(random, every = 64) {   // every: how many squares till it
 const mid = (i) => (i + 0.5) * CELL - HALF;      // a square's middle, in metres
 const inPlay = (i, j) => Math.abs(mid(i)) < PLAY && Math.abs(mid(j)) < PLAY;
 
-function hills(random, tops, roads, via) {
+// Pick terrain-informed elevation tiers ('low' | 'mid' | 'high') for the three Elite corners:
+// at least two distinct tiers and at most one highland requiring a sustained climb.
+function assignTiers(tops, level, H, random) {
+  for (const t of tops) {
+    let sum = 0, n = 0;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const d = Math.hypot(mid(i) - t.x, mid(j) - t.z);
+      if (d > 0.4 && d < 1.4) { sum += H[j * N + i]; n++; }
+    }
+    t.nat = sum / (n || 1) - level;
+  }
+  const order = [0, 1, 2].sort((a, b) => tops[a].nat - tops[b].nat);
+  const [lo, mi, hi] = order;
+  tops[hi].tier = tops[hi].nat > 0.24 || random() < 0.68 ? 'high' : 'mid';
+  tops[lo].tier = tops[lo].nat < 0.04 || random() < 0.72 ? 'low' : 'mid';
+  tops[mi].tier = tops[mi].nat < -0.05 ? 'low' : tops[mi].nat > 0.22 && tops[hi].tier !== 'high' ? 'high' : random() < 0.3 ? 'low' : 'mid';
+  if (new Set(tops.map((t) => t.tier)).size < 2) tops[lo].tier = 'low';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  for (const t of tops) {
+    if (t.tier === 'low') t.y = level + clamp(t.nat - 0.04, -0.18, 0.04);
+    else if (t.tier === 'mid') t.y = level + clamp(t.nat + 0.08, 0.1, 0.28);
+    else t.y = level + clamp(t.nat + 0.34, 0.42, 0.62);
+  }
+}
+
+// Shared half-res terrain-aware pathfinder: routes from [sx, sz] to within goal.r of (goal.x, goal.z),
+// minimizing extraOf(x, z, h) + soft steepness penalty, then smooths and resamples evenly to 90 points.
+export function routeGrid(H, [sx, sz], goal, extraOf, maxGrade = ROAD) {
+  const M = N / 2, step2 = 2 * CELL;
+  const at2 = (v) => Math.max(1, Math.min(M - 2, Math.floor((v + HALF) / step2)));
+  const mid2 = (i) => (i + 0.5) * step2 - HALF;
+  const h2 = (i, j) => H[(j * 2) * N + i * 2];
+  const first = at2(sz) * M + at2(sx);
+  const cost = new Float32Array(M * M).fill(Infinity), came = new Int32Array(M * M).fill(-1), done = new Uint8Array(M * M);
+  const extra = new Float32Array(M * M);
+  for (let j = 1; j < M - 1; j++) for (let i = 1; i < M - 1; i++) extra[j * M + i] = extraOf(mid2(i), mid2(j), h2(i, j));
+  const todo = [[first]];
+  cost[first] = 0;
+  let reached = -1;
+
+  for (let q = 0; q < todo.length && reached < 0; q++) for (const k of todo[q] || []) {
+    if (done[k]) continue;
+    done[k] = 1;
+    const i = k % M, j = (k / M) | 0;
+    if (Math.hypot(mid2(i) - goal.x, mid2(j) - goal.z) <= goal.r) { reached = k; break; }
+    for (const [a, b] of AROUND) {
+      const I = i + a, J = j + b;
+      if (I < 1 || J < 1 || I >= M - 1 || J >= M - 1) continue;
+      const cellIdx = J * M + I;
+      if (done[cellIdx]) continue;
+      const far = step2 * Math.hypot(a, b);
+      const s = Math.abs(h2(I, J) - h2(i, j)) / far;
+      const steep = s <= 0.18 ? 2 * s * s : s <= maxGrade ? 8 * s * s : 8 * s * s + 34 * (s - maxGrade);
+      const c = cost[k] + far * (extra[cellIdx] + steep);
+      if (c < cost[cellIdx] - 1e-5) {
+        cost[cellIdx] = c; came[cellIdx] = k;
+        (todo[Math.floor(c / 0.04)] ||= []).push(cellIdx);
+      }
+    }
+  }
+
+  let raw = [];
+  if (reached >= 0) {
+    for (let k = reached; k >= 0; k = came[k]) raw.push([mid2(k % M), mid2((k / M) | 0)]);
+    raw.reverse();
+  } else {
+    raw = [[sx, sz], goal.fallback];
+  }
+  raw[0] = [sx, sz];
+  for (let g = 0; g < 10; g++) raw = raw.map((p, i) => (i && i < raw.length - 1 ? [
+    Math.max(-PLAY + 0.25, Math.min(PLAY - 0.25, (raw[i - 1][0] + 2 * p[0] + raw[i + 1][0]) / 4)),
+    Math.max(-PLAY + 0.25, Math.min(PLAY - 0.25, (raw[i - 1][1] + 2 * p[1] + raw[i + 1][1]) / 4)),
+  ] : p));
+
+  const S = [0];
+  for (let i = 1; i < raw.length; i++) S.push(S[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+  const total = S[S.length - 1] || 1;
+  return Array.from({ length: 90 }, (_, k) => {
+    const target = total * k / 89;
+    let i = 1; while (i < S.length - 1 && S[i] < target) i++;
+    const seg = S[i] - S[i - 1] || 1, u = Math.max(0, Math.min(1, (target - S[i - 1]) / seg));
+    return [raw[i - 1][0] + (raw[i][0] - raw[i - 1][0]) * u, raw[i - 1][1] + (raw[i][1] - raw[i - 1][1]) * u];
+  });
+}
+
+function routeRoad(H, level, tops, who, chosen, nBias, random) {
+  const t = tops[who], sx = t.sx * 0.28, sz = t.sz * 0.28;
+  const lowBias = t.tier === 'low' ? 0.8 : t.tier === 'mid' ? 0.35 : 0;
+  const phase = random() * 20;
+  return routeGrid(H, [sx, sz], { x: t.x, z: t.z, r: 0.68, fallback: [t.sx * 2.35, t.sz * 2.35] }, (x, z, h) => {
+    let e = 1 + 0.65 * Math.max(0, 0.35 + nBias(x / 1.35 + who * 17 + phase, z / 1.35 + who * 29));
+    if (Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.32) e += 25;
+    if (Math.hypot(x, z) < 0.42 && Math.hypot(x - sx, z - sz) > 0.26) e += 12;
+    if (lowBias) e += lowBias * Math.max(0, h - level);
+    for (let o = 0; o < tops.length; o++) if (o !== who) {
+      const d = Math.hypot(x - tops[o].x, z - tops[o].z);
+      if (d < 1.25) e += 18 * smooth(1.25, 0.85, d);
+    }
+    for (const r of chosen) {
+      let near = 9;
+      for (let m = 6; m < r.length; m += 4) near = Math.min(near, Math.hypot(r[m][0] - x, r[m][1] - z));
+      if (near < 0.6) e += 9 * smooth(0.6, 0.2, near);
+    }
+    return e;
+  });
+}
+
+function hills(random, routeRng, tops, via) {
   const n1 = noise(random), n2 = noise(random), n3 = noise(random), n4 = noise(random), H = new Float32Array(N * N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const px = mid(i), pz = mid(j);
@@ -70,52 +177,84 @@ function hills(random, tops, roads, via) {
   const c = N / 2, level = H[c * N + c];
   const each = (f) => { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; H[k] = f(H[k], mid(i), mid(j), k); } };
   each((h, x, z) => h + (level - h) * (1 - smooth(0.65, 1.15, Math.hypot(x, z))));
-  // the high grounds: each fills its corner, its edge wandering, and the land outside it is kept a cliff lower
+
+  // Elite arenas: terrain-informed elevation tiers with natural edge integration
+  assignTiers(tops, level, H, routeRng);
   for (const t of tops) {
-    let sum = 0, n = 0;
-    each((h, x, z) => { const d = Math.hypot(x - t.x, z - t.z); if (d > 0.8 && d < 1.5) { sum += h; n++; } return h; });
-    t.y = level + Math.min(0.7, Math.max(0.48, sum / n - level + 0.4));
+    // Highland arenas keep a dramatic cliff rim with one open flank; lowland & midground blend smoothly into the hills
+    const flank = Math.atan2(-t.sz, -t.sx) + (routeRng() < 0.5 ? -0.75 : 0.75);
     each((h, x, z) => {
-      const u = PLAY + 0.2 - x * t.sx, v = PLAY + 0.2 - z * t.sz, across = Math.cbrt(Math.max(0, u) ** 3 + Math.max(0, v) ** 3);
-      const d = Math.min(across - BROW + 0.75 * n3(x / 1.1 + 3, z / 1.1 + 9) + 0.16 * n3(x / 0.4, z / 0.4 + 5), Math.max(u, v, across * 0.9) - LEVEL);
-      if (d > 0.9) return h;
-      const under = Math.min(h, t.y - CLIFF);
-      const top = t.y + 0.006 * n3(x / 0.22, z / 0.22), side = under + (h - under) * smooth(0.3, 0.9, d);
-      return top + (side - top) * smooth(0.02, 0.12, d);
+      const r = Math.hypot(x - t.x, z - t.z);
+      const top = t.y + 0.006 * n3(x / 0.22, z / 0.22);
+      if (t.tier === 'high') {
+        const u = PLAY + 0.2 - x * t.sx, v = PLAY + 0.2 - z * t.sz, across = Math.cbrt(Math.max(0, u) ** 3 + Math.max(0, v) ** 3);
+        const d = Math.min(across - BROW + 0.75 * n3(x / 1.1 + 3, z / 1.1 + 9) + 0.16 * n3(x / 0.4, z / 0.4 + 5), Math.max(u, v, across * 0.9) - LEVEL);
+        if (d > 0.9) return h;
+        const open = smooth(0.45, 0.95, Math.cos(Math.atan2(z - t.z, x - t.x) - flank));
+        const under = Math.min(h, t.y - CLIFF * (1 - 0.65 * open));
+        const side = under + (h - under) * smooth(0.3, 0.9, d);
+        return top + (side - top) * smooth(0.02, 0.12 + 0.42 * open, d);
+      }
+      if (r > 1.65) return h;
+      const pad = Math.min(r - 0.68, r - 0.76 + 0.16 * n3(x / 0.7 + 3, z / 0.7 + 9) + 0.05 * n3(x / 0.3, z / 0.3 + 5));
+      if (pad <= 0) return top;
+      return top + (h - top) * smooth(0, 0.68, pad);
     });
   }
   // where the way ends the land stands up into a wall of rock, its top uneven (what grows over it: jungle-rim.js)
   const inside = (v) => Math.max(-PLAY + CELL / 2, Math.min(PLAY - CELL / 2, v)), was = H.slice();
   each((h, x, z) => { const out = Math.max(Math.abs(x), Math.abs(z)) - PLAY; return out > 0 ? Math.max(h, was[Math.floor((inside(z) + HALF) / CELL) * N + Math.floor((inside(x) + HALF) / CELL)]) + (0.5 + 0.22 * n3(x / 0.5 + 60, z / 0.5)) * smooth(0, 0.14, out) + 0.12 * smooth(0.14, 0.7, out) : h; });
-  // the roads: each follows the land from the middle to its high ground, never steeper than ROAD (and through the river where they meet)
+
+  // Terrain-aware route selection before any road reshaping
+  const roads = [];
+  for (let r = 0; r < tops.length; r++) roads.push(routeRoad(H, level, tops, r, roads, n2, routeRng));
+
+  // Minimal localized road smoothing: adjust terrain only where natural grade exceeds ROAD (or locally at river fords)
   const wet = new Uint8Array(N * N), firm = new Uint8Array(N * N);
   let river = null;
-  const lay = () => roads.forEach((road, r) => {
-    const n = road.length, spot = ([x, z]) => Math.floor((z + HALF) / CELL) * N + Math.floor((x + HALF) / CELL), y = road.map((p) => H[spot(p)]), ford = road.map((p) => {   // where it wades: the river's bed, and the banks either side
+  const lay = (fordOnly = false) => roads.forEach((road, r) => {
+    const n = road.length, spot = ([x, z]) => Math.floor((z + HALF) / CELL) * N + Math.floor((x + HALF) / CELL);
+    const rawY = road.map((p) => H[spot(p)]), y = rawY.slice();
+    const ford = road.map((p) => {   // where it wades: the river's bed, and the banks either side
       let best = null, near = 0.6;
       for (const q of river || []) { const d = Math.hypot(q.x - p[0], q.z - p[1]) - q.half; if (d < near) { near = d; best = q; } }
       return !best || near > 0.1 ? null : near < -0.04 ? H[spot(p)] : best.y + 0.01;
     });
+    if (fordOnly && ford.every((v) => v === null)) return;
     const rise = (i) => ROAD * Math.hypot(road[i][0] - road[i - 1][0], road[i][1] - road[i - 1][1]), hold = (v, to, by) => Math.max(to - by, Math.min(to + by, v));
     for (let go = 0; go < 6; go++) {
-      const fix = () => { y[0] = level; y.fill(tops[r].y, n - 9); ford.forEach((v, i) => { if (v !== null) y[i] = v; }); };
+      const fix = () => { y[0] = level; y.fill(tops[r].y, n - 5); ford.forEach((v, i) => { if (v !== null) y[i] = v; }); };
       fix(); for (let i = 1; i < n; i++) y[i] = hold(y[i], y[i - 1], rise(i));
       fix(); for (let i = n - 2; i >= 0; i--) y[i] = hold(y[i], y[i + 1], rise(i + 1));
-      for (let k = 0; k < 4; k++) for (let i = 1; i < n - 9; i++) y[i] = (y[i - 1] + 2 * y[i] + y[i + 1]) / 4;
+      for (let k = 0; k < 2; k++) for (let i = 1; i < n - 5; i++) if (Math.abs(y[i] - rawY[i]) > 0.005) y[i] = (y[i - 1] + 2 * y[i] + y[i + 1]) / 4;
     }
-    const [x0, x1, z0, z1] = [0, 1].flatMap((a) => { const v = road.map((p) => p[a]); return [Math.min(...v) - 0.45, Math.max(...v) + 0.45]; });
+    const pts = [];
+    for (let i = 0; i < n; i++) if (!fordOnly || ford[i] !== null || Math.abs(y[i] - rawY[i]) > 0.004) pts.push(i);
+    if (!pts.length) return;
+    const [x0, x1, z0, z1] = [0, 1].flatMap((a) => { const v = pts.map((i) => road[i][a]); return [Math.min(...v) - 0.42, Math.max(...v) + 0.42]; });
     each((h, x, z, k) => {
       if (wet[k] || x < x0 || x > x1 || z < z0 || z > z1) return h;
-      let near = 0.45 ** 2, to = 0, sum = 0;
-      for (let i = 0; i < n; i++) { const d2 = (road[i][0] - x) ** 2 + (road[i][1] - z) ** 2; near = Math.min(near, d2); if (d2 < 0.25) { const w = Math.exp(-d2 * 120); to += y[i] * w; sum += w; } }
-      if (near < 0.15 ** 2 || tops.some((t) => Math.hypot(t.x - x, t.z - z) < 0.7)) firm[k] = 1;
-      return near < 0.45 ** 2 ? h + (to / sum - h) * (1 - smooth(0.13, 0.45, Math.sqrt(near))) : h;
+      let near = 0.42 ** 2, to = 0, raw = 0, sum = 0;
+      for (const i of pts) {
+        const d2 = (road[i][0] - x) ** 2 + (road[i][1] - z) ** 2;
+        near = Math.min(near, d2);
+        if (d2 < 0.2) { const w = Math.exp(-d2 * 140); to += y[i] * w; raw += rawY[i] * w; sum += w; }
+      }
+      if (!fordOnly && (near < 0.14 ** 2 || tops.some((t) => Math.hypot(t.x - x, t.z - z) < 0.72))) firm[k] = 1;
+      if (near >= 0.42 ** 2 || !sum) return h;
+      const d = Math.sqrt(near), target = to / sum, delta = Math.abs(target - raw / sum);
+      if (fordOnly) return h + (target - h) * (1 - smooth(0.13, 0.42, d));
+      // Narrow tread where natural terrain already works; wider shoulder only where a steep climb required reshaping
+      const outer = 0.22 + 0.2 * smooth(0.015, 0.16, delta);
+      const tread = 1 - smooth(0.12, 0.21, d);
+      const shoulder = (1 - smooth(0.13, outer, d)) * smooth(0.008, 0.03, delta);
+      return h + (target - h) * Math.max(tread, shoulder);
     });
   });
-  lay();
+  lay(false);
   river = carve(H, via, n2, wet, tops, roads);
-  lay();
-  return { H, river, firm };
+  lay(true);
+  return { H, roads, river, firm };
 }
 
 // The river: the cheapest way for water from `via.from` to `via.to`, which are over the walls at two sides. It would rather
@@ -138,7 +277,7 @@ function carve(H, via, n, wet, tops, roads) {
       const I = i + a, J = j + b, t = J * M + I, x = mid2(I), z = mid2(J), far = 2 * CELL * Math.hypot(a, b);
       if (I < 0 || J < 0 || I >= M || J >= M) continue;
       const keep = 30 * smooth(1.45, 1.15, Math.hypot(x, z)) + 40 * tops.reduce((m, c) => Math.max(m, smooth(1.5, 1.7, Math.min(x * c.sx, z * c.sz))), 0) + 20 * ((Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.3) && Math.min(Math.hypot(x - via.from[0], z - via.from[1]), Math.hypot(x - via.to[0], z - via.to[1])) > 1.2);
-      const by = near(x, z), beside = 7 * smooth(0.4, 0.15, by);   // (it crosses a road, and doesn't run along it)
+      const by = near(x, z), beside = 8 * smooth(0.45, 0.18, by);   // (it crosses a road, and doesn't run along it)
       const c = cost[k] + far * (1 + beside + keep + 2.4 * Math.max(0, 0.3 + n(x / 0.8 + 60, z / 0.8))) + 9 * Math.max(0, h2(I, J) - h2(i, j));
       if (c < cost[t] - 1e-5) { cost[t] = c; came[t] = k; (todo[Math.floor(c / 0.05)] ||= []).push(t); }
     }
@@ -328,20 +467,19 @@ export function makeLand(seed) {
   const tops = [[1, 1], [1, -1], [-1, -1], [-1, 1]].filter((_, i) => i !== without).map(([sx, sz]) => ({ sx, sz, x: sx * 2.8, z: sz * 2.8, y: 0 }));
   // the river comes in between two high grounds, crosses the road to one of them and leaves by the side that has none
   const [ox, oz] = [[1, 1], [1, -1], [-1, -1], [-1, 1]][without], other = pick() < 0.5, off = () => (pick() - 0.5) * 1.3;
-  let H, roads, river;
+  let H, roads, river, best = null;
   for (let i = 0; i < 12; i++) {
-    // each road wanders out from the middle and comes in over its high ground's inner corner
-    roads = tops.map((t) => {
-      const turn = (0.35 + 0.4 * random()) * (random() < 0.5 ? -1 : 1), curl = (random() - 0.5) * 0.5, from = 0.34 / Math.SQRT2, to = 2.35;
-      return Array.from({ length: 90 }, (_, k) => { const u = k / 89, l = from + (to - from) * u, off = turn * Math.sin(Math.PI * u) + curl * Math.sin(2 * Math.PI * u); return [t.sx * l - t.sz * off * 0.7, t.sz * l + t.sx * off * 0.7]; });
-    });
+    for (let k = 0; k < 9; k++) random();   // preserve each seed's hill noise fields (n1..n4) for 1:1 terrain continuity
     const from = other ? [-ox * HALF, off()] : [off(), -oz * HALF], to = other ? [ox * (0.9 + 0.8 * pick()), oz * HALF] : [ox * HALF, oz * (0.9 + 0.8 * pick())], l = Math.hypot(to[0] - from[0], to[1] - from[1]);
-    const made = hills(random, tops, roads, { from, to, dx: (to[0] - from[0]) / l, dz: (to[1] - from[1]) / l, tilt: 1 });
-    H = made.H; river = made.river;
-    
+    const made = hills(random, rng(seed + 101 + i * 97), tops, { from, to, dx: (to[0] - from[0]) / l, dz: (to[1] - from[1]) / l, tilt: 1 });
+    H = made.H; roads = made.roads; river = made.river;
+
     const steep = ([x, z]) => { const k = Math.floor((z + HALF) / CELL) * N + Math.floor((x + HALF) / CELL); return Math.hypot(H[k + 1] - H[k - 1], H[k + N] - H[k - N]) > FOOTING * 2 * CELL; };
-    if (openUp(H, made.river, made.firm) && cliffs(H) > 7 && !roads.some((r) => r.some(steep))) break;   // (a jungle with hardly a cliff, or with ground shut off, is thrown back)
+    const open = openUp(H, made.river, made.firm), c = cliffs(H), flat = !roads.some((r) => r.some(steep));
+    if (open && c > 6.5 && flat) { best = null; break; }
+    if (open && (!best || (flat && !best.flat) || (flat === best.flat && c > best.c))) best = { H, roads, river, tops: tops.map((t) => ({ ...t })), c, flat };
   }
+  if (best) { H = best.H; roads = best.roads; river = best.river; best.tops.forEach((t, i) => Object.assign(tops[i], t)); }
   // where the ground at its foot was raised, the wall stands as tall as ever over it (but for the river's notch)
   const bank = river.shore(), inner = (i) => Math.max(0, Math.min(N - 1, Math.floor((Math.max(-PLAY + CELL / 2, Math.min(PLAY - CELL / 2, mid(i))) + HALF) / CELL)));
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, out = Math.max(Math.abs(mid(i)), Math.abs(mid(j))) - PLAY; if (out > 0 && bank[k] > 0.12) H[k] = Math.max(H[k], H[inner(j) * N + inner(i)] + 0.42 * smooth(0, 0.14, out)); }

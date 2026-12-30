@@ -31,6 +31,7 @@ import { Veilcrane } from './veilcrane.js';
 import { Lampback } from './lampback.js';
 import { Loomwalker } from './loomwalker.js';
 import { Elder, FOOT, THICK, stepOut } from './jungle-elder.js';
+import { TreasureSeed } from './treasure-seed.js';
 import { Rim, rimLine } from './jungle-rim.js';
 import { buildGrove } from './jungle-grove.js';
 import { AFTERBLOOM, Meadow, PLANTS, REGIONS, RICH, RICH_PLANTS, grow, livingMesh, thin } from './jungle-plants.js';
@@ -43,6 +44,7 @@ import { Company } from './jungle-company.js';
 import { Afar, parted, plotOf } from './jungle-afar.js';
 import { Leaving } from './jungle-leaving.js';
 import { Hollow, Grab, GRAB_SECS, RAD } from './jungle-hollow.js';
+import { shadePicture } from './shore-salt.js';
 import { Tanglecrown } from './tanglecrown.js';
 import { Birth, LAND } from './jungle-birth.js';
 import { layRelics } from './rival-relics.js';
@@ -55,6 +57,7 @@ const ROOM = 168000;   // triangles for the plants and the floor's litter togeth
 const PICTURE = 312000;   // and for the whole picture: where the rest of it takes more (a corner, an Elite, the whole map in view), the plants get what is left
 const EMBER = new THREE.Vector3(), UNSEEN = new THREE.MeshBasicMaterial({ visible: false });
 
+const SICK = 1.9;                                    // m: the last of a root, which an Elite may have poisoned (jungle-elder.js): no gold light goes there
 export function buildJungle(scene, seed) {
   const random = rng(seed * 7919 + 13), land = makeLand(seed), { at, slope, shore } = land, weave = new Weave();
   const root = new THREE.Group(); root.name = 'The living jungle'; scene.add(root);
@@ -167,7 +170,7 @@ export function buildJungle(scene, seed) {
   const hard = (x, z) => slope(x, z) > FOOTING || blocked(x, z, 0.06) || stones.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 0.05) ? Infinity : [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => slope(x + a * 0.035, z + b * 0.035) > 0.8) ? 6 : shore(x, z) < 0 ? 3 : 0;   // (and out of the river, but for a ford)
   const square = (x, z) => Math.floor((z + HALF) / CELL) * N + Math.floor((x + HALF) / CELL);
   const rough = Float32Array.from({ length: N * N }, (_, k) => hard((k % N + 0.5) * CELL - HALF, (((k / N) | 0) + 0.5) * CELL - HALF));
-  const worn = new Uint8Array(N * N), trails = roads.map((line) => ({ line, wide: 0.115, road: true })), ends = [...pools, ...hearts, ...stones].sort(() => random() - 0.5);
+  const worn = new Uint8Array(N * N), trails = roads.map((line) => ({ line, wide: 0.105, road: true })), ends = [...pools, ...hearts, ...stones].sort(() => random() - 0.5);
   const peaks = Array.from({ length: 60 }, () => { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); return { x, z, y: at(x, z) }; }).filter((p) => slope(p.x, p.z) < 0.3).sort((a, b) => b.y - a.y);
   for (const r of roads) for (const [x, z] of r) worn[square(x, z)] = 1;
   for (let i = 0; i < TRAILS; i++) {
@@ -232,15 +235,19 @@ export function buildJungle(scene, seed) {
 
   // --- the light and shade the plants throw on the ground, painted once
   const uniforms = jungleUniforms(weave), wind = new Wind(uniforms.uNoise.value);
+  const bearing = uniforms.uMoonDir.value;
+  uniforms.uForestWay = { value: new THREE.Vector2(bearing.x, bearing.z).normalize() };
+  uniforms.uForestShade = { value: uniforms.uHaze.value.clone() };
+  uniforms.uForestLight = { value: lit('jungle-moon-haze', '#315263') };
   Object.assign(uniforms, wind.uniforms);   // (one wind for everything: jungle-wind.js)
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
   // (the animals live in the lanterns and the hushbells, so those stay as they are and a relic keeps clear of them)
   const homely = ['lantern', 'hushbell'], byHome = (x, z) => homely.some((name) => { const s = spots[name]; for (let i = 0; i < s.length; i += 8) if (Math.hypot(s[i] - x, s[i + 2] - z) < 0.12) return true; return false; });
-  const relics = layRelics({ here: 'jungle', root, uniforms, spots, keep: homely, at, roads: land.roads, taken: (x, z, r) => taken(x, z, r) || byHome(x, z), dry: (x, z) => shore(x, z) > 0.3, seed, sky: 'vec3 hazeOf(vec3 d) { return uHaze; }\n' });
+  const relics = layRelics({ here: 'jungle', root, uniforms, spots, keep: homely, at, roads: land.roads, taken: (x, z, r) => taken(x, z, r) || byHome(x, z), dry: (x, z) => shore(x, z) > 0.3, seed, sky: 'vec3 hazeOf(vec3 d) { return forestAir(d); }\n' });
   uniforms.uGlowMap.value = glowMap(); uniforms.uPaint.value = paint(); uniforms.uCast.value = castMap(); uniforms.uBank.value = banks.picture();
   function castMap() {
-    const n = 64, d = new Uint8Array(n * n * 4), square = 2 * HALF / n;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const w = share((i + 0.5) * square - HALF, (j + 0.5) * square - HALF); for (let c = 0; c < 3; c++) d[(j * n + i) * 4 + c] = 127.5 * w.reduce((sum, v, q) => sum + v * regions[q].cast[c], 0); }
+    const n = 64, d = new Uint8Array(n * n * 4), square = 2 * HALF / n, much = LOOK.num('jungle-region-tint', 1);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const w = share((i + 0.5) * square - HALF, (j + 0.5) * square - HALF); for (let c = 0; c < 3; c++) d[(j * n + i) * 4 + c] = 127.5 * w.reduce((sum, v, q) => sum + v * regions[q].cast[c], 0) ** much; }
     const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
     return t;
   }
@@ -263,8 +270,16 @@ export function buildJungle(scene, seed) {
   function paint() {
     const n = 1024, c = document.createElement('canvas'), q = c.getContext('2d'), px = (v) => (v + HALF) / (2 * HALF) * n, m = n / (2 * HALF);
     c.width = c.height = n;
-    q.fillStyle = '#000'; q.fillRect(0, 0, n, n);
+    shadePicture(land, uniforms.uMoonDir.value, q, n);
     q.globalCompositeOperation = 'lighter';
+    const md = uniforms.uMoonDir.value, ml = Math.hypot(md.x, md.z) || 1, dx = md.x / ml, dz = md.z / ml, up = Math.max(0.32, md.y / ml);
+    q.save(); q.lineCap = 'round'; q.filter = 'blur(3px)';
+    const cast = (list, tall, width, color) => {
+      q.strokeStyle = color;
+      for (const s of list) { const len = Math.min(0.65, s.r * tall / up); q.lineWidth = Math.max(3, s.r * width * m); q.beginPath(); q.moveTo(px(s.x), px(s.z)); q.lineTo(px(s.x - dx * len), px(s.z - dz * len)); q.stroke(); }
+    };
+    cast(stones, 1.5, 1.6, '#007800'); cast(hearts, 2.6, 1.85, '#00a000');
+    q.restore();
     const blob = document.createElement('canvas'), b = blob.getContext('2d'); blob.width = blob.height = 32;
     const soft = (color) => { const g = b.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, color); g.addColorStop(1, '#000'); b.fillStyle = g; b.fillRect(0, 0, 32, 32); };
     const dab = (x, z, r) => q.drawImage(blob, px(x) - r * m, px(z) - r * m, r * m * 2, r * m * 2);
@@ -287,11 +302,10 @@ export function buildJungle(scene, seed) {
   }
 
   const wet = (x, z) => land.water(x, z) > 0.002 || pools.some((p) => Math.abs(p.x - x) < p.r * 1.6 && Math.abs(p.z - z) < p.r * 1.6 && at(x, z) < p.y), elder = new Elder(root, uniforms, land, random), ripples = new Ripples(wet);
-  new River(root, waterUniforms(uniforms, ripples), land, rng(seed + 8), banks);
   buildGrove(root, elder.uniforms, land, rng(seed + 7));
 
   // --- the ground, in tiles: drawn, stood on, and kept in front of by the camera
-  const landMat = landMaterial(uniforms), H = (i, j) => land.H[Math.max(0, Math.min(N - 1, j)) * N + Math.max(0, Math.min(N - 1, i))];
+  const landMat = landMaterial(uniforms, { head: '', last: '', far: 'forestAir(-eye)' }), H = (i, j) => land.H[Math.max(0, Math.min(N - 1, j)) * N + Math.max(0, Math.min(N - 1, i))];
   const sunk = [], plots = Array.from({ length: 16 }, () => []), shell = (g, name) => { const m = new THREE.Mesh(g, landMat); m.name = name; m.userData.structural = true; root.add(m); return m; };
   for (let b = 0; b < N / TILE; b++) for (let a = 0; a < N / TILE; a++) {
     const w = Math.min(TILE, N - 1 - a * TILE), d = Math.min(TILE, N - 1 - b * TILE), pos = [], nor = [], ix = [], under = [], v = new THREE.Vector3();
@@ -320,6 +334,7 @@ export function buildJungle(scene, seed) {
   banks.build(put);
   const lump = (x, y, z, r, fine, tone) => { const g = r < 0.0065 ? new THREE.OctahedronGeometry(r) : new THREE.IcosahedronGeometry(r, fine), P = g.attributes.position; for (let k = 0; k < P.count; k++) { const m = 1 + 0.22 * Math.sin(P.getX(k) / r * 2.3 + x * 90) * Math.cos(P.getZ(k) / r * 1.9 + z * 70); P.setXYZ(k, P.getX(k) * m * 1.2, P.getY(k) * 0.68, P.getZ(k) * m); } const s = bark(g.rotateY(x * 99).translate(x, y, z), 0), own = s.attributes.aBark; for (let k = 0; k < own.count; k++) own.setY(k, tone); put(s, x, z); };
   const homes = banks.scatter(rng(seed + 14), lump, (path) => put(tube(path, 5, 3, 0.9), path[0].x, path[0].z), (x, z) => !blocked(x, z, 0.04) && slope(x, z) < 0.6 && !worn[square(x, z)] && open(x, z, 0.2, 0));
+  new River(root, waterUniforms(uniforms, ripples), land, rng(seed + 8), banks);   // (after what lies in it: the water parts round the stones)
   for (const h of homes) put(chimney(h, random), h.x, h.z);
   const upright = (coarse) => { const lists = plots.map(() => []); for (const [x, z, shape] of parts) lists[plotOf(x, z)].push(shape(coarse)); return lists; }, near = upright(false);
   parted(mergeGeometries(bits)).map((g, i) => (g || near[i].length ? mergeGeometries([...(g ? [g] : []), ...near[i]]) : null)).forEach((g, i) => { if (!g) return; const m = shell(g, 'what lies along the trails'); m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; plots[i].push(m); });   // (a mesh a sixteenth of the map, so what's behind you or far off isn't drawn)
@@ -384,6 +399,9 @@ class Jungle {
     this.bloom.mesh.name = 'afterbloom'; root.add(this.bloom.mesh);
     this.blooms = []; this.bloomed = 0;
 
+    this.sower = new TreasureSeed(root, uniforms, {
+      ways: land.roads.map((road) => { const line = road.slice(road.indexOf(stepOut(road))), long = (i) => { let s = 0; for (let k = i + 1; k < line.length; k++) s += Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]); return s; }; return line.filter((_, i) => !i || long(i) > SICK); }),   // (each root from its foot out, as far as it is always sound)
+      dims: [uniforms.uPulse.value, this.elder.uniforms.uBell.value], land, crawl: this.crawl, level: (x, z) => land.at(x, z) + land.water(x, z), ripples: this.ripples });
     this.stage = this.makeStage(); this.stage.leaving = new Leaving(this); this.opening = new Birth(this);
     this.plan = [['Jungle', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.sick = this.stage.elites.map(() => false);
@@ -423,6 +441,7 @@ class Jungle {
       downstream: (p, v) => this.land.downstream(p, v),   // unless it goes with the current
       bed: 'jungle',                       // its own sound (ambience.js), and what of it reaches the jelly:
       hears: (p) => this.hears(p),
+      sower: this.sower,                   // the light the Elderbell sends ahead of a scheduled Treasure (run.js scheduleTreasures)
       ground: this.ground,                 // the floor isn't flat: its height under a point (bug-nav.js, habitats.js), the Hollow's floor included
       hills: (x, z) => this.ground(x, z) + this.crawl.rise(x, z),   // what the camera looks over: that, and the Heartroots and stones on it (camera.js)
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // looking across the clearing at the Elderbell and the three roads
@@ -526,11 +545,21 @@ class Jungle {
     }
   }
 
+  // Built-in fog has a single colour. Match the centre ray of forestAir.
+  lightHaze(camera) {
+    const { uHaze, uForestWay, uForestShade, uForestLight } = this.uniforms, m = uForestWay.value, e = camera.matrixWorld.elements;
+    const facing = -(e[8] * m.x + e[10] * m.y) / Math.max(0.35, Math.hypot(e[8], e[10]));
+    const glow = this.hollow.on ? 0 : 0.5 + 0.5 * facing;
+    uHaze.value.lerpColors(uForestShade.value, uForestLight.value, glow * glow);
+    this.scene.fog?.color.copy(uHaze.value);
+  }
+
   // Once a frame, after the camera has moved. bugs: the enemies' list; elites: those of this run still standing; color: the jelly's glow; glow: fx.glow; drawn: the triangles of the last frame
   update(dt, { player, bugs, elites, camera, color, low, high = false, slow = false, renderer, glow, drawn = 0 }) {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt; if (dt > 0) this.grab?.update();
     U.uT.value = this.t; this.wind.set(this.t); U.uJ.value.copy(P); wake(U, P, dt); U.uJellyColor.value.copy(color);
+    this.lightHaze(camera);
     if (this.hollow.on) {                  // in the Tanglecrown's Hollow: nothing of the jungle is drawn, so nothing of it moves
       if (this.hollow.has(P.x, P.z)) { this.hollow.update(dt, renderer); if (dt > 0) this.embers(bugs, P, glow, this.hollow.halo); return; }
       this.hollow.leave(); this.last.copy(P); this.reset(P);   // (a new run: back in the jungle)
@@ -575,7 +604,7 @@ class Jungle {
       this.patter(dt, P); this.stirWater(dt, P, step / dt, bugs);
       W.update(dt); this.water.update(dt, W);
       this.animals.update(dt, P, Math.min(1, step / dt / 0.42));
-      this.updateBlooms(dt);
+      this.updateBlooms(dt); this.sower.update(dt, glow, W);
     }
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     if (high && slow && this.t > 5) this.spare = true;   // (a computer that can't keep up goes without them from then on)

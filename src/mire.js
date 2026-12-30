@@ -20,7 +20,7 @@ import { WalkIn } from './act-opening.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
 import { Wind } from './jungle-wind.js';
-import { jungleUniforms, landMaterial, lit, wake } from './jungle-shader.js';
+import { jungleUniforms, lightOpenAir, landMaterial, lit, wake } from './jungle-shader.js';
 import { litter, tread } from './jungle-trails.js';
 import { River } from './jungle-river.js';
 import { Ripples, waterUniforms } from './jungle-water.js';
@@ -34,6 +34,7 @@ import { ASIDE, MIRE, SOAK, SPILL, Sheet, mireUniforms } from './mire-water.js';
 import { HAZE, buildSky, moonOver, skyUniforms } from './mire-horizon.js';
 import { ElderRoot, brightIn } from './elder-root.js';
 import { layRelics } from './rival-relics.js';
+import { LIGHT_WAY, TreasureSeed } from './treasure-seed.js';
 import { MireLeaving } from './mire-leaving.js';
 import { JUNGLE_CAST, MIRE_PLANTS, MIRE_REGIONS } from './mire-plants.js';
 import { Snags, bark, placeSnags, tube } from './mire-wood.js';
@@ -43,6 +44,7 @@ import { Underbell } from './mire-underbell.js';
 import { MireAnimals } from './mire-animals.js';
 import { Sigh, Vapour } from './mire-air.js';
 import { Hush } from './mire-hush.js';
+import { shadePicture } from './shore-salt.js';
 import { UnderbellModel } from './underbell-model.js';
 import { Barrowback } from './barrowback.js';
 import { Gloamwing } from './gloamwing.js';
@@ -69,7 +71,9 @@ export function buildMire(scene, seed) {
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
   const moonAt = moonOver(land, rng(seed + 12)), uniforms = Object.assign(jungleUniforms(weave), mireUniforms(land, hills.map), skyUniforms(land, rng(seed + 7), moonAt)), wind = new Wind(uniforms.uNoise.value);
+  uniforms.uLies.value.x = 0;   // (the bog's ground is its own: soaked, and flat between its hummocks)
   Object.assign(uniforms, wind.uniforms);   // (the jungle's wind blows here too: jungle-wind.js)
+  uniforms.uViewHaze = { value: uniforms.uHaze.value.clone() };
   uniforms.uMoonDir.value.copy(moonAt);
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
 
@@ -145,15 +149,29 @@ export function buildMire(scene, seed) {
   function paint() {
     const n = 1024, c = document.createElement('canvas'), q = c.getContext('2d'), px = (v) => (v + HALF) / (2 * HALF) * n, m = n / (2 * HALF);
     c.width = c.height = n;
+    shadePicture(land, moonAt, q, n);
+    q.globalCompositeOperation = 'lighter';
     // the mud, from the height of the ground: a square a pixel, blown up soft
     const mud = document.createElement('canvas'), b0 = mud.getContext('2d'); mud.width = mud.height = N; const D = b0.createImageData(N, N);
     for (let k = 0; k < N * N; k++) { D.data[k * 4 + 2] = 235 * smooth(0.03, 0.004, land.H[k]); D.data[k * 4 + 3] = 255; }
     b0.putImageData(D, 0, 0); q.imageSmoothingEnabled = true; q.drawImage(mud, 0, 0, n, n);
-    q.globalCompositeOperation = 'lighter';
+    const ml = Math.hypot(moonAt.x, moonAt.z) || 1, dx = moonAt.x / ml, dz = moonAt.z / ml, up = Math.max(0.32, moonAt.y / ml);
+    // Fade the far end of each snag's shadow into the mud, even without canvas filters.
+    q.save(); q.lineCap = 'round'; q.filter = `blur(${0.032 * m}px)`;
+    for (const s of snags) {
+      const len = Math.min(0.85, s.tall * 0.65) / up, x = px(s.x), z = px(s.z);
+      const endX = px(s.x - dx * len), endZ = px(s.z - dz * len);
+      const shade = q.createLinearGradient(x, z, endX, endZ);
+      shade.addColorStop(0, '#009800'); shade.addColorStop(1, '#00980000');
+      q.strokeStyle = shade; q.lineWidth = Math.max(3, s.thick * 2.5 * m);
+      q.beginPath(); q.moveTo(x, z); q.lineTo(endX, endZ); q.stroke();
+    }
+    q.restore();
     const blob = document.createElement('canvas'), b = blob.getContext('2d'); blob.width = blob.height = 32;
     const soft = (color) => { const g = b.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, color); g.addColorStop(1, '#000'); b.fillStyle = g; b.fillRect(0, 0, 32, 32); };
     const dab = (x, z, r) => q.drawImage(blob, px(x) - r * m, px(z) - r * m, r * m * 2, r * m * 2);
     soft('#007000');
+    for (const s of snags) dab(s.x, s.z, s.r * 1.4);
     for (const [name, kind] of Object.entries(MIRE_PLANTS)) if (kind.shade) { const s = spots[name]; for (let i = 0; i < s.length; i += 8) dab(s[i], s[i + 2], kind.shade * s[i + 3]); }
     relics.shade(q, px, m);
     soft('#0000ff');
@@ -238,6 +256,7 @@ class Mire {
     this.bell = new Underbell(this); this.hazards = new Hazards(this); this.animals = new MireAnimals(this);
     this.hush = new Hush(this);
     this.her = new UnderbellModel(this); root.add(this.her.holder); this.her.sleep();      // (the body she fights with, made here so its shaders are ready: underbell.js)
+    this.sower = new TreasureSeed(this.root, this.uniforms, { ways: [this.elder.line], dims: [this.uniforms.uPulse.value, this.uniforms.uElderLight.value], land: this.land, crawl: this.crawl, level: (x, z) => this.level(x, z), ripples: this.ripples, most: LIGHT_WAY });
     this.stage = this.makeStage(); this.stage.leaving = new MireLeaving(this); this.opening = new WalkIn(this);
     this.plan = [['Mire', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.drip = 0; this.touch = 0; this.size = new THREE.Vector2();
@@ -279,6 +298,7 @@ class Mire {
       tick: (run, dt) => { if (run.t < this.ran) { this.elder.sleep(); this.stage.leaving.stop(); } this.ran = run.t; this.uniforms.uMistK.value = (this.mist ??= this.uniforms.uMistK.value) * (1 - LIFTS * run.night); this.hush.tick(run); this.hazards.tick(run, dt); }, shun: (x, z) => this.hazards.shun(x, z),   // what it does to whoever is in it, and where bugs won't go (run.js, bug-nav.js)
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on the shelf, the whole bog before it
       boss: this.hush.block(),
+      sower: this.sower,                   // the light the Elderbell sends ahead of a scheduled Treasure (run.js scheduleTreasures)
       vents: [], climbs: [], walls: [], spots: this.relics.apart(spots), elites: this.elites(),
       exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (at(x, z) > 0.03 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };
@@ -341,8 +361,9 @@ class Mire {
       this.stirWater(dt, P, step / dt, bugs);
       const ctx = this.ctx ||= {}; ctx.player = player; ctx.P = P; ctx.speed = step / dt; ctx.bugs = bugs; ctx.glow = glow; ctx.camera = camera; ctx.low = low;
       this.elder.update(dt); this.hush.update(glow); this.bell.update(dt, ctx); this.hazards.update(dt, ctx); this.animals.update(dt, ctx);
-      W.update(dt);
+      this.sower.update(dt, glow, W); W.update(dt);
     }
+    lightOpenAir(this, camera);
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);
     this.floor.update(dt, P, camera, ROOM - this.meadow.triangles);

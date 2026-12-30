@@ -31,19 +31,19 @@ story('content/start-treasure', {
 });
 
 story('types/summoner-plays', {
-  about: 'A Summoner Jelly starts with Jelly Mould at level 1 (owned, not logged as a pickup), fires its Signal at its Fire rate of 1 for 5.5 a hit (Attack damage 5.5 x hit 1), and the bug it hits is Signalled for 3 s. Taking Jelly Mould again levels it to 2 (12 s, 70 Health).',
+  about: 'A Summoner Jelly starts with Jelly Mould at level 1 (owned, not logged as a pickup), fires its Signal at its Fire rate of 1 for 5.5 a hit (Attack damage 5.5 x hit 1), and the bug it hits is Signalled for 3 s. Taking Jelly Mould again levels it to 2 (12 s, 50 Health).',
   setup: () => setup(),
   play() {
     const { run } = G();
     const start = run.owned.count('jellyMould'), logged = run.pickupLog.some((p) => p[0] === 'jellyMould');
     stub(run.turrets, 'place', () => {});   // no little jelly: only the Signal hurts the bug
     const log = record('damage_taken'), bug = roachAt(0, -0.15), home = bug.pos.clone();
-    for (let i = 0; i < 60 * 3; i++) { step(1); bug.pos.copy(home); }
+    for (let i = 0; i < 60 * 3.5; i++) { step(1); bug.pos.copy(home); }   // (its first shot has up to half a second's head start)
     const hits = onBug(log, bug, 'bubble'), exact = hits.every((d) => near2(d.amount, 5.5) && d.feedback?.element === 'signal');
     const S = run.bubbles.signalled, tagged = S?.e === bug && S.t > 2 && S.t <= 3 && near2(S.more, 0.25);
     give('jellyMould');
     const T = run.mods.timed.find((t) => t.effects.some((e) => e.kind === 'turret'))?.effects.find((e) => e.kind === 'turret');
-    return ok(start === 1 && !logged && hits.length >= 3 && hits.length <= 6 && exact && tagged && T?.time === 12 && T?.health === 70,
+    return ok(start === 1 && !logged && hits.length >= 3 && hits.length <= 6 && exact && tagged && T?.time === 12 && T?.health === 50,
       { start, logged, hits: hits.map((d) => d.amount), tagged: S && { same: S.e === bug, t: S.t }, level2: T && [T.time, T.health] });
   },
 });
@@ -136,13 +136,13 @@ story('treasures/turret-on', {
 });
 
 story('treasures/turret-up', {
-  about: 'turret-up: Thick Glass gives little jellies 2x Health and 1.5x time (Jelly Mould\'s 35 and 8 s, plus the 8 s every Mould gives: 70 and 24 s); Budding brings the first one 40% sooner (4.8 s, not 8) and lets 6 out at once, not 4; Cross-Pollination adds 40% damage for each different Element out (Fire and Ice: 1.8x); a Crit chance (turret-up crit=) does 2.5x.',
+  about: 'turret-up: Thick Glass gives little jellies 2x Health and 1.5x time (Jelly Mould\'s 25 and 8 s, plus the 8 s every Mould gives: 50 and 24 s); Budding brings the first one 40% sooner (4.8 s, not 8) and lets 6 out at once, not 4; Cross-Pollination adds 40% damage for each different Element out (Fire and Ice: 1.8x); a Crit chance (turret-up crit=) does 2.5x.',
   setup: () => setup(),
   play() {
     const { run } = G(); quiet();
     take('thickGlass');
     step(60 * 5.5);
-    const first = run.turrets.list[0], glass = first && near2(first.health, 70) && first.t > 23 && first.t <= 24;
+    const first = run.turrets.list[0], glass = first && near2(first.health, 50) && first.t > 23 && first.t <= 24;
     run.turrets.reset();
     fresh({ types: 'summoner', lash: false }); holdJelly(); quiet();
     only('budding');

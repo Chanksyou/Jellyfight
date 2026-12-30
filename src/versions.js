@@ -1,9 +1,9 @@
 // The last 5 versions in one short sentence each, newest first, for the title screen's version (main.js `.ver-log`).
 // The build bot rewrites this file (tools/number-build.mjs) from each note's `Short:` line (changes/README.md).
 export const VERSIONS = [
-  ["v1336", "Your jelly leaves one last light on the water."],
-  ["v1335", "The Loomwalker's Tune lights a web and leaves two sections dark."],
-  ["v1334", "Salt, sand and rock look real up close in the new world's lands."],
-  ["v1333", "The jungle's roots, trails and cliffs look more real up close."],
-  ["v1332", "In Again, Little Light, glowing pods open into Treasures."]
+  ["v1360", "Treasures all have levels now, with simpler cards and new strengths."],
+  ["v1359", "Level-up and Treasure picks grow in the living land you stand in."],
+  ["v1358", "A beaten Elite's Treasure never lands inside a rock."],
+  ["v1357", "Sounds no longer chop each other off in the bog's Elite fights."],
+  ["v1356", "All four lands have richer colors, and the jungle real moss."]
 ];

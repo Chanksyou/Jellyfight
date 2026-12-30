@@ -27,13 +27,13 @@ try {
     for (let i = 0; i < 305; i++) { GAME.step(1 / 60); immortal.sample(); }
     const revive = { ...immortal.data, health: run.health, max: run.S.health, initial: h }; immortal.stop();
     const card = B.items().find(i => i.id === 'card:regen');
-    const args = { seed: 17, style: 'ranged', build: ['goldRing'], type: 'roach', mode: 'clump', probe: true };
+    const args = { seed: 17, style: 'ranged', build: ['redEnvelope'], type: 'roach', mode: 'clump', probe: true };
     const replay = [B.encounter(args), B.encounter(args)];
-    const config = { seed: 17, style: 'rooting', build: ['goldRing', 'evo:upsideDown'], initial: true, prefer: [], seconds: 3, actOnly: false };
+    const config = { seed: 17, style: 'rooting', build: ['redEnvelope', 'evo:upsideDown'], initial: true, prefer: [], seconds: 3, actOnly: false };
     const campaigns = [];
     for (let i = 0; i < 2; i++) { B.startAct(config); campaigns.push(B.chunk(180)); B.dispose(); }
     const baselines = B.comparisons([], ['lemon']);
-    const rooted = B.encounter({ ...args, style: 'rooting', mode: 'range', build: ['goldRing', 'evo:upsideDown'] });
+    const rooted = B.encounter({ ...args, style: 'rooting', mode: 'range', build: ['redEnvelope', 'evo:upsideDown'] });
     let invalid = false; try { B.resolveBuild(['not-a-treasure']); } catch { invalid = true; }
     return { measured, afterShield, first, revive, card, regen: CONTENT.levelups.cards.regen.amounts[2], replay, campaigns, baselines, rooted, invalid };
   });
@@ -59,7 +59,7 @@ try {
     }
     const progress = await page.evaluate(async ({ act, carry }) => {
       const B = await import('/tests/balance-browser.mjs');
-      const start = B.startAct({ seed: 17, style: 'rooting', build: ['goldRing'], initial: act === 1, prefer: [], seconds: 30, actOnly: false });
+      const start = B.startAct({ seed: 17, style: 'rooting', build: ['redEnvelope'], initial: act === 1, prefer: [], seconds: 30, actOnly: false });
       const received = { level: run.level, evolved: [...run.evolved], owned: [...run.owned] };
       // Force a victory only in this integration test; the production bot never kills a boss for itself.
       run.startBossIntro(); run.updateBossIntro(1.5); run.boss.dead = true; run.onBossDead({ impact: false });
@@ -81,7 +81,7 @@ try {
       carry = progress.end.transition.carry;
       assert.equal(progress.end.transition.act, act + 1);
       assert.ok(carry.evolved.length <= act);   // the boss's Legendary pick may or may not be an evolution
-      assert.ok(carry.owned.some(([id]) => id === 'goldRing'));
+      assert.ok(carry.owned.some(([id]) => id === 'redEnvelope'));
     }
     console.log(`PASS: act ${act} victory/reward/carry progression${act === 4 ? '/ending' : ''}`);
   }

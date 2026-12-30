@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { PLAY, smooth } from './jungle-land.js';
 import { livingMesh, stem, pod } from './jungle-plants.js';
 import { livingMaterial } from './jungle-shader.js';
+import { loadScans } from './jungle-textures.js';
 import { upload } from './batch.js';
 
 const mix = (a, b, k) => a + (b - a) * k;
@@ -27,6 +28,7 @@ const wing = (S, side, len, wide, back) => S.sheet(3, 2, (u, v, k) => {
 
 // a Mossback's feet where they rest (x, z; m), in the order it lifts them: hind, fore, then the other side. One full round takes it ROUND m,
 // and each foot is in the air for LIFTED of it, so three or four are always down
+const REACH = 0.035;   // m of rise or fall across a stride at full size, including a turn on a slope
 export const FEET = [[0.0225, -0.0205], [0.0225, 0.0215], [-0.0225, -0.0205], [-0.0225, 0.0215]], ROUND = 0.017, LIFTED = 0.21;
 const KINDS = {
   lacewing: {
@@ -49,11 +51,12 @@ const KINDS = {
     },
   },
   mossback: {
-    many: 18, walks: true, tint: ['#5d6f42', '#6f7a48'], pale: '#b8935c', glow: '#a9e08f', veins: [0.3, 0.1], sheen: 0.35, tall: 0.03, skin: ['leaf', 'cap'],
+    many: 18, walks: true, tint: ['#5d6f42', '#6f7a48'], pale: '#b8935c', glow: '#a9e08f', veins: [0.3, 0.1], sheen: 0.35, tall: 0.03, skin: ['leaf', 'cap'], scan: ['shell', 'hide'],
     shape: (S, r) => {
+      const scanned = loadScans.has('land');
       // a domed shell (low when shut), a garden growing on it, a head and four legs it draws in. The legs come out from under the shell, bent, to feet seen from above
-      S.sheet(5, 12, (u, v, k) => { const a = v * TAU, R = 0.021 * Math.cos(u * Math.PI / 2) * (1 + 0.05 * Math.sin(a * 5)); return [Math.cos(a) * R, (k ? 0.006 : 0.0005) + 0.0155 * Math.sin(u * Math.PI / 2), Math.sin(a) * R * 1.2]; }, (u) => [0.4 + 0.6 * u, 1, 0], (u, v) => [Math.abs(v * 12 % 2 - 1), u]);
-      for (let i = 0; i < 16; i++) { const a = r() * TAU, d = r() * 0.014, h = 0.0155 * Math.sqrt(1 - (d / 0.021) ** 2), l = 0.006 + r() * 0.008, y = r() * TAU; S.sheet(1, 1, (u, v, k) => [Math.cos(a) * d + Math.cos(y) * (v - 0.5) * 0.003 * (1 - u * 0.8) + u * 0.002, (k ? 0.006 : 0.0005) + h + l * u * (k ? 1 : 0.5), Math.sin(a) * d * 1.2 + Math.sin(y) * (v - 0.5) * 0.003], (u) => [1, 1, 0.5 * u]); }
+      S.sheet(5, 12, (u, v, k) => { const a = v * TAU, R = 0.021 * Math.cos(u * Math.PI / 2) * (1 + 0.05 * Math.sin(a * 5)); return [Math.cos(a) * R, (k ? 0.006 : 0.0005) + 0.0155 * Math.sin(u * Math.PI / 2), Math.sin(a) * R * 1.2]; }, (u) => [scanned ? 0 : 0.4 + 0.6 * u, 1, 0], (u, v) => (scanned ? [(1 - u) * Math.cos(v * TAU), 0.5 + 0.5 * (1 - u) * Math.sin(v * TAU)] : [Math.abs(v * 12 % 2 - 1), u]));   // (its plates are laid out from above)
+      for (let i = 0; i < 16; i++) { const a = r() * TAU, d = r() * 0.014, h = 0.0155 * Math.sqrt(1 - (d / 0.021) ** 2), l = 0.006 + r() * 0.008, y = r() * TAU; S.sheet(1, 1, (u, v, k) => [Math.cos(a) * d + Math.cos(y) * (v - 0.5) * 0.003 * (1 - u * 0.8) + u * 0.002, (k ? 0.006 : 0.0005) + h + l * u * (k ? 1 : 0.5), Math.sin(a) * d * 1.2 + Math.sin(y) * (v - 0.5) * 0.003], (u) => [1, 1, 0.5 * u], scanned ? (u, v) => [0.45 + 0.14 * v, 0.3 + 0.12 * u] : undefined); }
       S.petal = [5, 0, 0];
       S.sheet(4, 6, (u, v, k) => { const a = v * TAU, R = 0.0055 * Math.sin(Math.PI * (0.08 + 0.87 * u)) * (k ? 1 : 0.6); return [Math.cos(a) * R, 0.008 + Math.sin(a) * R * 0.8, (k ? 0.022 : 0.012) + u * 0.013 * (k ? 1 : 0.4)]; }, () => [0.7, 0, 0]);
       FEET.forEach(([x, z], i) => {
@@ -122,7 +125,8 @@ export class Animals {
     for (let i = 0; i < 12; i++) {
       const b = this.random() * TAU, d = near + Math.sqrt(this.random()) * (FAR - 0.2 - near);
       a.x = x + Math.cos(b) * d; a.z = z + Math.sin(b) * d;
-      if (Math.abs(a.x) < PLAY && Math.abs(a.z) < PLAY && this.open(a.x, a.z)) break;
+      if (Math.abs(a.x) < PLAY && Math.abs(a.z) < PLAY && this.open(a.x, a.z) &&
+          (a.name !== 'mossback' || this.land.slope(a.x, a.z, 0.04 * a.size) < 0.8)) break;
     }
     a.x = Math.max(-PLAY, Math.min(PLAY, a.x)); a.z = Math.max(-PLAY, Math.min(PLAY, a.z));
     a.y = this.land.at(a.x, a.z) + (a.name === 'lacewing' ? 0.1 : 0);
@@ -219,10 +223,19 @@ export class Animals {
       let best = -1;
       for (let i = 0; i < 5; i++) { const b = this.random() * TAU, r = 0.12 + this.random() * 0.3, x = a.x + Math.cos(b) * r, z = a.z + Math.sin(b) * r, s = W.read(W.glow, x, z) * 2 + W.read(W.thread, x, z) * 0.4 + this.random() * 0.4; if (s > best && Math.abs(x) < PLAY && Math.abs(z) < PLAY && this.open(x, z) && this.land.slope(x, z) < 0.8) { best = s; a.tx = x; a.tz = z; } }
     }
+    // Check both sides of the next stride. A clear grazing spot can lie across a sheer bank.
+    const floor = this.land.at(a.x, a.z), s = Math.sin(a.yaw), c = Math.cos(a.yaw);
+    const front = 0.044 * a.size, side = 0.023 * a.size;
+    const blocked = Math.abs(this.land.at(a.x + front * s + side * c, a.z + front * c - side * s) - floor) > REACH * a.size ||
+      Math.abs(this.land.at(a.x + front * s - side * c, a.z + front * c + side * s) - floor) > REACH * a.size;
+    if (blocked && (a.tx - a.x) * s + (a.tz - a.z) * c >= 0) {
+      a.tx = a.x - 0.12 * s; a.tz = a.z - 0.12 * c; a.wait = 5;
+    }
     // it turns slowly, on its feet, and gets going once it is all the way out
     const dx = a.tx - a.x, dz = a.tz - a.z, off = Math.atan2(dx, dz) - a.yaw, turn = Math.atan2(Math.sin(off), Math.cos(off)), on = Math.hypot(dx, dz) > 0.01 ? smooth(0.7, 0.95, a.pose) : 0, ease = 1 - Math.exp(-6 * dt);
     a.go += (0.022 * on * Math.max(0.2, Math.cos(turn)) - a.go) * ease;
     a.turn += (Math.max(-0.8, Math.min(0.8, turn * 2)) * on - a.turn) * ease;
+    if (blocked) a.go = 0;
     const v = a.go * (1 + 0.3 * Math.sin(a.tread * TAU * 4));   // (it heaves itself along, a little with each step)
     a.yaw += a.turn * dt; a.x += Math.sin(a.yaw) * v * dt; a.z += Math.cos(a.yaw) * v * dt;
     this.tread(a, dt);
@@ -244,9 +257,16 @@ export class Animals {
       f.x = mix(f.fx, a.x + X * c + Z * s, new_ ? 1 : e); f.z = mix(f.fz, a.z - X * s + Z * c, new_ ? 1 : e); f.y = this.land.at(f.x, f.z);
       f.lift = 0.0055 * a.size * Math.sin(Math.PI * k); if (k === 1) { f.up = false; f.lift = 0; }
     }
+    // A planted foot can still overhang on a pivot. Tuck it under the shell before fitting the body to the feet.
+    const floor = this.land.at(a.x, a.z);
+    const reach = REACH * a.size;
+    for (const f of feet) if (Math.abs(f.y - floor) > reach) {
+      f.x = mix(a.x, f.x, 0.45); f.z = mix(a.z, f.z, 0.45); f.y = floor;
+    }
     const [hl, fl, hr, fr] = feet, steps = Math.min(1, a.go / 0.022 + Math.abs(a.turn)), side = Math.sin(a.tread * TAU), k = new_ ? 1 : 1 - Math.exp(-12 * dt);
-    const y = Math.max((hl.y + fl.y + hr.y + fr.y) / 4, this.land.at(a.x, a.z)) + 0.0007 * steps * Math.sin(a.tread * TAU * 4);
+    const y = Math.max((hl.y + fl.y + hr.y + fr.y) / 4, floor) + 0.0007 * steps * Math.sin(a.tread * TAU * 4);
     a.y += (y - a.y) * k;
+    if (Math.abs(a.y - floor) > reach) a.y = floor;
     w[3] += (Math.atan2(fl.y + fr.y - hl.y - hr.y, 0.084 * a.size) - w[3]) * k;
     w[7] += (Math.atan2(hl.y + fl.y - hr.y - fr.y, 0.09 * a.size) + 0.07 * steps * side - w[7]) * k;   // (over onto the side that stands)
     w[11] = (0.5 * a.turn - 0.13 * steps * side + 0.35 * (1 - steps) * Math.sin(this.t * 0.7 + a.seed * 40)) * a.pose;   // it looks where it turns, and about when it stands
@@ -312,7 +332,8 @@ export class Animals {
     const v = Math.min(home ? Math.max(0, l - 0.0112) : l, a.go * dt), was = a.y;
     if (l > 1e-5) { a.x += dx / l * v; a.z += dz / l * v; }
 const top = smooth(0.026, 0.011, Math.hypot(a.x - H.x, a.z - H.z));
-    a.y += (mix(this.banks.height(a.x, a.z), H.y + 0.02, top) - a.y) * (1 - Math.exp(-20 * dt));   // (over its chimney)
+    const up = (mix(this.banks.height(a.x, a.z), H.y + 0.02, top) - a.y) * (1 - Math.exp(-20 * dt)), most = 0.25 * dt;   // (over its chimney)
+    a.y += Math.max(-most, Math.min(most, up));   // (it climbs the lip of a cut bank, and isn't put on top of it)
     const slope = v > 1e-5 ? Math.max(-1, Math.min(1, Math.atan2(a.y - was, v))) : a.nose;
     a.nose += ((a.rear > 0 ? 0.5 + 0.08 * Math.sin(this.t * 9 + a.seed * 9) : a.does === 'pick' ? -0.22 + 0.12 * Math.sin(this.t * 8 + a.seed * 9) : slope) - a.nose) * (1 - Math.exp(-10 * dt));
     a.grown = 1;

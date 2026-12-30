@@ -9,6 +9,9 @@
 //   node tests/run.mjs --shard=1/10 --plan  print every shard's deal and exit (needs one boot to list the stories)
 //   node tests/run.mjs --force         play a full run even if this commit already passed one
 //   node tests/run.mjs --seed=42       reproduce a different deterministic set of story rolls
+//   node tests/run.mjs elites --seeds=10   play each story on ten seeds, in a shuffled order after the first: finds one that passes by luck or leans on what played before it
+//   node tests/run.mjs --changed --seeds=10   only the stories this branch adds or edits (--changed=REF: since REF; default origin/main)
+//   --minutes=N                        with --seeds: stop starting new plays after N minutes (each page gets an equal share)
 //
 // Needs Playwright (cd tests && npm install && npx playwright install chromium).
 // If the machine can't reach the three.js CDN, point JF_THREE at an unpacked three npm package (the
@@ -18,7 +21,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
 import { start, openGame, ROOT } from './lib.mjs';
-import { DEFAULT_SEED } from '../src/story-random.mjs';
+import { DEFAULT_SEED, seededRandom } from '../src/story-random.mjs';
+import { changedLines, touched } from './changed-stories.mjs';
 
 const args = process.argv.slice(2);
 // filters: comma-separated; a story runs if its name contains any of them (none = everything)
@@ -35,9 +39,14 @@ const seedArg = args.find(a => a.startsWith('--seed='));
 const SEED = seedArg ? Number(seedArg.slice(7)) : DEFAULT_SEED;
 if (!Number.isInteger(SEED) || SEED < 0 || SEED > 0xffffffff) throw new Error('--seed must be an integer from 0 to 4294967295');
 console.log(`Story seed base: ${SEED} (replay with --seed=${SEED})`);
+const numArg = (flag) => { const a = args.find((x) => x.startsWith(flag)); if (!a) return 0; const n = Number(a.slice(flag.length)); if (!(n > 0)) throw new Error(`${flag}N needs a number above 0`); return n; };
+const SEEDS = Math.round(numArg('--seeds=')), MINUTES = numArg('--minutes='), startedAt = Date.now();
+if (SEEDS && shardArg) throw new Error('--seeds plays whole pages: it does not go with --shard');
+const changedArg = args.find((a) => a === '--changed' || a.startsWith('--changed='));
+const git = (c) => execSync(`git ${c}`, { cwd: ROOT, maxBuffer: 1 << 28 }).toString();
 
 // a full run of a clean checkout whose commit already passed one has nothing new to find (--force plays it anyway)
-if (!shardArg && filters.join('') === '' && MOBILE && !seedArg && !args.includes('--force')) {
+if (!shardArg && filters.join('') === '' && MOBILE && !seedArg && !SEEDS && !changedArg && !args.includes('--force')) {
   try {
     const clean = !execSync('git status --porcelain', { cwd: ROOT }).toString().trim();
     const head = execSync('git rev-parse HEAD', { cwd: ROOT }).toString().trim();
@@ -50,17 +59,18 @@ if (!shardArg && filters.join('') === '' && MOBILE && !seedArg && !args.includes
 
 const env = await start();
 let failed = 0, passed = 0;
+const tally = new Map();   // --seeds: a story's plays and failures
 const text = (good, name, ms, info) => `${good ? '✓' : '✗'} ${name}${ms != null ? `  (${ms} ms)` : ''}${good ? '' : '\n    ' + JSON.stringify(info)}`;
 
 // --- every story, one page per act (booting the apartment takes a while, so a page only opens
 // when it has a story to play). Later acts start as if the act before was just beaten, carrying a
 // level-6 run with a Candle (act 3: a level-10 run); stories with `phone: true` (phone/...) play in a page that looks
 // like a phone (opened on their act: `act: 3` plays in a phone page on act 3), and ones with `jungle: true` (jungle/...) in test jungle number 7, `mire: true` (mire/...) in Sourmere number 7, `shore: true` (shore/...) on Paleshore number 7, `coast: true` (coast/...) on Morrowstrand number 7. The first page that opens lists every story for the rest.
-const CARRY = { score: 5000, level: 6, xp: 0, purse: 4, stats: { health: 130 }, owned: [['goldRing', 1]], grown: 0, growCount: 0 };
+const CARRY = { score: 5000, level: 6, xp: 0, purse: 4, stats: { health: 130 }, owned: [['redEnvelope', 1]], grown: 0, growCount: 0 };
 // act 3 starts as if the Clog was just beaten: a level-10 run with act 1's and act 2's evolutions
-const CARRY3 = { score: 12000, level: 10, xp: 0, purse: 6, stats: { health: 160 }, owned: [['goldRing', 1], ['nailClipper', 1]], grown: 0, growCount: 0, evolved: ['manOWar', 'upsideDown'] };
+const CARRY3 = { score: 12000, level: 10, xp: 0, purse: 6, stats: { health: 160 }, owned: [['redEnvelope', 1], ['nailClipper', 1]], grown: 0, growCount: 0, evolved: ['manOWar', 'upsideDown'] };
 // act 4 as if the shark was just beaten: a level-15 run with three evolutions
-const CARRY4 = { score: 24000, level: 15, xp: 0, purse: 8, stats: { health: 200 }, owned: [['goldRing', 1], ['nailClipper', 1]], grown: 0, growCount: 0, evolved: ['manOWar', 'upsideDown', 'cinder'] };
+const CARRY4 = { score: 24000, level: 15, xp: 0, purse: 8, stats: { health: 200 }, owned: [['redEnvelope', 1], ['nailClipper', 1]], grown: 0, growCount: 0, evolved: ['manOWar', 'upsideDown', 'cinder'] };
 const PAGES = [
   { key: 'act1', opts: { viewport: { width: 1100, height: 650 } } },
   { key: 'portrait', opts: { viewport: { width: 960, height: 1000 } } },
@@ -137,6 +147,14 @@ const first = !shardArg ? PAGES.find((P) => !filters.every((f) => f && pageOf(f)
   : firstKey(shardIndex) === FIRST_RUN.key ? FIRST_RUN : PAGES.find((P) => P.key === firstKey(shardIndex));
 let listing = await boot(env, first.opts);
 const all = await listing.page.evaluate(async () => Object.entries((await import('/src/stories.js')).STORIES).map(([n, s]) => [n, s.jungle ? 'jungle' : s.mire ? 'mire' : s.shore ? 'shore' : s.coast ? 'coast' : s.portrait ? 'portrait' : s.phone ? ((s.act || 1) > 1 ? 'phone' + s.act : 'phone') : (s.act || 1) > 1 ? (s.act === 4 && s.scene !== 2 ? 'night4' : 'act' + s.act) : 'act1', !!s.readback]));
+let only = null;   // --changed: the stories to play
+if (changedArg) {
+  const diff = changedLines(git(`diff -U0 $(git merge-base ${changedArg.slice(10) || 'origin/main'} HEAD) -- src/stories`));
+  const stories = await listing.page.evaluate(async () => Object.entries((await import('/src/stories.js')).STORIES).map(([name, s]) => ({ name, play: String(s.body || s.play), code: Object.values(s).filter((v) => typeof v === 'function').map(String) })));
+  only = new Set(touched(Object.entries(diff).map(([f, lines]) => ({ text: fs.readFileSync(path.join(ROOT, f), 'utf8'), lines })), stories));
+  console.log(`${only.size} stories changed${only.size ? `: ${[...only].join(', ')}` : ''}`);
+  if (!only.size) { await env.close(); process.exit(0); }
+}
 const readback = new Set(all.filter((a) => a[2]).map((a) => a[0]));
 const reuse = (P) => { if (!listing || P !== first) return null; const got = listing; listing = null; return got; };
 // one task per page, then the two checks that need a page of their own. A page that crashes (the browser's
@@ -145,13 +163,20 @@ const reuse = (P) => { if (!listing || P !== first) return null; const got = lis
 let crashed = false, hangs = 0;
 // Stories that read the picture back play first: drawing is queued for the software GPU and any story that reads pixels
 // waits for every frame the stories before it drew (6 minutes in CI behind act 1's first 150 stories, against 5 seconds alone).
+const shuffled = (list, seed) => { const rnd = seededRandom(seed), a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let pagesLeft = 0;
 const pageTask = (P, played) => async (e) => {
-  const names = [...played.filter((n) => readback.has(n)), ...played.filter((n) => !readback.has(n))];
+  // --seeds: the first round is a normal run's order, each later one its own seed and shuffle
+  const names = Array.from({ length: SEEDS || 1 }, (_, k) => {
+    const round = k ? shuffled(played, SEED + k) : played;
+    return [...round.filter((n) => readback.has(n)), ...round.filter((n) => !readback.has(n))].map((name) => ({ name, seed: SEED + k }));
+  }).flat();
+  const until = MINUTES ? Date.now() + Math.max(0, startedAt + MINUTES * 60000 - Date.now()) * Math.min(1, JOBS / pagesLeft--) : Infinity;
   let got = reuse(P) || await boot(e, P.opts);
   if (LIVE) console.log(`Page ${P.key} is open`);   // (tools/story-times.mjs: the time before this line isn't a story's)
   const out = [];
   while (out.length < names.length) {
-    try { await playAll(got.page, got.errors, names.slice(out.length), out); }
+    try { await playAll(got.page, got.errors, names.slice(out.length), out, until); if (out.length < names.length) { console.log(`⚠ ${P.key}: out of time after ${out.length} of ${names.length} plays`); break; } }
     catch (err) {
       if (err instanceof StoryHang) {
         const note = `${err.message} took over ${STORY_MS / 1000} s and was stopped: it fails, and the rest play on a fresh page`;
@@ -164,7 +189,7 @@ const pageTask = (P, played) => async (e) => {
       }
       if (crashed || !/Target crashed/.test(String(err))) throw err;
       crashed = true;
-      const note = `The ${P.key} page crashed during ${names[out.length]}: replaying it and the rest on a fresh page (a second crash fails the run)`;
+      const note = `The ${P.key} page crashed during ${names[out.length].name}: replaying it and the rest on a fresh page (a second crash fails the run)`;
       console.log(process.env.GITHUB_ACTIONS ? `::warning::${note}` : `⚠ ${note}`);
       await got.page.close().catch(() => {});
       got = await boot(e, P.opts);
@@ -178,7 +203,7 @@ const pageTask = (P, played) => async (e) => {
 // measured stories (an act 3 story costs far more than an act 1 one, so a flat guess under-deals new acts)
 const BOOT_COST = 80;
 const TIMES = JSON.parse(fs.readFileSync(new URL('./story-times.json', import.meta.url), 'utf8'));
-const byPage = PAGES.map((P) => ({ P, names: all.filter(([n, k]) => k === P.key && wants(n)).map(([n]) => n) })).filter((p) => p.names.length);
+const byPage = PAGES.map((P) => ({ P, names: all.filter(([n, k]) => k === P.key && wants(n) && (!only || only.has(n))).map(([n]) => n) })).filter((p) => p.names.length);
 const guess = new Map();
 for (const { names } of byPage) {
   const known = names.filter((n) => n in TIMES), mean = known.length ? known.reduce((t, n) => t + TIMES[n], 0) / known.length : 0.45;
@@ -192,8 +217,9 @@ if (shardArg && guess.size > all.length / 10) {
 }
 const solo = [];
 // n: what a task costs beyond its first boot, in seconds
-if (wants('first-run/survives-a-reload') || wants('first-run/sound-starts-on-the-first-click-anywhere')) solo.push({ P: FIRST_RUN, label: 'first-run/survives-a-reload', n: 2 * BOOT_COST, run: firstRunReload });
-if (MOBILE && wants('mobile/touch-controls')) solo.push({ P: TOUCH, label: 'mobile/touch-controls', n: 0, run: touchControls });
+const pageOnly = !SEEDS && !only;   // (the checks that need a page of their own play in ordinary runs)
+if (pageOnly && (wants('first-run/survives-a-reload') || wants('first-run/sound-starts-on-the-first-click-anywhere'))) solo.push({ P: FIRST_RUN, label: 'first-run/survives-a-reload', n: 2 * BOOT_COST, run: firstRunReload });
+if (pageOnly && MOBILE && wants('mobile/touch-controls')) solo.push({ P: TOUCH, label: 'mobile/touch-controls', n: 0, run: touchControls });
 const pageJob = ({ P, names }) => ({ P, names, label: `${P.key} (${names.length} stories)`, run: pageTask(P, names) });
 let jobs = [...byPage.map(pageJob), ...solo];
 if (shardArg) {
@@ -255,6 +281,7 @@ if (shardArg) {
 jobs.sort((a, b) => (b.P === first) - (a.P === first));   // the listing page plays first, so two game pages are never open at once
 if (!jobs.some((j) => j.P === first)) { await listing.page.close(); listing = null; }
 const tasks = jobs.map((j) => j.run);
+pagesLeft = tasks.length;
 if (!tasks.length) throw new Error('No story tasks selected; check the filter and --shard');
 if (shardArg) console.log(`Story shard ${shardIndex + 1}/${shardCount}: ${jobs.map((j) => j.label).join(', ')}`);
 const envs = [env];
@@ -264,8 +291,9 @@ await Promise.all(Array.from({ length: Math.min(JOBS, tasks.length) }, async (_,
 if (listing) await quit(listing.page.close());
 await Promise.all(envs.slice(1).map((e) => quit(e.close())));
 
-async function playAll(page, errors, names, out = []) {
-  for (const name of names) {
+async function playAll(page, errors, plays, out = [], until = Infinity) {
+  for (const { name, seed } of plays) {
+    if (Date.now() > until) return out;
     const before = errors.length;
     // a mouse the game really captured (a story pressed Play) is let go first: under a capture headless Chrome sends the
     // page thousands of mouse events a second, and while a long story holds the page they pile up in the page and the
@@ -277,7 +305,7 @@ async function playAll(page, errors, names, out = []) {
     await page.evaluate(async ({ ratio, skip }) => { window.SKIP_DRAWS = skip; (await import('/src/stories/kit.js')).G().gfx.setRatio(ratio); }, { ratio: readback.has(name) ? 1 : SMALL, skip: !readback.has(name) }).catch(() => {});
     let timer;
     const r = await Promise.race([
-      page.evaluate(async ({ name, seed }) => (await import('/src/stories.js')).runStory(name, seed), { name, seed: SEED }),
+      page.evaluate(async ({ name, seed }) => (await import('/src/stories.js')).runStory(name, seed), { name, seed }),
       new Promise((_, no) => { timer = setTimeout(() => no(new StoryHang(name)), STORY_MS); }),
     ]).finally(() => clearTimeout(timer));
     const newErrors = errors.slice(before);
@@ -287,11 +315,15 @@ async function playAll(page, errors, names, out = []) {
       const file = path.join(dir, name.replace(/[^a-z0-9_-]/gi, '-') + `-${r.seed}.png`);
       await shown(page, () => page.screenshot({ path: file })).catch(e => console.log(`Screenshot failed: ${e.message}`));
     }
-    out.push(result(good, name, r.ms, { ...r.info, seed: r.seed, ...(newErrors.length ? { errors: newErrors } : {}) }));
+    out.push(result(good, name, r.ms, { ...r.info, seed: r.seed, ...(SEEDS && { replay: `node tests/run.mjs ${name} --seed=${seed}` }), ...(newErrors.length ? { errors: newErrors } : {}) }));
   }
   return out;
 }
-function result(good, ...a) { good ? passed++ : failed++; const line = text(good, ...a); if (LIVE) console.log(line); return LIVE ? '' : line; }
+function result(good, ...a) {
+  good ? passed++ : failed++;
+  if (SEEDS) { const t = tally.get(a[0]) || { n: 0, bad: 0 }; tally.set(a[0], t); t.n++; if (!good) t.bad++; else return ''; }
+  const line = text(good, ...a); if (LIVE) console.log(line); return LIVE ? '' : line;
+}
 
 // --- a player's first run survives a real reload, and ends for good once a run ends (first-run.js)
 async function firstRunReload(e) {
@@ -329,6 +361,9 @@ async function touchControls(e) {
   out.touchUi = await ev(() => document.body.classList.contains('touch'));
   await page.tap('#g-over .play');
   await page.waitForFunction(() => window.worlds?.isOpen && performance.now() - worlds.openedAt > 400, null, { timeout: 60000 });   // a first run picks its world (no jelly pick)
+  await page.tap('#world-pick .wp-apartment');   // goes to the apartment's card; the second tap takes it
+  await page.waitForFunction(() => worlds.on === 'apartment', null, { timeout: 60000 });
+  await page.waitForTimeout(400);
   await page.tap('#world-pick .wp-apartment');
   await page.waitForFunction(() => document.querySelector('#g-over').hidden || !document.querySelector('#world-pick:not([hidden])'), null, { timeout: 60000 });
   await ev(() => {
@@ -429,11 +464,13 @@ async function touchControls(e) {
 }
 
 
+for (const [name, { n, bad }] of [...tally].sort((a, b) => b[1].bad - a[1].bad)) if (bad) console.log(`${name}: failed ${bad} of ${n}`);
+if (SEEDS && failed) console.log('A replay that passes alone means the story leans on what played before it; one that fails again means it leans on the dice.');
 console.log(`\n${passed} passed, ${failed} failed`);
 await quit(env.close());
 // a full green run on a clean checkout records its commit: the pre-push hook (.githooks/pre-push)
 // lets that commit go to main
-if (!shardArg && !failed && filters.join('') === '' && MOBILE && SEED === DEFAULT_SEED) {
+if (!shardArg && !SEEDS && !only && !failed && filters.join('') === '' && MOBILE && SEED === DEFAULT_SEED) {
   try {
     const clean = !execSync('git status --porcelain', { cwd: ROOT }).toString().trim();
     if (clean) fs.writeFileSync(path.join(ROOT, 'tests/.last-green'), execSync('git rev-parse HEAD', { cwd: ROOT }).toString());

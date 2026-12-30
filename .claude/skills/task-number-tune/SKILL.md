@@ -7,7 +7,7 @@ description: Playbook for number-only changes in Jelly Run, covering tune lines 
 
 ## Read first
 - `CLAUDE.md` rules 2, 4 and 5.
-- `docs/agents/where-things-live.md` if you don't know which file holds the number.
+- `docs/agents/map/` if you don't know which file holds the number.
 
 ## What the owner requires
 Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-comes-from): `owner`, `reading` (ours), `note` or `repo`.
@@ -29,7 +29,7 @@ Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-c
 | 4 | Any text that states the number changed with it | The card's text |
 
 ## Review
-None beyond the checks: the diff is the review. If the number lives in `src/`, it counts as a code change: full stories and a cross-review (`CLAUDE.md`).
+None beyond the checks: the diff is the review. If the number lives in `src/`, it is a Change, not a Tune (`CLAUDE.md`, "The workflow").
 
 ## Done
 Add the `changes/` note (`changes/README.md`). Merge on green. Reply with the list of old → new.

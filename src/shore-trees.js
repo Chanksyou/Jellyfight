@@ -574,7 +574,7 @@ function buildRoot({ root, land, uniforms, stain, seed, rooted }) {
     const p = line[Math.floor((i + 0.2 + 0.6 * random()) / 14 * line.length)], hand = i % 2 ? 1 : -1, far = R(0.14, 0.32), r = R(0.009, 0.014), a0 = Math.atan2(p.dz, p.dx) + hand * R(0.35, 0.8), bend = hand * R(-0.2, 0.9), T = strands[+(wave(p.s) < 0.5)]; let x = p.x - p.dz * T.off(p.s), z = p.z + p.dx * T.off(p.s);
     put(Array.from({ length: 9 }, (_, k) => { const u = k / 8, w = r * (1 - 0.86 * u); if (k) { const a = a0 + bend * u + 0.5 * Math.sin(i + k * 1.3); x += Math.cos(a) * far / 8; z += Math.sin(a) * far / 8; } return { x, z, y: at(x, z) + w * (0.35 - 1.5 * u * u), r: w, s: p.s }; }), 9, 5, 0);
   }
-  const elder = new ElderRoot(uniforms, long, brightIn('shore', 0.6));      // (the Elderbell's light in it, as in the other lands: elder-root.js)
+  const elder = new ElderRoot(uniforms, long, brightIn('shore', 0.6)); elder.line = line.map((p) => [p.x, p.z]);      // (the Elderbell's light in it, as in the other lands: elder-root.js)
   const g = S.geometry(), m = new THREE.Mesh(g, new THREE.ShaderMaterial({
     name: 'the deep root', uniforms: Object.assign(uniforms, { uElderLight: { value: lit('elder-root', '#8fe6d6') }, uRootA: { value: lit('shore-root-a', '#2a211c') }, uRootB: { value: lit('shore-root-b', '#8b8177') } }),
     vertexShader: `${HEAD}${SHARED}attribute vec4 aSkin, aLimb; varying vec3 vAt, vN; varying vec4 vSkin, vLimb; void main() { vAt = position; vN = normal; vSkin = aSkin; vLimb = aLimb; vec4 mvPosition = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;${TAIL}}`,
@@ -589,7 +589,7 @@ function buildRoot({ root, land, uniforms, stain, seed, rooted }) {
       // the salt: heaped along where it goes in, caked on its back, more of it the further from the bog
       float cake = smoothstep(0.5, 0.64, 0.3 + (0.12 + 0.5 * hill) * smoothstep(-0.2, 0.7, flat_) + 0.75 * (b.g - 0.5) + 0.6 * (c.g - 0.5) - 0.35 * split - 0.9 * bog), hem = smoothstep(0.016, 0.002, up + 0.012 * (c.g - 0.5)) * (1.0 - 0.9 * smoothstep(0.3, 0.6, bog)), salt = max(cake * 0.92, hem);
       n = normalize(n + salt * vec3(c.g - 0.5, 0.25, c.a - 0.5) * 1.1); col = mix(col, uSaltB * (0.55 + 0.75 * c.b), salt);
-      vec4 paint = texture2D(uPaint, onMap(vAt.xz)); float dark = max(paint.g * 0.5, texture2D(uTrees, onMap(vAt.xz)).r); col *= lightOn(vAt, n, dark) * (0.55 + 0.45 * smoothstep(-0.002, 0.014, up));
+      vec4 paint = texture2D(uPaint, onMap(vAt.xz)); float dark = max(paint.g * 0.5, texture2D(uTrees, onMap(vAt.xz), 1.6).r); col *= lightOn(vAt, n, dark) * (0.55 + 0.45 * smoothstep(-0.002, 0.014, up));
       // what is left alive in it: a little light down in its splits, that a pulse in the cracks wakes, and that goes by itself toward the hill now and then
       float run = fract(uT * 0.09) * 5.4 - 0.6 - s, goes = smoothstep(-0.06, 0.03, run) * exp(-max(0.0, run) * 3.0), calm = 1.0 - 0.85 * smoothstep(0.05, 0.4, w.b);
       float sap = split * split * (1.0 - 0.8 * salt) * smoothstep(0.42, 0.66, texture2D(uNoise, vec2(s * 0.9, 0.71)).g + 0.2 * goes + 0.3 * w.r); col += uRoot * uEmit * calm * (sap + 0.03 * (1.0 - salt)) * smoothstep(0.004, 0.02, vSkin.z) * (0.3 + 0.12 * sin(uT * 0.7 - s * 2.6) + 0.5 * goes + 1.4 * w.r);

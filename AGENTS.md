@@ -9,7 +9,8 @@ The owner's prompts are short: the missing detail is in the playbooks below, not
 1. Read [CLAUDE.md](CLAUDE.md). Despite its name it is every agent's rulebook: architecture, tests, branches, pull requests.
 2. Find your task in the table and read its playbook whole. If a request spans two rows, read both. If none fits, take the nearest and say so. Open a playbook's longer documents only for the part you are changing.
 3. Read [the owner's taste](docs/taste/shared.md) (it holds for every task) and [what the owner has refused](docs/taste/refused.md).
-4. In your first note or the pull request, name the playbook you followed and your reading of the request in one line.
+4. Follow [the workflow](CLAUDE.md#the-workflow): pick the lane, pass each step's gate, and run `node tools/ready.mjs` before every push.
+5. In your first note or the pull request, name the lane, the playbook you followed and your reading of the request in one line.
 
 | The request is about… | Playbook | It also sends you to |
 |---|---|---|
@@ -41,7 +42,7 @@ A whole new act uses several: the world first, then its bugs, Elites and Boss, t
 ## Judged and reviewed
 
 Every playbook ends in a **scorecard**. Fill it in the pull request ([the template](.github/pull_request_template.md) has a place for it), with the evidence for each row.
-Then a fresh agent that didn't write the change scores it again from the evidence ([cross-review](.claude/skills/cross-review/SKILL.md)).
+From 100 changed lines of code up, a fresh agent that didn't write the change then scores it again from the evidence ([cross-review](.claude/skills/cross-review/SKILL.md)).
 Never score a row you couldn't check as a pass: write "not checked" and why. A row the change doesn't touch is "doesn't apply".
 
 ## When the owner corrects you

@@ -30,7 +30,7 @@ export const MIRE = /* glsl */`
 uniform sampler2D uWays; uniform vec3 uSour;
 uniform vec4 uFall;     // the Underbell drinks the bog (mire-hush.js): how far along (0..1), how clear it is (0..1), how hard it streams to her, and how far it has (m)
 uniform float uHer;     // m from the middle that is hers, bare of all that grew there (0: nothing is)
-#ifndef LIVING
+#if !defined(LIVING) && !defined(HAS_ULAND)
 uniform highp sampler2D uLand;     // (a plant's shader has it already)
 #endif
 // how far over its usual height the water stands, d metres from the Underbell
@@ -47,7 +47,7 @@ export const SOAK = {
   head: MIRE + HAZE + 'uniform vec3 uMud; uniform vec2 uMudShine;\n', far: 'hazeOf(-eye)',
   last: /* glsl */`
   {
-    float away = length(vAt.xz), lies = tide(away), full = brim(away), over = vAt.y - lies + 0.006 * (texture2D(uNoise, vAt.xz * 3.1).g - 0.5), damp2 = smoothstep(0.034, 0.0, over - full + lies);
+    float away = length(vAt.xz), lies = tide(away), full = brim(away), over = vAt.y - lies + 0.006 * (texture2D(uNoise, vAt.xz * 3.1).g - 0.5), damp2 = smoothstep(0.058, 0.0, over - full + lies);
     // hers: bare black mud, its edge ragged; and what the water has left, still running with it
     vec4 slick = texture2D(uNoise, vAt.xz * 1.7 + 0.3); float hers = uHer > 0.0 ? smoothstep(uHer + 0.05, uHer - 0.09, away + 0.22 * (slick.g - 0.5) + 0.1 * (tuft.b - 0.5)) : 0.0, mud = max(hers, smoothstep(0.004, 0.03, full - lies) * smoothstep(0.012, -0.012, over - full + lies));
     if (mud > 0.0) {
@@ -55,12 +55,16 @@ export const SOAK = {
       float lod = max(0.0, log2(far * 1.6)); vec4 lumps = textureLod(uNoise, vAt.xz * 2.9, lod + 1.0), grit = textureLod(uNoise, vAt.zx * 11.0, lod + 1.5); vec3 e = eye / far; vec4 ran = mix(textureLod(uNoise, vec2(atan(vAt.z, vAt.x) * ${f(9 / TAU)}, away * 0.45 + 0.14 * slick.g), lod), slick, smoothstep(1.1, 2.2, away)); float film = smoothstep(0.34, 0.7, ran.r * 0.55 + ran.g * 0.3 + lumps.g * 0.15);      // (ran: which way it ran off, to her)
       vec3 m = normalize(mix(normalize(vN), vec3(0.0, 1.0, 0.0), 0.25 + 0.5 * film) + (vec3(lumps.r - 0.5, 0.0, lumps.a - 0.5) * 0.45 + vec3(ran.g - 0.5, 0.0, ran.b - 0.5) * 0.3 + vec3(grit.r - 0.5, 0.0, grit.a - 0.5) * 0.3) * mix(1.0, 0.5, film)), r = reflect(-e, m); r.y = abs(r.y);
       col = mix(col, uMud * 1.6 * L / (0.7 + L) * (0.5 + 0.6 * lumps.g + 0.4 * grit.g) * (1.0 - 0.35 * film), mud * mix(0.85, 1.0, hers)); damp2 *= 1.0 - 0.8 * mud; ground.a *= 1.0 - 0.85 * hers;
-      col += (hazeOf(r) + uSky * 0.12) * uMudShine.x * mud * (0.08 + 0.92 * pow(1.0 - max(0.0, dot(m, e)), 4.0)) * mix(0.4, 1.7, film);
+      col += (hazeOf(r) + uSky * 0.12) * uMudShine.x * mud * (0.19 + 0.81 * pow(1.0 - max(0.0, dot(m, e)), 4.0)) * mix(0.4, 1.7, film);
       col += (moon * mix(0.03, 0.13, film) * uMudShine.y * pow(max(0.0, dot(m, normalize(uMoonDir + e))), 34.0) + uJellyColor * uJellyLight / (d2 + uJellySoft.x) * 0.6 * uMudShine.y * pow(max(0.0, dot(m, normalize(j * inversesqrt(d2 + 1e-6) + e))), 30.0)) * mud;
     }
     vec4 way = waysAt(vAt.xz); float bad = sourAt(way.b + 0.08) * step(vAt.y, 0.25);
     col *= mix(vec3(1.0), vec3(0.42, 0.4, 0.4), damp2);
-    col += moon * 0.16 * damp2 * pow(max(0.0, dot(normalize(n + vec3(0.0, 0.6, 0.0)), normalize(uMoonDir + eye / far))), 24.0);
+    // Old high-water stain stays put as the tide falls. Keep the active acid edge bright.
+    float mark = vAt.y - full + 0.012 * (slick.r - 0.5) + 0.006 * (tuft.g - 0.5);
+    float residue = (1.0 - smoothstep(0.007, 0.032, abs(mark - 0.023))) * smoothstep(0.3, 0.68, slick.g);
+    col = mix(col, uMud * L * (1.3 + tuft.b), residue * uSurface.z * (1.0 - bad));
+    col += uSky * (0.16 * uSurface.x * damp2 * slick.g) + moon * 0.28 * damp2 * pow(max(0.0, dot(normalize(n + vec3(0.0, 0.6, 0.0)), normalize(uMoonDir + eye / far))), 24.0);
     col += uSour * uEmit * bad * (0.55 * exp(-max(0.0, over) * 95.0) + 0.05 * exp(-max(0.0, over) * 22.0)) * (0.65 + 0.7 * texture2D(uNoise, vAt.xz * 1.9 + uT * 0.02).g);
   }`,
 };
@@ -142,7 +146,9 @@ void main() {
   vec3 fizz = vec3(0.0);
   if (sour > 0.02 && away < 2.6) { fizz = bubbles(p + 0.02 * vec2(a.r, b.r), 0.062, 0.5 + 0.5 * blow) + bubbles(p + 0.7, 0.027, 0.35 + 0.65 * blow) * vec3(1.0, 1.0, 0.8); fizz *= sour * smoothstep(0.006, 0.02, deep) * smoothstep(2.6, 1.8, away); n = normalize(n + vec3(fizz.x, 0.0, fizz.y) * 0.5); }
   vec3 v = normalize(cameraPosition - vW), r = reflect(-v, n); r.y = abs(r.y);
-  float look = max(0.22, abs(v.y)), facing = max(0.0, dot(n, v)), glance = 0.05 + 0.95 * pow(1.0 - facing, 3.6);
+  // The drifting slick breaks up the reflected sky. Leave the acid's own colour clear.
+  float slickness = uSurface.x * (1.0 - sour) * smoothstep(0.36, 0.63, a.g * 0.7 + b.r * 0.3);
+  float look = max(0.22, abs(v.y)), facing = max(0.0, dot(n, v)), glance = mix(0.05 + 0.32 * slickness, 1.0, pow(1.0 - facing, 3.6));
   // what it swallows: clear brown tea over the shallows, black a finger down
   float take = 1.0 - exp(-deep / look * mix(26.0, 60.0, sour));
   vec3 light = uSky * 0.45 + uMoon * canopy(p) * 0.4 + uJellyColor * uJellyLight / (near * near + 0.006);
@@ -156,10 +162,11 @@ void main() {
   // the mirror: the sky along the way the light comes off it, the lights round about, and the jelly
   vec3 glass = mix(skyAt(r), hazeOf(r), smoothstep(2.6, 6.0, away)) * glance * mix(1.0, 0.62, sour);
   vec2 off = r.xz / max(0.16, r.y); vec3 lamps = (texture2D(uGlowMap, onMap(p + off * 0.05)).rgb * 0.8 + texture2D(uGlowMap, onMap(p + off * 0.13)).rgb * 0.6 + texture2D(uGlowMap, onMap(p + off * 0.24)).rgb * 0.4) * inside;
-  glass += lamps * uEmit * (0.1 + glance) * 0.85;
+  glass += lamps * uEmit * (0.12 + glance) * 1.3;
   vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vW; float miss = length(to - r * max(0.0, dot(to, r)));
   glass += uJellyColor * (smoothstep(0.05, 0.014, miss) * 0.4 + exp(-miss * 24.0) * 0.17) * (0.3 + glance);
   c = c * (1.0 - glance * 0.7) + glass;
+  c = bankLight(c, deep, fine + 0.5, facing);
   // glints on the waves
   float lean = dot(n, normalize(v + normalize(to))), up = min(1.0, length(wave.xy) * 4.0);
   c *= 1.0 - 0.4 * smoothstep(0.0, 0.5, dot(wave.xy, normalize(p - uJ.xz + 1e-4)));

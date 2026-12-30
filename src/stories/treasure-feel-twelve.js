@@ -11,7 +11,7 @@ for(const [id,key,n]of [['goldRing','golden',10],['reedStick','giant',6]])story(
 });
 for(const [id,kind]of [['bobbyPin','pierce'],['stickyNote','mark'],['thumbtack','pin']])story('treasure-feel-twelve/'+kind+'-confirmed-contact',{
  setup(){ready(id);roachAt(.1,0);},
- play(){const {run,enemies}=G(),B=run.bubbles,L=run.gadgets.looks,e=enemies.list[0],log=record('damage_taken');stub(Math,'random',()=>0);B.strike(B.blow(ctx().center,e,{size:1,dmg:1,pierce:kind==='pierce'?3:1}),e,run.mods);const marked=kind==='pierce'?active(L,'needle').length===1:kind==='mark'?e.markT===3&&active(L,'tag').length===1:e.stunT===.8&&active(L,'needle').some(p=>p.follow===e);step(190);return ok(marked&&log.some(d=>d.source==='bubble')&&!active(L,kind==='mark'?'tag':'needle').length&&L.pools.needle.every(p=>!p.follow),{marked});},
+ play(){const {run,enemies}=G(),B=run.bubbles,L=run.gadgets.looks,e=enemies.list[0],log=record('damage_taken');stub(Math,'random',()=>0);B.strike(B.blow(ctx().center,e,{size:1,dmg:1,pierce:kind==='pierce'?3:1}),e,run.mods);const marked=kind==='pierce'?active(L,'needle').length===1:kind==='mark'?e.markT===3&&active(L,'tag').length===1:e.stunT===1&&active(L,'needle').some(p=>p.follow===e);step(190);return ok(marked&&log.some(d=>d.source==='bubble')&&!active(L,kind==='mark'?'tag':'needle').length&&L.pools.needle.every(p=>!p.follow),{marked});},
 });
 story('treasure-feel-twelve/air-jump-only-on-real-extra-jump',{
  setup(){setupFight({bubbles:false,lash:false});give('penSpring');},
@@ -19,7 +19,7 @@ story('treasure-feel-twelve/air-jump-only-on-real-extra-jump',{
 });
 story('treasure-feel-twelve/remote-three-confirmed-connections',{
  setup(){ready('remote');for(const x of [.08,.15,.22,.3])roachAt(x,0);},
- play(){const {run}=G(),g=run.gadgets,log=record('damage_taken');g.fire(ef('zap'),ctx());const hits=log.filter(d=>d.source==='zap');return ok(hits.length===3&&hits.every(d=>d.amount===run.power*2)&&active(g.looks,'rod').length===12,{hits:hits.length,streaks:active(g.looks,'rod').length});},
+ play(){const {run}=G(),g=run.gadgets,log=record('damage_taken');g.fire(ef('zap'),ctx());const hits=log.filter(d=>d.source==='zap');return ok(hits.length===3&&hits.every(d=>Math.abs(d.amount/run.S.bubbleDamage-3.5)<.001)&&active(g.looks,'rod').length===12,{hits:hits.length,streaks:active(g.looks,'rod').length});},
 });
 story('treasure-feel-twelve/fairy-retains-per-enemy-gap',{
  setup(){ready('fairyLights');},

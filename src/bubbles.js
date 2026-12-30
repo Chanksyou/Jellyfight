@@ -1296,7 +1296,7 @@ export class Bubbles {
           if (e.dead) continue;
           E.center(e, c);
           if (Math.hypot(c.x - p.m.position.x, c.z - p.m.position.z) < p.r + e.r && Math.abs(c.y - e.r - p.m.position.y) < e.r + 0.03) {
-            bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: 0.6, more: 0.3 });   // softened: +30% damage from everything
+            if (!e.proxy) bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: 0.6, more: 0.3 });   // softened: +30% damage from everything
             bus.emit('damage_taken', { targetId: e.id, amount: p.dmg * 0.5, color: '#8affc0', source: 'acid', feedback: { dot: true } });
             this.looks.acidBite(this._t.copy(c).setY(c.y - e.r * 0.6), e.r); attackSfx.acidSizzle();
           }

@@ -69,6 +69,7 @@ import { actParts, depthBonus, SEASON } from './score.js';
 import { WALL_START_HEIGHT } from './bug-climb.js';
 
 const RINGS = [0, 0.04, 0.08, 0.12, 0.16, 0.2, 0.25, 0.3, 0.4, 0.5];   // m: how far from where an Elite fell its Treasure may land (openSpotNear)
+const TALLEST = 0.7;   // m: over the tallest rock a Treasure could be buried in (63 cm), under the hall shelf over act 2's bin (78 cm; a shelf has no underside to see) (openSpot)
 const REACH = 0.12;       // m: and how far from the jelly at least (it opens by itself at `chest-grab`)
 const DOWN = new THREE.Vector3(0, -1, 0);
 const WALL_REST = 15;    // s a failed wall search waits before the next
@@ -78,7 +79,6 @@ const WALL_TRIES = 15;   // floor spots a wall arrival tries (each looks for a w
 const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere(), _at = new THREE.Vector3(), _body = { point: new THREE.Vector3(), normal: new THREE.Vector3() };   // arriveFrom
 const _drop = new THREE.Vector3(), p0 = new THREE.Vector3(), _mid = new THREE.Vector3(), _bug = new THREE.Vector3(), _hitDir = new THREE.Vector3();
 const _foot = new THREE.Vector3();   // scratch: a step's sparkle at the feet, a milestone's burst at the bell
-const _slipAway = new THREE.Vector3();   // Odd Sock: the way off the jelly
 const _flashAt = new THREE.Vector3(), _flashFloor = new THREE.Vector3(), _flashBug = new THREE.Vector3(), _flashDown = new THREE.Vector3(0, -0.02, 0);   // cameraFlash, domino
 const _wallAt = new THREE.Vector3(), _wallTo = new THREE.Vector3();   // wallSpring
 const _featherAt = new THREE.Vector3(), _featherUp = new THREE.Vector3(), _featherCol = new THREE.Color();   // featherMotes
@@ -89,6 +89,7 @@ const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Mat
 
 const TREASURE_LINE = 2.8;     // seconds a scheduled Treasure's line is up; covered with more than TREASURE_UNREAD unread, it comes back (treasureLineBack)
 const TREASURE_UNREAD = 1;
+const SOW_AHEAD = 14;         // s before a Treasure is due that its spot is chosen, where a light runs there first (sow): a way longer than this goes a little faster
 const GIFT_LINE = 'A Treasure appeared right by you. Touch it!';
 
 // Standing this far (m) above the act's floor counts as high ground (a `while` treasure): furniture,
@@ -96,11 +97,11 @@ const GIFT_LINE = 'A Treasure appeared right by you. Touch it!';
 const ROOTED = 1;          // seconds standing still on the ground before a `while "rooted"` holds
 
 // The treasures you own; counts changes so the combined effects are rebuilt only when needed
-// The treasures you own: a set of ids that also counts copies of stackable ones (stack=N)
+// The treasures you own: a set of ids that also counts each one's level
 class Owned extends Set {
   add(v) { super.add(v); (this.n ||= new Map()).set(v, this.count(v) + 1); this.version = (this.version || 0) + 1; return this; }
   delete(v) { const r = super.delete(v); this.n?.delete(v); this.version = (this.version || 0) + 1; return r; }
-  remove(v) { if (this.count(v) > 1) { this.n.set(v, this.count(v) - 1); this.version++; } else this.delete(v); }   // one copy (or level) fewer
+  remove(v) { if (this.count(v) > 1) { this.n.set(v, this.count(v) - 1); this.version++; } else this.delete(v); }   // a level down
   clear() { super.clear(); this.n?.clear(); this.version = (this.version || 0) + 1; }
   count(v) { return this.n?.get(v) || 0; }
 }
@@ -305,12 +306,13 @@ export class Run {
         if (target && !target.dead) { this.lash.bleed(target, 1, { dps: Bl.dmg / Bl.time, time: Bl.time, stacks: Bl.stacks }, this.S.bubbleDamage, 'bleed'); this.buffLooks.cut(this.enemies.center(target), target.r); }
       }
       const Bo = this.mods.bombOnHit;
-      if (Bo && hit && Math.random() < Bo.chance) {
+      if (Bo && hit && this.nth('bomb', Bo.every)) {
         const target = this.enemies.byId.get(d.targetId);
         if (target && !target.dead) this.gadgets.attachBomb(target, this.S.bubbleDamage * Bo.dmg, Bo.fuse, Bo.radius);
+        else this.growCount.bomb = Bo.every - 1;   // that hit killed it: the next enemy hit gets the bomb
       }
       const Mi = this.mods.missileOnHit;
-      if (Mi && hit && Math.random() < Mi.chance) {
+      if (Mi && hit && this.nth('missile', Mi.every)) {
         const P = this.player.position;
         this._procOrigin.set(P.x, P.y + this.cfg.height * 0.45, P.z);
         if (this.gadgets.launchRocket(this._procOrigin, this.player.facing, this.S.bubbleDamage * Mi.dmg, Mi.speed, Mi.turn, Mi.life)) this.player.avatar?.pulse?.(0.18);   // the bell kicks as it goes
@@ -423,6 +425,7 @@ export class Run {
     this.treasureTimesLeft = [...(this.stage.treasures?.at || [])];   // seconds into the night each scheduled treasure appears
     this.bonusTreasureAt = new Set();                                  // which of those a Wind-Up Key added (they don't bring more)
     this.lastTreasureSpot = null;
+    this.unsow();
     this.recentTreasureSpots = [];   // the last few spots, so each one turns up somewhere new
     this.treasureLine = null;        // the last scheduled Treasure's line while it's unread: { chest, label, unread, covered } (treasureLineBack)
     this.xpDrops.clear();
@@ -577,7 +580,7 @@ export class Run {
       this.stats = { ...BASE_STATS, ...C.stats };
       this.level = C.level; this.xp = C.xp; this.purse = C.purse;
       // a Treasure an older save names that the game no longer has (or, with jelly types, has retired) is dropped
-      for (const [id, n] of C.owned) { const t = TREASURES.find((x) => x.id === id); if (t && !t.retired) for (let k = 0; k < n; k++) this.owned.add(id); }
+      for (const [id, n] of C.owned) { const t = TREASURES.find((x) => x.id === id); if (t && !t.retired) for (let k = 0; k < Math.min(n, t.levels.length); k++) this.owned.add(id); }   // (never past its top level)
       this.grown = { ...C.grown }; this.growCount = { ...C.growCount }; this.growTotal = { ...C.growTotal };
       this.chestsOpened = C.chestsOpened || 0;
       this.evolved = (C.evolved || []).filter((id) => EVOLUTIONS.some((e) => e.id === id));
@@ -742,18 +745,19 @@ export class Run {
         else S[c.stat] += v * (c.percent ? base[c.stat] / 100 : 1);
       }
     }
+    for (const k in this.mods.stats.times) S[k] *= this.mods.stats.times[k];   // a Range cost comes off what you have now, so it never reaches 0
     if (dmgPct) S.bubbleDamage = Math.max(0, S.bubbleDamage * (1 + dmgPct / 100));
     S.bubbles = Math.max(1, Math.min(MAX_BUBBLES, Math.round(S.bubbles)));
     // Dodge from treasures: each closes its share of the gap to the cap from 0, as a card does, so Odd Socks never stack past it;
     // it adds to the rest (the cards, which already shrink by the total), and the cap is the end of it
-    const cap = S.dodgeCap = Math.max(MAX_DODGE, this.mods.dodgeCap);   // (dodge-cap: Odd Sock raises it to 80)
+    const cap = S.dodgeCap = MAX_DODGE + this.mods.dodgeCap;   // (dodge-cap: Odd Sock raises it 5 a level)
     let left = 1;
     for (const d of this.mods.stats.dodge) left *= 1 - Math.min(1, d / cap);
     S.dodge = Math.min(cap, Math.max(0, S.dodge) + cap * (1 - left));
     S.tentacles = Math.max(1, Math.min(MAX_TENTACLES, Math.round(S.tentacles)));
     if (this.mods.regenMult !== 1) S.regen *= this.mods.regenMult;
     if (this.regenGone()) S.regen = 0;
-    S.health = Math.max(1, S.health);   // max Health never goes below 1 (Plastic Fangs' cost, stacked high by Smuggler's Cut)
+    S.health = Math.max(1, S.health);   // max Health never goes below 1 (Plastic Fangs' cost)
     if (this.mods.shield.fromHealth) { S.shield += Math.max(0, S.health - 1); S.health = 1; }   // health-to-shield
     if (this.dashT > 0) S.moveSpeed += BASE_STATS.moveSpeed * this.dashK;   // dash (Moon Jelly's pulse)
     if (this.rushT > 0) S.moveSpeed += BASE_STATS.moveSpeed * this.rushK;   // dash without dmg (Second Wind)
@@ -797,7 +801,7 @@ export class Run {
       : of === 'burning-nearby' ? this.burningNear || 0 : of === 'little-jellies' ? this.turrets.list.length
       : of === 'epic-treasures' ? this.ownedOf('epic') : of === 'legendary-treasures' ? this.ownedOf('legendary') : this.chestsOpened || 0;
   }
-  // copies of Treasures of `rarity` you own (per of="epic-treasures", Broadside); Legendary counts evolutions too. Kept until they change
+  // levels of the Treasures of `rarity` you own (per of="epic-treasures", Broadside); Legendary counts evolutions too. Kept until they change
   ownedOf(rarity) {
     const O = this.owned, E = this.evolved?.length || 0;
     const C = this._ownedOf;
@@ -1449,8 +1453,6 @@ export class Run {
       this.tally(this.prevented, 'dodge', amount);
       const P = this.player.position;
       this.fx.number(P.clone().setY(P.y + this.cfg.height), 'DODGE', '#bfffd0', 15);
-      const slip = M.dodgeSlip && from != null && this.enemies.list.find((e) => e.id === from && !e.dead && !e.proxy);   // dodge-slip (Odd Sock): the attacker skids
-      if (slip) { bus.emit('status_applied', { targetId: slip.id, status: 'stun', duration: M.dodgeSlip, slip: true }); this.buffLooks.skid(slip, _slipAway.copy(slip.pos).sub(P).setY(0).normalize()); this.fx.puff(this.enemies.center(slip), 0xe8f4ff, slip.r * 2.4, 0.35); this.fx.number(this.enemies.center(slip).setY(slip.pos.y + slip.r * 3), 'SLIP', '#e8f4ff', 13); sfx.sockSlip(); }
       return;
     }
     // reflect: the first hit every so often goes back where it came from, and you take none of it
@@ -1801,11 +1803,8 @@ export class Run {
     const B = this.mods.bounty;
     if (B && targetId != null && targetId === this.gadgets.bountyId) {
       this.gadgets.bountyPaid(c);
-      let paid = 0;
-      for (const b of B.pays) {   // growTotal: what each copy has given, and what the pause menu shows (treasure-bag.js)
-        const had = this.growTotal[b.key] || 0, step = Math.max(0, Math.min(b.amount, b.cap - had));
-        this.growTotal[b.key] = had + step; paid += step;
-      }
+      const had = this.growTotal.bounty || 0, paid = Math.max(0, Math.min(B.amount, B.cap - had));   // growTotal: what it has given, and what the pause menu shows (treasure-bag.js)
+      this.growTotal.bounty = had + paid;
       this.grown[B.stat] = (this.grown[B.stat] || 0) + paid;
       if (paid) this.fx.number(c.clone().setY(c.y + r * 3), `+${paid}`, '#ffd23a', 18, { stat: B.stat });
     }
@@ -1852,7 +1851,7 @@ export class Run {
     // crumb-on-kill: now and then a bug leaves a Health crumb to pick up
     const cr = this.mods.crumbs;
     if (cr && Math.random() < cr.chance) this.crumbs.drop(c, cr.health);
-    for (const L of this.mods.leaves) if (Math.random() < L.chance) {   // leave-on-kill: a bigger thing that waits where the bug fell
+    for (const L of this.mods.leaves) if (L.every ? this.nth(L.event, L.every) : Math.random() < L.chance) {   // leave-on-kill: a bigger thing that waits where the bug fell
       const pool = this.left[L.look], n = pool.list.length; pool.drop(c, 1);
       if (pool.list.length > n) pool.list[n].k = L.look === 'dust' ? 5 : 4;   // a 2 cm dust bunny, a 1.5 cm meatball: big enough to swim for
     }
@@ -1869,11 +1868,14 @@ export class Run {
     if (this.mods.burstOnKill) {this.gadgets.looks.salt(c,this.mods.burstOnKill.radius,true);this.bursts.push(c);}
   }
 
-  // grow-on-kills: every N kills a stat grows for good (with a cap: that copy stops growing once it has added
+  // The `every`th time this is asked for `key` (every 20th hit, every 10th kill), counted for the whole run
+  nth(key, every) { return (this.growCount[key] = ((this.growCount[key] || 0) + 1) % every) === 0; }
+
+  // grow-on-kills: every N kills a stat grows for good (with a cap: it stops growing once it has added
   // `cap` in all); elite=#true ones count only Elite kills. at: where the kill fell; eliteOnly: a high-ground
   // Elite (eliteDefeated), which plain grow-on-kills never counted
   grow(at, elite, eliteOnly = false) {
-    let flown = null;   // look= gains, added up per look so copies fly as one (Red Envelope x3: one envelope, +24)
+    let flown = null;   // look= gains, added up per look: one flight each
     for (const g of this.mods.growth) {
       if (g.elite ? !elite : eliteOnly) continue;
       if (g.cap != null && (this.growTotal[g.key] || 0) >= g.cap) continue;
@@ -2028,10 +2030,10 @@ export class Run {
     }
     if (dmg > 0 || !push) { this.gadgets.looks.cushion(c,radius);this.player.avatar?.pulse(.3);sfx.gadgetCotton(); }   // (Cotton Ball's look; with Updraft too, both show)
     for (const e of this.enemies.list) {
-      if (e.dead || e.proxy || e.under) continue;
+      if (e.dead || e.under || e.proxy?.immune) continue;
       if (this.enemies.center(e).distanceTo(c) < radius + e.r) {
         if (dmg > 0 && !this.enemies.inAir(e)) { this.gadgets.looks.contact(this.enemies.center(e),this.gadgets.looks.cotton,.008);bus.emit('damage_taken', { targetId: e.id, amount: dmg, color: '#ffd0ec', source: 'shockwave' }); }
-        if (push > 0 && !e.dead) bus.emit('knockback', { targetId: e.id, dir: e.pos.clone().sub(c).setY(0).normalize(), force: push });
+        if (push > 0 && !e.dead && !e.proxy) bus.emit('knockback', { targetId: e.id, dir: e.pos.clone().sub(c).setY(0).normalize(), force: push });
       }
     }
   }
@@ -2120,14 +2122,14 @@ export class Run {
     return rollCards(this.stats, n, this.mods.cardRarity, this.S.luck, this.S, skip, rng, this.baseStats);
   }
 
-  // A Treasure the player could take now (unique ones not owned, stackable ones below stack=N)
-  takeable(t) { return this.owned.count(t.id) < this.stackCap(t) && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && this.fitsHealth(t) && !t.notWith.some((id) => this.owned.has(id)) && !TREASURES.some((o) => o.notWith.includes(t.id) && this.owned.has(o.id)) && (!t.needsNextAct || !!this.nextAct); }   // not-with: never beside those Treasures, whichever of the two says so; needs-next-act: never in the last act
+  // A Treasure the player could take now (not owned, or below its top level)
+  takeable(t) { return this.owned.count(t.id) < t.levels.length && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && this.fitsHealth(t) && !t.notWith.some((id) => this.owned.has(id)) && !TREASURES.some((o) => o.notWith.includes(t.id) && this.owned.has(o.id)) && (!t.needsNextAct || !!this.nextAct) && (!t.needsLevels || this.levelable().length > 0); }   // not-with: never beside those Treasures, whichever of the two says so; needs-next-act: never in the last act
   // heals= and low-health=: no use at 1 of 1 max Health (Pot Lid: always full); heals="regen": none once Health regen is 0 for good
   fitsHealth(t) { return !((t.heals || t.lowHealth) && this.mods.shield.fromHealth) && !(t.heals === 'regen' && this.regenGone()); }
   regenGone() { return this.mods.noRegen === true || (!!this.mods.noRegen && this.reborn); }   // no-regen (Immortal Jelly: once reborn)
 
-  // How many copies of `t` you can hold: its stack=, or stack-cap's (Smuggler's Cut) for a plain stackable one
-  stackCap(t) { return t.levels.length === 1 && t.stack > 1 ? Math.max(t.stack, this.mods.stackCap) : t.stack; }
+  // Treasures you own that can still go up a level: all that a level given for free may go to
+  levelable() { return TREASURES.filter((t) => this.owned.has(t.id) && this.owned.count(t.id) < t.levels.length); }
 
   // A chest's roll: n Treasures it can hold, at its source's rarity weights (CHEST_WEIGHTS, times chest-rarity-mult's) and
   // your Luck (plus `luck`: a Re-spin's); rng as rollLevelUp above
@@ -2150,8 +2152,7 @@ export class Run {
   // a dev run: no Pearls, finds, achievements, saved best, run log or leaderboard
   devRun() { this.dev = this.tools = true; this.easy = false; this.challenges.eligible = false; this.firstRun = new FirstRun(false); }
 
-  // Pick 1 of 3 treasures you can still take (unique ones you don't have, stackable ones below
-  // their stack=N) from a treasure chest.
+  // Pick 1 of 3 treasures you can still take (takeable) from a treasure chest.
   // source: chest-specific rarity weights (CHEST_WEIGHTS), with no forced minimum rarity
   pickTreasure(title = 'A Treasure', sub = 'Choose a Treasure.', source = 'room', bonusLeft = null) {
     this.chestsOpened++;
@@ -2172,12 +2173,11 @@ export class Run {
       : shuffle(threeOfAKindTreasures(this.rollChest(source, 3, Math.random, luck), TREASURES.filter((t) => this.takeable(t)), Math.random, M.spinMatch));
     if (!left.length) { if (bonus || owed) this.resume(); return; }
     this.treasureOnOffer = { title, sub, source, bonus, spun, more: this.treasureMore || 0, ids: left.map((t) => t.id) };   // owed if the page goes before the pick ends (keepProgress)
-    // stackable ones say how many you'd have; levelled ones which level it'd be and what it adds
+    // each says which level it'd be and what that level gives
     left = left.map((t) => {
-      const next = this.owned.count(t.id) + 1, levelled = t.levels.length > 1, cap = this.stackCap(t);
-      const text = levelled && next > 1 ? t.levelText[next - 1] : t.text;
+      const next = this.owned.count(t.id) + 1, text = t.levelText[next - 1];
       // the pick card's delta line (old → new), only when this take grows the treasure
-      const delta = levelled ? (next > 1 ? `Lv ${next - 1} → Lv ${next}` : 'Lv 1') : cap > 1 ? (next > 1 ? `×${next - 1} → ×${next}` : `1/${cap}`) : null;
+      const delta = next > 1 ? `Lv ${next - 1} → Lv ${next}` : t.levels.length > 1 ? 'Lv 1' : null;
       return { ...t, tier: treasureTier(t), text, delta };
     });
     const pool = TREASURES.filter((t) => CHEST_WEIGHTS[source][t.rarity] > 0 && this.takeable(t));   // what the chest could hold (the Luck panel's odds)
@@ -2196,7 +2196,7 @@ export class Run {
     if (RR) out.push(RR);
     if (T) {
       const can = this.tradeable().length > 0;
-      out.push({ id: 'trade', label: can ? `Trade: level up ${T.count}` : 'Trade (none owned)', key: 'T', disabled: !can, run: (done) => { done(-1); this.trade(T.count); then(); } });
+      out.push({ id: 'trade', label: can ? `Trade: level up ${T.count}` : 'Trade (none can level up)', key: 'T', disabled: !can, run: (done) => { done(-1); this.trade(T.count); then(); } });
     }
     if (Gm && Gm.takes > 0) out.push({ id: 'gamble', label: `Gamble: 1 in 2 for ${Math.min(Gm.takes, shown.length)}`, key: 'G', run: (done) => this.gamble(Gm, shown, then, done) });
     return out;
@@ -2210,11 +2210,11 @@ export class Run {
       run: () => { this.rerolls--; this.challenges.rerolls++; sfx.respin?.(); again(); } };
   }
 
-  // Treasures Trade can level up: ones you own that can take another copy or level (never a Legendary)
-  tradeable() { return TREASURES.filter((t) => this.owned.has(t.id) && t.rarity !== 'legendary' && this.takeable(t)); }
-  // spin-option "trade" (Pawn Shop): the offer is skipped and `n` random Treasures you own go up a level or a copy, levelled ones first
+  // Treasures Trade can level up: ones you own with a level to go (never a Legendary)
+  tradeable() { return this.levelable().filter((t) => t.rarity !== 'legendary' && this.takeable(t)); }
+  // spin-option "trade" (Pawn Shop): the offer is skipped and `n` random Treasures you own go up a level
   trade(n) {
-    const can = shuffle(this.tradeable()).sort((a, b) => (b.levels.length > 1) - (a.levels.length > 1)).slice(0, n);
+    const can = shuffle(this.tradeable()).slice(0, n);
     for (const t of can) this.gain(t);
     this.hud.toast(`Traded up: ${can.map((t) => t.name).join(', ')}.`, 2400, '', can);
   }
@@ -2487,36 +2487,34 @@ export class Run {
   }
   skipPays(gap) { const K = this.mods.skipTreasure; return [K.dmg && `+${K.dmg} Attack damage`, K.rate && `+${K.rate}% Fire rate`, K.health && `+${K.health} max Health`].filter(Boolean).join(gap); }
 
-  // twin-copy (Twin Cherries): a Treasure just taken from a pick may come with one more copy (or its next level), rolled
-  // against half your Luck; only one that can still grow, never a one-of-a-kind or Legendary one. Not a Treasure found
+  // twin-copy (Twin Cherries): a Treasure just taken from a pick may gain one more level, rolled
+  // against half your Luck; only while it has levels to go. Not a Treasure found
   twin(t) {
     const TC = this.mods.twinCopy;
-    if (!TC || t.rarity === 'legendary' || !(this.stackCap(t) > 1 || t.levels.length > 1) || !this.takeable(t)) return false;
+    if (!TC || !this.takeable(t)) return false;
     if (Math.random() >= Math.min(TC.most, TC.share * Math.max(0, this.S.luck) / 100)) return false;
     this.gain(t, true);
     this.gadgets.luck.cherries(this.player, this.cfg.height, t);
     return true;
   }
 
-  // One more copy (or level) of `t`, with what it gives at once: its rerolls and its max Health. None of a pick's bonuses (gain)
-  addCopy(t, before = this.S.health) {
-    const rerolls = this.mods.extraRerolls;
+  // Treasure `t`, or its next level, with what it gives at once: its rerolls, its max Health and on-treasure-level's stats. None of a pick's bonuses (gain)
+  addLevel(t, before = this.S.health) {
+    const rerolls = this.mods.extraRerolls, base = this.baseStats;
+    if (this.owned.has(t.id)) for (const O of this.mods.onTreasureLevel) this.grown[O.stat] = (this.grown[O.stat] || 0) + (O.percent ? base[O.stat] * O.amount / 100 : O.amount);
     this.owned.add(t.id);
     this.rerolls += Math.max(0, this.mods.extraRerolls - rerolls);   // extra-rerolls (Cassette Tape), treasure-reroll (Receipt): taken mid-act, its extra rerolls come now
     if (this.S.health > before) this.heal(this.S.health - before, false, false, 'max-health');
     this.health = Math.min(this.health, this.S.health);   // health-to-shield takes all but 1
   }
 
-  // One more of Treasure `t` is yours (a pick, a Trade, a Gamble): counted, found, its Health and the toast. Stacking a
-  // stackable one you have (not levelling one) raises on-stack's stats for the run. twin: Twin Cherries' extra copy (not
-  // counted as a pick for challenges or a find)
+  // One more of Treasure `t` is yours (a pick, a Trade, a Gamble): counted, found, its Health and the toast.
+  // twin: Twin Cherries' extra level (not counted as a pick for challenges or a find)
   gain(t, twin = false) {
-    const before = this.S.health, stacked = this.owned.has(t.id) && t.levels.length === 1, base = this.baseStats;
-    if (stacked) for (const O of this.mods.onStack) this.grown[O.stat] = (this.grown[O.stat] || 0) + (O.percent ? base[O.stat] * O.amount / 100 : O.amount);
-    this.addCopy(t, before);
+    this.addLevel(t);
     this.treasuresObtained++;
     // shortcut: retain the first 128 choices per act (normal acts offer far fewer); totals keep counting.
-    if (this.pickupLog.length < 128) this.pickupLog.push([t.id, Math.round(this.t * 10) / 10, this.owned.count(t.id)]);   // (a twin copy logs as a second take at the same moment)
+    if (this.pickupLog.length < 128) this.pickupLog.push([t.id, Math.round(this.t * 10) / 10, this.owned.count(t.id)]);   // (a twin level logs as a second take at the same moment)
     if (!twin) {
       this.challenges.treasures++;
       this.earnEarly();
@@ -2588,23 +2586,26 @@ export class Run {
   // stage.treasures.stay seconds; touch it in time for a treasure pick
   scheduleTreasures() {
     const T = this.stage.treasures;
-    if (!T || !this.treasureTimesLeft.length || this.t < this.treasureTimesLeft[0]) return;
+    if (!T || !this.treasureTimesLeft.length) return;
+    const sower = this.firstRun.giftGiven && this.stage.sower;   // (a first run's first Treasure is right by you: nothing leads to it)
+    if (this.t < this.treasureTimesLeft[0] - (sower ? SOW_AHEAD : 0) && !this.sown?.at) return;
     if (this.roomTreasures.some((t) => t.active && t.timed)) return;   // one scheduled at a time: the next waits
     if (this.firstRun.giftWaits(this.t)) return;   // a first run's first Treasure waits for a fresh stop or pick to settle (first-run.js)
+    if (sower && !this.sow(sower)) return;
     const at = this.treasureTimesLeft.shift(), bonus = this.bonusTreasureAt.delete(at);
     const gift = this.firstRun.takeGift() ? this.giftSpot() : null;   // a first run's first Treasure: right by you, waits (first-run.js)
-    const spot = gift || this.nextTreasureSpot();
+    const spot = gift || this.sown?.spot || this.nextTreasureSpot();
+    const sown = !!this.sown; this.sown = null;
     if (!spot) return;
     // a Boss's arrival clears the room's chests: a late one (Wind-Up Key) counts down to that, not past it
     let stay = T.stay;
-    if (bonus && T.extra && this.treasureTimesLeft.length) stay = Math.min(stay, Math.max(10, Math.floor(this.treasureTimesLeft[0] - this.t)));   // ... and an extra one is gone when the next is due
     if (this.stage.boss && this.duration && !this.stage.openEnd && !this.stage.stageDoor) stay = Math.max(1, Math.min(stay, Math.floor(this.duration - this.t)));
-    const chest = this.placeTreasure(spot, gift ? Infinity : stay);
+    const chest = this.placeTreasure(spot, gift ? Infinity : stay, 0, sown);
     chest.gift = !!gift;
     chest.scheduledSlot = bonus ? null : this.scheduledTreasureSlots[at] ?? null;
     // more-treasures (Wind-Up Key): a scheduled one may bring another, a little after it goes
     if (!bonus && Math.random() < this.mods.moreTreasures) {
-      const next = this.t + (T.extra ?? T.stay + 5);
+      const next = this.t + T.stay + 5;
       this.bonusTreasureAt.add(next);
       this.treasureTimesLeft.push(next);
       this.treasureTimesLeft.sort((a, b) => a - b);
@@ -2616,6 +2617,19 @@ export class Run {
     this.treasureLine = { chest, label: spot.label, unread: TREASURE_LINE, covered: false };
     if (!gift) this.stop('map', () => [{ sel: '#hud .map', round: true }], stay);   // a first run: the first Treasure to race for explains the minimap and the Elites on it
   }
+
+  // The light that goes ahead of a scheduled Treasure (a stage's `sower`: treasure-seed.js). Its spot is chosen a little early, the way
+  // to it measured, and the light sent just soon enough to get there as the Treasure is due (at once, if that has gone by). True once it is there
+  sow(sower) {
+    const S = this.sown ||= { spot: this.nextTreasureSpot(), at: 0 };
+    if (!S.spot || S.at) return !S.spot || this.t >= S.at;
+    const due = this.treasureTimesLeft[0], secs = sower.time(this.player.position, S.spot);
+    if (this.t < due - secs) return false;
+    S.at = Math.max(due, this.t + Math.min(secs * 0.9, 5));   // (a frame late is no matter; one pulled forward by a Wanted bug waits 5 s at most, so its light hurries)
+    sower.send(this.player.position, S.spot, S.at - this.t); sfx.seedRun(S.at - this.t);
+    return false;
+  }
+  unsow() { this.sown = null; this.stage?.sower?.clear(); }
 
   // The game stood still behind a menu, a pick, pause or the resume count (GameplaySystem): an unread line's
   // real-time toast ran out under it
@@ -2694,10 +2708,10 @@ export class Run {
     return first.clone();
   }
 
-  placeTreasure(at, stay, facing) {
+  placeTreasure(at, stay, facing, sown) {
     let t = this.roomTreasures.find((x) => !x.active);
     if (!t) this.roomTreasures.push(t = new RoomTreasure(this.scene, this.fx));
-    t.show(at, stay, facing);
+    t.show(at, stay, facing, sown);
     t.gift = false;
     t.scheduledSlot = null;   // pooled chests must never inherit an earlier scheduled reward
     this.firstRun.treasureAppeared();
@@ -2721,16 +2735,17 @@ export class Run {
 
   // somewhere else: away from you, in another part of the room from the last one, not one of the
   // last three spots (from the stage's open spots: flat, nothing overhead), never where the sun
-  // (a stage's `sun`) reaches before it fades. In a new world also no farther than `treasures.within` on foot
+  // (a stage's `sun`) reaches before it fades. In a new world also at least
+  // `treasures.beyond` from you, and no farther than `treasures.within` on foot
   nextTreasureSpot() {
-    const P = this.player.position, last = this.lastTreasureSpot, until = this.t + (this.stage.treasures?.stay || 0), { within = Infinity } = this.stage.treasures || {}, nav = this.enemies.nav;
+    const P = this.player.position, last = this.lastTreasureSpot, until = this.t + (this.stage.treasures?.stay || 0), { beyond = 0, within = Infinity } = this.stage.treasures || {}, nav = this.enemies.nav;
     const away = (sp) => { const line = Math.hypot(sp.at[0] - P.x, sp.at[2] - P.z), walk = nav?.ready ? nav.distAt(sp.at[0], sp.y, sp.at[2], 0.069) : Infinity; return walk < Infinity ? Math.max(line, walk) : line; };   // (the floor map can't say from everywhere: then the straight line)
     let near = this.spots || [];
     if (within < Infinity && near.length) { const d = new Map(near.map((sp) => [sp, away(sp)])), reach = Math.max(within, Math.min(...d.values())); near = near.filter((sp) => d.get(sp) <= reach); }   // (none that close: the closest)
     const ok = (sp, far, elsewhere) => Math.hypot(sp.at[0] - P.x, sp.at[2] - P.z) > far && this.sunrise.shaded(sp.at[2], until)
       && (!elsewhere || !last || (sp.area !== last.area && Math.hypot(sp.at[0] - last.at[0], sp.at[2] - last.at[2]) > 0.8 && !this.recentTreasureSpots.includes(sp.label)))
       && (elsewhere || !far || within === Infinity || !last || sp.at[0] !== last.at[0] || sp.at[2] !== last.at[2]);   // (so few are near in a new world: at least never the same one twice running)
-    for (const [far, elsewhere] of [[0.8, true], [0.5, true], [0.5, false], [0, false]]) {
+    for (const [far, elsewhere] of [...(beyond ? [[beyond, true], [beyond, false]] : []), [0.8, true], [0.5, true], [0.5, false], [0, false]]) {
       const c = near.filter((sp) => ok(sp, far, elsewhere));
       if (c.length) return c[Math.floor(Math.random() * c.length)];
     }
@@ -2761,10 +2776,11 @@ export class Run {
     const hit = W.castAll(V(x, y + 0.15, z), DOWN, 0.4);
     if (!hit) return { ok: false, why: 'no surface' };
     const sy = hit.point.y;
-    if (W.castAll(V(x, sy + 0.01, z), V(0, 1, 0), 0.3)) return { ok: false, why: 'covered overhead' };
-    // a ray that starts inside something (a kettle standing on the spot) passes through its faces
-    // without a hit, so also look down from well above: the first thing below must be the surface
-    const top = W.castAll(V(x, sy + 0.3, z), DOWN, 0.31);
+    const over = W.castAll(V(x, sy + 0.01, z), V(0, 1, 0), TALLEST);
+    if (over && (over.distance < 0.3 || over.normal?.y > 0)) return { ok: false, why: 'covered overhead' };      // (a top seen from below: it is inside)
+    // a ray that starts inside something (a kettle standing on the spot, a column of rock) passes through its faces
+    // without a hit, so also look down from above the tallest, or from under what is overhead: the first thing below must be the surface
+    const top = W.castAll(V(x, over ? over.point.y - 0.001 : sy + TALLEST, z), DOWN, TALLEST + 0.01);
     if (!top || top.point.y > sy + 0.01) return { ok: false, why: 'inside or under something' };
     // nothing beside it, low down or overhanging at the jelly's height (it would stand on it, too high to touch)
     for (const h of [0.015, 0.05, 0.09]) for (let i = 0; i < 8; i++) {
@@ -2862,7 +2878,7 @@ export class Run {
       // what stands round the arena and would hide the fight (the Clog's shower curtain and door) goes faint
       this.tpc.keepFaint((B.seeThrough || []).flatMap((n) => meshesNamed(this.scene, n)), LOOK.num('boss-see-through', 0.15));
       if (!B.sleeps) this.elites.clear();   // (else they sleep on, out where they lie)
-      this.roomTreasures.forEach((t) => t.hide());
+      this.roomTreasures.forEach((t) => t.hide()); this.unsow();
       this.bossWalls.forEach((m) => { m.visible = true; if (m.userData.field) showForceField(m.userData.field, true, CONTENT.bosses[B.kind]?.skills.arrival?.barrier||0); });
       const p = here ? P.position : new THREE.Vector3(...B.playerStart);
       this.world.focus(p, 1);
@@ -2948,16 +2964,13 @@ export class Run {
   // a new world's Boss's XP, once its ending is over
   bossXp() { if (this.stage.test && this.bossWon && this.boss) this.xpDrops.drop(this.boss.center(), 1, 30); this.sweepXp(); }
 
-  // boss-levels (Fish Food): `n` Treasures that still have levels to go, picked at random, each go up one. None to go: one stackable
-  // Treasure you own gains a copy (one a Boss, however many Fish Foods; never Fish Food's own). Says so after `wait` ms
+  // boss-levels (Fish Food): `n` Treasures that still have levels to go, picked at random, each go up one. Says so after `wait` ms
   feedTreasures(n, wait = 0) {
     if (!n) return;
-    let can = shuffle([...this.owned].map((id) => TREASURES.find((t) => t.id === id)).filter((t) => t && t.levels.length > 1 && this.owned.count(t.id) < t.stack)).slice(0, n);
-    const levels = can.length > 0;
-    if (!levels) can = shuffle(TREASURES.filter((t) => this.owned.has(t.id) && t.levels.length === 1 && t.id !== this.mods.owners.bossLevels && this.takeable(t))).slice(0, 1);
-    for (const t of can) this.addCopy(t);
+    const can = shuffle(this.levelable()).slice(0, n);
+    for (const t of can) this.addLevel(t);
     if (!can.length) return can;
-    const line = `${this.ownerName('bossLevels', 'Fish Food')}: ${levels ? `${can.map((t) => t.name).join(' and ')} level up!` : `${can[0].name} gains a copy!`}`, tell = () => this.hud.toast(line, 2600, '', can);
+    const line = `${this.ownerName('bossLevels', 'Fish Food')}: ${can.map((t) => t.name).join(' and ')} ${can.length > 1 ? 'level' : 'levels'} up!`, tell = () => this.hud.toast(line, 2600, '', can);
     if (wait) this.later(tell, wait); else tell();
     return can;
   }
@@ -3662,7 +3675,7 @@ export class Run {
     h.setXp(this.level, this.xp, xpToNext(this.level), this.purse);
     if (this._hudItemsOf !== this.owned || this._hudItemsV !== this.owned.version || this._hudItemsE !== this.evolved.length) {
       this._hudItemsOf = this.owned; this._hudItemsV = this.owned.version; this._hudItemsE = this.evolved.length;
-      h.setItems([...this.evolved.map((id) => EVOLUTIONS.find((e) => e.id === id)), ...[...this.owned].map((id) => { const t = TREASURES.find((x) => x.id === id), n = this.owned.count(id); return n > 1 ? { ...t, count: n } : t; })]);
+      h.setItems([...this.evolved.map((id) => EVOLUTIONS.find((e) => e.id === id)), ...[...this.owned].map((id) => { const t = TREASURES.find((x) => x.id === id); return t.levels.length > 1 ? { ...t, text: t.levelText[Math.min(this.owned.count(id), t.levels.length) - 1], count: this.owned.count(id) } : t; })]);
     }
     h.setCooldowns(this.cooldowns());
     const [c0, c1] = this.stage.clock, signs = this.stage.signs;

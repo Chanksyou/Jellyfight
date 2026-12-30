@@ -31,10 +31,10 @@ story('mire/every-bog-can-be-walked', {
     const maps = Array.from({ length: 8 }, (_, i) => {
       const L = makeMire(300 + i); let n = 0, wet = 0;
       for (let x = -3.6; x <= 3.6; x += 0.09) for (let z = -3.6; z <= 3.6; z += 0.09) { const y = L.at(x, z); n++; wet += y < 0; }
-      return { shut: lost(L.H).length + cut(L.H).length, wet: +(wet / n).toFixed(2), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, tops: Math.min(...L.tops.map((t) => r3(L.at(t.x, t.z)))), hags: L.hags.length, tallest: r3(Math.max(...L.hags.map((g) => L.at(g.x, g.z)))) };
+      return { shut: lost(L.H).length + cut(L.H).length, wet: +(wet / n).toFixed(2), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, tops: Math.min(...L.tops.map((t) => r3(L.at(t.x, t.z)))), tiers: new Set(L.tops.map((t) => t.tier)).size, high: L.tops.filter((t) => t.tier === 2).length, hags: L.hags.length, tallest: r3(Math.max(...L.hags.map((g) => L.at(g.x, g.z)))) };
     });
     const tall = maps.map((m) => m.tallest);
-    return ok(maps.every((m) => m.shut === 0 && m.wet > 0.17 && m.wet < 0.35 && m.corners === 3 && m.tops > 0.25 && m.hags > 7) && new Set(maps.map((m) => m.wet + ' ' + m.tops)).size > 5 && Math.min(...tall) > 0.25 && Math.max(...tall) - Math.min(...tall) > 0.1, { maps });
+    return ok(maps.every((m) => m.shut === 0 && m.wet > 0.17 && m.wet < 0.35 && m.corners === 3 && m.tops > 0.16 && m.tiers >= 2 && m.high <= 1 && m.hags > 7) && new Set(maps.map((m) => m.wet + ' ' + m.tops)).size > 5 && Math.min(...tall) > 0.25 && Math.max(...tall) - Math.min(...tall) > 0.1, { maps });
   },
 });
 
@@ -244,10 +244,10 @@ story('mire/a-phone-can-draw-it', {
       stand(x, z, Math.atan2(x, z)); step(20); gfx.render();
       seen.push([gfx.frameInfo.calls, gfx.frameInfo.triangles, M.meadow.drawn]);
     }
-    const H = M.hazards, s = H.swells[0], d = H.dews[0]; let shown = 0; const drawn = (m) => { shown += m.geometry.instanceCount > 0; };
+    const H = M.hazards, s = H.swells[0], d = H.dews.reduce((a, b) => (L.slope(a.x, a.z) < L.slope(b.x, b.z) ? a : b)), counts = []; const drawn = (m) => { counts.push(m.geometry.instanceCount); };
     stand(s.x + 0.3, s.z, Math.PI / 2); H.light(s.x, 0.05, s.z, null); step(20); gfx.render(); drawn(H.skins.mesh); drawn(H.flames.mesh);
-    stand(d.x + 0.06, d.z, Math.PI / 2); step(90, () => H.threads.mesh.geometry.instanceCount > 0); gfx.render(); drawn(H.threads.mesh); drawn(H.drops);
-    const more = APT.renderer.info.programs.length - built; GAME.render();
-    return ok(seen.every(([d, t, n], i) => d <= 160 && t < (i < 3 ? 320000 : 400000) && n > 300) && shown === 4 && more === 0, { seen, shown, more });
+    stand(d.x + 0.08 * d.size, d.z, Math.PI / 2); step(90, () => H.threads.mesh.geometry.instanceCount > 0); gfx.render(); drawn(H.threads.mesh); drawn(H.drops);
+    const shown = counts.filter((n) => n > 0).length, more = APT.renderer.info.programs.length - built; GAME.render();
+    return ok(seen.every(([d, t, n], i) => d <= 160 && t < (i < 3 ? 320000 : 400000) && n > 300) && shown === 4 && more === 0, { seen, shown, counts, more });
   },
 });

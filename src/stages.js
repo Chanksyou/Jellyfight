@@ -13,11 +13,9 @@ export const STAGES = [STAGE1, STAGE2, STAGE3, STAGE4];
 export const APARTMENT = [...STAGES];   // the apartment's own acts, on every page (STAGES has a new world's act in it on that act's page)
 const KEY = 'jellyrun.act';
 // a test world stands in for an act on this page (boot.js ?jungle=1: jungle.js)
-// Its areas are much bigger, so its scheduled Treasures wait this much longer than the apartment's (22 s -> 33 s)
-export const WILD_STAY = 1.5;
-// ... and turn up at most this far from the jelly (m), about half the map across
-export const WILD_REACH = 3.6;
-export const useStage = (stage) => { STAGES[stage.id - 1] = stage; stage.treasures = { ...stage.treasures, stay: stage.treasures.stay * WILD_STAY, extra: stage.treasures.stay + 5, within: WILD_REACH }; };   // (extra: s until a Wind-Up Key's own, as in the apartment)
+// Its scheduled Treasures wait as long as the apartment's, and turn up between a quarter and three quarters of the way across the map from the jelly (m; it is 7.2 across): going for one is a choice, not a detour
+export const WILD_REACH = [1.8, 5.4];
+export const useStage = (stage) => { STAGES[stage.id - 1] = stage; stage.treasures = { ...stage.treasures, beyond: WILD_REACH[0], within: WILD_REACH[1] }; };
 // "Again, Little Light", the other game: its acts in order, each its own address (?jungle=1). One run goes through all four
 // (run.js nextAct), begun from the pick of a world (world-pick.js). Such a run counts as the apartment's does (run.js wildRun): scored, paid in Pearls, and kept to be gone on with in a place of its own (keepWild).
 // `kind`: its Boss in the Treasure book (collection.js)

@@ -115,6 +115,9 @@ varying vec4 vSkin;
 varying vec2 vDeep;
 uniform vec3 uBarkA, uBarkB, uMossA, uMossB, uCrust;
 uniform float uSap, uGrain;     // (uGrain: how short the plates of its bark are, along it)
+#define HAS_ULAND
+uniform highp sampler2D uLand;
+uniform sampler2D uPaint;
 ${SHARED}${WOOD}
 //head
 void main() {
@@ -124,12 +127,17 @@ void main() {
   vec3 n = W.n, col = W.col; vec4 tuft = W.tuft; float high = W.high, moss = W.moss;
   // the light on it, as on the ground (jungle-shader.js LAND)
   vec4 w = texture2D(uWeave, onMap(vAt.xz)), ground = texture2D(uGlowMap, onMap(vAt.xz));
-  vec3 moon = uMoon * canopy(vAt.xz), j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float d2 = dot(j, j), rained = wetAt(vAt.xz), damp = max(rained, 0.6 * (1.0 - moss) * smoothstep(0.75, 0.35, open));
-  col *= 1.0 - 0.35 * damp;
+  float foot = smoothstep(0.13, -0.005, vAt.y - texture2D(uLand, onMap(vAt.xz)).r), dark = texture2D(uPaint, onMap(vAt.xz)).g;
+  float seam = foot * foot;
+  col = mix(col, uMossA * 0.55, foot * 0.65 * (1.0 - moss));
+  vec3 moon = uMoon * canopy(vAt.xz) * (1.0 - 0.92 * dark), j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float d2 = dot(j, j), rained = wetAt(vAt.xz), damp = max(rained, 0.6 * (1.0 - moss) * smoothstep(0.75, 0.35, open));
+  col *= (1.0 - 0.35 * damp) * (1.0 - 0.68 * seam);
   vec3 half_ = normalize(j * inversesqrt(d2 + 1e-6) + eye / far), light = uJellyColor * uJellyLight / (d2 + uJellySoft.x);
-  vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight + moon * max(0.0, dot(n, uMoonDir)) + light * 1.25 * mix(uJellySoft.y * 0.6, 1.0, max(0.0, dot(j / sqrt(d2 + 1e-6), n))) + ground.rgb * 2.2 * uEmit;
+  vec3 skyShade = mix(vec3(1.0), vec3(0.78, 0.89, 1.06), dark * 0.5);
+  vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.48 * dark) * skyShade + moon * max(0.0, dot(n, uMoonDir)) + light * 1.25 * mix(uJellySoft.y * 0.6, 1.0, max(0.0, dot(j / sqrt(d2 + 1e-6), n))) + ground.rgb * 2.2 * uEmit;
   col *= L * open * (0.7 + 0.7 * high);
   col += (light * 0.16 + moon * 0.1) * open * (0.25 + 0.75 * damp) * (1.0 - 0.8 * moss) * high * pow(max(0.0, dot(n, half_)), 22.0);
+  col += wetSky(n, eye / far, damp * open * (1.0 - moss) * high);
   //last
   float sick = w.b * w.b;
   col = mix(col, col * vec3(0.34, 0.24, 0.24), min(1.0, w.b * 1.3));
@@ -143,7 +151,7 @@ void main() {
 // the material: also, a land's own lines for it (mire-water.js SOAK: `head` before main, `last` once it is lit, `far` what it fades into)
 export function rootSkin(uniforms, name, also = {}) {
   const c = (n, d) => ({ value: lit(n, d) });
-  return new THREE.ShaderMaterial({ name, vertexShader: VERTEX, fragmentShader: FRAGMENT.replace('//head', also.head || '').replace('//last', also.last || '').replace('uFarOff', also.far || 'uHaze'), uniforms: { ...uniforms, uDetail: { value: closeUp() }, uSap: { value: LOOK.num('jungle-rim-sap', 1) }, uGrain: { value: LOOK.num('jungle-rim-grain', 1) }, uCrust: c('jungle-rim-lichen', '#7c897c'), uBarkA: c('jungle-bark-a', '#2b211c'), uBarkB: c('jungle-bark-b', '#8a7058'), uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654') } });
+  return new THREE.ShaderMaterial({ name, vertexShader: VERTEX, fragmentShader: FRAGMENT.replace('//head', also.head || '').replace('//last', also.last || '').replace('uFarOff', also.far || (uniforms.uForestWay ? 'forestAir(-eye)' : 'uHaze')), uniforms: { ...uniforms, uDetail: { value: closeUp() }, uSap: { value: LOOK.num('jungle-rim-sap', 1) }, uGrain: { value: LOOK.num('jungle-rim-grain', 1) }, uCrust: c('jungle-rim-lichen', '#7c897c'), uBarkA: c('jungle-bark-a', '#2b211c'), uBarkB: c('jungle-bark-b', '#8a7058'), uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654') } });
 }
 
 export class Rim {

@@ -103,6 +103,13 @@ vec3 rippleAt(vec2 p) {
 }
 `;
 export const WATER = /* glsl */`${RIPPLE}
+// The bank cuts off the sky. A broken sliver of sky catches the curved
+// surface just outside it. Depth follows the actual shoreline, even on a bend.
+vec3 bankLight(vec3 waterColor, float depth, float grain, float facing) {
+  float edge = (1.0 - smoothstep(0.006, 0.036, depth)) * uSurface.y;
+  float bead = 1.0 - smoothstep(0.0015, 0.007, abs(depth - 0.009));
+  return waterColor * (1.0 - 0.48 * edge) + uSky * edge * bead * smoothstep(0.3, 0.68, grain) * (0.18 + 0.48 * (1.0 - facing));
+}
 uniform float uBent; uniform vec3 uShoal, uDeep, uFoam, uAlive;
 // deep: m of water; n: its surface; wave: the ripples there; a, b: the drifting noise; foam: 0..1; alive: how much light lives in it.
 // Gives what it throws back, and how much of the bed it hides
@@ -118,9 +125,9 @@ vec4 water(vec3 at, float deep, vec3 n, vec3 wave, vec4 a, vec4 b, float foam, f
   float bent = max(0.0, 1.0 - abs(texture2D(uNoise, bed * 2.1 + vec2(uT * 0.013, 0.0)).g - texture2D(uNoise, bed * 2.3 - vec2(0.0, uT * 0.017)).g) * 7.0);
   c += light * uShoal * bent * (bent + max(0.0, wave.z) * 2.0) * uBent * exp(-deep * 14.0) * smoothstep(0.004, 0.02, deep) * still;
   // the canopy upside down: gaps of sky between dark leaves, bent by every wave
-  float glance = 0.03 + 0.97 * pow(1.0 - max(0.0, dot(n, v)), 4.0);
+  float glance = 0.17 + 0.83 * pow(1.0 - max(0.0, dot(n, v)), 4.0);
   vec4 over = texture2D(uNoise, (at.xz + r.xz / max(0.3, r.y) * 0.9) * 0.42);
-  c += uSky * mix(uNight, 1.0, 0.3) * glance * (0.18 + 1.1 * smoothstep(0.42, 0.6, over.r * 0.75 + over.g * 0.25));
+  c += uSky * mix(uNight, 1.0, 0.3) * glance * (0.08 + 1.55 * smoothstep(0.43, 0.59, over.r * 0.75 + over.g * 0.25));
   // the jelly in it: where the eye's ray comes off the water and passes close by its body, stretched and broken by the waves
   vec3 to = uJ + vec3(0.0, 0.05, 0.0) - at;
   float off = length(to - r * max(0.0, dot(to, r)));
@@ -129,6 +136,7 @@ vec4 water(vec3 at, float deep, vec3 n, vec3 wave, vec4 a, vec4 b, float foam, f
   float lean = dot(n, normalize(v + normalize(to))), moon = dot(n, normalize(v + uMoonDir));
   c *= 1.0 - 0.45 * smoothstep(0.0, 0.5, dot(wave.xy, normalize(at.xz - uJ.xz + 1e-4)));
   c += uJellyColor * pow(max(0.0, lean), 60.0) * min(1.0, length(wave.xy) * 4.0) * exp(-near * 3.5) * 0.5 + uMoon * pow(max(0.0, moon), 900.0) * (0.2 + canopy(at.xz)) * 0.9 * smoothstep(0.5, 0.62, b.b * 0.6 + a.b * 0.4);   // (broken up: a whole moon would be a white patch)
+  c = bankLight(c, deep, b.g, clamp(dot(n, v), 0.0, 1.0));
   c = mix(c, uFoam * (light * 0.85 + 0.03), foam * 0.8);
   // what lives in it glows when it is stirred, and goes out where a bug fouls it
   vec4 w = texture2D(uWeave, onMap(at.xz));
@@ -198,7 +206,7 @@ export class Pools {
         vec3 wave = rippleAt(vW.xz), n = normalize(vec3((a.r - b.r) * 0.14 - wave.x * 0.42, 1.0, (a.g - b.g) * 0.12 - wave.y * 0.42));
         float lace = smoothstep(0.004, 0.0, deep) * smoothstep(0.5, 0.66, b.g) * 0.14;
         vec4 c = water(vW, deep, n, wave, a, b, lace, vLife * vLife * 0.3, 1.0);
-        c.rgb = mix(c.rgb, uHaze * c.a, vAir);
+        c.rgb = mix(c.rgb, forestAir(vW - cameraPosition) * c.a, vAir);
         gl_FragColor = c;
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

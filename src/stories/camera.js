@@ -267,7 +267,8 @@ for(const [ending,onPhone] of [['victory',false],['death',false],['restart',fals
   phone:onPhone,
   about:'Cabinets, stove and every kitchen fixture stay faint throughout the Vacuum fight, even off the camera rays; their original opaque materials and collision return after '+ending+'.',
   setup(){fresh({elites:false});},
-  play(){const {APT,tpc,run,world}=G(),parts=[];APT.scene.traverse(m=>{if(m.isMesh&&m.userData.noCameraFade)parts.push(m);});
+  play(){const {APT,tpc,run,world}=G(),parts=[];G().batcher.sync();G().GAME.compile();   // (first whatever an earlier story left unbuilt: only the fight's own shaders count)
+    APT.scene.traverse(m=>{if(m.isMesh&&m.userData.noCameraFade)parts.push(m);});
     const before=parts.map(m=>({material:m.material,visible:m.visible,collides:world.colliders.includes(m)})),programs=APT.renderer.info.programs.length;
     startVacuum('charge');step(60);const missed=parts.filter(m=>!tpc.keep.has(m)||![].concat(m.material).every(mat=>mat.transparent&&mat.opacity<=.16));
     G().batcher.sync();G().GAME.compile();const newShaders=APT.renderer.info.programs.length-programs;   // (none built; one fewer when an earlier story's kept fade copy gave way to the kitchen's)

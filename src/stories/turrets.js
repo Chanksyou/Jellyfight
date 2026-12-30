@@ -104,7 +104,7 @@ story('treasures/turret-fires-the-type-attack', {
 });
 
 story('treasures/turret-levels', {
-  about: 'Jelly Mould: every 8 s (6 s at level 2, 4 s at level 3) a little jelly with 35 Health (70 and 105) and 60% of Attack damage (80% and 100%); it lasts 8 s, then 12 s at level 2 and 12 s at level 3. In play its timer sets one down on the floor under the jelly.',
+  about: 'Jelly Mould: every 8 s (6 s at level 2, 4 s at level 3) a little jelly with 25 Health (50 and 75) that fires for 50% of the hit (65% and 80%); it lasts 8 s, then 12 s and 16 s. In play its timer sets one down on the floor under the jelly.',
   setup: () => setup(),
   play() {
     const { run } = G(), times = [];
@@ -116,6 +116,6 @@ story('treasures/turret-levels', {
     }
     step(60 * 11);
     const T = run.turrets.list[0], floor = T && Math.abs(T.position.y - run.player.position.y) < 0.02;
-    return ok(times.join() === '8/8/35/0.6,6/12/70/0.8,4/12/105/1' && floor, { times, placed: run.turrets.list.length, floor, at: T?.position.toArray() });
+    return ok(times.join() === '8/8/25/0.5,6/12/50/0.65,4/16/75/0.8' && floor, { times, placed: run.turrets.list.length, floor, at: T?.position.toArray() });
   },
 });

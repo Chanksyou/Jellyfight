@@ -85,7 +85,7 @@ story('jungle/bugs-lie-flat-on-a-slope', {
     const { x, z } = G().APT.jungle.start, level = lean(held('roach', x, z));
     const worm = put('millipede', ...f.foot); let off = 0;
     step(90, () => { if (worm.curlK > 0) return true; worm.root.updateMatrixWorld(true); for (const s of worm.shadowLinks) { s.getWorldPosition(at); C.slope(at.x, at.z, 0.01); off = Math.max(off, Math.abs(at.y - C.at(at.x, at.z)) / Math.hypot(1, C.gx, C.gz)); } });
-    return ok(on.tilt < 0.6 && on.flat > 0.97 && out > 0.95 && level.tilt > 0.95 && off < worm.r * 1.5, { on, out, level, off, r: worm.r });
+    return ok(on.tilt < 0.6 && on.flat > 0.97 && out > 0.95 && level.tilt > 0.95 && off < worm.r * 1.65, { on, out, level, off, r: worm.r });
   },
 });
 

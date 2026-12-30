@@ -2,6 +2,54 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1360 makes every Treasure grow by levels: taking one again raises its level, and nothing has copies any more. Cards give damage as a percent of Attack damage and say "bugs" or "enemies" in place of "Not Elites or the Boss". Reworks Burst Pod, Fuse Burr, Ghost Pollen, Mistleaf, Quarry Lantern, Rolling Geode, Sea Sponge, Thornpuff, Bell's Favour, Bleeding Barb, Brood Bud, Drumcap, Ember Berry, Geyser Pod, Keen Claw, Numbing Spine, Pale Grub, Racing Heart, Rime Bloom, Seeker Pod, Storm Seed, Sweet Thorn, Thrumming Shell, Bioluminescent Wake and Blister Pod (and their household twins). Ghost Pollen, Drumcap and Burst Pod now work on Elites and the Boss too. Rime Bloom slows bugs at every level. Mending Moss is Rare. Smuggler's Cut gives +8% Attack damage whenever a Treasure levels up. Removes Gilded Scale, Snapjaw Leaf, Spinecoat, Spore Drift and Storm Thistle.
+
+v1359 brings the new world's level-up and Treasure picks to life: the land you stand in moves behind them, its own growth reaches in from the corners, each choice grows from a root or hangs from a branch with its icon in a bloom, light flies from the jelly or the pod to every reel as it lands, rarer finds burst brighter, and the choice you take blooms as the land rushes past you back into play.
+
+v1358 keeps Treasures out of the rock in the Sourmere, the Paleshore and the Morrowstrand: beside the tall columns of the Broodkeeper's ground a beaten Elite's could land inside one, where the jelly could not reach it. The check that a spot is open looked down from 30 cm up, which was inside a taller rock; it now looks from above the tallest.
+
+v1357 stops sounds being cut off in the middle, worst in the new world's second act. An Elite's wingbeats and steps used to cut each other and your own hits short, several times a second; now they wait their turn, and any sound that does make way fades out gently. The bog's background sound asks about half as much of a phone, the jungle's and the apartment's ask less too, and sounds made of several voices are cleared away as soon as they end, so a long fight has less to fall behind on. The run log now notes if a device's sound ever fell behind.
+
+v1356 gives the Living Jungle richer colours and deeper shade: near-white moonlight in place of blue, browner earth and bark, greener moss, stronger leaf colours, less light at the foot of what grows, and a contrast grade that every quality level draws (`--grade-darks-jungle`, `--grade-mids-jungle`). Its moss lies the way it does on a real forest floor, in clumps with bare earth showing between them, the clover, ferns and other leaves have a real leaf's veins, the Puffcaps a dry, cracked cap and a barky stalk, and the Mossbacks a shell of ringed plates and a scaly hide, all from photo scans. The Sourmere, the Paleshore and the Morrowstrand each have deeper contrast and richer colours of their own: greener moss and brown peat, warm minerals against blue shade, and warm sand against a deep sea.
+
+v1355 has the jungle's Siltlings climb the undercut lip of the river bank, where they could jump up or down it in a few frames. Once well, the Nightmantle no longer brushes its belly on a narrow ridge of sand on its way back from the sea. Two stories that failed by luck, the Siltling's and the Holdfast's climb, no longer do.
+
+v1354 Turn along the Jungle river and the mist brightens toward the moon while the forest on the other side stays dark.
+
+v1353 Shadows soften under the Bog’s snags, the Salt Flats’ trees and the arches of Morrow Sands. Leaves and creatures catch the light as you turn toward the moon or dawn.
+
+v1352 Softens the edges of shadows on the ground and fades light shafts before they cut through a hillside. Brightens the Jungle haze when you face the moon. Bog shadows take on a cool green, salt catches pale turquoise light, and the sand warms in the dawn. A fine grain softens bands in dark skies on Medium and High.
+
+v1351 - Acidic Bog: Elite causeways now wind along natural dry peat ridges and around hags instead of cutting straight elevated ramps, with varied Elite arena heights per run.
+
+v1350 words Crit bonuses one way: Laser Pointer reads "+10% Crit chance and +100% Crit damage." (still 2x to 3x), and Nail Clipper and Lucky Sparkle no longer repeat the 2x every Crit does. No numbers changed. `descriptions-follow-the-formula` now fails a card that gives a Crit's total.
+
+v1349 stops Bell's Favour, Fish Food and the Pawn Shop's Trade from handing out copies of Treasures that have no levels. With nothing left to level up they give nothing: Trade is greyed out, and Bell's Favour and Fish Food are only offered while a Treasure you own can still level up.
+
+v1348 - Morrow Sands now routes its trails with shared terrain-aware pathfinding (`routeGrid`) around natural crescent dunes, tidal creeks, bays, the rock-pool reef, and the river, with adaptive road smoothing that keeps surrounding dunes natural while preserving the Black Stair waterfall, walk-under stone arch, Broodkeeper, Holdfast, and dry trails. - Morrow Sands varies its three Elite grounds across elevation tiers (at least two distinct tiers, at most one high ground) and extends the open-beach tidal creek slightly seaward so shoreline noise never dams its mouth.
+
+v1347 brings the Elderbell's ball of gold light to the Acidic Bog, the Salt Flats and the Morrow Sands: it comes in along her root there, beats its way past the jelly over ground and water, and the Treasure opens where it stops.
+
+v1346 redraws what is overhead in the jungle, first seen as a run opens: the trunks part into limbs, great boughs reach in over the land hung with leafy sprays, and hazy moonlight shows between the crowns, in place of one flat sheet of leaves. The jelly now begins as a shining ball of light in the Elderbell's heart, and the light fades into the jelly as it drifts down.
+
+v1345 sends a ball of gold light ahead of each timed Treasure in the Living Jungle: it leaves the Elderbell, goes slowly along her root and through the ground past you, beating as it goes, and becomes the Treasure's pod where it stops, right on time. The jungle's teal lights dim for a moment as it sets off, and its trail glows in the ground for about 6 s. Your time to reach it starts once the pod is up. A first run's first Treasure still appears right by you. Treasures in Again, Little Light now wait 22 s, as in the apartment (they waited 33 s).
+
+v1344 the jungle's river moves like water: it runs quick in the narrows and on the outside of a bend, curls back in eddies where the banks open and beside a waterfall, parts round stones, and carries its foam off downstream in strings that come apart. The bog's stream and the coast's creek flow the same way.
+
+v1343 adds a soft sky sheen to wet ground and bark, a broken glint along river and bog banks, mineral deposits on salt plates and darker grains where waves recede.
+
+v1342 puts each timed Treasure in Again, Little Light between a quarter and three quarters of the map from you (1.8 to 5.4 m; it was 0.5 to 3.6 m), so going for one is a real choice between the Treasure and the fight. You still have 33 s. A first run's first Treasure still appears right by you, and the apartment is as it was.
+
+v1341 generates terrain-informed Elite arena elevations (lowland clearings, midground shelves, and highland cliffs) and terrain-aware paths in the Living Jungle instead of three identical straight ramps.
+
+v1340 turns "Where will you wake?" into two scrolling cards: Again, Little Light is big, on the left and selected, with Play on it, and the apartment waits smaller on the right. A tap, swipe, the wheel or the arrow keys go to the other card, and only the big one starts a run. A mouse passing over a card no longer selects it.
+
+v1339 makes Again, Little Light the default on "Where will you wake?": its card is selected as the screen opens, carries a New tag and "The latest world. Start here.", and comes first on a touch screen (left, or on top on a tablet held upright). A mouse left resting where Play was no longer selects the apartment.
+
+v1338 bakes directional terrain and prop shadows into the Living Jungle and Acidic Bog, separates direct moonlight from cool skylight on terrain, lets foliage receive baked terrain shadows, angles creature shadows to match each land's light (keeping the jelly's landing cue centered), and adds ground-seam contact darkening on roots, snags, and Heartroots.
+
+v1337 keeps Mossbacks from stretching their legs down Jungle cliffs.
+
 v1336 gives the new world a last pulse, a skippable farewell, echoes of earlier jellies and a quick way back into the jungle. Run details keeps the full results and score submission.
 
 v1335 changes the Loomwalker's Tune: it taps three of its five threads and leaves two silent, and the ground of those two simply stays dark, with no white glow. The ground of each thread it taps lights up as a spider's web, light running out from the tap along the thread and off to both sides, with dew where the strands cross. When the threads swing they show as bundles of fine strings in place of a pink haze. Its Damage, timing and height are as they were, but with two safe sections in place of one it is a little easier.

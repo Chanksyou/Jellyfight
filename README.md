@@ -59,9 +59,8 @@ The VS Code "Live Server" extension also works.
 Every agent, from any company, starts at `AGENTS.md`: it sends each kind of task to a playbook with the owner's requirements, a scorecard and how it's reviewed.
 The owner's taste is in `docs/taste/`, the shared rules are in `CLAUDE.md`, and tools other than Claude Code find the skills through `.agents/skills/`.
 Branches start with `claude/` for Claude Code, `ag/` for Antigravity and `codex/` for Codex.
-Start a task on a feature branch, implement and check the change, then ask the other agent to review it.
-Commit and push the branch, open a pull request, and merge only when
-you are ready to release: changes to `main` automatically deploy to Cloudflare.
+Every change takes the same seven steps, in `CLAUDE.md` under "The workflow"; `node tools/ready.mjs` is the check before each push.
+Changes to `main` automatically deploy to Cloudflare.
 Use separate worktrees and branches if both agents are editing at the same time.
 
 One-time setup in each fresh clone (Node.js/npm and Git required), from the repo root:
@@ -109,6 +108,8 @@ Stories use a fixed default seed, reset independently for each story.
 Reproduce
 another set of rolls with `node tests/run.mjs --seed=42` (combine with a story
 filter for a focused replay).
+`node tests/run.mjs elites --seeds=10` plays each of those stories on ten seeds, in a shuffled order after the first, and tallies the ones that pass only by luck or by what played before them.
+`--changed` narrows a run to the stories this branch adds or edits, and `--minutes=N` stops it starting new plays after N minutes.
 Failures print the story seed and save a screenshot
 under `.wrangler/story-failures/`.
 The fast check also proves the random generator
@@ -172,7 +173,7 @@ That's act 1; act 2 is the hallway and the bathroom (below).
   While an elite fights you, its name and health show under the clock (gold), and every elite has a big outlined health bar over it, green to red as it's worn down.
   Marked enemies (Sticky Note, acid puddles: they take 50% more damage) show a little skull with red eyes over them.
 - **Treasures in the room:** five a run, at 0:15, 1:00, 1:45, 2:45 and 3:45, a treasure turns up somewhere else in the room as a small golden chest (glowing softly and twinkling, and on the minimap) and waits 22 s, its ring on the floor draining and blinking as time runs out.
-  In Again, Little Light it waits 33 s, because the areas are bigger, and turns up at most 3.6 m away.
+  In Again, Little Light it turns up 1.8 to 5.4 m away.
   Reach it in time for a treasure pick; otherwise it fades away.
   A chest's light tells what its pick holds: a room chest glows Rare blue (its ring too), an elite's chest Epic purple — and the pick keeps the promise, always holding a Rare from a room chest and an Epic from an elite's.
   Touch one and it strains first (shaking, squashing down, creaking, its glow swelling) then the lid pops with a thump and a little jingle as the treasure bursts out in that colour; then it sits open and glowing for a beat before the pick is offered, so the pop can actually be seen (the pick screen used to arrive on the pop's own frame and cover it): a room chest is a quick snap, an elite's builds for most of a second, and the ring's timer waits while it opens.
@@ -186,6 +187,7 @@ That's act 1; act 2 is the hallway and the bathroom (below).
   Act 2 and the dev modes (1 on 1, fight the boss) are never a first run, and a dev run doesn't count as played.
   The stories `first-run/the-first-minute` and `phone/the-first-minute` play the whole sequence.
 - **Two worlds:** after the jelly pick (or at once, on a first run), "Where will you wake?" offers two games (`src/world-pick.js`): Escape the Apartment, and Again, Little Light, four acts through the Living Jungle, the Acidic Bog, the Salt Flats and the Morrow Sands.
+  Again, Little Light is the newest: it is tagged New and is the big card selected as the screen opens, and a tap, swipe, wheel or arrow key goes to the smaller one beside it.
   A run there counts as the apartment's does: score, Pearls, Achievements (all but those about the apartment's own Bosses, Elites and rooms), golden awards, jelly types and the Deep End.
   Dev tools, or one of its later acts opened by its own address, save nothing.
 - **Jelly types:** every run after a player's first starts on the pick screen: Normal, Fire, Lightning, Ice, Poison, Wind, Glitter or Tentacle (`content/jellies.kdl`, `src/jelly-types.js`).
@@ -202,15 +204,15 @@ That's act 1; act 2 is the hallway and the bathroom (below).
   It's kept quiet: the room in one tone with faint footprints of the big furniture, you as a cyan arrow (the way the jelly faces), small red dots for bugs, and coloured dots for what's worth going to (gold treasures, orange elites, red boss), with a tiny ▲ / ▼ when one is well above or below you.
   A treasure or elite further away than the map shows waits on its rim, in its direction.
 - **Treasures** come from treasures in the room (the golden chests), beaten elites' chests, the starting pick and the Boss reward: pick 1 of 3 to keep all run, each **Common, Rare, Epic or Legendary**.
-  The pick screen's cards read name, big icon, the rarity written out, what it does, and — when the take grows a treasure already held — a `Lv 1 → Lv 2` / `×1 → ×2` line; the whole card is washed in its rarity's colour, harder the rarer it is, a Legendary with a gold sheen that sweeps across the card.
+  The pick screen's cards read name, big icon, the rarity written out, what it does, and — when the take grows a treasure already held — a `Lv 1 → Lv 2` line; the whole card is washed in its rarity's colour, harder the rarer it is, a Legendary with a gold sheen that sweeps across the card.
   Pick one and it pulses while its icon flies up to the treasure toast and the two unpicked cards burn away.
   Where a pick comes from decides what it offers: room chest options use 60% Common / 30% Rare / 8% Epic / 2% Legendary; elite chest options use 40% / 40% / 15% / 5% at 0 Luck, with no minimum-rarity guarantee.
   Luck and eligible pools adjust these odds.
-  Boss rewards remain Legendary only. **Stacking:** a treasure without levels can be taken again and adds up (3 copies unless it says otherwise, at most 5; ×2 in the HUD); rule-changers and every Legendary are one of a kind.
-  There are 104.
-  The newer kinds: **converters** that grow one stat with another (Medicine Ball: Attack damage per 10 max Health; Roller Skate, Paperclip Chain, Piggy Bank, Spare Change, Tea Bag), **conditionals** (Dry Sock in the air, Hot Water Bottle under 30% Health), **on-hurt** ones (Windowsill Cactus; Toaster Cord, where a tentacle lashes back at the bug that hit you), **procs** (Static Balloon, Thumbtack, Fly Swatter), kill growers with a cap (Dustpan) and Health crumbs (Meatball, Leftover).
+  Boss rewards remain Legendary only. **Levels:** taking a treasure again raises its level (at most 5; the number in the HUD); rule-changers and every Legendary have one level.
+  There are 110.
+  The newer kinds: **converters** that grow one stat with another (Medicine Ball: Attack damage per 10 max Health; Roller Skate, Paperclip Chain, Piggy Bank, Spare Change, Tea Bag), **conditionals** (Dry Sock in the air, Hot Water Bottle under 30% Health), **on-hurt** ones (Rubber Duck, Hand Mirror), **procs** (Thumbtack, Toy Rocket) and Health crumbs (Meatball, Leftover).
   A tentacle line (Spaghetti Strand +1 Tentacle, Tape Measure reach, Chopsticks speed, Stinging Nettle damage) and Spring Insole (Jump height) raise stats nothing else did; Wind-Up Key brings about 20% more treasures into the room and Can Opener hits Elites and the Boss harder. **Legendary** (14): the six elements, Hand Mirror (reflects a hit every 15 s), Snooze Button (once a run, a lethal hit leaves you at half), Disco Ball (bubbles echo to the next bug for 65% damage), Bubble Bath (a ring of 8 bubbles every 4 s), Hot Water Bottle, Power Bank (every element fires 50% faster), Cat Toy Mouse (a wind-up mouse that hits the nearest bug for 30 every 10 s) and Notebook (4 cards a Level).
-  The rest: the six elements and their 30 upgrades, bubble upgrades, stat boosts (regen, dodge, damage, range), Brotato-style trade-offs (a glass cannon, life steal, bait that brings more bugs and more XP) and slow growers (+max Health or damage every N kills), things that attack on their own (a chord every 5 s, remote zaps, orbiting fairy lights, a burning moonbeam, Lego traps that burst, big glowing bowling marbles, slowing cold snaps, auras), and rule-benders (marks that make enemies take more damage, more XP, better or more level-up cards, slower bugs). **Levels:** the treasures with a trick of their own whose numbers can grow have three levels: Bobby Pin, Gold Ring, Reed Stick, Sticky Note, Cotton Ball, Rubber Duck, Whale, Baby Bottle, Bath Salt, Guitar Pick, Bath Bomb, Ice Cube, TV Remote, Lego Brick, Marble, Fairy Lights, Magnifying Glass, Glow Stick, Fridge Magnet and Houseplant.
+  The rest: the six elements and their 30 upgrades, bubble upgrades, stat boosts (regen, dodge, damage, range), Brotato-style trade-offs (a glass cannon, life steal, bait that brings more bugs and more XP) and slow growers (+max Health or damage every N kills), things that attack on their own (a chord every 5 s, remote zaps, orbiting fairy lights, a burning moonbeam, Lego traps that burst, big glowing bowling marbles, slowing cold snaps, auras), and rule-benders (marks that make enemies take more damage, more XP, better or more level-up cards, slower bugs). **Levels:** the treasures with a trick of their own whose numbers can grow have three levels: Bobby Pin, Reed Stick, Sticky Note, Cotton Ball, Rubber Duck, Whale, Baby Bottle, Bath Salt, Guitar Pick, Bath Bomb, Ice Cube, TV Remote, Lego Brick, Marble, Fairy Lights, Magnifying Glass, Glow Stick, Fridge Magnet and Houseplant.
   You can only be offered the level after the one you have; the card says **Lv 2** or **Lv 3** and what it adds.
   A critical hit shows a bright star-flash on the bug, and a slowed bug a turning frost ring under it (`--crit`, `--slowed` in `content/look.css`).
 - **The Vacuum** comes when the timer runs out: a robot vacuum that powers on in front of the kitchen.
@@ -313,7 +315,7 @@ That's act 1; act 2 is the hallway and the bathroom (below).
   After a Solo he **bows** on the floor, and the Encore is **Exposed** while he does, so hits do 1.5x: 2 bars, or 4 if no hit reached the jelly during his Solo, then he goes home to the booth.
   The Encore's camera pulls back and aims toward the stage, so a DJ on the floor stays in view, head to feet.
   The Wall of sound replaces the old speaker pulse that used to play in every set.
-  The fight's code and numbers are listed in `docs/agents/where-things-live.md` (`src/encore.js`, `content/bosses.kdl`).
+  The fight's code and numbers are listed in `docs/agents/map/apartment.md` (`src/encore.js`, `content/bosses.kdl`).
 
 **Music:** an adaptive soundtrack synthesized in the browser (`src/music.js`), in the spirit of Risk of Rain 2.
 Exploring plays "Puddle Drift", inspired by Daft Punk's Tron: Legacy score: dark string pads, then a pulsing sequenced analog bass that carries the song, a slow arpeggio, deep half-time drums and toms, and a low brass lead as more bugs close in and the night gets later, with no bright highs to distract; the Vacuum fight plays "Domestic Machinery", after deadmau5's "HR 8938 Cephei" but dubbier: pumping supersaw chords, a wobbling reese bass that speeds up as the Vacuum weakens, risers into every phrase, and a supersaw lead once it's below about 60% health; its suction drags the whole mix through a dub filter.
@@ -336,7 +338,7 @@ Most changes are edits to plain-text files, not code. `CLAUDE.md` is the full ma
   On the test jungle's hills and the Acidic Bog's banks every walking bug climbs any slope or cliff (`src/bug-crawl.js`), and none walks into a Sourpool.
   Where a bug walks, how it arrives and how it times its attacks are set by `chase`, `climbs`, `hover` and the `arrive`, `attack-gap`, `notice`, `lose-track` and `startle` lines in `content/waves.kdl`.
 - **`content/waves.kdl`**: how fast bugs arrive, how many at once (living bugs only: the elites and the boss don't take a place), how much tougher they get, and from when each kind appears.
-- **`content/treasures.kdl`**: all 102 treasures, each a name, icon, text and effect words (and `stack=N` for stackable ones, or `level 2 text="…" { … }` / `level 3 …` blocks for ones that level up), e.g. `pierce 3`, `crit chance=0.2 mult=2`, or `every 5 { ring 0.13 dmg=1 push=0.035 }`.
+- **`content/treasures.kdl`**: all the treasures, each a name, icon, text and effect words (and `levels=N` when each level is the same words once more, or `level 2 text="…" { … }` / `level 3 …` blocks that write each out), e.g. `pierce 3`, `crit chance=0.2 mult=2`, or `every 5 { ring 0.13 dmg=1 push=0.035 }`.
   A new treasure that combines existing effects needs no code.
 - **`content/look.css`**: colours and render numbers: the night fill, haze, bloom, the jelly's size, colour, glow and light, how much enemies glow, gut colours, the camera, and how often and how sharp the game draws (frame-rate cap, pixel ratio range, how many lamps a phone lights at once).
 
@@ -349,7 +351,7 @@ Baking the light also needs `pip install bpy pillow` (Blender 5.3 as a Python mo
 The campaign bot supports ranged, close-range and rooting styles, chooses offered rewards with seeded priorities, and carries earned builds through all four acts.
 Use `node tests/balance.mjs --seeds=10,11 --styles=ranged --act-only` for a small single-act check.
 Use `node tests/clear.mjs lighterFluid --build=candle --seeds=10,11` to measure an upgrade against its prerequisite, or `node tests/matchup.mjs` for treasures, live Epic cards and evolutions against different enemies.
-Both encounter tools support the same styles and base/max treasure copies; stationary remains their default.
+Both encounter tools support the same styles and first/top treasure levels; stationary remains their default.
 Add `--add=id` for a paired build comparison or `--synergy=itemA+itemB` for base/A/B/A+B tests.
 Reports are JSON Lines, with progress on stderr; save them and compare revisions with `node tests/compare-balance.mjs before.jsonl after.jsonl`.
 [Commands, measurements and limitations](docs/agents/balance-tools.md).
@@ -364,7 +366,7 @@ They stay open for the tab (sessionStorage).
 A boss from another act reloads the game into that act first, like a 1 on 1 elite pick.
 (There is no generic "other act" jump any more — with more than two acts it stopped meaning anything; the Layout editor and the pickers are how you get to another act.)
 
-**🧪 Test kit** (`src/test-kit.js`) tries any treasure or evolution on the run in front of you: search or filter by rarity, **+** adds a copy (or the next level, or an evolution), **−** takes one away, and the row up top shows what you have. **New test run** starts a clean one with the waves off and you unable to die (both are toggles); **Spawn 10 roaches** or **a mixed pack** of this act's bugs puts something in front of you to try it on.
+**🧪 Test kit** (`src/test-kit.js`) tries any treasure or evolution on the run in front of you: search or filter by rarity, **+** adds a treasure (or its next level, or an evolution), **−** takes one away, and the row up top shows what you have. **New test run** starts a clean one with the waves off and you unable to die (both are toggles); **Spawn 10 roaches** or **a mixed pack** of this act's bugs puts something in front of you to try it on.
 The game holds still while it's open; **▶ Play with this** carries on.
 
 **🐞 1 on 1** lists every enemy (each bug, plus every act's elites; picking an elite from another act reloads the game into that act first): pick one and a fresh run starts with just it, no waves, scheduled treasures or boss.
@@ -593,7 +595,7 @@ The wood furniture's veneers (`veneer-kitchen`, `veneer-oak`, `veneer-walnut`) a
 The bathroom's wall tile (`tile-white`) is ["Long White Tiles"](https://polyhaven.com/a/long_white_tiles), its floor tile (`tile-dark`) is ["Granite Tile"](https://polyhaven.com/a/granite_tile), the kitchen's backsplash is ["Rounded Square Tiled Wall"](https://polyhaven.com/a/rounded_square_tiled_wall) and its counter (`counter-stone`) is ["Granite Tile 03"](https://polyhaven.com/a/granite_tile_03), all from Poly Haven, CC0.
 The corduroy sofa's texture (`sofa-corduroy`) is drawn in code by `tools/textures.py`, so it needs no credit.
 `tools/textures.py` resized each one and matched its colour to the drawn texture it replaces.
-The jungle's and the bog's scanned soil, rock and bark (`land-scans`) are ["Gravel 015"](https://ambientcg.com/a/Gravel015), ["Rock 023"](https://ambientcg.com/a/Rock023) and ["Bark 001"](https://ambientcg.com/a/Bark001) from ambientCG, CC0; the salt shore's crust (`shore-scans`) is ["Rock 045"](https://ambientcg.com/a/Rock045), and the coast's sand, black rock and sandstone (`coast-scans`) are ["Ground 026"](https://ambientcg.com/a/Ground026), ["Rock 016"](https://ambientcg.com/a/Rock016) and ["Rock 004"](https://ambientcg.com/a/Rock004), all from ambientCG, CC0.
+The jungle's and the bog's scanned soil, rock and bark (`land-scans`) are ["Gravel 015"](https://ambientcg.com/a/Gravel015), ["Rock 023"](https://ambientcg.com/a/Rock023) and ["Bark 001"](https://ambientcg.com/a/Bark001) from ambientCG, CC0; how the jungle's moss lies and the veins of its leaves (`jungle-scans`) are ["Moss 001"](https://ambientcg.com/a/Moss001) and ["Leaf 001"](https://ambientcg.com/a/Leaf001) from ambientCG, CC0; the salt shore's crust (`shore-scans`) is ["Rock 045"](https://ambientcg.com/a/Rock045), and the coast's sand, black rock and sandstone (`coast-scans`) are ["Ground 026"](https://ambientcg.com/a/Ground026), ["Rock 016"](https://ambientcg.com/a/Rock016) and ["Rock 004"](https://ambientcg.com/a/Rock004), all from ambientCG, CC0.
 `tools/land-scans.py` keeps how light and how high each is, not its colour.
 
 The marble-pot snake plant prop (`tools/props-src/marble-snake.glb`) is made from ["Snake Plant 1 Low Poly"](https://sketchfab.com/3d-models/snake-plant-1-low-poly-19ab859398904931bbe42406230e4fe0) by THEAPPXR, licensed under [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/); `tools/prop-import.mjs` cut its triangles, baked its pot texture and shading into vertex colours and shrank its leaf texture.

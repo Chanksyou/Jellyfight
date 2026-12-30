@@ -141,10 +141,12 @@ export function compileWaves(nodes, enemies, file = 'content/waves.kdl') {
   return w;
 }
 
-// treasure "id" name="…" icon="…" text="…" rarity="…" attack=#true stack=N { effect words… }
-//   or with levels instead of stack=:  { words…  level 2 text="…" { words… }  level 3 text="…" { words… } }
+// treasure "id" name="…" icon="…" text="…" rarity="…" attack=#true levels=N { effect words… }: its words once more each level
+//   or with each level written out:  { words…  level 2 text="…" { words… }  level 3 text="…" { words… } }
 const TIERS = ['common', 'rare', 'epic', 'legendary'];   // the ids of TREASURE_RARITY (stats.js)
-const STACK_DEFAULT = 3, STACK_MAX = 5;
+const LEVELS_MAX = 5;
+// a levels=N treasure's text at level i (0 = the first): each number that grows is written {level 1|level 2|...}
+const textAt = (text, i) => text.replace(/\{([^}]*)\}/g, (_, v) => v.split('|')[i]);
 // not-for="tentacle …": the attacks (a jelly's attack=, content/jellies.kdl) a card or treasure does
 // nothing for, so it isn't offered to a run with one of them (with the types switch on)
 const notFor = (v, where, id) => {
@@ -169,7 +171,8 @@ export function compileTreasures(nodes, file = 'content/treasures.kdl') {
     if (seen.has(id)) throw new Error(`${where}: there are two treasures called "${id}"`);
     seen.add(id);
     for (const k of ['name', 'icon', 'text']) if (typeof n.props[k] !== 'string') throw new Error(`${where}: "${id}" needs ${k}="…"`);
-    if (n.props.stack !== undefined && !(Number.isInteger(n.props.stack) && n.props.stack >= 1)) throw new Error(`${where}: "${id}" stack= must be a whole number, 1 or more`);
+    const count = n.props.levels ?? 1;
+    if (!(Number.isInteger(count) && count >= 1 && count <= LEVELS_MAX)) throw new Error(`${where}: "${id}" levels= must be a whole number from 1 to ${LEVELS_MAX}`);
     if (n.props.rarity !== undefined && !TIERS.includes(n.props.rarity)) throw new Error(`${where}: "${id}" rarity= must be one of ${TIERS.join(', ')}, not "${n.props.rarity}"`);
     // `level 2 text="…" { words }`, `level 3 …`: the treasure levels up when you take it again,
     // and each level is its whole word list (replacing the one before)
@@ -181,18 +184,19 @@ export function compileTreasures(nodes, file = 'content/treasures.kdl') {
       if (typeof L.props.text !== 'string') throw new Error(`${at}: "${id}" level ${i + 2} needs text="…" (what it adds, for the pick card)`);
       if (!L.children.length) throw new Error(`${at}: "${id}" level ${i + 2} does nothing (give it effect words)`);
     });
-    if (lv.length && n.props.stack !== undefined) throw new Error(`${where}: "${id}" has levels, so it doesn't take stack= (its levels are its copies)`);
+    if (lv.length && n.props.levels !== undefined) throw new Error(`${where}: "${id}" writes its levels out, so it doesn't take levels= too`);
+    const grows = [...n.props.text.matchAll(/\{([^}]*)\}/g)];
+    if (count > 1 && !grows.length) throw new Error(`${where}: "${id}" has ${count} levels, so its text says what each gives: "+{10|20|30}% Crit chance."`);
+    if (grows.some((g) => g[1].split('|').length !== count)) throw new Error(`${where}: "${id}" needs ${count} numbers in each { | } of its text, one a level`);
     const rarity = n.props.rarity ?? 'common', vocabulary = [...base, ...lv.flatMap((L) => L.children)].map((w) => w.name);
-    // Stacking: a treasure without levels stacks (STACK_DEFAULT copies unless stack= says), up to
-    // STACK_MAX; Legendary treasures, the elements and their upgrades are one of a kind
-    const unique = rarity === 'legendary';
-    if (n.props.stack > STACK_MAX) throw new Error(`${where}: "${id}" stack=${n.props.stack} is too many (at most ${STACK_MAX})`);
-    if (unique && n.props.stack > 1) throw new Error(`${where}: "${id}" is Legendary, so it's one of a kind (no stack=)`);
+    if (rarity === 'legendary' && count + lv.length > 1) throw new Error(`${where}: "${id}" is Legendary, so it has one level`);
     const words = (list) => list.map((w) => makeWord(TREASURE_WORDS, w, `${file}:${w.line}`));
-    const levels = [words(base), ...lv.map((L) => words(L.children))];
+    const first = words(base), once = (k) => first.map((fx) => (m) => fx(m, k));   // k: the level that adds it, for the words that keep a timer or count of their own
+    const levels = lv.length ? [first, ...lv.map((L) => words(L.children))] : Array.from({ length: count }, (_, i) => Array.from({ length: i + 1 }, (_, k) => once(k)).flat());
     out.push({
       needs: n.props.needs ?? null,   // offered only once you own this treasure (an element's upgrades: its base)
       needsStat: needsStat(n.props['needs-stat'], where, id),   // offered only once that stat is above 0 (shield treasures: you have a Shield bar)
+      needsLevels: !!n.props['needs-levels'],   // offered only while a Treasure you own can still level up (Fish Food; run.js takeable)
       needsCooldown: !!n.props['needs-cooldown'],   // offered only once a Treasure you own has a cooldown to shorten (Pocket Watch; run.js hasStat)
       lowHealth: !!n.props['low-health'],   // low-health=#true: works off low Health or spends it, so not offered once Pot Lid holds you at 1 of 1 (always full)
       notWith: String(n.props['not-with'] ?? '').split(/\s+/).filter(Boolean),   // not-with="id id": never offered while you own one of those treasures
@@ -200,8 +204,8 @@ export function compileTreasures(nodes, file = 'content/treasures.kdl') {
       heals: n.props.heals === 'regen' ? 'regen' : !!n.props.heals,   // heals=#true: only gives back Health, so not offered once health-to-shield (Pot Lid) is owned; heals="regen": through Health regen, so not once no-regen has it at 0 either
       retired: !!n.props.retired,     // retired=#true: never offered with jelly types on (a tentacle Treasure that becomes a Tentacle Attack upgrade)
       notFor: notFor(n.props['not-for'], where, id),            // never offered to a run with one of these attacks
-      id, name: n.props.name, icon: n.props.icon, text: n.props.text, attack: !!n.props.attack, stack: lv.length ? lv.length + 1 : unique ? 1 : n.props.stack ?? STACK_DEFAULT, rarity,
-      effects: levels[0], levels, levelText: [n.props.text, ...lv.map((L) => L.props.text)],
+      id, name: n.props.name, icon: n.props.icon, text: textAt(n.props.text, 0), attack: !!n.props.attack, rarity,
+      effects: levels[0], levels, levelText: lv.length ? [n.props.text, ...lv.map((L) => L.props.text)] : levels.map((_, i) => textAt(n.props.text, i)),
       vocabulary,
     });
   }
@@ -227,9 +231,9 @@ export function compileUpgrades(nodes, jellies, file = 'content/upgrades.kdl') {
     const where = `${file}:${n.line}`;
     if (n.name !== 'upgrade') throw new Error(`${where}: expected "upgrade", got "${n.name}"`);
     if (!jellies[n.props.jelly]) throw new Error(`${where}: "${n.args[0]}" jelly= must be one of ${Object.keys(jellies).join(', ')}, not "${n.props.jelly}"`);
-    for (const k of ['rarity', 'stack']) if (n.props[k] !== undefined) throw new Error(`${where}: "${n.args[0]}" takes no ${k}= (an Attack upgrade is one of a kind)`);
+    for (const k of ['rarity', 'levels']) if (n.props[k] !== undefined) throw new Error(`${where}: "${n.args[0]}" takes no ${k}= (an Attack upgrade is one of a kind)`);
   }
-  const asTreasures = nodes.map((n) => ({ ...n, name: 'treasure', props: { ...n.props, stack: 1 } }));
+  const asTreasures = nodes.map((n) => ({ ...n, name: 'treasure', props: { ...n.props } }));
   const out = compileTreasures(asTreasures, file).map((t, i) => ({ ...t, jelly: nodes[i].props.jelly, upgrade: true }));
   for (const u of out) if (u.needs && out.find((x) => x.id === u.needs).jelly !== u.jelly) throw new Error(`${file}: "${u.id}" needs="${u.needs}", an upgrade of another jelly`);
   return out;
@@ -544,10 +548,7 @@ export function compileMods(ids, evolved = [], upgrades = [], jelly = null, pres
   for (const t of CONTENT.treasures) {
     const n = ids.count ? ids.count(t.id) : ids.has(t.id) ? 1 : 0;
     if (!n) continue;
-    owned(m, t.id, () => {
-      if (t.levels.length > 1) { for (const fx of t.levels[Math.min(n, t.levels.length) - 1]) fx(m, 0); return; }   // a levelled treasure: its level's words, once
-      for (let copy = 0; copy < n; copy++) for (const fx of t.effects) fx(m, copy);   // stackable treasures apply once per copy
-    });
+    owned(m, t.id, () => { for (const fx of t.levels[Math.min(n, t.levels.length) - 1]) fx(m, 0); });   // its level's words
   }
   return m;
 }

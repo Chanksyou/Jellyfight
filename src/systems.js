@@ -189,7 +189,13 @@ void main() {
     vec3 d3 = c - jellyPos;
     float r = length(d3), h = length(d3.xz);
     away += d3.xz / max(h, 1e-4) * jellyPush * max(0.0, 1.0 - r / jellyReach);
-  } else away = vec2(0.0);   // the jelly's own stays straight below it (but for the sun's)
+  } else {
+    #ifdef HILLS
+      away *= 0.28;   // subtle directional tail in the new world while its center stays directly underneath as the landing cue
+    #else
+      away = vec2(0.0);   // the jelly's own stays straight below it (but for the sun's)
+    #endif
+  }
   if (sunK > 0.0 && c.z < sunLine) {   // in act 4's sun: from it, crisper and longer as the day comes
     vec2 s = -normalize(sunDir.xz) * length(sunDir.xz) / max(sunDir.y, 0.2);
     away = mix(away, s, sunK);
@@ -202,7 +208,7 @@ void main() {
   if (k > 1e-4) {
     vec2 u = away / k, q = p.xz - c.xz;
     float along = max(0.0, dot(q, u)), st = min(stretchMax - 1.0, k * (leanBase + leanPerM * caster.x));
-    p.xz += u * (along * st + hw * shift * min(1.0, k));
+    p.xz += u * (along * st + hw * shift * (1.0 - caster.y) * min(1.0, k));
   }
   vLook = vec3(dark, soft, length(position.xz) * caster.z);
   vJelly = caster.y;
@@ -260,7 +266,7 @@ const shapeKey = (o) => `proxy:${o.kind ?? o.constructor.name}`;
 // softer one at the height of that surface, found by a few casts a frame in turn and remembered, so the cost stays
 // the same however big the crowd.
 export class ShadowSystem {
-  constructor({ state, scene, world, player, cfg, enemies, arena = false }) {
+  constructor({ state, scene, world, player, cfg, enemies, arena = false, moon = null }) {
     Object.assign(this, { state, world, player, cfg, enemies });
     this.shapes = new ShadowShapes();
     this.jellyCell = this.shapes.put('jelly', (x, z) => {   // the bell, with a soft tail behind it where the tentacles trail
@@ -279,6 +285,7 @@ export class ShadowSystem {
     this.cast = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('caster', this.cast);
     const L = BAKED_LIGHT.uniforms, A = BAKED_AO.uniforms, n = (k, d) => ({ value: LOOK.num(k, d) });
+    const moonLean = moon ? LOOK.num('shadow-wild-lean', 0.45) * Math.min(1.6, Math.hypot(moon.x, moon.z) / Math.max(0.35, moon.y)) : 0;
     this.u = {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), atlas: { value: this.shapes.texture }, core: n('shadow-core', 0.3),
       // the baked light grid and act 4's sun, shared with the room (not copies: they follow the act and the dawn)
@@ -287,7 +294,7 @@ export class ShadowSystem {
       jellyPos: { value: new THREE.Vector3(0, -1e4, 0) }, jellyReach: n('jelly-light-reach', 0.4), jellyPush: n('shadow-jelly-push', 0.6),
       jellyTint: { value: new THREE.Color() }, bugTint: { value: corruption.on ? new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')).multiplyScalar(LOOK.num('jungle-corrupt-shadow', 0.14)) : new THREE.Color(0) },
       ...(hills.map && { uHills: { value: hills.map }, uHillsMap: { value: new THREE.Vector2(hills.scale, hills.offset) } }),
-      keyDir: { value: new THREE.Vector3(...LOOK.nums('shadow-arena-key', [-0.4, 1, 0.5])) }, keyK: { value: arena ? LOOK.num('shadow-arena-lean', 0.6) : 0 },
+      keyDir: { value: moon ? moon.clone() : new THREE.Vector3(...LOOK.nums('shadow-arena-key', [-0.4, 1, 0.5])) }, keyK: { value: arena ? LOOK.num('shadow-arena-lean', 0.6) : moonLean },
       leanBase: n('shadow-lean', 0.9), leanPerM: n('shadow-lean-per-m', 8), stretchMax: n('shadow-stretch-max', 2.5), shift: n('shadow-shift', 0.15),
       minDark: n('shadow-min-dark', 0.35), lightLo: n('shadow-light-lo', 0.05), lightHi: n('shadow-light-hi', 0.6), oneSided: n('shadow-one-sided', 0.4), softBetween: n('shadow-soft-between', 0.4),
       flicker: n('shadow-candle-flicker', 0), time: { value: 0 },

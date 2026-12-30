@@ -119,7 +119,7 @@ const VACUUM = {
 };
 clip('vacuum-charge', VACUUM);
 
-// --- the trailer's scenes (docs/agents/where-things-live.md, "The trailer"): real play filmed 16:9 with `--wide --no-music`,
+// --- the trailer's scenes (docs/agents/map/tools.md, "The trailer"): real play filmed 16:9 with `--wide --no-music`,
 // cut to bars of 128 BPM (1.875 s) by tools/trailer.mjs. Not loops, no HUD unless a scene asks, the jelly takes no hit.
 export const BAR = 1.875;
 // `look`: the jelly in a player's own customised look for this film (character.js OPTIONS), put back after the story
@@ -376,3 +376,41 @@ roam('roam-livingroom', { act: 1, yaw: Math.PI / 4, pts: [[4.0, 3.7], [3.5, 3.1]
   about: 'Trailer: the empty living room at midnight, the jelly swimming and hopping across it toward the sofa (3.75 s).' });
 roam('roam-hall', { act: 2, yaw: 0, pts: [[2.75, 8.4], [2.75, 7.4], [2.7, 6.4], [2.7, 5.6]],
   about: 'Trailer: down the empty hallway, the jelly swimming and hopping toward the living room (3.75 s).' });
+
+// a land of the new world: its page is its own address (`query`)
+clip('seed-to-treasure', {
+  query: '?jungle=7', prerollMax: 17, loop: false, music: false, secs: 10,
+  about: 'The jungle: a ball of gold light leaves the Elderbell, beats its way down a root and past the jelly, and a Treasure opens where it ends (10 s).',
+  camera: () => behind(0.62, 0.95),
+  setup() {
+    fresh({ elites: false, treasures: true }); const { run, APT } = G(), J = APT.jungle;
+    tp(0.89, J.land.at(0.89, 0.12) + 0.01, 0.12, 0); run.t = 50; run.treasureTimesLeft = [65]; G().tpc.yaw = Math.atan2(0.89, 0.12) + 0.1;
+    run.sown = { spot: run.spots.reduce((a, b) => (Math.hypot(b.at[0] - 3, b.at[2] - 0.7) < Math.hypot(a.at[0] - 3, a.at[2] - 0.7) ? b : a)), at: 0 };   // (one of the land's own places, on the far side of the jelly from her) this.sent = J.sower.sent;
+  },
+  ready() { return G().APT.jungle.sower.sent > this.sent; },
+  pilot(dt) {   // the player sees it go by, turns after it and follows
+    const { run, player, APT } = G(), S = APT.jungle.sower, P = player.position, to = run.roomTreasures.find((c) => c.active)?.pos || (S.on ? S.head(this.head ||= V(0, 0, 0)) : null);
+    if (!to) return steer(0, 0, undefined, 0, dt);
+    const x = to.x - P.x, z = to.z - P.z, go = S.t > 3.6 ? 1 : 0; steer(x * go, z * go, Math.atan2(-x, -z), 1.5, dt);
+  },
+  check() { const c = G().run.roomTreasures.find((t) => t.active || t.opening !== null); return ok(!!c, { treasure: !!c }); },
+});
+
+// ... and in the lands after: it comes in over the edge along the Elderbell's root, and on into the land (10 s each)
+for (const [world, along, on] of [['mire', 2.4, 2.4], ['shore', 2.2, 2.4], ['coast', 2.2, 2.4]]) clip(`seed-to-treasure-${world}`, {
+  query: `?${world}=7`, prerollMax: 17, loop: false, music: false, secs: 10,
+  about: `The ${world}: a ball of gold light comes in along the Elderbell's root, beats its way past the jelly, and a Treasure opens where it stops (10 s).`,
+  camera: () => behind(0.62, 0.95),
+  setup() {
+    fresh({ elites: false, treasures: true }); const { run, APT } = G(), J = APT.jungle, way = J.sower.roads[0], i = way.S.findIndex((s) => s > along), [x, z] = way.line[i], [a, b] = way.line[Math.max(0, i - 20)], l = Math.hypot(x - a, z - b), X = x + (z - b) / l * 0.3, Z = z - (x - a) / l * 0.3;
+    tp(X, J.land.at(X, Z) + 0.01, Z, 0); run.t = 50; run.treasureTimesLeft = [65]; G().tpc.yaw = Math.atan2(X - a, Z - b); this.sent = J.sower.sent; this.seen = false;
+    const to = [X + (x - a) / l * on, Z + (z - b) / l * on], off = (s) => Math.hypot(s.at[0] - to[0], s.at[2] - to[1]); run.sown = { spot: run.spots.reduce((p, q) => (off(q) < off(p) ? q : p)), at: 0 };
+  },
+  ready() { const S = G().APT.jungle.sower; return S.sent > this.sent && Math.hypot(S.head(this.head ||= V(0, 0, 0)).x - G().player.position.x, this.head.z - G().player.position.z) < 1; },
+  pilot(dt) {
+    const { run, player, APT } = G(), S = APT.jungle.sower, P = player.position, pod = run.roomTreasures.find((c) => c.active)?.pos, to = pod || (S.on ? S.head(this.head ||= V(0, 0, 0)) : null);
+    this.seen ||= !!pod; if (!to) return steer(0, 0, undefined, 0, dt);
+    const x = to.x - P.x, z = to.z - P.z, go = pod || (S.t * S.speed > along + 0.6) ? 1 : 0; steer(x * go, z * go, Math.atan2(-x, -z), 1.5, dt);
+  },
+  check() { return ok(this.seen, { treasure: this.seen }); },   // (the jelly may have it by now)
+});

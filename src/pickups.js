@@ -406,7 +406,8 @@ export class RoomTreasure {
   get pos() { return this.g.position; }
   get timed() { return Number.isFinite(this.stay); }
   // at: { at: [x, y, z], y, label } (a spot) or a Vector3; stay: seconds, or Infinity
-  show(at, stay = Infinity, facing = 0) {
+  // sown: a light ran here first (treasure-seed.js), and the pod grows where it ended, slower
+  show(at, stay = Infinity, facing = 0, sown = false) {
     this.spot = at.isVector3 ? null : at;
     this.stay = stay;
     this.left = stay;
@@ -440,7 +441,7 @@ export class RoomTreasure {
     this.g.visible = true;
     this.g.updateMatrixWorld(true);
     this.pingT = 1.2;             // the first ping a moment after it turns up
-    this.appeared = 0;
+    this.appeared = 0; this.grow = sown ? LOOK.num('seed-pod-grow', 0.8) : 0.35;
     this.fx.impact(_v.copy(this.g.position).setY(this.g.position.y + 0.02), this.tierColor, 0.04, 16);
     if (this.timed) {             // a scheduled Treasure turning up: a shimmer, a bigger flash, rising motes, the chest popping in
       sfx.treasureAppear();
@@ -478,9 +479,9 @@ export class RoomTreasure {
     const p = this.g.position;
     if (this.opening !== null) return this.stepOpening(dt);
     this.left -= dt;
-    if (this.appeared < 0.35 && !juice.calm) {   // pops in: up past full size, then settles
+    if (this.appeared < this.grow && !juice.calm) {   // pops in: up past full size, then settles
       this.appeared += dt;
-      const k = Math.min(1, this.appeared / 0.35);
+      const k = Math.min(1, this.appeared / this.grow);
       this.chest.scale.setScalar(1.5 * (1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2));   // ease out back
     }
     if (this.timed && (this.pingT -= dt) <= 0) {   // a small ping, quicker as it runs out
@@ -512,7 +513,7 @@ export class RoomTreasure {
       this.near += (reach - this.near) * Math.min(1, dt * 9);
       const wilt = this.timed ? Math.max(0, 1 - this.left / 4) : 0;
       this.posePod(0.04 + 0.06 * breathe + this.near * 0.4 + wilt * 0.3,
-        Math.min(1, this.appeared / 0.35) * (1 - wilt * 0.25));
+        (1 - (1 - Math.min(1, this.appeared / this.grow)) ** 2) * (1 - wilt * 0.25));
     }
     if (_v.copy(p).setY(p.y + 0.015).distanceTo(feet) < G || p.distanceTo(feet) < G * 0.9 || (flat < G * 0.9 && up > -0.02 && up < 0.12)) {
       this.opening = 0;

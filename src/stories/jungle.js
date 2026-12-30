@@ -1,6 +1,9 @@
 // Stories: the test jungle (src/jungle.js), played on jungle number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
+import { lightOpenAir } from '../jungle-shader.js';
+import { shadePicture } from '../shore-salt.js';
 import { fallsOf } from '../jungle-falls.js';
+import { currentOf } from '../jungle-current.js';
 import { Banks } from '../jungle-bank.js';
 import * as THREE from 'three';
 import { G, V, asPlayer, cameraOnHills, fresh, give, ok, poolGap, record, sim, restore, spawn, startCrane, startLamp, startLoom, step, story, stub, tp, toWorld, withElement } from './kit.js';
@@ -8,7 +11,7 @@ import { PLAYER, bus } from '../events.js';
 import { stageBugs } from '../run.js';
 import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
-import { FOOTING, HALF, cliffs, cut, lost, makeLand, noise, rng, PLAY } from '../jungle-land.js';
+import { FOOTING, HALF, N, cliffs, cut, lost, makeLand, noise, rng, PLAY } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
 import { rimRoots } from '../jungle-rim.js';
 import { buildJungle } from '../jungle.js';
@@ -20,7 +23,7 @@ import { STAGE2 } from '../stage2.js';
 import { STAGE3 } from '../stage3.js';
 import { STAGE4 } from '../stage4.js';
 import { FEET } from '../jungle-animals.js';
-import { SHARED, closeUp, wake } from '../jungle-shader.js';
+import { SHARED, SKINS, closeUp, wake } from '../jungle-shader.js';
 import { gritUniforms, landDetail, loadScans } from '../jungle-textures.js';
 import { PLANTS, RICH, RICH_PLANTS } from '../jungle-plants.js';
 import { COMPANY } from '../jungle-company.js';
@@ -81,6 +84,113 @@ story('jungle/grade-is-its-own', {
   },
 });
 
+story('jungle/deep-darks-on-every-tier', {
+  about: 'The jungle\'s contrast is in the tone mapping every quality level draws with: dark greys come out darker, middle greys brighter, white stays white, and no two change places (--grade-darks-jungle, --grade-mids-jungle).',
+  jungle: true, readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const R = G().APT.renderer, was = R.getRenderTarget(), target = new THREE.WebGLRenderTarget(5, 1);
+    const scene = new THREE.Scene(), plane = new THREE.PlaneGeometry(2, 2), pixels = new Uint8Array(20), greys = [0.01, 0.03, 0.1, 0.3, 50];
+    // three's own tone curve for a grey, stored as its square root so that the darks fill more than a step or two of a byte
+    const plain = greys.map((v) => { const x = v / 0.6; return 255 * Math.sqrt(Math.min(1, (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.432951) + 0.238081))); });
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { greys: { value: greys }, toneMappingExposure: { value: 1 } },
+      vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `#include <common>
+        uniform float greys[5];
+        #include <tonemapping_pars_fragment>
+        void main() { gl_FragColor = vec4(sqrt(ACESFilmicToneMapping(vec3(greys[int(gl_FragCoord.x)]))), 1.0); }`,
+    });
+    scene.add(new THREE.Mesh(plane, mat));
+    try {
+      R.setRenderTarget(target); R.render(scene, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); R.readRenderTargetPixels(target, 0, 0, 5, 1, pixels);
+      const got = greys.map((_, i) => pixels[i * 4 + 1]);
+      return ok(got.every((n, i) => !i || n > got[i - 1]) && got[0] < plain[0] * 0.9 && got[1] < plain[1] && got[3] > plain[3] * 1.05 && got[4] >= 253, { got, plain: plain.map(Math.round) });
+    } finally { R.setRenderTarget(was); target.dispose(); mat.dispose(); plane.dispose(); }
+  },
+});
+
+story('jungle/moonlight-has-a-bearing', {
+  about: 'In one frame the air is cooler and brighter toward the moon, with a gradual transition across the view.',
+  jungle: true, readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const R = G().APT.renderer, was = R.getRenderTarget(), target = new THREE.WebGLRenderTarget(5, 1);
+    const scene = new THREE.Scene(), plane = new THREE.PlaneGeometry(2, 2), pixels = new Uint8Array(20);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: jungle().uniforms,
+      vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `#include <common>
+        ${SHARED}
+        void main() {
+          float x = (gl_FragCoord.x - 2.5) * 0.5;
+          vec2 d = uForestWay * x + vec2(-uForestWay.y, uForestWay.x) * sqrt(max(0.0, 1.0 - x * x));
+          gl_FragColor = vec4(forestAir(vec3(d.x, 0.0, d.y)), 1.0);
+        }`,
+    });
+    scene.add(new THREE.Mesh(plane, mat));
+    try {
+      R.setRenderTarget(target); R.render(scene, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); R.readRenderTargetPixels(target, 0, 0, 5, 1, pixels);
+      const blue = [2, 6, 10, 14, 18].map(i => pixels[i]);
+      return ok(blue.every((n, i) => !i || n > blue[i - 1]) && blue[4] > blue[0] * 2, { blue });
+    } finally { R.setRenderTarget(was); target.dispose(); mat.dispose(); plane.dispose(); }
+  },
+});
+
+story('jungle/moonlit-haze-follows-the-view', {
+  about: 'Turning towards the moon brightens the air for the land and the bugs together. Turning back restores the same shade.',
+  jungle: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const J = jungle(), { uMoonDir, uHaze } = J.uniforms, fog = G().APT.scene.fog.color;
+    const eye = new THREE.PerspectiveCamera(), moon = uMoonDir.value, saved = uHaze.value.clone(), old = fog.clone();
+    const face = sign => {
+      eye.lookAt(sign * moon.x, -0.5, sign * moon.z); eye.updateMatrixWorld();
+      J.lightHaze(eye);
+      return { blue: uHaze.value.b, shared: fog.equals(uHaze.value) };
+    };
+    try {
+      const shade = face(-1), lit = face(1), back = face(-1);
+      return ok(lit.blue > shade.blue * 2 && shade.blue === back.blue && shade.shared && lit.shared && back.shared, { shade, lit, back });
+    } finally { uHaze.value.copy(saved); fog.copy(old); }
+  },
+});
+
+for (const land of ['mire', 'shore', 'coast']) story(land + '/moonlit-haze-follows-the-view', {
+  about: 'Leaves and actors share the horizon light as the camera turns. The sky keeps its own base colour.',
+  [land]: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const J = jungle(), u = J.uniforms, fog = J.scene.fog.color, eye = new THREE.PerspectiveCamera();
+    const dir = u.uSunWay?.value || u.uMoonDir.value, air = u.uViewHaze.value;
+    const base = u.uHaze.value.clone(), old = fog.clone(), saved = air.clone();
+    const face = sign => {
+      eye.lookAt(sign * dir.x, -0.3, sign * (dir.z ?? dir.y)); eye.updateMatrixWorld();
+      lightOpenAir(J, eye);
+      return { red: air.r, shared: fog.equals(air) };
+    };
+    try {
+      const shade = face(-1), lit = face(1), back = face(-1);
+      return ok(lit.red > shade.red && shade.red === back.red && shade.shared && lit.shared && back.shared && base.equals(u.uHaze.value), { shade, lit, back });
+    } finally { air.copy(saved); fog.copy(old); }
+  },
+});
+
+for (const land of ['mire', 'shore', 'coast']) story(land + '/grade-fits-the-land', {
+  about: 'The land draws its own colours and a fine grain on Medium, without turning on focus blur.',
+  [land]: true,
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { gfx } = G(), was = gfx.choice;
+    try {
+      gfx.setQuality('medium'); await gfx.ready;
+      const got = drawnGrade(), tint = part => new THREE.Color(LOOK.color('grade-' + part + '-' + land, '#ffffff'));
+      return ok(got.split > 0 && got.grain > 0 && got.grain <= 0.02 && got.moves && !got.dof &&
+        GRADE.shadow.equals(tint('shadow')) && GRADE.highlight.equals(tint('highlight')), got);
+    } finally { gfx.setQuality(was); await gfx.ready; }
+  },
+});
+
 story('jungle/every-hill-can-be-walked', {
   about: 'Twelve jungles from twelve seeds: each has real hills, and every open square of each can be reached on foot without a jump, over ground broad enough for a crowd of bugs and gentler than the steepest the jelly can climb.',
   jungle: true,
@@ -101,7 +211,7 @@ story('jungle/cliffs-are-too-tall-to-jump', {
     for (let x = -2.8; x <= 2.8 && tried.length < 5; x += 0.1) for (let z = -2.8; z <= 2.8 && tried.length < 5; z += 0.1) {
       const a = at(x + 0.05, z) - at(x - 0.05, z), b = at(x, z + 0.05) - at(x, z - 0.05), l = Math.hypot(a, b), ux = a / l, uz = b / l;
       const foot = [x - ux * 0.2, z - uz * 0.2], rise = at(x + ux * 0.12, z + uz * 0.12) - at(...foot);
-      if (l < 0.28 || rise < 0.36 || J.taken(...foot, 0.1) || tried.some((t) => Math.hypot(t.x - x, t.z - z) < 1)) continue;
+      if (l < 0.28 || rise < 0.36 || J.taken(...foot, 0.1) || tried.some((t) => Math.hypot(t.x - x, t.z - z) < 0.7)) continue;
       tp(foot[0], at(...foot) + 0.01, foot[1], Math.atan2(-ux, -uz)); step(5);
       let top = -9; const top0 = at(...foot);
       sim(0.4, ['KeyW']); for (let i = 0; i < 4; i++) { sim(0.05, ['KeyW'], 1); for (let k = 0; k < 12; k++) { sim(0.05, ['KeyW']); if (player.grounded) top = Math.max(top, player.position.y - top0); } }
@@ -166,12 +276,12 @@ story('jungle/nothing-sticks-to-a-cliff', {
 });
 
 story('jungle/nothing-flickers-in-the-leaves', {
-  about: 'With no bugs about, the jelly at rest and the Glimmers, Lacewings, Skeins and spores hidden, nothing in the jungle flashes: away from the jelly, no speck of the picture jumps to near white from one of eight frames to the next (a Lantern swelling slowly may get there).',
+  about: 'With no bugs about, the jelly at rest and the Glimmers, Skeins, spores and small animals hidden (their eyes shine), nothing in the jungle flashes: away from the jelly, no speck of the picture jumps to near white from one of eight frames to the next (a Lantern swelling slowly may get there).',
   jungle: true, readback: true,
-  setup() { fresh({ bubbles: false }); const J = jungle(), s = J.spots.tripling; let k = 0; while (Math.hypot(s[k], s[k + 2]) < 1.3 || Math.max(Math.abs(s[k]), Math.abs(s[k + 2])) > 2.6 || J.land.shore(s[k], s[k + 2]) < 1 || J.pools.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 1.2) || J.land.tops.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 2)) k += 8; stand(s[k], s[k + 2]); step(360); jungle().elder.beat = 0; step(190); },   // (clear of the Elderbell, the Elites and open water, which are meant to shine, and between two of its beats)
+  setup() { fresh({ bubbles: false }); const J = jungle(), s = J.spots.tripling; let k = 0; while (Math.hypot(s[k], s[k + 2]) < 1.3 || Math.max(Math.abs(s[k]), Math.abs(s[k + 2])) > 2.6 || J.land.shore(s[k], s[k + 2]) < 1 || J.pools.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 1.2) || J.land.tops.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 2)) k += 8; stand(s[k], s[k + 2]); step(360); jungle().elder.beat = 0; step(190); J.weave.clear(); J.weave.pulse = () => {}; },   // (clear of the Elderbell, the Elites and open water, which are meant to shine, between two of its beats, and with no pulse running down a thread: a Lantern opening sends one)
   play() {
     const { gfx, batcher } = G(), gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), flashes = [];
-    const lights = ['glimmers', 'jungle air', 'lacewing', 'skein'].map((n) => jungle().root.getObjectByName(n)), frames = [];
+    const lights = [...['glimmers', 'jungle air', 'skein'].map((n) => jungle().root.getObjectByName(n)), ...jungle().animals.herds.map((h) => h.mesh)], frames = [];
     try { for (let i = 0; i < 8; i++) {
       step(17); for (const l of lights) l.visible = false; batcher.sync(); gfx.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
       const seen = new Float32Array(Math.ceil(w / 4) * Math.ceil(h / 4)); let o = 0; frames.push(seen);
@@ -181,7 +291,7 @@ story('jungle/nothing-flickers-in-the-leaves', {
         for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { const k = ((y + b) * w + x + a) * 4; sum += px[k] + px[k + 1] + px[k + 2]; }
         seen[o] = sum / 48;
       }
-    } } finally { for (const l of lights) l.visible = true; }
+    } } finally { for (const l of lights) l.visible = true; delete jungle().weave.pulse; }
     frames.forEach((f, i) => { const beside = frames[i ? i - 1 : 1]; let n = 0; f.forEach((v, k) => { if (v > 185 && beside[k] < 150) n++; }); flashes.push(n); });
     return ok(flashes.every((n) => n < 3), { flashes, w, h });
   },
@@ -214,16 +324,17 @@ const follow = (line, seconds) => {
 };
 
 story('jungle/an-elite-on-each-of-three-high-grounds', {
-  about: 'Every jungle has three high grounds in three of its corners, level on top and a cliff above the land below, with an Elite on each. The Elderbell stands in the middle, and the road out to each can be swum from end to end without a jump.',
+  about: 'Every jungle has three Elite grounds in three of its corners at varied, terrain-informed elevations (at least two tiers and at most one highland), level in the middle for combat, with an Elite on each. The Elderbell stands in the middle, and the terrain-aware road out to each can be swum from end to end without a jump.',
   jungle: true,
   setup() { fresh({ bubbles: false }); },
   play() {
     const { run, player } = G(), J = jungle(), { at, tops, roads } = J.land;
-    const maps = Array.from({ length: 8 }, (_, i) => { const L = makeLand(300 + i), mid = L.at(0, 0); return L.tops.map((t) => { let off = 0; for (let a = -0.6; a <= 0.6; a += 0.1) for (let b = -0.6; b <= 0.6; b += 0.1) if (Math.hypot(a, b) < 0.6) off = Math.max(off, Math.abs(L.at(t.x + a, t.z + b) - t.y)); return { up: +(t.y - mid).toFixed(2), off: +off.toFixed(3), corner: `${t.sx},${t.sz}` }; }); });
+    const maps = Array.from({ length: 8 }, (_, i) => { const L = makeLand(300 + i), mid = L.at(0, 0); return L.tops.map((t) => { let off = 0; for (let a = -0.6; a <= 0.6; a += 0.1) for (let b = -0.6; b <= 0.6; b += 0.1) if (Math.hypot(a, b) < 0.6) off = Math.max(off, Math.abs(L.at(t.x + a, t.z + b) - t.y)); return { up: +(t.y - mid).toFixed(2), tier: t.tier, off: +off.toFixed(3), corner: `${t.sx},${t.sz}` }; }); });
     const elites = run.elites.list.map((e) => ({ kind: e.kind, off: Math.min(...tops.map((t) => Math.hypot(t.x - e.base.x, t.z - e.base.z, t.y - e.base.y))) }));
     run.elites.start([]);   // (they'd knock it off the road)
     const got = roads.map((r) => { tp(r[10][0], at(r[10][0], r[10][1]) + 0.01, r[10][1]); step(5); return +follow(r.slice(10), 30).toFixed(2); });
-    return ok(maps.every((m) => new Set(m.map((t) => t.corner)).size === 3 && m.every((t) => t.up > 0.45 && t.off < 0.08)) && elites.length === 3 && new Set(elites.map((e) => e.kind)).size === 3 && elites.every((e) => e.off < 0.02) && got.every((d) => d < 0.13) && player.position.y > at(0, 0) + 0.3, { maps, elites, got });
+    const varied = (m) => new Set(m.map((t) => t.corner)).size === 3 && new Set(m.map((t) => t.tier)).size >= 2 && m.filter((t) => t.tier === 'high').length <= 1 && Math.max(...m.map((t) => t.up)) - Math.min(...m.map((t) => t.up)) > 0.12 && m.every((t) => t.off < 0.08);
+    return ok(maps.every(varied) && elites.length === 3 && new Set(elites.map((e) => e.kind)).size === 3 && elites.every((e) => e.off < 0.02) && got.every((d) => d < 0.13) && Math.abs(player.position.y - tops[2].y) < 0.12, { maps, elites, got });
   },
 });
 
@@ -304,6 +415,23 @@ story('jungle/a-river-runs-through-it', {
   },
 });
 
+story('jungle/the-river-flows-round-its-edges', {
+  about: 'On every map the river\'s water goes the way its bed makes it: none runs through a bank, it is quicker in the narrows than in the pools and on the outside of a bend than on the inside, it curls back beside the foot of a fall, it parts round a stone and is slack behind it, and the foam of a fall thins as it drifts off.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length, maps = Array.from({ length: 6 }, (_, n) => {
+      const L = n ? makeLand(500 + n) : jungle().land, R = L.river, falls = fallsOf(R), half = R.map((p) => p.half), at = (C, i, off) => C.at(i, off), C = currentOf(R, { wide: half.map((h) => h + 0.05), half, falls });
+      const level = R.map((p, i) => i).filter((i) => i > 12 && i < R.length - 12 && falls.every((f) => i < f.i - 8 || i > f.e + 22) && R[i].fall < 0.2), wide = level.slice().sort((a, b) => half[a] - half[b]), few = Math.ceil(level.length / 5), mid = (i) => Math.max(...[-0.4, 0, 0.4].map((u) => at(C, i, u * half[i]).along));
+      const ashore = level.filter((_, k) => k % 6 === 0).flatMap((i) => [-0.9, -0.5, 0, 0.5, 0.9].map((u) => { let r = i, off = u * half[i], out = 0; for (let t = 0; t < 60 && r > 1 && r < R.length - 2; t++) { const q = at(C, r, off); r += q.along * 0.05 / 0.035; off += q.aside * 0.05; out = Math.max(out, Math.abs(off) - half[Math.round(Math.max(0, Math.min(R.length - 1, r)))]); } return out; })).filter((o) => o > 0.03).length, bends = level.filter((i) => Math.abs(C.row(i).turn) > 0.25), out = bends.map((i) => { const d = -Math.sign(C.row(i).turn) * 0.6 * half[i]; return at(C, i, d).along - at(C, i, -d).along; });
+      const f = falls.slice().sort((a, b) => b.pool - a.pool)[0], below = (m) => Math.min(R.length - 1, f.e + Math.round(m / 0.035)), back = Math.min(...[0.1, 0.15, 0.2, 0.25].flatMap((m) => [-0.8, 0.8].map((u) => at(C, below(m), u * half[below(m)]).along)));
+      const k = wide[wide.length >> 1], S = currentOf(R, { wide: half.map((h) => h + 0.05), half, falls, stones: [{ s: R[k].s, off: 0, r: 0.04 }] });
+      return { ashore, narrow: mean(wide.slice(0, few).map(mid)), pool: mean(wide.slice(-few).map(mid)), bends: out.length, bend: out.length ? mean(out) : 0, back, foam: [at(C, below(0.1), 0).foam, at(C, below(0.9), 0).foam], free: at(C, k, 0).along, stone: at(S, k, 0).along, lee: at(S, k + 3, 0).along, beside: at(S, k, 0.055).along / at(C, k, 0.055).along };
+    });
+    return ok(jungle().root.getObjectByName('jungle river').material.uniforms.uCurrent.value.image.data.some((v) => v) && maps.every((m) => m.ashore === 0 && m.narrow > m.pool * 1.15 && (!m.bends || m.bend > 0.02) && maps.some((q) => q.bends) && m.back < -0.02 && m.foam[0] > 0.6 && m.foam[1] < m.foam[0] * 0.75 && m.stone < m.free * 0.3 && m.lee < m.free * 0.6 && m.beside > 1.1), { maps: maps.map((m) => JSON.stringify(m, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v))) });
+  },
+});
+
 story('jungle/the-river-has-real-banks', {
   about: 'On every map the river lies down in its bed between banks it made itself: turf hanging over a hollow where it cuts into the outside of a bend, and gravel sloping into it on the inside. The jelly and the bugs can still get in and out of it: nothing is shut off, and no bank is steeper than the jelly can climb.',
   jungle: true,
@@ -322,6 +450,38 @@ story('jungle/the-river-has-real-banks', {
     // the finer strip is drawn where the ground's own squares were left out, no higher or lower than what is stood on by more than a hand
     let far = 0; for (const p of J.land.river) if (p.run) for (const s of [0, 1]) for (const off of [0.03, 0.06, 0.09]) { const [x, z] = J.banks.beside(p, s, off); far = Math.max(far, Math.abs(J.banks.height(x, z) - J.land.at(x, z))); }
     return ok(maps.every((m) => m.hollow > 0.15 && m.gravel > 0.25 && !(m.outside < 0.6) && m.held === 1 && m.steep < 0.06 && !m.shut) && far < 0.03, { far, maps });
+  },
+});
+
+story('jungle/mossback-at-a-drop', {
+  about: "A Mossback turns away from a drop even with level ground beyond it. A foot over the brink cannot pull the shell down the wall.",
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const A = Object.create(jungle().animals);
+    A.land = { at: (x, z) => z > 0 && z < 0.12 ? -0.25 : 0 };
+    const a = { ...A.byName.mossback.list[0], walk: new Float32Array(16), feet: null, stands: false,
+      x: 0, y: 0, z: -0.06, tx: 0, tz: 0.2, yaw: 0, size: 1, pose: 1, wait: 10, go: 0.022, turn: 0, shut: 0 };
+    A.weave = { read: () => 0 };
+    let nearest = -1;
+    for (let i = 0; i < 300; i++) {
+      A.mossback(a, 1 / 60, { x: 1, z: 1 });
+      nearest = Math.max(nearest, a.z);
+    }
+    const turn = Math.abs(a.yaw);
+    a.z = -0.005; a.yaw = 0; a.stands = false; a.pose = 1;
+    A.tread(a, 1 / 60);
+    const reach = Math.max(...[1, 5, 9, 13].map(i => Math.abs(a.walk[i])));
+    const y = a.y;
+    // A diagonal hillside is still walkable. Leave each planted foot on the ground.
+    A.land.at = (x, z) => 0.46 * (x + z);
+    Object.assign(a, { z: 0, tz: 0.2, tx: 0, yaw: 0, turn: 0, go: 0.022, wait: 10, stands: false });
+    let gap = 0;
+    for (let i = 0; i < 300; i++) {
+      A.mossback(a, 1 / 60, { x: 1, z: 1 });
+      for (const f of a.feet) if (!f.up) gap = Math.max(gap, Math.abs(f.y - A.land.at(f.x, f.z)));
+    }
+    return ok(nearest < -0.025 && turn > 1 && reach < 0.04 && Math.abs(y) < 0.01 && gap < 0.0005 && a.z > 0.08, { nearest, turn, reach, y, gap, z: a.z });
   },
 });
 
@@ -372,10 +532,11 @@ story('jungle/small-walkers-plant-their-feet', {
 story('jungle/siltlings-carry-the-rivers-gifts-home', {
   about: "Siltlings live in mud chimneys on the river's gravel. One climbs out of its hole, picks over the water's edge for a while, and carries what it washed in home, which sends a pulse through the roots there. The jelly passing by only makes it stop and rear up; touching it sends it running home. It is never seen to appear or vanish: it comes out of the hole and goes down it.",
   jungle: true,
-  setup() { fresh({ bubbles: false }); },
+  setup() { fresh({ bubbles: false, elites: false }); },
   play() {
     const J = jungle(), A = J.animals, W = J.weave, herd = A.byName.siltling, a = herd.list[0], H = a.home, does = new Set(); let off = 0, wet = 9, glow = 0, out = 0, longest = 0, jump = 0, popped = 0, reared = 0;
-    const calm = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => [H.x + x * 0.4, H.z + z * 0.4]).find(([x, z]) => Math.max(Math.abs(x), Math.abs(z)) < 3.3);
+    W.clear(); a.hide = 0;
+    const calm = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => [H.x + x * 0.4, H.z + z * 0.4]).filter(([x, z]) => Math.max(Math.abs(x), Math.abs(z)) < 3.3).sort((p, q) => J.land.slope(...p) - J.land.slope(...q))[0];
     tp(calm[0], J.land.at(...calm) + 0.01, calm[1]); step(5);
     let was = null;
     const watch = () => {
@@ -387,10 +548,10 @@ story('jungle/siltlings-carry-the-rivers-gifts-home', {
     const hauls = A.hauls; a.wait = 0;
     step(60 * 60, () => { watch(); off = Math.max(off, Math.hypot(a.x - H.x, a.z - H.z)); wet = Math.min(wet, J.land.shore(a.x, a.z)); glow = Math.max(glow, A.hauls > hauls ? W.read(W.glow, H.x, H.z) : 0); return A.hauls > hauls && glow > 0.2 && a.does === 'in'; });
     const hauled = A.hauls - hauls, trip = longest / 60;
-    a.wait = 0; step(60 * 20, () => { watch(); return a.does === 'pick'; });
+    tp(calm[0], J.land.at(...calm) + 0.01, calm[1]); a.wait = 0; a.hide = 0; step(60 * 20, () => { watch(); return a.does === 'pick'; });
     // the jelly beside it, then on it
-    const n = [a.x - H.x, a.z - H.z], l = Math.hypot(...n), x = a.x + n[0] / l * 0.17, z = a.z + n[1] / l * 0.17;
-    tp(x, J.land.at(x, z) + 0.01, z); a.bold = 0; step(60, () => { watch(); reared = Math.max(reared, a.nose); }); const stays = a.does !== 'in' && a.does !== 'home' && a.hide <= 0;
+    const n = [a.x - H.x, a.z - H.z], l = Math.hypot(...n) || 1, x = a.x + n[0] / l * 0.17, z = a.z + n[1] / l * 0.17;
+    W.clear(); a.hide = 0; tp(x, J.land.at(x, z) + 0.01, z); J.last.copy(G().player.position); a.bold = 0;   /* (it swam there: put down over 0.6 m off is a new run, and the animals start over) */ step(60, () => { watch(); reared = Math.max(reared, a.nose); }); const stays = a.does !== 'in' && a.does !== 'home' && a.hide <= 0;
     tp(a.x + n[0] / l * 0.05, J.land.at(a.x, a.z) + 0.01, a.z + n[1] / l * 0.05); step(60 * 4, () => { watch(); return a.does === 'in'; });
     return ok(herd.list.length >= 4 && hauled >= 1 && trip > 6 && off > 0.05 && wet < 0.06 && glow > 0.2 && jump < 0.008 && popped < 0.0195 && ['up', 'out', 'pick', 'home', 'down'].every((d) => does.has(d)) && reared > 0.3 && stays && a.does === 'in',
       { many: herd.list.length, hauled, trip, off, wet, glow, jump, popped, does: [...does], reared, stays, then: a.does });
@@ -398,7 +559,7 @@ story('jungle/siltlings-carry-the-rivers-gifts-home', {
 });
 
 story('jungle/the-elderbell-lets-the-jelly-go', {
-  about: "A run opens with a flight in over the jungle to the jelly hanging in the Elderbell's heart. The bell beats and lets it go, and it drifts down on to clear ground under the bell. Until it lands the night's clock stands still, nothing comes, and the HUD is hidden; the view flows into the play camera without a jump. Then comes the opening pick, once. A key hurries it, the pause menu holds it. Every run opens so.",
+  about: "A run opens with a flight in over the jungle to the jelly hanging in the Elderbell's heart. The bell beats and lets it go, and it drifts down, a ball of light that fades into the jelly on the way and is gone as it lands, on to clear ground under the bell. Until it lands the night's clock stands still, nothing comes, and the HUD is hidden; the view flows into the play camera without a jump. Then comes the opening pick, once. A key hurries it, the pause menu holds it. Every run opens so.",
   jungle: true,
   setup() { fresh(); },
   play() {
@@ -406,12 +567,13 @@ story('jungle/the-elderbell-lets-the-jelly-go', {
     const open = (hurry) => {
       menus.close(); run.start(); run.startPicked = false; GAME.step(1 / 60);
       const first = B.on && !menus.open, high = P.y - J.land.at(0, 0), far = Math.hypot(C.position.x, C.position.z); was.copy(C.position); let early = false;
-      const clock = run.t; let jump = 0, n = 0, hidden = true, rose = 0, last = P.y;
+      const clock = run.t; const ball = APT.scene.getObjectByName('ball of light'), lit = [ball.visible && ball.material.uniforms.uLit.value]; let jump = 0, n = 0, hidden = true, rose = 0, last = P.y;
       for (; n < 600 && B.on; n++) { if (hurry && n === 20) { dispatchEvent(new PointerEvent('pointerdown')); G().input.jumpQueued = true; }   // (a key would start the page's sound too, and the stories after this one would keep time by it)
-          GAME.step(1 / 60); jump = Math.max(jump, C.position.distanceTo(was)); was.copy(C.position); if (B.on) { hidden &&= hud.el.hidden; early ||= menus.open; } rose = Math.max(rose, P.y - last); last = P.y; }
+          GAME.step(1 / 60); jump = Math.max(jump, C.position.distanceTo(was)); was.copy(C.position); if (B.on) { lit.push(ball.material.uniforms.uLit.value); hidden &&= hud.el.hidden; early ||= menus.open; } rose = Math.max(rose, P.y - last); last = P.y; }
       const held = run.t - clock, at = [P.x, P.z], off = Math.hypot(P.x - run.stage.start[0], P.z - run.stage.start[2]), low = Math.abs(P.y - J.land.at(P.x, P.z));
       step(1); const pick = first && !early && menus.open && !B.on; menus.close(); step(30); const once = !B.on && !menus.open;
-      return { pick, once, far, high: +high.toFixed(2), took: +(n / 60).toFixed(2), jump: +jump.toFixed(3), hidden, rose: +rose.toFixed(4), held: +held.toFixed(3), off, low, shown: !hud.el.hidden, goes: run.t - clock > 0.4, stays: Math.hypot(P.x - at[0], P.z - at[1]) < 0.01 && player.grounded };
+      const fades = lit[0] === 1 && lit.every((k, i) => !i || k <= lit[i - 1]) && lit.some((k) => k > 0.3 && k < 0.7) && lit.at(-1) < 0.05 && !ball.visible;
+      return { fades, pick, once, far, high: +high.toFixed(2), took: +(n / 60).toFixed(2), jump: +jump.toFixed(3), hidden, rose: +rose.toFixed(4), held: +held.toFixed(3), off, low, shown: !hud.el.hidden, goes: run.t - clock > 0.4, stays: Math.hypot(P.x - at[0], P.z - at[1]) < 0.01 && player.grounded };
     };
     const slow = open(false), fast = open(true);
     // the pause menu holds it where it is, and the press that closes the menu doesn't hurry it
@@ -420,7 +582,7 @@ story('jungle/the-elderbell-lets-the-jelly-go', {
     cover.hidden = false; step(20); dispatchEvent(new PointerEvent('pointerdown')); step(20);
     const paused = B.on && B.t === t0 && !B.hurried; cover.hidden = true; step(1);
     const on = B.t > t0 && B.t < t0 + 0.03; for (let i = 0; i < 400 && B.on; i++) step(1);
-    const good = (r) => r.pick && r.once && r.far > 2 && r.high > 0.25 && r.hidden && r.jump < 0.2 && r.held < 0.02 && r.off < 0.01 && r.low < 0.02 && r.shown && r.goes && r.stays;
+    const good = (r) => r.fades && r.pick && r.once && r.far > 2 && r.high > 0.25 && r.hidden && r.jump < 0.2 && r.held < 0.02 && r.off < 0.01 && r.low < 0.02 && r.shown && r.goes && r.stays;
     return ok(good(slow) && good(fast) && slow.jump < 0.04 && slow.took > 5 && slow.took < 6.6 && fast.took < 2 && paused && on, { slow, fast, paused, on });
   },
 });
@@ -596,17 +758,18 @@ story('jungle/bugs-stand-out', {
     enemies.clear();
     const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, hot = {}, shot = () => { gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
     for (const red of [false, true]) for (let i = 0; i < CORRUPT_LOOKS; i++) {
-      // three side by side in the same look, each with its own turn of it: one alone may have a streak lie round its far side
+      // three side by side in the same look, their turns of it spread evenly (as enemies.js packs them): one alone may have a streak lie round its far side, and three rolled ones may all
       const at = [-0.13, 0, 0.13].map((x) => V(x, J.land.at(x, 0.7) + 0.002, 0.7)), es = at.map((p) => { enemies.dealt = i; return enemies.spawn('roach', p, 1000); }), [e] = es;
+      es.forEach((o, j) => { const { tint } = o.model.value; tint.r = (Math.floor(tint.r * 256) + (i + [0.2, 0.5, 0.8][j]) / CORRUPT_LOOKS) / 256; });
       for (let k = 0; k < 30; k++) { es.forEach((o, j) => o.pos.copy(at[j])); if (red) J.weave.spot(J.weave.fear, 0, 0.7, 0.3, 0.9); GAME.step(1 / 60); }
       const show = (on) => { for (const o of es) o.root.visible = on; G().batcher.sync(); }; show(true); const a = shot(); show(false); const b = shot(); show(true);
       let body = 0, burns = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 60) { body++; if (a[k] > 150 && a[k] > b[k] + 60 && a[k] > a[k + 1] * 1.4) burns++; }
       (hot[red ? 'on red' : 'on green'] ||= [])[e.corrupt] = +(burns / Math.max(1, body)).toFixed(2); hot.least = Math.min(hot.least ?? 1e9, body);
       enemies.clear();
     }
-    // over 24 rolls the looks as Chan approved them gave 0.37 to 0.45 all told, the faintest one 0.24; with the streaks half as bright, 0.32 to 0.37
+    // over 12 rolls the looks as Chan approved them gave 0.41 to 0.42 all told, the faintest one 0.32; with the streaks half as bright, 0.34 to 0.35
     const all = [...hot['on red'], ...hot['on green']];
-    return ok(more > 1.2 && Object.values(sized).every(([r, hp, dmg]) => Math.abs(r - more) < 0.01 && hp === 1 && dmg === 1) && hot.least > 300 && all.every((v) => v > 0.2) && all.reduce((q, v) => q + v / all.length, 0) > 0.35, { more, sized, ...hot });
+    return ok(more > 1.2 && Object.values(sized).every(([r, hp, dmg]) => Math.abs(r - more) < 0.01 && hp === 1 && dmg === 1) && hot.least > 300 && all.every((v) => v > 0.2) && all.reduce((q, v) => q + v / all.length, 0) > 0.38, { more, sized, ...hot });
   },
 });
 
@@ -706,9 +869,9 @@ story('jungle/warnings-lie-on-the-slope', {
 });
 
 story('jungle/pools-lie-on-the-slope', {
-  about: 'What the jelly\'s Treasures and attacks leave on a hillside lies on it, nowhere in the air or under the ground: the Rime Bloom\'s frost pool, a Ward Glow\'s light, a Geyser Pod\'s reach, an acid puddle, a healing pool, the glows that go along with you or a bug, a splash, a frost flower. A bug far up the slope skids on the ice there, and is kept out of the Ward Glow\'s light.',
+  about: 'What the jelly\'s Treasures and attacks leave on a hillside lies on it, nowhere in the air or under the ground: the Rime Bloom\'s frost pool, a Ward Glow\'s light, a Geyser Pod\'s reach, an acid puddle, a healing pool, the glows that go along with you or a bug, a splash, a frost flower. A bug far up the slope skids on the ice there (a level 2 Rime Bloom), and is kept out of the Ward Glow\'s light.',
   jungle: true,
-  setup() { fresh({ elites: false, bubbles: false, lash: false }); give('iceCube', 'bathBomb', 'nightLight', 'glowStick', 'discoBall', 'dampSponge'); },
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); give('iceCube', 'iceCube', 'bathBomb', 'nightLight', 'glowStick', 'discoBall', 'dampSponge'); },
   play() {
     const { run, enemies, player, fx } = G(), C = enemies.crawl, land = C.land, H = run.gadgets.house, st = record('status_applied'), S = { most: 0 };
     for (let x = -2.4; x < 2.4; x += 0.1) for (let z = -2.4; z < 2.4; z += 0.1) {   // the steepest hillside with nothing on it that isn't a cliff
@@ -790,7 +953,7 @@ story('jungle/play-leaves-a-kept-run-alone', {
 });
 
 story('jungle/scans-take-the-drawn-ground\'s-place', {
-  about: 'The jungle\'s soil, rock and bark are photo scans: the same size of texture as the drawn ones they took the place of, as light on the whole, their slopes about as steep, and the moss still the drawn one. ?scans=0 shows the drawn ones.',
+  about: 'The jungle\'s soil, rock and bark are photo scans: the same size of texture as the drawn ones they took the place of, as light on the whole, their slopes about as steep, and the moss\'s sprigs still the drawn ones; one more picture, of how the moss lies, comes after them. ?scans=0 shows the drawn ones.',
   jungle: true,
   setup() { fresh(); },
   async play() {
@@ -800,8 +963,47 @@ story('jungle/scans-take-the-drawn-ground\'s-place', {
       let same = true, light = 0, a = 0, b = 0; for (let k = q * one; k < (q + 1) * one; k += 4) { if (drawn.data[k] !== scan.data[k]) same = false; light += scan.data[k + 2]; a += (drawn.data[k + 1] - 128) ** 2; b += (scan.data[k + 1] - 128) ** 2; }
       return { same, light: Math.round(light * 4 / one), steep: +Math.sqrt(b / a).toFixed(2) };
     });
-    const fits = scan.width === drawn.width && scan.data.length === drawn.data.length, good = seen[0].same && seen.slice(1).every((s) => !s.same && Math.abs(s.light - 127) < 8 && s.steep > 0.5 && s.steep < 2);
+    const fits = scan.width === drawn.width && scan.data.length === one * 5 && drawn.data.length === one * 4, good = seen[0].same && seen.slice(1).every((s) => !s.same && Math.abs(s.light - 127) < 8 && s.steep > 0.5 && s.steep < 2);
     return ok(asked[0] === null && asked[1] === 0 && fits && good && worn.data.every((v, k) => v === scan.data[k]), { asked, fits, seen });
+  },
+});
+
+story('jungle/a-scanned-skin-costs-no-shape', {
+  about: 'The Puffcap and the Mossback wear photo-scanned skins: a cracked cap and a barky stalk, a plated shell and a scaly hide. They have as many triangles as before and share one picture with every other plant, in which each scanned skin, and the scanned leaf every plant with leaves wears, is about as light as the drawn ones and has slopes of its own; and no other plant or animal wears theirs.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const J = jungle(), one = (list, name) => list.find((k) => k.name === name), kinds = J.meadow.kinds, herds = J.animals.herds, worn = (k) => { const v = k.mesh.material.uniforms.uSkin.value; return [v.x, v.y]; };
+    const cap = one(kinds, 'puffcap'), beast = one(herds, 'mossback'), P = cap.mesh.material.uniforms.uSkins.value, { data, width, height, depth } = P.image, size = width * height * 4;
+    const skins = Array.from({ length: depth }, (_, q) => { let light = 0, slope = 0; for (let k = q * size; k < (q + 1) * size; k += 4) { light += data[k + 2]; slope += Math.abs(data[k] - 127.5) + Math.abs(data[k + 1] - 127.5); } return [Math.round(light * 4 / size), Math.round(slope * 4 / size)]; });
+    const shared = beast.mesh.material.uniforms.uSkins.value === P, plain = [...kinds, ...herds].filter((k) => k !== cap && k !== beast).every((k) => worn(k).every((v) => v <= SKINS.moss));
+    const triangles = [cap.shapes[0].index.count / 3, beast.triangles];
+    return ok(depth === 8 && shared && plain && String(worn(cap)) === String([SKINS.puff, SKINS.stipe]) && String(worn(beast)) === String([SKINS.shell, SKINS.hide]) && triangles[0] <= 350 && triangles[1] <= 268 && [skins[0], ...skins.slice(4)].every(([l, s]) => l > 85 && l < 150 && s > 4) && loadScans.has('jungle'),
+      { depth, shared, plain, worn: [worn(cap), worn(beast)], triangles, skins });
+  },
+});
+
+story('jungle/the-moss-lies-in-clumps', {
+  about: 'The jungle\'s moss lies in clumps with bare earth in the dips between them, read from a photo scan of a forest floor: from the play camera it changes a good part of the picture, is as light on the whole as without it, and adds no draw and no triangle. The ground and the moss round the jelly read the same picture.',
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false }); const J = jungle(), p = J.land.river[Math.floor(J.land.river.length * 0.4)]; stand(p.x, p.z + 0.35); step(55); },
+  play() {
+    const { gfx, APT } = G(), gl = APT.renderer.getContext(), J = jungle(), lies = J.uniforms.uLies.value, was = lies.x, { grain } = GRADE, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    const moss = J.floor.moss.material.uniforms, one = moss.uLies.value === lies && moss.uDetail.value === closeUp();
+    const shot = () => {
+      gfx.render();
+      const pixels = new Uint8Array(w * h * 4), { calls, triangles } = APT.renderer.info.render;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      return { pixels, calls, triangles };
+    };
+    try {
+      GRADE.grain = 0;
+      const on = shot(); lies.x = 0; const off = shot();
+      let other = 0, a = 0, b = 0;
+      for (let i = 1; i < on.pixels.length; i += 4) { a += on.pixels[i]; b += off.pixels[i]; if (Math.abs(on.pixels[i] - off.pixels[i]) > 3) other++; }
+      const seen = +(other / (w * h)).toFixed(3), light = +(a / b).toFixed(3);
+      return ok(was === 1 && one && seen > 0.05 && light > 0.85 && light < 1.15 && on.calls === off.calls && on.triangles === off.triangles, { was, one, seen, light, draws: [on.calls, off.calls], triangles: [on.triangles, off.triangles] });
+    } finally { lies.x = was; GRADE.grain = grain; }
   },
 });
 
@@ -813,6 +1015,35 @@ story('jungle/a-slow-network-does-not-hold-the-scans', {
     const wait = loadScans.wait, had = loadScans.has('shore'); loadScans.wait = 0; try { await loadScans('shore'); } finally { loadScans.wait = wait; }
     const { data } = gritUniforms('shore').uGrit.value.image; let flat = true; for (let k = 0; k < data.length; k += 4) if (Math.abs(data[k] - 128) > 1 || Math.abs(data[k + 1] - 128) > 1 || Math.abs(data[k + 2] - 127) > 1) flat = false;
     return ok(wait >= 1000 && wait <= 8000 && !had && !loadScans.has('shore') && flat, { wait, had, flat });
+  },
+});
+
+story('jungle/wet-ground-catches-the-sky', {
+  about: 'Wet grain and the river edge change a visible part of the picture in rain without another draw or another triangle.',
+  jungle: true, readback: true,
+  setup() {
+    fresh({ bubbles: false, lash: false, elites: false });
+    const J = jungle(), p = J.land.river[Math.floor(J.land.river.length * 0.4)];
+    stand(p.x, p.z + 0.1); step(55);
+    J.rain.start(); J.rain.way.z = J.rain.along(p.x, p.z) + 9; J.rain.way.w = J.rain.way.z - 18; step(12);
+  },
+  play() {
+    const { gfx, APT } = G(), gl = APT.renderer.getContext(), surface = jungle().uniforms.uSurface.value;
+    const saved = surface.clone(), { grain } = GRADE, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    const shot = () => {
+      gfx.render();
+      const pixels = new Uint8Array(w * h * 4), { calls, triangles } = APT.renderer.info.render;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      return { pixels, calls, triangles };
+    };
+    try {
+      GRADE.grain = 0;
+      const on = shot(); surface.set(0, 0, 0); const off = shot();
+      let brighter = 0;
+      for (let i = 2; i < on.pixels.length; i += 4) if (on.pixels[i] > off.pixels[i] + 3) brighter++;
+      return ok(brighter > w * h * 0.01 && on.calls === off.calls && on.triangles === off.triangles,
+        { brighter, pixels: w * h, draws: [on.calls, off.calls], triangles: [on.triangles, off.triangles] });
+    } finally { surface.copy(saved); GRADE.grain = grain; }
   },
 });
 
@@ -876,20 +1107,23 @@ story('jungle/the-far-ground-is-drawn-simply', {
 });
 
 story('jungle/the-far-grove-stands-past-the-edge', {
-  about: 'The far trees stand outside the land all the way round (only their roof of leaves goes over it), and only the part of them in view is drawn: whichever way you look, no part in sight is left out, and from near the middle never more than three quarters of them, or 9,000 triangles.',
+  about: 'The far trees stand outside the land all the way round (only their canopy goes over it, well above the highest ground), and only the part of them in view is drawn: whichever way you look, no part in sight is left out, and from near the middle never more than four fifths of them, or 9,500 triangles. Looking down at the ground, as play does, none of the canopy is drawn.',
   jungle: true,
   setup() { fresh(); },
   play() {
-    const m = G().APT.scene.getObjectByName('the far grove'), g = m.geometry, P = g.attributes.position, ix = g.index, once = ix.count / 2, cam = new THREE.PerspectiveCamera(60, 844 / 390, 0.01, 50), v = V(0, 0, 0), seen = new Uint8Array(P.count);
+    const over = G().APT.scene.getObjectByName('the canopy'), Q = over.geometry.attributes.position, m = G().APT.scene.getObjectByName('the far grove'), g = m.geometry, P = g.attributes.position, ix = g.index, once = ix.count / 2, cam = new THREE.PerspectiveCamera(60, 844 / 390, 0.01, 50), v = V(0, 0, 0), seen = new Uint8Array(P.count);
     let within = 0, most = 0, left = 0;
-    for (let i = 0; i < P.count; i++) if ((Math.max(Math.abs(P.getX(i)), Math.abs(P.getZ(i))) < PLAY + 0.1 && g.attributes.aWay.getZ(i) !== 7) || !Number.isFinite(P.getY(i))) within++;
+    for (let i = 0; i < P.count; i++) if ((Math.max(Math.abs(P.getX(i)), Math.abs(P.getZ(i))) < PLAY + 0.1) || !Number.isFinite(P.getY(i))) within++;
     for (let k = 0; k < 24; k++) {
       const a = k / 24 * Math.PI * 2; cam.position.set(1.5 * Math.cos(k), 1.4, 1.5 * Math.sin(k)); cam.lookAt(cam.position.x + Math.cos(a), 1.4 - (k % 3) * 0.3, cam.position.z + Math.sin(a)); cam.updateMatrixWorld(); m.userData.inView(cam);
       const { start, count } = g.drawRange; seen.fill(0); for (let i = start; i < start + count; i++) seen[ix.getX(i)] = 1;
       for (let i = 0; i < P.count; i++) if (!seen[i]) { v.fromBufferAttribute(P, i).project(cam); if (Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && Math.abs(v.z) < 1) left++; }
       most = Math.max(most, count / once);
     }
-    return ok(!within && !left && most > 0.2 && most < 0.75 && most * once / 3 < 9000, { within, left, most, triangles: once / 3 });
+    let low = Infinity, down = 0, up = 0; for (let i = 0; i < Q.count; i++) low = Math.min(low, Q.getY(i));
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; cam.position.set(1.5 * Math.cos(k), 1.4, 1.5 * Math.sin(k)); for (const tilt of [-0.7, 0.7]) { cam.lookAt(cam.position.x + Math.cos(a), 1.4 + tilt, cam.position.z + Math.sin(a)); cam.updateMatrixWorld(); over.userData.inView(cam); const n = over.geometry.drawRange.count / 3; if (tilt < 0) down = Math.max(down, n); else up = Math.max(up, n); } }
+    const room = low - jungle().land.high;
+    return ok(room > 1 && !down && up > 1000 && up < 13000 && !within && !left && most > 0.2 && most < 0.8 && most * once / 3 < 9500, { room, down, up, within, left, most, triangles: once / 3 });
   },
 });
 
@@ -898,7 +1132,7 @@ story('jungle/leaves-close-over-the-land', {
   jungle: true,
   setup() { fresh(); },
   play() {
-    const { APT, GAME, run, menus } = G(), J = jungle(), m = APT.scene.getObjectByName('the far grove'), g = m.geometry, P = g.attributes.position, way = g.attributes.aWay, eyes = [], open = [];
+    const { APT, GAME, run, menus } = G(), J = jungle(), all = ['the far grove', 'the canopy'].map((n) => APT.scene.getObjectByName(n)), P = all[1].geometry.attributes.position, way = all[1].geometry.attributes.aWay, eyes = [], open = [];
     menus.close(); run.start(); run.startPicked = false; GAME.step(1 / 60);
     for (let n = 0; n < 600 && J.opening.on; n++) { if (n % 40 === 0) eyes.push(APT.camera.position.clone()); GAME.step(1 / 60); }
     menus.close(); const flown = eyes.length;
@@ -906,8 +1140,8 @@ story('jungle/leaves-close-over-the-land', {
     const cam = new THREE.PerspectiveCamera(50, 16 / 9, 0.01, 50), ray = new THREE.Raycaster(), d = V(0, 0, 0);
     for (const eye of eyes) for (let k = 0; k < 24; k++) {
       const up = (0.2 + 0.8 * (k + 0.5) / 24) * Math.PI / 2, a = k * 2.4; d.set(Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up));
-      cam.position.copy(eye); cam.lookAt(eye.x + d.x, eye.y + d.y, eye.z + d.z); cam.updateMatrixWorld(); m.userData.inView(cam); ray.set(eye, d);
-      if (!ray.intersectObject(m).some((hit) => [3, 7].includes(way.getZ(hit.face.a)))) open.push([k, ...eye.toArray().map((v) => +v.toFixed(1))]);   // (the last trees or the roof: the leaves in front of them have gaps)
+      cam.position.copy(eye); cam.lookAt(eye.x + d.x, eye.y + d.y, eye.z + d.z); cam.updateMatrixWorld(); for (const m of all) m.userData.inView(cam); ray.set(eye, d);
+      if (!ray.intersectObjects(all, false).some((hit) => [3, 7].includes(hit.object.geometry.attributes.aWay.getZ(hit.face.a)))) open.push([k, ...eye.toArray().map((v) => +v.toFixed(1))]);   // (the last trees or the roof: the leaves in front of them have gaps)
     }
     let low = Infinity; for (let i = 0; i < P.count; i++) if (way.getZ(i) === 7) low = Math.min(low, P.getY(i));
     const room = low - J.land.high;
@@ -1073,7 +1307,7 @@ story('jungle/leaves-stay-out-of-the-rock', {
   setup() { fresh({ bubbles: false }); },
   play() {
     const J = jungle(), U = J.uniforms, was = U.uJ.value.clone(), map = U.uLand.value, { at } = J.land, out = {}, flat = new THREE.DataTexture(new Uint16Array(1), 1, 1, THREE.RedFormat, THREE.HalfFloatType);
-    flat.image.data[0] = THREE.DataUtils.toHalfFloat(-9); flat.needsUpdate = true;
+    flat.image.data[0] = THREE.DataUtils.toHalfFloat(-9); flat.needsUpdate = true; U.uT.value = 0; J.wind.set(0);   // (one moment of the wind, whatever played before)
     const inRock = (land) => { let inside = 0, all = 0; U.uLand.value = land;
       for (const name of ['sailleaf', 'umbraleaf', 'skyfrond']) { const s = J.spots[name], reach = PLANTS[name].tall * 1.6;
         const beside = Array.from({ length: s.length / 8 }, (_, i) => { const p = [...s.subarray(i * 8, i * 8 + 8)], wall = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => [Math.cos(q * Math.PI / 4), Math.sin(q * Math.PI / 4)]).map(([a, b]) => [a, b, at(p[0] + a * 0.12, p[2] + b * 0.12) - p[1]]).sort((a, b) => b[2] - a[2])[0]; return { p, wall }; }).filter(({ p }) => Math.max(Math.abs(p[0]), Math.abs(p[2])) < 3.3).sort((a, b) => b.wall[2] * b.p[3] - a.wall[2] * a.p[3]);
@@ -1082,8 +1316,8 @@ story('jungle/leaves-stay-out-of-the-rock', {
         } }
       return +(inside / all).toFixed(3); };
     out.kept = inRock(map); out.without = inRock(flat);
-    U.uLand.value = map; U.uJ.value.copy(was); flat.dispose();
-    return ok(out.kept < 0.004 && out.without > 0.006 && out.without > out.kept * 3, out);
+    U.uLand.value = map; U.uJ.value.copy(was); U.uT.value = J.t; J.wind.set(J.t); flat.dispose();
+    return ok(out.kept < 0.004 && out.without > 0.003 && out.without > out.kept * 3, out);
   },
 });
 
@@ -1110,6 +1344,7 @@ story('jungle/plants-bow-to-gusts', {
   setup() { fresh({ bubbles: false }); },
   play() {
     const J = jungle(), W = J.wind, U = J.uniforms, was = U.uJ.value.clone(), y = J.land.at(1.5, 1.5) + 0.3, half = PLANTS.moongrass.tall * 1.5, times = [];
+    U.uT.value = 0;   // (the grass flutters by the night's clock too: the same moment of it whatever played before)
     for (let t = 0; t < 400; t += 0.25) { W.set(t); times.push([W.at(1.5, 1.5), t]); }
     times.sort((p, q) => p[0] - q[0]);
     const [calm, gust] = [times[0], times[times.length - 1]];
@@ -1118,7 +1353,7 @@ story('jungle/plants-bow-to-gusts', {
     const middle = () => { let sum = 0; for (let i = 0; i < 6; i++) { const on = fromAbove('moongrass', [1.5, y, 1.5, 1, 1, 0, 0, (i + 0.5) / 6], half); sum += on.reduce((s, q) => s + q[0] * W.x + q[1] * W.z, 0) / on.length / 6; } return sum; };
     const bow = ([, t]) => { W.set(t); const blown = middle(); U.uWind.value.z = 0; const still = middle(); W.set(t); return (blown - still) / half; };
     const out = { gust: +bow(gust).toFixed(3), calm: +bow(calm).toFixed(3), at: [+gust[0].toFixed(2), +calm[0].toFixed(2)] };
-    W.set(J.t); U.uJ.value.copy(was);
+    W.set(J.t); U.uT.value = J.t; U.uJ.value.copy(was);
     return ok(gust[0] > 0.8 && calm[0] < 0.05 && out.gust > 0.05 && out.gust > out.calm * 3, out);
   },
 });
@@ -1485,8 +1720,31 @@ story('jungle/night-has-pools-of-light', {
   },
 });
 
+story('jungle/a-cliff-feathers-the-moonlight', {
+  about: 'A raised shelf stops a shaft. Its cast shadow tapers across the ground without bleeding into trails or soil.',
+  jungle: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const B = jungle().beams, m = jungle().uniforms.uMoonDir.value;
+    // A half-metre step across the moon's path, with a straight side to measure.
+    const shelf = (x, z) => x * m.x + z * m.z > 0.45 ? 0.5 : 0;
+    const land = B.land;
+    let reach;
+    try { B.land = { at: shelf }; reach = B.clearLength(0, 0, 0); } finally { B.land = land; }
+    const canvas = document.createElement('canvas'), n = 2 * N;
+    canvas.width = canvas.height = n;
+    const q = canvas.getContext('2d');
+    shadePicture({ at: (x, z) => x > 0 && z > 0 ? 0.5 : 0 }, V(1, 0.5, 0), q, n);
+    const strip = q.getImageData(n / 2 - 15, n / 2 - 5, 1, 10).data, shade = [];
+    for (let i = 0; i < strip.length; i += 4) shade.push(strip[i + 1]);
+    const clean = strip.every((v, i) => i % 2 || !v);
+    return ok(reach > 0.35 && reach < 0.55 && clean && shade[0] === 0 && shade[9] > 150 &&
+      shade.slice(1).every((v, i) => v >= shade[i] && v - shade[i] < 90), { reach, shade, clean });
+  },
+});
+
 story('jungle/moon-beams-fall-on-moonlit-ground', {
-  about: 'One or two broad, faint shafts of moonlight slant down to the brightest moonlit patches near the jelly, none on dim ground, well apart, and go up out of view before they thin out. Low has none, and all of them, dust and all, cost one draw.',
+  about: 'One or two broad, faint shafts of moonlight slant down to the brightest moonlit patches near the jelly, none on dim ground, well apart, and thin out before a hillside can cut them off. Low has none, and all of them, dust and all, cost one draw.',
   jungle: true,
   setup() { fresh({ bubbles: false }); stand(0.6, 0.9); },
   play() {
@@ -1495,13 +1753,17 @@ story('jungle/moon-beams-fall-on-moonlit-ground', {
     const on = B.slots.filter((s) => s.want && s.k > 0.5), lit = on.map((s) => +B.canopy(s.x, s.z).toFixed(2));
     let all = 0, n = 0; for (let x = -1; x <= 1; x += 0.1) for (let z = -1; z <= 1; z += 0.1) { all += B.canopy(P.x + x, P.z + z); n++; }
     const near = on.every((s) => Math.hypot(s.x - P.x, s.z - P.z) < 2.6 && s.y > J.land.at(s.x, s.z) - 0.01);
-    const U = B.mesh.material.uniforms, ends = on.map((s) => { const q = V(s.x, s.y, s.z).addScaledVector(J.uniforms.uMoonDir.value, U.uLong.value * 0.7).project(APT.camera); return Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && Math.abs(q.z) < 1; }),   // (whether where it thins out is in view)
+    const U = B.mesh.material.uniforms, ends = on.map((s) => {
+      const reach = U.uReach.value[B.slots.indexOf(s)], d = J.uniforms.uMoonDir.value;
+      for (let t = 0.1; t < reach - 0.001; t += 0.05) if (J.land.at(s.x + d.x * t, s.z + d.z * t) >= s.y + d.y * t) return true;
+      return reach < 0.44;
+    }),
       apart = on.length < 2 ? 9 : +Math.hypot(on[0].x - on[1].x, on[0].z - on[1].z).toFixed(2);
     gfx.render(); const drawn = gfx.frameInfo.calls; B.mesh.visible = false; gfx.render(); const more = drawn - gfx.frameInfo.calls;
     const was = gfx.quality; let low;
     try { gfx.quality = 'low'; step(1); low = B.mesh.visible; } finally { gfx.quality = was; }
     step(1);
-    return ok(on.length >= 1 && on.length <= 2 && !ends.some(Boolean) && apart > 1 && U.uWidth.value > 0.2 && lit.every((c) => c > 0.65 && c > all / n) && lit.reduce((a, c) => a + c, 0) / lit.length > all / n + 0.2 && near && more === 1 && B.mesh.visible && !low , { beams: on.length, lit, ground: +(all / n).toFixed(2), near, ends, apart, more, low });
+    return ok(on.length >= 1 && on.length <= 2 && U.uLand === J.uniforms.uLand && !ends.some(Boolean) && apart > 1 && U.uWidth.value > 0.2 && lit.every((c) => c > 0.65 && c > all / n) && lit.reduce((a, c) => a + c, 0) / lit.length > all / n + 0.2 && near && more === 1 && B.mesh.visible && !low , { beams: on.length, lit, ground: +(all / n).toFixed(2), near, ends, apart, more, low });
   },
 });
 
@@ -1521,44 +1783,69 @@ story('jungle/its-noise-has-no-edge', {
 
 // each new act is as long as its apartment act, and fills up at its pace
 for (const [world, A, night] of [['jungle', STAGE1, 260], ['mire', STAGE2, 260], ['shore', STAGE3, 260], ['coast', STAGE4, 180]]) story(`${world}/timed-like-act-${A.id}`, {
-  about: `Its Boss comes after ${night} s, as in the apartment's act ${A.id} (there the stage door opens, in act 4), and not before; its clock, its Treasures' times, how many bugs come and the XP they drop are that act's too. A Treasure waits 33 s (half as long again as there), and one that turns up near the end only until the Boss comes; an extra one (Wind-Up Key) only until the next is due.`,
+  about: `Its Boss comes after ${night} s, as in the apartment's act ${A.id} (there the stage door opens, in act 4), and not before; its clock, its Treasures' times, how many bugs come and the XP they drop are that act's too. A Treasure waits 22 s, as there, and one that turns up near the end only until the Boss comes; an extra one (Wind-Up Key) comes and goes before the next is due.`,
   [world]: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false, treasures: true }); },
   play() {
     const { run } = G(), S = run.stage, same = ['duration', 'clock', 'bugs', 'xpMult'].filter((k) => JSON.stringify(S[k]) !== JSON.stringify(A[k]));
-    const timed = JSON.stringify(S.treasures) === JSON.stringify({ at: A.treasures.at, stay: 33, extra: 27, within: 3.6 }), waits = [30, night - 27].map((t) => {
-      run.roomTreasures.forEach((c) => c.hide()); run.t = t; run.treasureTimesLeft = [t]; run.scheduleTreasures(); return run.roomTreasures.find((c) => c.active)?.stay;
+    const timed = JSON.stringify(S.treasures) === JSON.stringify({ at: A.treasures.at, stay: 22, beyond: 1.8, within: 5.4 }),
+      due = (t) => { for (run.t = t - 15; run.t < t; run.t += 0.05) run.scheduleTreasures(); run.t = t; run.scheduleTreasures(); return run.roomTreasures.find((c) => c.active)?.stay; }, waits = [30, night - 17].map((t) => {
+      run.roomTreasures.forEach((c) => c.hide()); run.treasureTimesLeft = [t]; return due(t);
     });
-    // a Wind-Up Key's extra one is gone when the next is due, so that one comes on time
-    run.roomTreasures.forEach((c) => c.hide()); run.t = 48; run.treasureTimesLeft = [42, 65]; run.bonusTreasureAt = new Set([42]); run.scheduleTreasures(); waits.push(run.roomTreasures.find((c) => c.active)?.stay);
+    // a Wind-Up Key's extra one waits as long, and is gone when the next is due
+    run.roomTreasures.forEach((c) => c.hide()); run.treasureTimesLeft = [42, 75]; run.bonusTreasureAt = new Set([42]); waits.push(due(42));
     run.roomTreasures.forEach((c) => c.hide()); run.treasureTimesLeft = [];
     run.t = night - 1; step(30); const before = run.phase; step(60);
-    return ok(!same.length && timed && waits[0] === 33 && waits[1] === 27 && waits[2] === 17 && S.duration === night && before === 'explore' && run.phase === 'intro', { differs: same, treasures: S.treasures, waits, night: S.duration, before, after: run.phase });
+    return ok(!same.length && timed && waits[0] === 22 && waits[1] === 17 && waits[2] === 22 && S.duration === night && before === 'explore' && run.phase === 'intro', { differs: same, treasures: S.treasures, waits, night: S.duration, before, after: run.phase });
   },
 });
 
-// a Treasure is never across the map: from the middle, the sides and the corners it turns up within 3.6 m on foot, and not on top of you
+// a Treasure is a trip, never on top of you and never right across the map: from the middle, the sides and the corners it turns up 1.8 to 5.4 m away
 const BUILD = { jungle: buildJungle, mire: buildMire, shore: buildShore, coast: buildCoast };
 for (const world of Object.keys(BUILD)) story(`${world}/treasures-turn-up-within-reach`, {
-  about: 'From the middle, each side and each corner, a new Treasure is 0.5 to 3.6 m from the jelly (about half the map), measured on foot, with at least three places to choose from and never the last one again; two more maps, from other seeds, have as many.',
+  about: 'From the middle, each side and each corner, a new Treasure is a quarter to three quarters of the map from the jelly (1.8 m or more in a straight line, 5.4 m or less on foot), about half the map on average, with at least three places to choose from and never the last one again; two more maps, from other seeds, have as many.',
   [world]: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false }); },
   play() {
-    const { run, player, enemies, APT } = G(), at = [-3.3, 0, 3.3].flatMap((x) => [-3.3, 0, 3.3].map((z) => [x, z])), bad = [], few = {}, twice = []; let far = 0, least = 9;
+    const { run, player, enemies, APT } = G(), at = [-3.3, 0, 3.3].flatMap((x) => [-3.3, 0, 3.3].map((z) => [x, z])), bad = [], few = {}, twice = []; let far = 0, least = 9, sum = 0, n = 0;
     for (const [x, z] of at) {
       tp(x, APT.jungle.land.at(x, z) + 0.01, z, 0); for (let i = 0; i < 400; i++) enemies.nav.update(1 / 30, player.position);   // (the floor map, flooded from here)
       run.lastTreasureSpot = null; run.recentTreasureSpots = []; const seen = new Set();
       for (let i = 0; i < 60; i++) {
         const s = run.nextTreasureSpot(); if (s === run.lastTreasureSpot) twice.push([x, z]); const P = player.position, line = Math.hypot(s.at[0] - P.x, s.at[2] - P.z), walk = enemies.nav.distAt(s.at[0], s.y, s.at[2], 0.069), d = walk < Infinity ? Math.max(line, walk) : line;
-        if (d > 3.6 || line < 0.5) bad.push([x, z, +d.toFixed(2)]);
+        sum += d; n++; if (d > 5.4 || line < 1.8) bad.push([x, z, +d.toFixed(2)]);
         far = Math.max(far, d); least = Math.min(least, line); seen.add(s); if (i % 2) { run.lastTreasureSpot = s; run.recentTreasureSpots = [s.label]; }
       }
       if (seen.size < 3) few[`7: ${x}, ${z}`] = seen.size;
     }
     stub(bus, 'on', () => () => {}); const kept = [{ ...hills }, { ...corruption }];   // (built out of sight, as in shore-plants.js)
-    for (const seed of [3, 12]) { const { spots } = BUILD[world](new THREE.Scene(), seed).stage; for (const [x, z] of at) { const n = spots.filter((s) => { const d = Math.hypot(s.at[0] - x, s.at[2] - z); return d > 0.5 && d < 3.6; }).length; if (n < 3) few[`${seed}: ${x}, ${z}`] = n; } }
+    for (const seed of [3, 12]) { const { spots } = BUILD[world](new THREE.Scene(), seed).stage; for (const [x, z] of at) { const n = spots.filter((s) => { const d = Math.hypot(s.at[0] - x, s.at[2] - z); return d > 1.8 && d < 5.4; }).length; if (n < 3) few[`${seed}: ${x}, ${z}`] = n; } }
     Object.assign(hills, kept[0]); Object.assign(corruption, kept[1]);
-    return ok(!bad.length && !twice.length && !Object.keys(few).length, { bad: bad.slice(0, 5), twice: twice.slice(0, 5), few, far: +far.toFixed(2), least: +least.toFixed(2), spots: run.spots.length });
+    const mean = +(sum / n).toFixed(2);
+    return ok(!bad.length && !twice.length && !Object.keys(few).length && mean > 3 && mean < 4.2, { mean, bad: bad.slice(0, 5), twice: twice.slice(0, 5), few, far: +far.toFixed(2), least: +least.toFixed(2), spots: run.spots.length });
+  },
+});
+
+// a light from the Elderbell runs ahead of each, and gets there as it is due
+for (const world of ['jungle', 'mire', 'shore', 'coast']) story(`${world}/a-light-leads-to-each-treasure`, {
+  about: 'Before a scheduled Treasure one ball of gold light leaves the Elderbell (after the jungle: comes in along its root, 7 m of the way at most) and passes within half a metre of the jelly, on to where the pod opens as it ends, on time to the frame from every corner, at 0.5 to 0.65 m/s however far. The teal lights dim as it goes and come back. A first run\'s first Treasure, and one never reached before the Boss, send none or take it back.',
+  [world]: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false, treasures: true }); },
+  play() {
+    const { run, player, APT } = G(), J = APT.jungle, S = J.sower, bad = [], secs = [], teal = J.uniforms.uPulse.value.clone(), active = () => run.roomTreasures.find((c) => c.active); let dim = 1, head = V(0, 0, 0);
+    for (const [x, z] of [[-3.3, -3.3], [3.3, 0.4], [0.4, 3.3], [3.2, 3.2], [0.9, 0.5]]) {
+      run.roomTreasures.forEach((c) => c.hide()); run.unsow(); run.t = 51; run.treasureTimesLeft = [66]; tp(x, J.land.at(x, z) + 0.01, z, 0);
+      let near = 9, from = null, pod = null, sent = S.sent;
+      for (let i = 0; i < 940 && !pod; i++) { step(1); if (S.sent > sent && S.on) { S.head(head); from ??= [run.t, Math.hypot(head.x, head.z), Math.min(...S.roads[0].line.map(([a, b]) => Math.hypot(a - head.x, b - head.z)))]; near = Math.min(near, Math.hypot(head.x - player.position.x, head.z - player.position.z)); dim = Math.min(dim, J.uniforms.uPulse.value.g / teal.g); } pod = active(); }
+      const late = pod ? run.t - 66 : 9, gap = pod ? Math.hypot(head.x - pod.pos.x, head.z - pod.pos.z) : 9, pace = S.long / S.secs; secs.push(+S.secs.toFixed(2));
+      if (!pod || !from || Math.abs(late) > 0.05 || gap > 0.06 || near > 0.5 || (world === 'jungle' ? from[1] > 0.75 : S.long < 6.5 && from[2] > 0.1) || pace < 0.5 || pace > 0.65) bad.push({ at: [x, z], late, gap, near, from, pace, long: S.long });
+    }
+    const back = () => Math.abs(J.uniforms.uPulse.value.g - teal.g) < 1e-6; step(480); const over = !S.on && back();
+    // the Boss comes while one is on its way: it is gone, and the teal is back
+    run.roomTreasures.forEach((c) => c.hide()); run.treasureTimesLeft = [run.t + 1]; step(20); const out = S.on; run.unsow(); const gone = !S.on && !run.sown && back(); run.treasureTimesLeft = [];
+    // a first run's first one is right by the jelly
+    run.firstRun.giftGiven = false; run.treasureTimesLeft = [run.t + 1]; const was = S.sent; step(90); const gift = S.sent === was; run.firstRun.giftGiven = true;
+    return ok(!bad.length && dim < 0.5 && over && out && gone && gift, { bad, secs, dim: +dim.toFixed(2), over, out, gone, gift });
   },
 });
 

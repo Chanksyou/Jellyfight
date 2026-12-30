@@ -97,18 +97,19 @@ export class Banks {
   // what lies along them. stone(x, y, z, r, fine, tone (0: a clod of turf)) and root(points { x, y, z, r }) are jungle.js's; clear(x, z): nothing stands there
   scatter(random, stone, root, clear) {
     const { at } = this.land;
-    this.homes = [];
+    this.homes = []; this.stones = [];   // (stones: the ones big enough for the river to part round, jungle-current.js)
     for (const [from, to] of this.runs) for (let i = from + 3; i < to - 3; i++) for (const s of [0, 1]) {
       const p = this.step(i + random()), c = this.hollow(p, s), w = this.wander(p, s), spot = (off, up) => { const [x, z] = this.beside(p, s, off + w); return { x, y: p.y + up, z }; };
+      const lies = (off, r) => this.stones.push({ s: p.s, off: (s ? 1 : -1) * (p.half + off + w), r });
       if (c > 0.6) {
         if (random() < 0.42 + 1.1 * this.n(p.s / 0.13, 90 + 9 * s)) {   // a root (they come in bunches), out of the face and down into the water, or along it
           const r = 0.0016 + 0.004 * random() ** 2, along = (random() - 0.5) * 0.34, out = 0.014 + random() * 0.03, down = random() < 0.35 ? 0.35 * random() + 0.15 : -0.03 / p.top[s], h = p.top[s];
           root([0, 0.2, 0.45, 0.72, 1].map((u) => { const q = spot(0.022 - out * Math.sin(u * 1.9) * 1.5, h * mix(0.75, down, u * u) + 0.004 * Math.sin(u * 9 + i)); return { x: q.x + p.dx * along * u, y: q.y, z: q.z + p.dz * along * u, r: r * (1 - 0.75 * u) }; }));
         }
-        if (random() < 0.09) { const q = spot(-0.03 - random() * 0.02, -0.004), r = 0.012 + random() * 0.014; stone(q.x, q.y, q.z, r, 1, 0); }   // a clod broken off
+        if (random() < 0.09) { const off = -0.03 - random() * 0.02, q = spot(off, -0.004), r = 0.012 + random() * 0.014; stone(q.x, q.y, q.z, r, 1, 0); lies(off, r); }   // a clod broken off
       } else if (p.cut[s] < 0.5) {
         for (let k = 0; k < 2; k++) if (this.n(p.s / 0.4, 20 + 9 * s) + 0.55 > random()) { const off = -0.045 + 0.1 * random() ** 1.3, r = (0.003 + 0.011 * random() ** 2.5) * mix(1, 0.5, smooth(0, 0.05, off)), q = spot(off, 0); stone(q.x, this.laid(p, s, off) + r * 0.2, q.z, r, 0, 0.1 + 0.9 * random()); }   // (the bigger the nearer the water)
-        if (random() < 0.05) { const q = spot(-0.02 + random() * 0.02, 0), r = 0.014 + random() * 0.016; stone(q.x, p.y - r * 0.15, q.z, r, 1, 0.1 + 0.9 * random()); }
+        if (random() < 0.05) { const off = -0.02 + random() * 0.02, q = spot(off, 0), r = 0.014 + random() * 0.016; stone(q.x, p.y - r * 0.15, q.z, r, 1, 0.1 + 0.9 * random()); lies(off, r); }
       }
       // where it can be dug and there is gravel near, a Siltling has its chimney (jungle-animals.js)
       const [x, z] = this.beside(p, s, 0.085);

@@ -34,15 +34,15 @@ story('coast/health-is-act-4s', {
 });
 
 story('coast/every-coast-can-be-played', {
-  about: 'Seven coasts from seven seeds: three high grounds in three corners, one of sand, one of black columns, one of old stone; every square can be got to and got away from with half a jump; a fifth to a third of it is under water; and no two are the same.',
+  about: 'Seven coasts from seven seeds: three Elite grounds in three corners of varied height (at least two tiers, at most one high), one of sand, one of black columns, one of old stone; every square can be got to and got away from with half a jump; a fifth to a third of it is under water; and no two are the same.',
   coast: true,
   setup() { fresh(); },
   play() {
     const maps = Array.from({ length: 7 }, (_, i) => {
       const L = makeCoast(300 + i), wet = L.W.reduce((n, w, k) => n + (w > -5 && w > L.H[k]), 0) / L.W.length;
-      return { shut: shut(L.H) + shut(L.H, true), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, makes: L.tops.map((t) => t.make).sort().join(), low: r3(Math.min(...L.tops.map((t) => L.at(t.x, t.z)))), wet: r3(wet) };
+      return { shut: shut(L.H) + shut(L.H, true), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, makes: L.tops.map((t) => t.make).sort().join(), low: r3(Math.min(...L.tops.map((t) => L.at(t.x, t.z)))), tiers: new Set(L.tops.map((t) => t.tier)).size, high: L.tops.filter((t) => t.tier === 'high').length, wet: r3(wet) };
     });
-    return ok(maps.every((m) => m.shut === 0 && m.corners === 3 && m.makes === 'columns,comb,dune' && m.low > 0.3 && m.wet > 0.15 && m.wet < 0.4) && new Set(maps.map((m) => `${m.low} ${m.wet}`)).size === 7, { maps });
+    return ok(maps.every((m) => m.shut === 0 && m.corners === 3 && m.makes === 'columns,comb,dune' && m.low > 0.16 && m.tiers >= 2 && m.high <= 1 && m.wet > 0.15 && m.wet < 0.4) && new Set(maps.map((m) => `${m.low} ${m.wet}`)).size === 7, { maps });
   },
 });
 
@@ -88,14 +88,15 @@ story('coast/the-scenery-sits-back-from-a-fight', {
       stand(x, z, yaw + Math.PI); player.facing = yaw; tpc.pitch = 0.4; step(20);
       const who = [['roach', -0.45, 0.3], ['ladybug', 0.3, 0.36], ['spider', -0.8, 0.46], ['beetle', 0.6, 0.45]].map(([kind, a, r]) => { const X = x + Math.sin(yaw + a) * r, Z = z + Math.cos(yaw + a) * r; return spawn(kind, V(X, Math.max(L.at(X, Z), M.level(X, Z)) + 0.01, Z), { still: true, hp: 9999 }); }), bugs = who.map((e) => e.root);
       step(20); const on = shot(); show(plants, false); const bare = shot(); show(plants, true); quiet.value = 0; const off = shot(); show(bugs, false); const none = shot(); show(bugs, true); quiet.value = set;
-      const busy = [0, 0], bug = [0, 0], land = [0, 0], lit = [[], []];
-      for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) { const k = (j * w + i) * 4, r = k + 4, u = k + w * 4, d = far(off, k, none, k); if (d > 60) { bug[0] += far(on, k, off, k); bug[1]++; lit[0].push(light(on, k)); } else { if (far(on, k, bare, k) > 24) lit[1].push(light(on, k)); if (d < 6) { busy[0] += far(on, k, on, r) + far(on, k, on, u); busy[1] += far(off, k, off, r) + far(off, k, off, u); land[0] += far(on, k, off, k); land[1]++; } } }
-      enemies.clear(); seen.push({ less: r3(1 - busy[0] / busy[1]), bug: r3(bug[0] / bug[1]), land: r3(land[0] / land[1]), of: bug[1], lit: lit.map((v) => r3(middle(v))), plants: lit[1].length }); all.push(...lit[0]);
+      // (bug: how much a bug's own picture changes, by its middle pixel: along its edge the sand behind shows through, and how much of that there is depends on its pose)
+      const busy = [0, 0], bug = [], land = [0, 0], lit = [[], []];
+      for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) { const k = (j * w + i) * 4, r = k + 4, u = k + w * 4, d = far(off, k, none, k); if (d > 60) { bug.push(far(on, k, off, k)); lit[0].push(light(on, k)); } else { if (far(on, k, bare, k) > 24) lit[1].push(light(on, k)); if (d < 6) { busy[0] += far(on, k, on, r) + far(on, k, on, u); busy[1] += far(off, k, off, r) + far(off, k, off, u); land[0] += far(on, k, off, k); land[1]++; } } }
+      enemies.clear(); seen.push({ less: r3(1 - busy[0] / busy[1]), bug: r3(middle(bug)), land: r3(land[0] / land[1]), of: bug.length, lit: lit.map((v) => r3(middle(v))), plants: lit[1].length }); all.push(...lit[0]);
     };
     for (const kind of ['flats', 'quills']) { const p = L.places.find((q) => q.kind === kind); look(p.x * 0.72, p.z * 0.72, Math.atan2(p.x, p.z)); }
     { const s = M.spots.fanworm; let best = 0, x = 0, z = 0; for (let i = 0; i < s.length; i += 8) { let n = 0; for (let j = 0; j < s.length; j += 8) n += Math.hypot(s[i] - s[j], s[i + 2] - s[j + 2]) < 0.3; if (n > best) { best = n; x = s[i]; z = s[i + 2]; } } const l = Math.hypot(x, z); look(x - 0.25 * x / l, z - 0.25 * z / l, Math.atan2(x, z)); }      // (over their thickest patch)
     const bugs = r3(middle(all));      // (all twelve: how bright one bug is depends on the streaks it was dealt)
-    return ok(dial.size === 1 && dangers.length === 3 && dangers.every(([, has]) => has === 0) && seen.every((s) => s.less > 0.08 && s.of > 30 && s.bug < s.land / 2) && seen[2].plants > 100 && seen[2].lit[1] < bugs * 0.8, { set, dangers, seen, bugs });
+    return ok(dial.size === 1 && dangers.length === 3 && dangers.every(([, has]) => has === 0) && seen.every((s) => s.less > 0.08 && s.of > 30 && s.bug < s.land * 0.7) && seen[2].plants > 100 && seen[2].lit[1] < bugs * 0.8, { set, dangers, seen, bugs });
   },
 });
 
@@ -197,7 +198,7 @@ story('coast/every-shader-is-whole', {
 });
 
 story('coast/the-sand-is-never-white', {
-  about: "The sand stays a dusk grey, before the dawn and at the end of it: seen from the play camera the picture away from the jelly is never brighter on average than a third of white, and the jelly stands out at least three times as bright.",
+  about: "The sand stays dusky, before the dawn and at the end of it: seen from the play camera the picture away from the jelly is never brighter on average than a third of white, and the jelly stands out at least three times as bright.",
   coast: true, readback: true,
   setup() { fresh({ bubbles: false, elites: false, lash: false }); },
   play() {

@@ -148,7 +148,7 @@ export function buildRocks(ctx) {
   const T = tops.find((t) => t.make === 'columns'), dx = HEX * sqrt(3), dz = HEX * 1.5, grid = new Map(), spot = (x, z) => { const j = round((z - T.z) / dz); return [round((x - T.x) / dx - (j & 1) * 0.5), j]; }, find = (i, j) => grid.get(i * 1000 + j), standing = [], feet = [];
   for (const c of land.columns) {
     const o = over(c.x, c.z), [i, j] = spot(c.x, c.z), [wet, r] = toRiver(c.x, c.z), up = land.wall(c.x, c.z); let y = at(c.x, c.z);
-    if (o < 0.04 && (up > 0 ? o < 0 : true)) { if (land.rockAt[BLACK](c.x, c.z) < 0.6 || (abs(y - c.y) > 0.02 && land.slope(c.x, c.z) > 0.3 && toWay(c.x, c.z) < 0.22)) continue; }      // (where the ground has been cut to a slope its columns are broken off at it; not beside a trail)
+    if (o < 0.04 && (up > 0 ? o < 0 : true)) { if (land.rockAt[BLACK](c.x, c.z) < 0.6 || (toWay(c.x, c.z) < 0.22 && (land.slope(c.x, c.z) > 0.2 || abs(y - c.y) > 0.015))) continue; }      // (where the ground has been cut to a slope its columns are broken off at it; not beside a trail)
     else if (up > 0.5) y += wet < 0.05 ? 0 : 0.15 * (c.own - 0.35) + 0.05 * wild(c.x / 0.3, c.z / 0.3);                    // (up in the old cliff, no two the same)
     else { const down = 0.12 + 0.3 * wild(c.x / 0.4 + 7, c.z / 0.4) + 0.12 * c.own; y = o < down ? c.y - 0.14 * c.own * smooth(0, 0.2, o) : c.y * (0.75 - 1.5 * (o - down)) - 0.32 * c.own ** 2; if (y < -0.05 || (o > down && c.own > 0.93)) continue; }      // (out to sea they go down in stumps)
     let X = c.x, Z = c.z; if (r && r.y > 0.2 && wet < 0.03) {      // (none stands in the way of falling water: at the brink it is moved back)
@@ -195,7 +195,7 @@ export function buildRocks(ctx) {
   // --- the Comb. Where the edge of its high ground is steep a face hangs before it; where the wind has laid sand against it, or the trail comes up, the stone goes under
   const C = tops.find((t) => t.make === 'comb'), F = new Float32Array(N * N).fill(1);
   for (let k = 0; k < N * N; k++) { const x = mid(k % N), z = mid((k / N) | 0), o = over(x, z); if (x * C.sx < 0.3 || z * C.sz < 0.3 || o > HALF - PLAY - 0.06) continue; const d = C.out(x, z) - 0.1; F[k] = o <= 0 ? d : mix(d, max(d, (C.y - 0.17 - H[k]) * 0.4), smooth(0, 0.06, o)); }
-  const inC = land.read(F), round_ = edgeOf(F), far = round_.reduce((q, p, i) => (p[0] * C.sx + p[1] * C.sz > round_[q][0] * C.sx + round_[q][1] * C.sz ? i : q), 0), turned = [...round_.slice(far), ...round_.slice(0, far)], cut = (step) => along(turned, (x, z) => (over(x, z) > 0.25 ? 0.085 : step), inC), edge = cut(max(0.03, 0.03 * cut(0.03).filter((p) => over(p.x, p.z) < 0.25).length / 118));      // (a long edge is cut coarser, so that it costs no more)
+  const inC = land.read(F), round_ = edgeOf(F), far = round_.reduce((q, p, i) => (p[0] * C.sx + p[1] * C.sz > round_[q][0] * C.sx + round_[q][1] * C.sz ? i : q), 0), turned = [...round_.slice(far), ...round_.slice(0, far)], cut = (step) => along(turned, (x, z) => (over(x, z) > 0.25 ? 0.085 : step), inC), edge = cut(max(0.03, 0.03 * cut(0.03).filter((p) => over(p.x, p.z) < 0.25).length / 100));      // (a long edge is cut coarser, so that it costs no more)
   for (const p of edge) {
     const g = (d) => at(p.x + p.nx * d, p.z + p.nz * d), top = max(g(-0.1), g(-0.14)), bare = smooth(0.05, 0.15, top - g(0.05)); p.ground = min(g(0.05), g(0.1)); p.foot = max(-0.07, min(p.ground, g(0.16)) - 0.045); p.bare = bare; p.o = over(p.x, p.z); p.falls = Array.from({ length: 11 }, (_, q) => g(q * 0.02));
     p.top = mix(min(g(0), g(0.05)) - 0.035, top + 0.002, bare); p.back = [0.035, 0.09, 0.17].map((d, q) => [d, mix(g(-d) - 0.04, (q < 2 ? max(g(-d), top) : g(-d)) + [0.003, 0.003, -0.012][q], bare)]);      // (level with its lip as far back as the ground is high: the step down is the face's)
@@ -328,9 +328,13 @@ export function buildRocks(ctx) {
     solids, seen, arch, pipes, blocks, columns: standing.filter((q) => !q.tall), tall, feet,      // (tall: the columns that stand up out of the Stair's top, `y` their tops; feet: the lowest corners of the columns, [x, y, z]: for the stories, as the rest of this line)
     // what stands clear of the land throws its shadow away from the low light (the land's own is there already), and it is dark at its foot
     shade(q, px, m_) {
-      const c = document.createElement('canvas'), n = q.canvas.width; c.width = c.height = n; const e = c.getContext('2d'), throw_ = (p, ix) => { for (let t = 0; t < ix.length; t += 3) { for (let k = 0; k < 3; k++) { const o = ix[t + k] * 3, x = p.at[o], z = p.at[o + 2], s = min(1.1, max(0, p.at[o + 1] - at(x, z)) / rise); e[k ? 'lineTo' : 'moveTo'](px(x - lx * s), px(z - lz * s)); } e.closePath(); } };
+      const c = document.createElement('canvas'), n = q.canvas.width;
+      // A broad penumbra even on phones without canvas blur. Keep the foot dabs at full resolution.
+      c.width = c.height = Math.ceil(n / 4);
+      const e = c.getContext('2d'); e.scale(c.width / n, c.height / n);
+      const throw_ = (p, ix) => { for (let t = 0; t < ix.length; t += 3) { for (let k = 0; k < 3; k++) { const o = ix[t + k] * 3, x = p.at[o], z = p.at[o + 2], s = min(1.1, max(0, p.at[o + 1] - at(x, z)) / rise); e[k ? 'lineTo' : 'moveTo'](px(x - lx * s), px(z - lz * s)); } e.closePath(); } };
       e.fillStyle = 'rgb(0,150,0)'; e.beginPath(); throw_(comb, comb.solid.arch || []); e.fill(); e.beginPath(); for (const p of [cliff, comb, crust]) throw_(p, p.solid.block || []); throw_(stair, stair.throws || []); e.fill();
-      q.save(); q.filter = `blur(${0.012 * m_}px)`; q.drawImage(c, 0, 0); q.restore();
+      q.save(); q.filter = `blur(${0.032 * m_}px)`; q.imageSmoothingEnabled = true; q.drawImage(c, 0, 0, n, n); q.restore();
       for (const p of [...blocks, ...tall.map((q) => ({ ...q, r: HEX * 0.8 })), ...(arch ? [{ ...arch.foot, r: 0.12 }] : [])]) { const r = p.r * 1.9 * m_, g = q.createRadialGradient(px(p.x), px(p.z), r * 0.3, px(p.x), px(p.z), r); g.addColorStop(0, 'rgb(0,120,0)'); g.addColorStop(1, 'rgb(0,0,0)'); q.fillStyle = g; q.fillRect(px(p.x) - r, px(p.z) - r, 2 * r, 2 * r); }
     },
   };

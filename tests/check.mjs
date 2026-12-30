@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import zlib from 'node:zlib';
 import { ROOT } from './lib.mjs';
 import { withPreload } from '../tools/preload.mjs';
-import { README, oneSentencePerLine } from '../tools/one-sentence.mjs';
+import { README, mapFiles, oneFactPerLine, oneSentencePerLine } from '../tools/one-sentence.mjs';
 import { BAKED_LAYOUT, ACT4_OWN, HIDDEN_SHELL } from '../src/layout-baked.js';
 import { ELITES4 } from '../src/stage4.js';
 
@@ -116,17 +116,18 @@ for (const f of fs.readdirSync(path.join(ROOT, 'assets')).filter((f) => /^(apart
   const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? files(path.join(d, e.name)).map((f) => `${e.name}/${f}`) : [e.name]);
   for (const f of files(AUDIO).filter((f) => /\.(mp3|ogg|wav|m4a|aac|flac|opus)$/.test(f))) if (!credits[f]?.from || !credits[f]?.licence) { bad++; console.log(`✗ assets/audio/${f} has no source and licence in assets/audio/credits.json`); }
 }
-// the map (docs/agents/where-things-live.md): every src/*.js file is named somewhere an agent looks
+// the map (docs/agents/map/): every src/*.js file is named somewhere an agent looks
 {
   const docs = path.join(ROOT, 'docs/agents');
-  const text = [fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8'), ...fs.readdirSync(docs).filter((f) => f.endsWith('.md')).map((f) => fs.readFileSync(path.join(docs, f), 'utf8'))].join('\n');
+  for (const f of mapFiles()) if (fs.readFileSync(f, 'utf8') !== oneFactPerLine(fs.readFileSync(f, 'utf8'))) { bad++; console.log(`✗ ${path.relative(ROOT, f)} has a line with more than one fact: run node tools/one-sentence.mjs`); }
+  const text = [fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8'), ...fs.readdirSync(docs).filter((f) => f.endsWith('.md')).map((f) => fs.readFileSync(path.join(docs, f), 'utf8')), ...mapFiles().map((f) => fs.readFileSync(f, 'utf8'))].join('\n');
   for (const f of fs.readdirSync(path.join(ROOT, 'src')).filter((f) => f.endsWith('.js'))) {
-    if (!text.includes(`src/${f}`) && !text.includes(`\`${f}\``)) { bad++; console.log(`✗ src/${f} is named nowhere in CLAUDE.md or docs/agents/: add it to docs/agents/where-things-live.md`); }
+    if (!text.includes(`src/${f}`) && !text.includes(`\`${f}\``)) { bad++; console.log(`✗ src/${f} is named nowhere in CLAUDE.md or docs/agents/: add it to its area in docs/agents/map/`); }
   }
 }
 if (bad) process.exit(1);
 
-const unit = spawnSync(process.execPath, ['--test', path.join(ROOT, 'tests/random.test.mjs'), path.join(ROOT, 'tests/balance.test.mjs'), path.join(ROOT, 'tests/achievement-board.test.mjs'), path.join(ROOT, 'tests/run-log.test.mjs'), path.join(ROOT, 'tests/stamp.test.mjs'), path.join(ROOT, 'tests/cloud-save.test.mjs'), path.join(ROOT, 'tests/visits.test.mjs'), path.join(ROOT, 'tests/errors.test.mjs'), path.join(ROOT, 'tests/balance-sheet.test.mjs'), path.join(ROOT, 'tests/gl-context.test.mjs'), path.join(ROOT, 'tests/review-gate.test.mjs'), path.join(ROOT, 'tests/trailer.test.mjs'), path.join(ROOT, 'tests/shorts.test.mjs'), path.join(ROOT, 'tests/version-note.test.mjs'), path.join(ROOT, 'tests/taste.test.mjs')], { stdio: 'inherit' });
+const unit = spawnSync(process.execPath, ['--test', path.join(ROOT, 'tests/random.test.mjs'), path.join(ROOT, 'tests/changed-stories.test.mjs'), path.join(ROOT, 'tests/balance.test.mjs'), path.join(ROOT, 'tests/achievement-board.test.mjs'), path.join(ROOT, 'tests/run-log.test.mjs'), path.join(ROOT, 'tests/stamp.test.mjs'), path.join(ROOT, 'tests/cloud-save.test.mjs'), path.join(ROOT, 'tests/visits.test.mjs'), path.join(ROOT, 'tests/errors.test.mjs'), path.join(ROOT, 'tests/balance-sheet.test.mjs'), path.join(ROOT, 'tests/gl-context.test.mjs'), path.join(ROOT, 'tests/review-gate.test.mjs'), path.join(ROOT, 'tests/ready.test.mjs'), path.join(ROOT, 'tests/trailer.test.mjs'), path.join(ROOT, 'tests/shorts.test.mjs'), path.join(ROOT, 'tests/version-note.test.mjs'), path.join(ROOT, 'tests/taste.test.mjs')], { stdio: 'inherit' });
 if (unit.status !== 0) process.exit(unit.status ?? 1);
 
 const r = spawnSync(process.execPath, [path.join(ROOT, 'tests/run.mjs'), 'content/,vocabulary/', '--no-mobile'], { stdio: 'inherit' });

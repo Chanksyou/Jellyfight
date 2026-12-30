@@ -106,8 +106,19 @@ export function shadePicture(land, moon, q, n) {
     const x = (i + 0.5) * CELL / 2 - HALF, z = (j + 0.5) * CELL / 2 - HALF, y = at(x, z); let over = -1;
     for (let s = 0.03; s < 1.1; s *= 1.28) { const h = (at(x + dx * s, z + dz * s) - y - up * s) / (0.012 + 0.05 * s); if (h > over) over = h; }
     const round = (at(x + 0.06, z) + at(x - 0.06, z) + at(x, z + 0.06) + at(x, z - 0.06)) / 4 - y;
-    d.data[o + 1] = 255 * Math.min(1, 0.85 * smooth(-0.6, 0.8, over) + smooth(0.004, 0.05, round) * 0.4); d.data[o + 3] = 255;
+    d.data[o + 1] = 255 * 0.76 * smooth(-0.6, 0.8, over);
+    d.data[o + 2] = 255 * smooth(0.004, 0.05, round) * 0.4; d.data[o + 3] = 255;
   }
+  // Feather only the cast shadow before adding contact shade. Use spare channels
+  // for the horizontal pass and the hollows, then leave just green for the paint map.
+  const a = d.data;
+  function feather(k, step, i) {
+    const left = k - (i ? step : 0), right = k + (i < m - 1 ? step : 0);
+    return (a[i > 1 ? left - step : left] + 4 * a[left] + 6 * a[k] + 4 * a[right] + a[i < m - 2 ? right + step : right]) / 16;
+  }
+  for (let j = 0, k = 0; j < m; j++) for (let i = 0; i < m; i++, k += 4) a[k] = feather(k + 1, 4, i);
+  for (let j = 0, k = 0; j < m; j++) for (let i = 0; i < m; i++, k += 4) a[k + 1] = a[k + 2] + feather(k, 4 * m, j);
+  for (let k = 0; k < a.length; k += 4) a[k] = a[k + 2] = 0;
   const c = document.createElement('canvas'); c.width = c.height = m; c.getContext('2d').putImageData(d, 0, 0);
   q.imageSmoothingEnabled = true; q.drawImage(c, 0, 0, n, n);
 }
@@ -255,6 +266,10 @@ void main() {
     col = mix(col, mix(vec3(1.0), mineral, 0.4) * mix(uEarth * (0.5 + 1.1 * c.g), uMossy * (0.45 + 1.3 * c.b * (0.6 + 0.8 * texture2D(uNoise, p * 31.0).g)), smoothstep(0.4, 0.62, 0.6 * b.a + 0.4 * c.r)), grown * on);
   }
   col = mix(col, uCrack, max(line, 0.55 * seam) * (1.0 - 0.75 * stain));
+  // Broken crystals on the shoulders of the cracks. Keep the channel itself open.
+  float crust = (1.0 - smoothstep(0.006, 0.025, abs(d1 - 0.015))) * plates * (1.0 - line);
+  crust *= smoothstep(0.32, 0.59, c.g * 0.65 + b.a * 0.35) * (1.0 - grown) * (1.0 - stain);
+  col = mix(col, uSaltB * mix(vec3(1.0), mineral, 0.4) * (1.05 + 0.95 * c.b), crust * uSurface.z);
   col *= 1.0 - 0.3 * smoothstep(0.012, 0.0, d1) * plates * (1.0 - line);
   // where the bog lies on it: moss, then black silt, and a bloom of white where that has dried out
   if (stain > 0.01) {
@@ -265,7 +280,7 @@ void main() {
   }
   { vec3 w3 = pow(abs(n0), vec3(4.0)); gritOn(0.0, vAt, w3 / (w3.x + w3.y + w3.z), (1.0 - 0.8 * line) * (1.0 - 0.8 * stain) * (1.0 - 0.7 * grown) * (1.0 - 0.5 * loose), col, n); }      // (its crust: photo scans)
   // --- the light on it
-  float tree = texture2D(uTrees, m).r, dark = max(paint.g, tree), jag = 0.5 + 0.5 * dot(n, uMoonDir); vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.35 * dark) + uMoon * max(0.0, dot(n, uMoonDir)) * (1.0 - 0.9 * dark);
+  float tree = texture2D(uTrees, m, 1.6).r, dark = max(paint.g, tree), jag = 0.5 + 0.5 * dot(n, uMoonDir); vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.35 * dark) + uMoon * max(0.0, dot(n, uMoonDir)) * (1.0 - 0.9 * dark);
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight * 1.25 / (dj + uJellySoft.x);
   L += uJellyColor * glow * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(dj + 1e-6), n)));
   L += ground.rgb * 2.2 * uEmit;
@@ -280,6 +295,7 @@ void main() {
   float film = awake * level * (1.0 - stain) * (1.0 - bed) * smoothstep(0.97, 0.995, n0.y) * smoothstep(0.012, 0.022, d1 + 0.012 * (b.g - 0.5)) * smoothstep(0.62, 0.5, s.a * 0.55 + a.g * 0.5 + 0.12 * (c.g - 0.5)) * (1.0 - smoothstep(0.3, 0.6, steps));
   float glass = level * smoothstep(0.985, 0.996, n0.y) * (1.0 - bed) * sheetAt(p);
   film = max(film * (1.0 - max(grown, 0.7 * flaked)), glass * (1.0 - 0.35 * line));
+  film *= 1.0 - uSurface.x * crust;
   vec3 v = eye / far;
   if (film > 0.01) {
     vec3 wave = rippleAt(p), nw = normalize(vec3((b.r - 0.5) * 0.03 + (texture2D(uNoise, p * 0.9 + uT * vec2(0.012, 0.007)).g - 0.5) * 0.03 - wave.x * 0.4, 1.0, (b.a - 0.5) * 0.03 - wave.y * 0.4)), r = reflect(-v, nw), even = reflect(-v, normalize(vec3(-wave.x * 0.3, 1.0, -wave.y * 0.3))); r.y = abs(r.y); even.y = abs(even.y);
@@ -289,7 +305,7 @@ void main() {
   // crystals catch the moon and the jelly, each only from where it faces
   if (far < 1.3 && uGlint > 0.0) {
     vec2 at = floor(p * 480.0), in_ = fract(p * 480.0) - 0.5; float own = dice(at); in_ -= 0.5 * (vec2(own, dice(at + 31.0)) - 0.5); vec3 face = normalize(n + 1.1 * (vec3(own, dice(at + 7.0), dice(at + 19.0)) - 0.5));
-    float some = step(0.8, dice(at + 3.0)) * smoothstep(0.34, 0.08, length(in_)) * smoothstep(0.0013, 0.0005, px) * smoothstep(1.3, 0.7, far) * (1.0 - film) * (1.0 - stain) * (0.35 + raised + rims);
+    float some = step(0.8, dice(at + 3.0)) * smoothstep(0.45, 0.1, length(in_)) * smoothstep(0.002, 0.0007, px) * smoothstep(1.3, 0.7, far) * (1.0 - film) * (1.0 - stain) * (0.35 + raised + rims + crust);
     col += some * uGlint * (uMoon * (1.0 - dark) * pow(max(0.0, dot(face, normalize(v + uMoonDir))), 70.0) + uJellyColor * min(glow, 0.8) * pow(max(0.0, dot(face, normalize(v + normalize(j)))), 50.0));
   }
   // --- light in the cracks: a thread down the middle of each, and a little of it on the salt either side

@@ -25,6 +25,7 @@ Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-c
 
 **Strength**
 6. No automatic pick. Judge the worst case over a whole run: one drop of up to nine extra Treasures was "way too good" (Nov 17). Cut the worst case, keep the idea. `[owner; keep the idea: reading]`
+   Treasures have levels, never copies: "They should all just be treasure levels" (Dec 30). One with a single level is never levelled by anything: "they dont level up for a reason" (Dec 29). `[owner]`
 7. A weak one is raised, and made to feel strong. "a lot more sucking action" (Nov 18). `[owner; raise a weak one: reading]`
 8. Check it together with the others for broken and dead combinations. Stories live under `combos/`. `[owner, Dec 27]`
 
