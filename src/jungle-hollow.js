@@ -66,6 +66,8 @@ export class Hollow {
       uLoam: c('hollow-loam', '#4a3a2c'), uMossA: c('hollow-moss-a', '#2c4030'), uMossB: c('hollow-moss-b', '#7d9058'), uBark: c('hollow-bark', '#8a7660'), uBarkDark: c('hollow-bark-dark', '#2b241c'), uCrust: c('jungle-rim-lichen', '#7c897c'),
       uHaze: c('hollow-haze', '#17343a'), uHazeK: { value: LOOK.num('hollow-haze-thick', 0.22) }, uFlood: { value: new THREE.Vector4(0, 0, 0, 0) }, uWall: { value: 1 },
       uR01: { value: new THREE.Vector4(sin(this.roots[0]), cos(this.roots[0]), sin(this.roots[1]), cos(this.roots[1])) }, uR2: { value: new THREE.Vector2(sin(this.roots[2]), cos(this.roots[2])) } };
+    // The same leaf shader underground, with no moonlight from either direction.
+    this.uniforms.uForestLight = this.uniforms.uForestShade = this.uniforms.uHaze;
     this.build(rng(((random() * 1e9) | 0) + 3));
     // its colliders: a floor, the wall all the way round (as boxes), the taproot
     this.solids = [];

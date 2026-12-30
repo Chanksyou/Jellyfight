@@ -589,7 +589,7 @@ function buildRoot({ root, land, uniforms, stain, seed, rooted }) {
       // the salt: heaped along where it goes in, caked on its back, more of it the further from the bog
       float cake = smoothstep(0.5, 0.64, 0.3 + (0.12 + 0.5 * hill) * smoothstep(-0.2, 0.7, flat_) + 0.75 * (b.g - 0.5) + 0.6 * (c.g - 0.5) - 0.35 * split - 0.9 * bog), hem = smoothstep(0.016, 0.002, up + 0.012 * (c.g - 0.5)) * (1.0 - 0.9 * smoothstep(0.3, 0.6, bog)), salt = max(cake * 0.92, hem);
       n = normalize(n + salt * vec3(c.g - 0.5, 0.25, c.a - 0.5) * 1.1); col = mix(col, uSaltB * (0.55 + 0.75 * c.b), salt);
-      vec4 paint = texture2D(uPaint, onMap(vAt.xz)); float dark = max(paint.g * 0.5, texture2D(uTrees, onMap(vAt.xz)).r); col *= lightOn(vAt, n, dark) * (0.55 + 0.45 * smoothstep(-0.002, 0.014, up));
+      vec4 paint = texture2D(uPaint, onMap(vAt.xz)); float dark = max(paint.g * 0.5, texture2D(uTrees, onMap(vAt.xz), 1.6).r); col *= lightOn(vAt, n, dark) * (0.55 + 0.45 * smoothstep(-0.002, 0.014, up));
       // what is left alive in it: a little light down in its splits, that a pulse in the cracks wakes, and that goes by itself toward the hill now and then
       float run = fract(uT * 0.09) * 5.4 - 0.6 - s, goes = smoothstep(-0.06, 0.03, run) * exp(-max(0.0, run) * 3.0), calm = 1.0 - 0.85 * smoothstep(0.05, 0.4, w.b);
       float sap = split * split * (1.0 - 0.8 * salt) * smoothstep(0.42, 0.66, texture2D(uNoise, vec2(s * 0.9, 0.71)).g + 0.2 * goes + 0.3 * w.r); col += uRoot * uEmit * calm * (sap + 0.03 * (1.0 - salt)) * smoothstep(0.004, 0.02, vSkin.z) * (0.3 + 0.12 * sin(uT * 0.7 - s * 2.6) + 0.5 * goes + 1.4 * w.r);

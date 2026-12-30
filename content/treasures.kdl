@@ -17,6 +17,7 @@
 //                  1 of 1 max Health (that is full Health, so low-Health effects never turn on)
 //   needs-cooldown=#true  offered only once a treasure you own has a cooldown or timer longer than 1 s
 //   not-with="id id"  never offered while you own one of those treasures (they cancel each other out)
+//   needs-levels=#true  offered only while a Treasure you own can still level up (its effect is levels, never copies)
 //   needs-next-act=#true  it only pays in a later act: never offered in the last act, where no act follows
 //   heals=#true    all it does is give back Health (or it trades for that): not offered once Pot Lid
 //                  (health-to-shield) holds your max Health at 1. heals="regen": it does that through
@@ -66,7 +67,7 @@ treasure "reedStick" name="Reed Stick" icon="🎋" rarity="epic" attack=#true no
 // your bubbles. They're Legendary: you pick one at the start of a run, and the Boss reward (a
 // Legendary pick) always offers at least one you don't have; never from treasures in the room. Attack damage, Fire rate, Range, Attack size and extra Attacks all
 // apply to them. Their numbers: ELEMENT_BASE in src/words.js.
-treasure "nailClipper" name="Nail Clipper" icon="✂️" rarity="rare" text="+12% Crit chance. Crits do 2x damage." stack=3 {
+treasure "nailClipper" name="Nail Clipper" icon="✂️" rarity="rare" text="+12% Crit chance." stack=3 {
     crit chance=0.12 mult=2 by="all"
 }
 treasure "stickyNote" name="Sticky Note" icon="🗒️" rarity="common" text="On a hit: Marks the bug for 3 s. Marked bugs take 30% more damage. Not Elites or the Boss." {
@@ -475,7 +476,7 @@ treasure "rollingPin" name="Rolling Pin" icon="🥖" rarity="rare" text="Hits do
 treasure "thimble" name="Thimble" icon="🧵" rarity="rare" text="You take 1 less damage a hit, never under 0.5." stack=2 {
     hit-less 1 least=0.5 share=0.25
 }
-treasure "fishFood" needs-next-act=#true name="Fish Food" icon="🐟" rarity="rare" text="On a Boss kill: 2 of your Treasures level up. If none can: 1 Treasure gains a copy." stack=2 {
+treasure "fishFood" needs-next-act=#true needs-levels=#true name="Fish Food" icon="🐟" rarity="rare" text="On a Boss kill: 2 of your Treasures level up." stack=2 {
     boss-levels 2
 }
 treasure "nightLight" name="Night-Light" icon="🌛" rarity="rare" text="On a level-up: drops a night-light where you are, glowing within 40 cm, up to 3 at once. Bugs won't enter the glow. Not Elites, the Boss or Shots." stack=1 {
@@ -575,7 +576,7 @@ treasure "luckySeven" name="Lucky Seven" icon="🎰" rarity="epic" stack=1 text=
     stat tentacle-reach 7 percent=#true
     crit chance=0.07 mult=2
 }
-treasure "laserPointer" name="Laser Pointer" icon="🔴" rarity="legendary" attack=#true text="+10% Crit chance. Crits do 3x damage, not 2x." {
+treasure "laserPointer" name="Laser Pointer" icon="🔴" rarity="legendary" attack=#true text="+10% Crit chance and +100% Crit damage." {
     crit chance=0.1 mult=2 by="all"
     crit-damage 1
 }

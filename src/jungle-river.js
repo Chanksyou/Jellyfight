@@ -73,7 +73,7 @@ export class River {
         foam = clamp(foam + max(0.0, wave.z - 0.25) * 0.5, 0.0, 1.0);
         vec4 c = water(vW, deep, n, wave, a, b, foam, 0.0, (1.0 - falls) * mix(1.0, 0.25, stir));
         float edge = smoothstep(0.0, 0.003, deep) * smoothstep(0.75, 0.4, falls) * smoothstep(0.0, 0.6, vMelt - 0.4 * (1.0 - vMelt) * a.g);
-        c.rgb = mix(c.rgb, uHaze * c.a, vAir);
+        c.rgb = mix(c.rgb, ${water.uForestWay ? 'forestAir(vW - cameraPosition)' : 'uHaze'} * c.a, vAir);
         gl_FragColor = c;
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

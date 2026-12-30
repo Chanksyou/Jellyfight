@@ -2,6 +2,18 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1354 Turn along the Jungle river and the mist brightens toward the moon while the forest on the other side stays dark.
+
+v1353 Shadows soften under the Bog’s snags, the Salt Flats’ trees and the arches of Morrow Sands. Leaves and creatures catch the light as you turn toward the moon or dawn.
+
+v1352 Softens the edges of shadows on the ground and fades light shafts before they cut through a hillside. Brightens the Jungle haze when you face the moon. Bog shadows take on a cool green, salt catches pale turquoise light, and the sand warms in the dawn. A fine grain softens bands in dark skies on Medium and High.
+
+v1351 - Acidic Bog: Elite causeways now wind along natural dry peat ridges and around hags instead of cutting straight elevated ramps, with varied Elite arena heights per run.
+
+v1350 words Crit bonuses one way: Laser Pointer reads "+10% Crit chance and +100% Crit damage." (still 2x to 3x), and Nail Clipper and Lucky Sparkle no longer repeat the 2x every Crit does. No numbers changed. `descriptions-follow-the-formula` now fails a card that gives a Crit's total.
+
+v1349 stops Bell's Favour, Fish Food and the Pawn Shop's Trade from handing out copies of Treasures that have no levels. With nothing left to level up they give nothing: Trade is greyed out, and Bell's Favour and Fish Food are only offered while a Treasure you own can still level up.
+
 v1348 - Morrow Sands now routes its trails with shared terrain-aware pathfinding (`routeGrid`) around natural crescent dunes, tidal creeks, bays, the rock-pool reef, and the river, with adaptive road smoothing that keeps surrounding dunes natural while preserving the Black Stair waterfall, walk-under stone arch, Broodkeeper, Holdfast, and dry trails. - Morrow Sands varies its three Elite grounds across elevation tiers (at least two distinct tiers, at most one high ground) and extends the open-beach tidal creek slightly seaward so shoreline noise never dams its mouth.
 
 v1347 brings the Elderbell's ball of gold light to the Acidic Bog, the Salt Flats and the Morrow Sands: it comes in along her root there, beats its way past the jelly over ground and water, and the Treasure opens where it stops.

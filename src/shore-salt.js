@@ -106,8 +106,19 @@ export function shadePicture(land, moon, q, n) {
     const x = (i + 0.5) * CELL / 2 - HALF, z = (j + 0.5) * CELL / 2 - HALF, y = at(x, z); let over = -1;
     for (let s = 0.03; s < 1.1; s *= 1.28) { const h = (at(x + dx * s, z + dz * s) - y - up * s) / (0.012 + 0.05 * s); if (h > over) over = h; }
     const round = (at(x + 0.06, z) + at(x - 0.06, z) + at(x, z + 0.06) + at(x, z - 0.06)) / 4 - y;
-    d.data[o + 1] = 255 * Math.min(1, 0.85 * smooth(-0.6, 0.8, over) + smooth(0.004, 0.05, round) * 0.4); d.data[o + 3] = 255;
+    d.data[o + 1] = 255 * 0.76 * smooth(-0.6, 0.8, over);
+    d.data[o + 2] = 255 * smooth(0.004, 0.05, round) * 0.4; d.data[o + 3] = 255;
   }
+  // Feather only the cast shadow before adding contact shade. Use spare channels
+  // for the horizontal pass and the hollows, then leave just green for the paint map.
+  const a = d.data;
+  function feather(k, step, i) {
+    const left = k - (i ? step : 0), right = k + (i < m - 1 ? step : 0);
+    return (a[i > 1 ? left - step : left] + 4 * a[left] + 6 * a[k] + 4 * a[right] + a[i < m - 2 ? right + step : right]) / 16;
+  }
+  for (let j = 0, k = 0; j < m; j++) for (let i = 0; i < m; i++, k += 4) a[k] = feather(k + 1, 4, i);
+  for (let j = 0, k = 0; j < m; j++) for (let i = 0; i < m; i++, k += 4) a[k + 1] = a[k + 2] + feather(k, 4 * m, j);
+  for (let k = 0; k < a.length; k += 4) a[k] = a[k + 2] = 0;
   const c = document.createElement('canvas'); c.width = c.height = m; c.getContext('2d').putImageData(d, 0, 0);
   q.imageSmoothingEnabled = true; q.drawImage(c, 0, 0, n, n);
 }
@@ -269,7 +280,7 @@ void main() {
   }
   { vec3 w3 = pow(abs(n0), vec3(4.0)); gritOn(0.0, vAt, w3 / (w3.x + w3.y + w3.z), (1.0 - 0.8 * line) * (1.0 - 0.8 * stain) * (1.0 - 0.7 * grown) * (1.0 - 0.5 * loose), col, n); }      // (its crust: photo scans)
   // --- the light on it
-  float tree = texture2D(uTrees, m).r, dark = max(paint.g, tree), jag = 0.5 + 0.5 * dot(n, uMoonDir); vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.35 * dark) + uMoon * max(0.0, dot(n, uMoonDir)) * (1.0 - 0.9 * dark);
+  float tree = texture2D(uTrees, m, 1.6).r, dark = max(paint.g, tree), jag = 0.5 + 0.5 * dot(n, uMoonDir); vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.35 * dark) + uMoon * max(0.0, dot(n, uMoonDir)) * (1.0 - 0.9 * dark);
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight * 1.25 / (dj + uJellySoft.x);
   L += uJellyColor * glow * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(dj + 1e-6), n)));
   L += ground.rgb * 2.2 * uEmit;

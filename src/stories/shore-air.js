@@ -1,6 +1,7 @@
 // Stories for the Paleshore: its air and what the wind carries, and what crosses the sky (src/shore-air.js, src/shore-horizon.js `Heavens`, `Great`)
 import { G, V, fresh, ok, spawn, step, story, stub, tp } from './kit.js';
 import { bus } from '../events.js';
+import { GRADE } from '../graphics.js';
 
 const shore = () => G().APT.jungle, air = () => shore().parts.find((p) => p.ropes), r3 = (v) => +v.toFixed(3);
 const stand = (x, z, yaw = 0) => { tp(x, shore().land.at(x, z) + 0.01, z, yaw); step(2); };
@@ -80,6 +81,8 @@ story('shore/something-vast-goes-over', {
   shore: true, readback: true,
   setup() { fresh({ bubbles: false, elites: false, lash: false }); G().tpc.pitch = 1.05; },
   play() {
+    // Compare only the passing shadow. A fresh grain pattern changes even untouched pixels.
+    stub(GRADE, 'grain', 0);
     const A = air(), M = shore(), S = A.great, heard = []; let t = 0, first = 0, over = 0, wide = 0; const off = bus.on('shore_sound', (e) => { if (/^great/.test(e.what)) heard.push(e.what); }); S.passes = 0; stand(...road(0, 0.5)); A.gust.wait = 99;
     step(60 * 26, () => { t += 1 / 60; return S.now.on > 0; }); first = t; let light = null;
     step(60 * 12, () => { const e = M.view.eye, d = Math.hypot(S.now.x - e.x, S.now.z - e.z); if (S.now.on > 0.5 && d < e.r + S.go?.half * 0.55) over += 1 / 60; if (!light && d < 0.25) { const on = look(); S.mesh.visible = false; const bare = look(); S.mesh.visible = true; let up = 0, down = 0, a = 0, b = 0; for (let k = 0; k < on.length; k += 4) { const x = on[k] + on[k + 1] + on[k + 2], y = bare[k] + bare[k + 1] + bare[k + 2]; up = Math.max(up, x - y); if (x < y * 0.9) { down++; a += x; b += y; } } light = { up, down: down / (on.length / 4), left: a / b }; } return !S.go; });

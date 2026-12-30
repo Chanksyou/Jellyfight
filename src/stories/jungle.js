@@ -1,5 +1,7 @@
 // Stories: the test jungle (src/jungle.js), played on jungle number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
+import { lightOpenAir } from '../jungle-shader.js';
+import { shadePicture } from '../shore-salt.js';
 import { fallsOf } from '../jungle-falls.js';
 import { currentOf } from '../jungle-current.js';
 import { Banks } from '../jungle-bank.js';
@@ -9,7 +11,7 @@ import { PLAYER, bus } from '../events.js';
 import { stageBugs } from '../run.js';
 import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
-import { FOOTING, HALF, cliffs, cut, lost, makeLand, noise, rng, PLAY } from '../jungle-land.js';
+import { FOOTING, HALF, N, cliffs, cut, lost, makeLand, noise, rng, PLAY } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
 import { rimRoots } from '../jungle-rim.js';
 import { buildJungle } from '../jungle.js';
@@ -78,6 +80,87 @@ story('jungle/grade-is-its-own', {
       gfx.setQuality('medium'); await gfx.ready;
       const got = { ...drawnGrade(), cool: GRADE.shadow.b > GRADE.shadow.r, warm: GRADE.highlight.r > GRADE.highlight.b };
       return ok(got.split > 0 && got.grain > 0 && got.grain <= 0.04 && got.moves && got.cool && got.warm && !got.dof && got.far >= 2.5, got);
+    } finally { gfx.setQuality(was); await gfx.ready; }
+  },
+});
+
+story('jungle/moonlight-has-a-bearing', {
+  about: 'In one frame the air is cooler and brighter toward the moon, with a gradual transition across the view.',
+  jungle: true, readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const R = G().APT.renderer, was = R.getRenderTarget(), target = new THREE.WebGLRenderTarget(5, 1);
+    const scene = new THREE.Scene(), plane = new THREE.PlaneGeometry(2, 2), pixels = new Uint8Array(20);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: jungle().uniforms,
+      vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `#include <common>
+        ${SHARED}
+        void main() {
+          float x = (gl_FragCoord.x - 2.5) * 0.5;
+          vec2 d = uForestWay * x + vec2(-uForestWay.y, uForestWay.x) * sqrt(max(0.0, 1.0 - x * x));
+          gl_FragColor = vec4(forestAir(vec3(d.x, 0.0, d.y)), 1.0);
+        }`,
+    });
+    scene.add(new THREE.Mesh(plane, mat));
+    try {
+      R.setRenderTarget(target); R.render(scene, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); R.readRenderTargetPixels(target, 0, 0, 5, 1, pixels);
+      const blue = [2, 6, 10, 14, 18].map(i => pixels[i]);
+      return ok(blue.every((n, i) => !i || n > blue[i - 1]) && blue[4] > blue[0] * 2, { blue });
+    } finally { R.setRenderTarget(was); target.dispose(); mat.dispose(); plane.dispose(); }
+  },
+});
+
+story('jungle/moonlit-haze-follows-the-view', {
+  about: 'Turning towards the moon brightens the air for the land and the bugs together. Turning back restores the same shade.',
+  jungle: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const J = jungle(), { uMoonDir, uHaze } = J.uniforms, fog = G().APT.scene.fog.color;
+    const eye = new THREE.PerspectiveCamera(), moon = uMoonDir.value, saved = uHaze.value.clone(), old = fog.clone();
+    const face = sign => {
+      eye.lookAt(sign * moon.x, -0.5, sign * moon.z); eye.updateMatrixWorld();
+      J.lightHaze(eye);
+      return { blue: uHaze.value.b, shared: fog.equals(uHaze.value) };
+    };
+    try {
+      const shade = face(-1), lit = face(1), back = face(-1);
+      return ok(lit.blue > shade.blue * 2 && shade.blue === back.blue && shade.shared && lit.shared && back.shared, { shade, lit, back });
+    } finally { uHaze.value.copy(saved); fog.copy(old); }
+  },
+});
+
+for (const land of ['mire', 'shore', 'coast']) story(land + '/moonlit-haze-follows-the-view', {
+  about: 'Leaves and actors share the horizon light as the camera turns. The sky keeps its own base colour.',
+  [land]: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const J = jungle(), u = J.uniforms, fog = J.scene.fog.color, eye = new THREE.PerspectiveCamera();
+    const dir = u.uSunWay?.value || u.uMoonDir.value, air = u.uViewHaze.value;
+    const base = u.uHaze.value.clone(), old = fog.clone(), saved = air.clone();
+    const face = sign => {
+      eye.lookAt(sign * dir.x, -0.3, sign * (dir.z ?? dir.y)); eye.updateMatrixWorld();
+      lightOpenAir(J, eye);
+      return { red: air.r, shared: fog.equals(air) };
+    };
+    try {
+      const shade = face(-1), lit = face(1), back = face(-1);
+      return ok(lit.red > shade.red && shade.red === back.red && shade.shared && lit.shared && back.shared && base.equals(u.uHaze.value), { shade, lit, back });
+    } finally { air.copy(saved); fog.copy(old); }
+  },
+});
+
+for (const land of ['mire', 'shore', 'coast']) story(land + '/grade-fits-the-land', {
+  about: 'The land draws its own colours and a fine grain on Medium, without turning on focus blur.',
+  [land]: true,
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { gfx } = G(), was = gfx.choice;
+    try {
+      gfx.setQuality('medium'); await gfx.ready;
+      const got = drawnGrade(), tint = part => new THREE.Color(LOOK.color('grade-' + part + '-' + land, '#ffffff'));
+      return ok(got.split > 0 && got.grain > 0 && got.grain <= 0.02 && got.moves && !got.dof &&
+        GRADE.shadow.equals(tint('shadow')) && GRADE.highlight.equals(tint('highlight')), got);
     } finally { gfx.setQuality(was); await gfx.ready; }
   },
 });
@@ -167,12 +250,12 @@ story('jungle/nothing-sticks-to-a-cliff', {
 });
 
 story('jungle/nothing-flickers-in-the-leaves', {
-  about: 'With no bugs about, the jelly at rest and the Glimmers, Lacewings, Skeins and spores hidden, nothing in the jungle flashes: away from the jelly, no speck of the picture jumps to near white from one of eight frames to the next (a Lantern swelling slowly may get there).',
+  about: 'With no bugs about, the jelly at rest and the Glimmers, Skeins, spores and small animals hidden (their eyes shine), nothing in the jungle flashes: away from the jelly, no speck of the picture jumps to near white from one of eight frames to the next (a Lantern swelling slowly may get there).',
   jungle: true, readback: true,
-  setup() { fresh({ bubbles: false }); const J = jungle(), s = J.spots.tripling; let k = 0; while (Math.hypot(s[k], s[k + 2]) < 1.3 || Math.max(Math.abs(s[k]), Math.abs(s[k + 2])) > 2.6 || J.land.shore(s[k], s[k + 2]) < 1 || J.pools.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 1.2) || J.land.tops.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 2)) k += 8; stand(s[k], s[k + 2]); step(360); jungle().elder.beat = 0; step(190); },   // (clear of the Elderbell, the Elites and open water, which are meant to shine, and between two of its beats)
+  setup() { fresh({ bubbles: false }); const J = jungle(), s = J.spots.tripling; let k = 0; while (Math.hypot(s[k], s[k + 2]) < 1.3 || Math.max(Math.abs(s[k]), Math.abs(s[k + 2])) > 2.6 || J.land.shore(s[k], s[k + 2]) < 1 || J.pools.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 1.2) || J.land.tops.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 2)) k += 8; stand(s[k], s[k + 2]); step(360); jungle().elder.beat = 0; step(190); J.weave.clear(); J.weave.pulse = () => {}; },   // (clear of the Elderbell, the Elites and open water, which are meant to shine, between two of its beats, and with no pulse running down a thread: a Lantern opening sends one)
   play() {
     const { gfx, batcher } = G(), gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), flashes = [];
-    const lights = ['glimmers', 'jungle air', 'lacewing', 'skein'].map((n) => jungle().root.getObjectByName(n)), frames = [];
+    const lights = [...['glimmers', 'jungle air', 'skein'].map((n) => jungle().root.getObjectByName(n)), ...jungle().animals.herds.map((h) => h.mesh)], frames = [];
     try { for (let i = 0; i < 8; i++) {
       step(17); for (const l of lights) l.visible = false; batcher.sync(); gfx.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
       const seen = new Float32Array(Math.ceil(w / 4) * Math.ceil(h / 4)); let o = 0; frames.push(seen);
@@ -182,7 +265,7 @@ story('jungle/nothing-flickers-in-the-leaves', {
         for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { const k = ((y + b) * w + x + a) * 4; sum += px[k] + px[k + 1] + px[k + 2]; }
         seen[o] = sum / 48;
       }
-    } } finally { for (const l of lights) l.visible = true; }
+    } } finally { for (const l of lights) l.visible = true; delete jungle().weave.pulse; }
     frames.forEach((f, i) => { const beside = frames[i ? i - 1 : 1]; let n = 0; f.forEach((v, k) => { if (v > 185 && beside[k] < 150) n++; }); flashes.push(n); });
     return ok(flashes.every((n) => n < 3), { flashes, w, h });
   },
@@ -442,7 +525,7 @@ story('jungle/siltlings-carry-the-rivers-gifts-home', {
     tp(calm[0], J.land.at(...calm) + 0.01, calm[1]); a.wait = 0; a.hide = 0; step(60 * 20, () => { watch(); return a.does === 'pick'; });
     // the jelly beside it, then on it
     const n = [a.x - H.x, a.z - H.z], l = Math.hypot(...n) || 1, x = a.x + n[0] / l * 0.17, z = a.z + n[1] / l * 0.17;
-    W.clear(); a.hide = 0; tp(x, J.land.at(x, z) + 0.01, z); a.bold = 0; step(60, () => { watch(); reared = Math.max(reared, a.nose); }); const stays = a.does !== 'in' && a.does !== 'home' && a.hide <= 0;
+    W.clear(); a.hide = 0; tp(x, J.land.at(x, z) + 0.01, z); J.last.copy(G().player.position); a.bold = 0;   /* (it swam there: put down over 0.6 m off is a new run, and the animals start over) */ step(60, () => { watch(); reared = Math.max(reared, a.nose); }); const stays = a.does !== 'in' && a.does !== 'home' && a.hide <= 0;
     tp(a.x + n[0] / l * 0.05, J.land.at(a.x, a.z) + 0.01, a.z + n[1] / l * 0.05); step(60 * 4, () => { watch(); return a.does === 'in'; });
     return ok(herd.list.length >= 4 && hauled >= 1 && trip > 6 && off > 0.05 && wet < 0.06 && glow > 0.2 && jump < 0.008 && popped < 0.0195 && ['up', 'out', 'pick', 'home', 'down'].every((d) => does.has(d)) && reared > 0.3 && stays && a.does === 'in',
       { many: herd.list.length, hauled, trip, off, wet, glow, jump, popped, does: [...does], reared, stays, then: a.does });
@@ -631,17 +714,18 @@ story('jungle/bugs-stand-out', {
     enemies.clear();
     const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, hot = {}, shot = () => { gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
     for (const red of [false, true]) for (let i = 0; i < CORRUPT_LOOKS; i++) {
-      // three side by side in the same look, each with its own turn of it: one alone may have a streak lie round its far side
+      // three side by side in the same look, their turns of it spread evenly (as enemies.js packs them): one alone may have a streak lie round its far side, and three rolled ones may all
       const at = [-0.13, 0, 0.13].map((x) => V(x, J.land.at(x, 0.7) + 0.002, 0.7)), es = at.map((p) => { enemies.dealt = i; return enemies.spawn('roach', p, 1000); }), [e] = es;
+      es.forEach((o, j) => { const { tint } = o.model.value; tint.r = (Math.floor(tint.r * 256) + (i + [0.2, 0.5, 0.8][j]) / CORRUPT_LOOKS) / 256; });
       for (let k = 0; k < 30; k++) { es.forEach((o, j) => o.pos.copy(at[j])); if (red) J.weave.spot(J.weave.fear, 0, 0.7, 0.3, 0.9); GAME.step(1 / 60); }
       const show = (on) => { for (const o of es) o.root.visible = on; G().batcher.sync(); }; show(true); const a = shot(); show(false); const b = shot(); show(true);
       let body = 0, burns = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 60) { body++; if (a[k] > 150 && a[k] > b[k] + 60 && a[k] > a[k + 1] * 1.4) burns++; }
       (hot[red ? 'on red' : 'on green'] ||= [])[e.corrupt] = +(burns / Math.max(1, body)).toFixed(2); hot.least = Math.min(hot.least ?? 1e9, body);
       enemies.clear();
     }
-    // over 24 rolls the looks as Chan approved them gave 0.37 to 0.45 all told, the faintest one 0.24; with the streaks half as bright, 0.32 to 0.37
+    // over 12 rolls the looks as Chan approved them gave 0.41 to 0.42 all told, the faintest one 0.32; with the streaks half as bright, 0.34 to 0.35
     const all = [...hot['on red'], ...hot['on green']];
-    return ok(more > 1.2 && Object.values(sized).every(([r, hp, dmg]) => Math.abs(r - more) < 0.01 && hp === 1 && dmg === 1) && hot.least > 300 && all.every((v) => v > 0.2) && all.reduce((q, v) => q + v / all.length, 0) > 0.35, { more, sized, ...hot });
+    return ok(more > 1.2 && Object.values(sized).every(([r, hp, dmg]) => Math.abs(r - more) < 0.01 && hp === 1 && dmg === 1) && hot.least > 300 && all.every((v) => v > 0.2) && all.reduce((q, v) => q + v / all.length, 0) > 0.38, { more, sized, ...hot });
   },
 });
 
@@ -1140,7 +1224,7 @@ story('jungle/leaves-stay-out-of-the-rock', {
   setup() { fresh({ bubbles: false }); },
   play() {
     const J = jungle(), U = J.uniforms, was = U.uJ.value.clone(), map = U.uLand.value, { at } = J.land, out = {}, flat = new THREE.DataTexture(new Uint16Array(1), 1, 1, THREE.RedFormat, THREE.HalfFloatType);
-    flat.image.data[0] = THREE.DataUtils.toHalfFloat(-9); flat.needsUpdate = true;
+    flat.image.data[0] = THREE.DataUtils.toHalfFloat(-9); flat.needsUpdate = true; U.uT.value = 0; J.wind.set(0);   // (one moment of the wind, whatever played before)
     const inRock = (land) => { let inside = 0, all = 0; U.uLand.value = land;
       for (const name of ['sailleaf', 'umbraleaf', 'skyfrond']) { const s = J.spots[name], reach = PLANTS[name].tall * 1.6;
         const beside = Array.from({ length: s.length / 8 }, (_, i) => { const p = [...s.subarray(i * 8, i * 8 + 8)], wall = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => [Math.cos(q * Math.PI / 4), Math.sin(q * Math.PI / 4)]).map(([a, b]) => [a, b, at(p[0] + a * 0.12, p[2] + b * 0.12) - p[1]]).sort((a, b) => b[2] - a[2])[0]; return { p, wall }; }).filter(({ p }) => Math.max(Math.abs(p[0]), Math.abs(p[2])) < 3.3).sort((a, b) => b.wall[2] * b.p[3] - a.wall[2] * a.p[3]);
@@ -1149,7 +1233,7 @@ story('jungle/leaves-stay-out-of-the-rock', {
         } }
       return +(inside / all).toFixed(3); };
     out.kept = inRock(map); out.without = inRock(flat);
-    U.uLand.value = map; U.uJ.value.copy(was); flat.dispose();
+    U.uLand.value = map; U.uJ.value.copy(was); U.uT.value = J.t; J.wind.set(J.t); flat.dispose();
     return ok(out.kept < 0.004 && out.without > 0.003 && out.without > out.kept * 3, out);
   },
 });
@@ -1177,6 +1261,7 @@ story('jungle/plants-bow-to-gusts', {
   setup() { fresh({ bubbles: false }); },
   play() {
     const J = jungle(), W = J.wind, U = J.uniforms, was = U.uJ.value.clone(), y = J.land.at(1.5, 1.5) + 0.3, half = PLANTS.moongrass.tall * 1.5, times = [];
+    U.uT.value = 0;   // (the grass flutters by the night's clock too: the same moment of it whatever played before)
     for (let t = 0; t < 400; t += 0.25) { W.set(t); times.push([W.at(1.5, 1.5), t]); }
     times.sort((p, q) => p[0] - q[0]);
     const [calm, gust] = [times[0], times[times.length - 1]];
@@ -1185,7 +1270,7 @@ story('jungle/plants-bow-to-gusts', {
     const middle = () => { let sum = 0; for (let i = 0; i < 6; i++) { const on = fromAbove('moongrass', [1.5, y, 1.5, 1, 1, 0, 0, (i + 0.5) / 6], half); sum += on.reduce((s, q) => s + q[0] * W.x + q[1] * W.z, 0) / on.length / 6; } return sum; };
     const bow = ([, t]) => { W.set(t); const blown = middle(); U.uWind.value.z = 0; const still = middle(); W.set(t); return (blown - still) / half; };
     const out = { gust: +bow(gust).toFixed(3), calm: +bow(calm).toFixed(3), at: [+gust[0].toFixed(2), +calm[0].toFixed(2)] };
-    W.set(J.t); U.uJ.value.copy(was);
+    W.set(J.t); U.uT.value = J.t; U.uJ.value.copy(was);
     return ok(gust[0] > 0.8 && calm[0] < 0.05 && out.gust > 0.05 && out.gust > out.calm * 3, out);
   },
 });
@@ -1552,8 +1637,31 @@ story('jungle/night-has-pools-of-light', {
   },
 });
 
+story('jungle/a-cliff-feathers-the-moonlight', {
+  about: 'A raised shelf stops a shaft. Its cast shadow tapers across the ground without bleeding into trails or soil.',
+  jungle: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const B = jungle().beams, m = jungle().uniforms.uMoonDir.value;
+    // A half-metre step across the moon's path, with a straight side to measure.
+    const shelf = (x, z) => x * m.x + z * m.z > 0.45 ? 0.5 : 0;
+    const land = B.land;
+    let reach;
+    try { B.land = { at: shelf }; reach = B.clearLength(0, 0, 0); } finally { B.land = land; }
+    const canvas = document.createElement('canvas'), n = 2 * N;
+    canvas.width = canvas.height = n;
+    const q = canvas.getContext('2d');
+    shadePicture({ at: (x, z) => x > 0 && z > 0 ? 0.5 : 0 }, V(1, 0.5, 0), q, n);
+    const strip = q.getImageData(n / 2 - 15, n / 2 - 5, 1, 10).data, shade = [];
+    for (let i = 0; i < strip.length; i += 4) shade.push(strip[i + 1]);
+    const clean = strip.every((v, i) => i % 2 || !v);
+    return ok(reach > 0.35 && reach < 0.55 && clean && shade[0] === 0 && shade[9] > 150 &&
+      shade.slice(1).every((v, i) => v >= shade[i] && v - shade[i] < 90), { reach, shade, clean });
+  },
+});
+
 story('jungle/moon-beams-fall-on-moonlit-ground', {
-  about: 'One or two broad, faint shafts of moonlight slant down to the brightest moonlit patches near the jelly, none on dim ground, well apart, and go up out of view before they thin out. Low has none, and all of them, dust and all, cost one draw.',
+  about: 'One or two broad, faint shafts of moonlight slant down to the brightest moonlit patches near the jelly, none on dim ground, well apart, and thin out before a hillside can cut them off. Low has none, and all of them, dust and all, cost one draw.',
   jungle: true,
   setup() { fresh({ bubbles: false }); stand(0.6, 0.9); },
   play() {
@@ -1562,13 +1670,17 @@ story('jungle/moon-beams-fall-on-moonlit-ground', {
     const on = B.slots.filter((s) => s.want && s.k > 0.5), lit = on.map((s) => +B.canopy(s.x, s.z).toFixed(2));
     let all = 0, n = 0; for (let x = -1; x <= 1; x += 0.1) for (let z = -1; z <= 1; z += 0.1) { all += B.canopy(P.x + x, P.z + z); n++; }
     const near = on.every((s) => Math.hypot(s.x - P.x, s.z - P.z) < 2.6 && s.y > J.land.at(s.x, s.z) - 0.01);
-    const U = B.mesh.material.uniforms, ends = on.map((s) => { const q = V(s.x, s.y, s.z).addScaledVector(J.uniforms.uMoonDir.value, U.uLong.value * 0.7).project(APT.camera); return Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && Math.abs(q.z) < 1; }),   // (whether where it thins out is in view)
+    const U = B.mesh.material.uniforms, ends = on.map((s) => {
+      const reach = U.uReach.value[B.slots.indexOf(s)], d = J.uniforms.uMoonDir.value;
+      for (let t = 0.1; t < reach - 0.001; t += 0.05) if (J.land.at(s.x + d.x * t, s.z + d.z * t) >= s.y + d.y * t) return true;
+      return reach < 0.44;
+    }),
       apart = on.length < 2 ? 9 : +Math.hypot(on[0].x - on[1].x, on[0].z - on[1].z).toFixed(2);
     gfx.render(); const drawn = gfx.frameInfo.calls; B.mesh.visible = false; gfx.render(); const more = drawn - gfx.frameInfo.calls;
     const was = gfx.quality; let low;
     try { gfx.quality = 'low'; step(1); low = B.mesh.visible; } finally { gfx.quality = was; }
     step(1);
-    return ok(on.length >= 1 && on.length <= 2 && !ends.some(Boolean) && apart > 1 && U.uWidth.value > 0.2 && lit.every((c) => c > 0.65 && c > all / n) && lit.reduce((a, c) => a + c, 0) / lit.length > all / n + 0.2 && near && more === 1 && B.mesh.visible && !low , { beams: on.length, lit, ground: +(all / n).toFixed(2), near, ends, apart, more, low });
+    return ok(on.length >= 1 && on.length <= 2 && U.uLand === J.uniforms.uLand && !ends.some(Boolean) && apart > 1 && U.uWidth.value > 0.2 && lit.every((c) => c > 0.65 && c > all / n) && lit.reduce((a, c) => a + c, 0) / lit.length > all / n + 0.2 && near && more === 1 && B.mesh.visible && !low , { beams: on.length, lit, ground: +(all / n).toFixed(2), near, ends, apart, more, low });
   },
 });
 

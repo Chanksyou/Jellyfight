@@ -206,7 +206,7 @@ export class Pools {
         vec3 wave = rippleAt(vW.xz), n = normalize(vec3((a.r - b.r) * 0.14 - wave.x * 0.42, 1.0, (a.g - b.g) * 0.12 - wave.y * 0.42));
         float lace = smoothstep(0.004, 0.0, deep) * smoothstep(0.5, 0.66, b.g) * 0.14;
         vec4 c = water(vW, deep, n, wave, a, b, lace, vLife * vLife * 0.3, 1.0);
-        c.rgb = mix(c.rgb, uHaze * c.a, vAir);
+        c.rgb = mix(c.rgb, forestAir(vW - cameraPosition) * c.a, vAir);
         gl_FragColor = c;
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

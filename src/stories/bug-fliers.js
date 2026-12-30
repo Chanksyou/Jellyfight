@@ -29,7 +29,7 @@ story('bugs/house-fly-moves-as-before', {
 });
 
 story('bugs/fliers-circle-both-ways', {
-  about: 'Eight Monarch butterflies released round the jelly do not all circle the same way: at least two go each way between 8 and 12 s in, and some change direction. (Before, every flier circled the same way.)',
+  about: 'Eight Monarch butterflies released round the jelly do not all circle the same way: from 4 s in, some go each way at the same time, and some change direction. (Before, every flier circled the same way.)',
   setup() {},
   play() {
     const { enemies } = G();
@@ -49,10 +49,9 @@ story('bugs/fliers-circle-both-ways', {
       last = now;
       sum.forEach((d, i) => { signs[i].push(Math.abs(d) < 0.05 ? 0 : d > 0 ? 1 : -1); sum[i] = 0; });
     }
-    const first = signs.map((s) => Math.sign(s.slice(16, 24).reduce((a, b) => a + b, 0)));
+    const mixed = signs[0].map((_, w) => signs.map((s) => s[w])).slice(8).filter((now) => now.includes(1) && now.includes(-1)).length / 40;   // (each picks its way by a coin toss, so how many go each way at one moment is luck)
     const flips = signs.filter((s) => s.includes(1) && s.includes(-1)).length;
     for (const e of bugs) enemies.kill(e, true);
-    const cw = first.filter((v) => v > 0).length, ccw = first.filter((v) => v < 0).length;
-    return ok(cw >= 2 && ccw >= 2 && flips >= 1, { cw, ccw, flips });
+    return ok(mixed > 0.3 && flips >= 1, { mixed, flips });   // (over 135 rolls 0.5 to 0.93; all changing together, 0.15 at most)
   },
 });

@@ -55,7 +55,7 @@ story('bugs/mantis-head-leads-the-body', {
     const { enemies, player } = G(), P = player.position;
     holdJelly();
     const e = spawn('mantis', V(P.x - 0.7, P.y + 0.01, P.z), { hp: 1e7 });
-    step(70, () => e.state !== 'approach');   // its notice time passes
+    e.noticeT = 0; step(2);                     // out and awake, and still too far off to swat (an attack would turn it to face the jelly)
     e.root.rotation.y = -Math.PI / 2;           // facing away from the jelly, which is now straight to its side-behind
     const neck = e.root.getObjectByName('neck');
     step(5);
