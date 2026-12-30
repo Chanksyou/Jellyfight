@@ -264,7 +264,7 @@ story('treasures/marks-and-stomps-reach-elites', {
 });
 story('treasures/a-boss-mark-clears-the-treasures', {
   phone: true,
-  about: 'On a phone a Marked Boss\'s skull stands just left of its name, touching neither the name, the Health bar nor any of 12 Treasures, the longest name with its shield line too; and the name doesn\'t move for it.',
+  about: 'On a phone a Marked Boss\'s skull stands just right of its name, touching neither the name, the Health bar, the map (40 px clear of it, for a notch or wider letters) nor any of 12 Treasures, the longest name with its shield line too; and the name doesn\'t move for it.',
   setup() { setupFight({ lash: false, bubbles: false }); give(...TREASURES.filter((t) => t.rarity !== 'legendary').slice(0, 12).map((t) => t.id)); },
   play() {
     const { run } = G(), $ = (s) => document.querySelector('#hud ' + s), box = (n) => n.getBoundingClientRect(), out = {};
@@ -277,10 +277,10 @@ story('treasures/a-boss-mark-clears-the-treasures', {
         const text = document.createRange(); text.selectNodeContents($('.boss .nm'));
         bus.emit('boss_marked', { on: false }); const was = box(text).left;
         bus.emit('boss_marked', { on: true, face: '' }); const m = box(face), n = box(text);
-        out[key] = { size: m.width, still: Math.abs(n.left - was) < 0.5, beside: n.left - m.right, name: apart(m, n), bar: apart(m, box($('.boss .bar'))), over: items.filter((i) => !apart(m, box(i))).length };
+        out[key] = { size: m.width, still: Math.abs(n.left - was) < 0.5, beside: m.left - n.right, map: box($('.map')).left - m.right, name: apart(m, n), bar: apart(m, box($('.boss .bar'))), over: items.filter((i) => !apart(m, box(i))).length };
       }
     } finally { bus.emit('boss_marked', { on: false }); run.hud.setBoss(null); }
-    return ok(items.length === 12 && Object.values(out).every((o) => o.size >= 20 && o.still && o.beside >= 0 && o.beside < 12 && o.name && o.bar && !o.over), { items: items.length, ...out });
+    return ok(items.length === 12 && Object.values(out).every((o) => o.size >= 20 && o.still && o.beside >= 0 && o.beside < 12 && o.map >= 40 && o.name && o.bar && !o.over), { items: items.length, ...out });
   },
 });
 story('treasures/range-cost-is-a-share-of-what-you-have', {

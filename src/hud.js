@@ -133,7 +133,7 @@ body.calm #hud .shield-bar.charging > i::after { animation: none; opacity: 0; }
 #hud .boss { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 116px); transform: translateX(-50%); width: min(460px, 70vw); text-align: center; }
 #hud .boss .bar { height: 14px; }
 #hud .boss .who { position: relative; width: fit-content; margin-inline: auto; }
-#hud .boss .mark { position: absolute; right: 100%; bottom: -3px; width: 28px; height: 28px; margin-right: 3px; background: center / contain no-repeat; }   /* Marked (Sticky Note): it takes extra damage */
+#hud .boss .mark { position: absolute; left: 100%; bottom: -3px; width: 28px; height: 28px; margin-left: 3px; background: center / contain no-repeat; }   /* Marked (Sticky Note): it takes extra damage. Right of the name: your Treasures are on its left */
 /* a Boss with a bar for each of its parts: a mark for each, and a last bar cut in pieces, a hit each */
 #hud .boss .bars { display: flex; justify-content: center; gap: 7px; margin-top: 5px; }
 #hud .boss .bars:empty { display: none; }
