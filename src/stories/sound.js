@@ -333,20 +333,20 @@ story('sound/a-capped-hit-takes-over-its-oldest-voice', {
 });
 
 story('sound/steps-and-wingbeats-cut-nothing-off', {
-  about: 'The small sounds of moving about (an Elite\'s wingbeats and steps, a swim stroke) yield: a third wingbeat over 2 is skipped and cuts neither, and none takes a voice the jelly\'s attack is using. What matters is heard all the same with every everyday voice busy: the jelly\'s hit, over one of theirs, and a Boss\'s pod landing, its hurt and a dust patch laid, over the jelly\'s own.',
+  about: 'The small sounds of moving about (an Elite\'s wingbeats and steps, a swim stroke) yield: a third wingbeat over 2 is skipped and cuts neither, and none takes a voice the jelly\'s attack is using. What matters is heard all the same with every everyday voice busy: the jelly\'s hit, over one of theirs, and a Boss\'s pod landing, its hurt, a dust patch laid and the Veilcrane\'s stamp, over the jelly\'s own.',
   setup() { setupFight(); },
   async play() {
     const S = await freshSfx();
     S.unlock();
     const { ctx } = S.audio(), { sfx: X } = S, tentacle = () => { for (const r of ['tentacle-hit', 'tentacle-hit', 'tentacle-launch', 'tentacle-launch', 'tentacle-kill', 'tentacle-kill']) S.sample(r, { soft: true, max: 2 }); };
     try {
-      const loaded = (await Promise.all(['elite-gloamwing', 'elite-wickmother', 'elite-barrowback', 'boss-tanglecrown', 'jelly-tentacle', 'world'].map((p) => S.loadPack(p)))).every(Boolean);
+      const loaded = (await Promise.all(['elite-gloamwing', 'elite-veilcrane', 'elite-wickmother', 'elite-barrowback', 'boss-tanglecrown', 'jelly-tentacle', 'world'].map((p) => S.loadPack(p)))).every(Boolean);
       const run = async (...plays) => { S.freeVoices(); await wait(150); const at = started.length; for (const play of plays) { play(); clock += 1000; } return started.slice(at).map((t) => (t.stop === null ? 1 : 0)).join(''); };
       const started = watchTakes(ctx); let clock = performance.now();
       const flap = () => X.gloamFlap(), launch = () => S.sample('tentacle-launch', { soft: true, max: 2 }), hit = () => S.sample('tentacle-hit', { soft: true, max: 2 });
       performance.now = () => clock;   // (past every repeat gap)
       const own = await run(flap, flap, flap), others = await run(tentacle, flap, () => X.wickStep(), () => X.swim()), hits = await run(launch, flap, flap, () => X.wickStep(), () => X.swim(), () => X.barrowStep(), hit);   // (the launch is the oldest, and stays)
-      const heard = {}; for (const cue of ['tanglePod', 'tangleHurt', 'gloamDust']) heard[cue] = await run(tentacle, () => X[cue]());
+      const heard = {}; for (const [cue, ...args] of [['tanglePod'], ['tangleHurt'], ['gloamDust'], ['craneStep', 1, true]]) heard[cue] = await run(tentacle, () => X[cue](...args));
       return ok(loaded && own === '11' && others === '111111' && hits === '1011111' && Object.values(heard).every((h) => h === '0111111'), { loaded, own, others, hits, ...heard });
     } finally { delete performance.now; S.freeVoices(); await ctx.close(); }
   },

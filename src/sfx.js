@@ -16,7 +16,7 @@ let at = null;                   // previews (tools/music.mjs): a fixed time to 
 const ROLES = {};                // role -> { vol, mode, takes: [{ buf, start, length, peak }], pack }
 const recent = {};               // role -> the takes it played last, newest first (takeOf)
 const VOICES = 10, URGENT = 2;    // recorded voices at once; the last 2 only for hostile build-ups and hits on the jelly
-const sounding = new Set();     // the recorded voices playing now, oldest first: { src, g, role, tier, level } (tier: -1 yields, 0 soft, 1 ordinary, 2 urgent)
+const sounding = new Set();     // the recorded voices playing now, oldest first: { src, g, role, tier, level, fades } (tier: -1 yields, 0 soft, 1 ordinary, 2 urgent; fades: when it starts to die away by itself)
 export const EASE = 0.06;       // seconds a voice takes to fade when another takes its place: at 10 ms it was heard as a cut
 // A recording's own dice (which take, how much it varies) never use Math.random: a pack arrives at an unpredictable moment,
 // and a story's seeded rolls must not depend on it.
@@ -2856,10 +2856,10 @@ export const sfx = {
     } });
   },
   // a foot planted (k: how hard; it walks at about 0.3): a soft knock on the root, the moss giving, a tiny wet sour tick
-  craneStep(k = 1) {
+  craneStep(k = 1, stamp = false) {   // stamp: the blow of its Waltz, which is always heard
     if (!ready() || !gap('craneStep', 90)) return; const j = jitter(0.12);
     quieter(Math.max(0.05, Math.min(1.2, k)), () => {
-      if (sample('crane-step', MOVING)) return;
+      if (sample('crane-step', { ...MOVING, yields: !stamp })) return;
       tone('triangle', 290 * j, 165 * j, 0.09, 0.15); tone('sine', 120 * j, 62, 0.12, 0.12); noise(900 * j, 1.4, 0.03, 0.08, 'bandpass');
       swell('noise', [2300 * j, 1000 * j], 0.17, 0.07, { delay: 0.015, peak: 0.2, q: 0.8 });
       tone('sine', 1150 * j, 1900 * j, 0.03, 0.022, 0.05 + Math.random() * 0.02);

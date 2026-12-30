@@ -49,7 +49,7 @@ story('sound/controller-hit-sound-plays-only-on-a-real-hit', {
     const log = cueLog(() => frame);
     // One whole barrage: from its windup to the Controller idle again. The steps run far faster than the
     // audio clock, so no take would ever end: every take of a frame before counts as rung out (freeVoices),
-    // else the wake, charge, hurt, a room sound and the clicks pile into the 8 voices and a click goes unheard.
+    // else the wake, charge, hurt, a room sound and the clicks pile into the voices and a click goes unheard.
     const play = () => {
       let began = false;
       for (let i = 0; i < 600; i++) { freeVoices(); step(1); frame++; began ||= e.state === 'windup'; if (began && e.state === 'idle') return; }
