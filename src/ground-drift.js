@@ -105,7 +105,7 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
     for (let j = 0; j < count; j++) {
       const u = (random() - random()) * 0.24, w = (random() - random()) * 0.11;
       const b = a + (random() - random()) * 2.8, X = x + c * u - s * w, Z = z + s * u + c * w;
-      const small = random() < 0.55, width = (pale && !small ? 1.25 : 1) * (small ? 0.019 + 0.037 * random() : 0.056 + 0.067 * random()) * scale * big;
+      const small = random() < 0.55, width = (small ? 0.019 + 0.037 * random() : 0.056 + 0.067 * random()) * scale * big;
       ink.setTransform(Math.cos(b), Math.sin(b), -Math.sin(b), Math.cos(b), (X + HALF) * scale, (Z + HALF) * scale);
       ink.globalAlpha = 0.72 + random() * 0.28;
       ink.drawImage(small ? chip : bits, -width / 2, -width / 2, width, width);

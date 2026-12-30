@@ -72,6 +72,7 @@ export function buildMire(scene, seed) {
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
   const moonAt = moonOver(land, rng(seed + 12)), uniforms = Object.assign(jungleUniforms(weave), mireUniforms(land, hills.map), skyUniforms(land, rng(seed + 7), moonAt)), wind = new Wind(uniforms.uNoise.value);
+  uniforms.uLies.value.x = 0;   // (the bog's ground is its own: soaked, and flat between its hummocks)
   Object.assign(uniforms, wind.uniforms);   // (the jungle's wind blows here too: jungle-wind.js)
   uniforms.uViewHaze = { value: uniforms.uHaze.value.clone() };
   uniforms.uMoonDir.value.copy(moonAt);

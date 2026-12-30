@@ -323,6 +323,17 @@ const TONE = {
 // High's focus blur starts (`far` m past the jelly, 0: the apartment's from the jelly back; `farRamp`, `farBlur`: --dof-far-*).
 // Numbers only: one shader for every act. Low (no output pass) has none.
 export const GRADE = { gain: new THREE.Color(1, 1, 1), lift: new THREE.Color(0, 0, 0), sat: 1, shadow: new THREE.Color(1, 1, 1), highlight: new THREE.Color(1, 1, 1), split: 0, grain: 0, far: 0, farRamp: 1, farBlur: 1 };
+
+// A land's contrast (--grade-darks-<land>, --grade-mids-<land>), put into three's own tone mapping, so it is drawn once on every tier:
+// by the output pass on Medium and High, and by each material on Low, which has no pass. main.js calls it before any shader is built.
+// `reach`: how bright the darks go (0..1, linear), `kept`: how much of the very darkest is left, `mids`: the middle times this; white stays white
+export function gradeContrast([reach, kept], mids) {
+  if (kept === 1 && mids === 1) return;
+  const f = (x) => x.toFixed(4), chunk = THREE.ShaderChunk.tonemapping_pars_fragment;
+  THREE.ShaderChunk.tonemapping_pars_fragment = chunk.replace(/(ACESOutputMat \* color;[\s\S]*?)return saturate\( color \);/, `$1color = saturate( color );
+  float level = dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );
+  return saturate( color * mix( ${f(mids)}, ${f((1 + reach) / (1 + reach * kept))}, level ) * ( level + ${f(reach * kept)} ) / ( level + ${f(reach)} ) );`);
+}
 export class BloomOutputPass extends Pass {
   constructor(bloom) {
     super();
