@@ -2,6 +2,14 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1373 makes the sound lighter for a phone, so that it should break up less: the music's reverb and echo are plugged in only while a song or a crash is heard in them, not all the time; out of doors, what can no longer be heard is unplugged, and slow swells are set by hand and not by an oscillator each. It is as loud as before in every land and room, from bass to treble (within 0.1 dB). Dev tools > Check > Diagnostics shows how often the sound dropped out (Chrome).
+
+v1372 moves the skull of a Marked Boss beside its name, where it no longer covers Treasures on a phone, and takes it away the moment the Boss is beaten.
+
+v1371 pulls the camera back in all four lands of Again, Little Light (15% on phones, 9% on a computer) and tilts it 8 degrees flatter, so you see over half as much ground again ahead of you and slopes and ledges show their height. The jelly there is really 30% bigger, not only drawn bigger: what you see is what gets hit, on phones and computers alike. The apartment and the Elite and Boss fight views are unchanged. So that a bigger jelly can still walk out of everything, a few attacks there give way by a centimetre or so: the Holdfast's bite, butt and climb, the Broodkeeper's whistle, the Wickmother's breath, the Veilcrane's stepping rings, and the Farbell's Skip and Toll; the Stillclaw's flick stops following you slightly sooner.
+
+v1370 smooths the leveling curve in both worlds. The first level-up still takes 3 XP; the next six cost more (9, 16, 26, 38, 53, 70, from 5, 7, 10, 13, 18, 24), and after that each level costs 1.14 times the last instead of 30 XP more. Bugs drop the same XP. A run played well now gains about 7, 6, 5 and 4 levels in acts 1 to 4, where it was 9, 4, 4 and 4, so act 1's Boss is met one or two levels lower.
+
 v1369 rebuilds the sound of the Farbell's attacks and voice from real recordings: its arms crack through the floor and slap down wet, water falls after each blow, its roar is a great animal's, and the Toll is a real bell. A falling arm is now heard on its way down, before it lands.
 
 v1368 the leaderboard no longer refuses a run whose Boss fell in under 10 seconds; a name that only looks like another player's counts as taken, and sharing achievements takes one finished act; a run played with no connection and sent afterwards can't be posted; the Dev tools can take a score off the leaderboard and put it back.

@@ -1,10 +1,12 @@
-// Level-ups (src/stats.js): the XP curve (x growth a level up to steady-from, then step more XP each level), how often each card rarity rolls, and what each
+// Level-ups (src/stats.js): the XP curve (the listed XP for the first level-ups, then x growth a level), how often each card rarity rolls, and what each
 // level-up card gives at Common / Rare / Epic. weight= is how likely a card is to be offered
 // next to the others (1 = as likely as any; 0 = won't be offered). not-for= names the attacks
 // (content/jellies.kdl) a card does nothing for: it isn't offered to those jelly types. How an amount applies (a percent of the base
 // stat, per second, percentage points) stays with the stat's definition in stats.js.
 
-xp base=4 growth=1.35 steady-from=7 step=30 first=3   // first= is the XP for level 1 to 2 alone (3 roaches), so the first card comes sooner and the rest of the curve is unchanged
+// The XP each level-up costs, in both worlds: the first ones listed (level 1 to 2 is 3 roaches; the seven are act 1's), then each
+// costs `growth` x the last. Fitted to three weeks of real runs up to Dec 30 2026, so a run played well gains about 7, 6, 5 and 4 levels in acts 1 to 4
+xp 3 9 16 26 38 53 70 growth=1.14
 
 rarities common=65 rare=25 epic=10
 

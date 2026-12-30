@@ -339,6 +339,7 @@ const kit = (bpm) => ({
 export const SONGS = { drift: DRIFT, tide: TIDE, bloom: BLOOM, machinery: MACHINERY, stillclaw: STILLCLAW, encore: ENCORE, sunrise: SUNRISE, kit112: kit(112), kit124: kit(124), kit128: kit(128) };
 
 // --------------------------------------------------------------------------- the engine
+const HALL = 1.8, TAIL = 8;   // s: how long the hall rings; how long a song may be heard in the hall and the echo once it is told to stop (its fade, 1.5, and the echo's last repeats)
 export class Music {
   // ctx: an AudioContext (or OfflineAudioContext); dest: where the music goes
   constructor(ctx, dest) {
@@ -360,14 +361,19 @@ export class Music {
     // a hall reverb (a generated impulse) and a ping-pong delay, shared by everything
     this.rev = ctx.createGain();
     const conv = ctx.createConvolver();
-    conv.buffer = this.impulse(1.8);
-    this.rev.connect(conv).connect(this.tone);
+    conv.buffer = this.impulse(HALL);
+    this.rev.connect(conv);
     this.dly = ctx.createGain();
+    const taps = [];
     for (const [time, pan] of [[0.43, -0.6], [0.29, 0.6]]) {
       const d = ctx.createDelay(1), fb = ctx.createGain(), f = ctx.createBiquadFilter(), p = ctx.createStereoPanner();
       d.delayTime.value = time; fb.gain.value = 0.38; f.type = 'lowpass'; f.frequency.value = 2800; p.pan.value = pan;
-      this.dly.connect(d); d.connect(f).connect(fb).connect(d); f.connect(p).connect(this.tone); f.connect(this.rev);
+      this.dly.connect(d); d.connect(f).connect(fb).connect(d); f.connect(p); taps.push([f, p]);
     }
+    // Plugged in, these two take four times the work of the drums, sounding or not (the echo feeds itself, so it never rests): they are
+    // plugged in only while something can be heard in them. `till`: when that ends (audio time)
+    this.hall = { on: false, till: 0, plug: () => conv.connect(this.tone), pull: () => conv.disconnect() };
+    this.echo = { on: false, till: 0, plug: () => { for (const [f, p] of taps) { p.connect(this.tone); f.connect(this.rev); } }, pull: () => { for (const [f, p] of taps) { p.disconnect(); f.disconnect(this.rev); } } };
     this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const n = this.noise.getChannelData(0);
     for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
@@ -390,6 +396,13 @@ export class Music {
   }
 
   get stepDur() { return 60 / this.song.bpm / 4; }
+
+  // the hall and the echo, plugged in while a song with voices plays (the drums alone use only the hall, for a crash) and till the last of it has died away
+  rooms() {
+    const now = this.ctx.currentTime, voiced = !!this.song && !this.song.kit;
+    if (voiced) this.hall.till = this.echo.till = now + TAIL;
+    for (const R of [this.hall, this.echo]) { const on = now < R.till; if (on !== R.on) { R.on = on; if (on) R.plug(); else R.pull(); } }
+  }
 
   // start a song (or null for silence), fading over `fade` s; a new song starts on its first bar, or, given `at`
   // (when beat 0 of a recording sounds, on the audio clock: SongTrack.zero), on that recording's next 16th
@@ -445,6 +458,7 @@ export class Music {
 
   // schedule every step that starts before `until` (seconds, on the audio clock)
   schedule(until) {
+    this.rooms();
     if (!this.song) return;
     const S = this.song;
     // a page that wasn't updated for a while (a background tab, stories stepping their own clock)
@@ -636,6 +650,7 @@ export class Music {
       lanes.push(lane = { g, until: 0 });
     }
     lane.until = t + dur + 0.02;
+    if (rev) { this.hall.till = Math.max(this.hall.till, lane.until + HALL); this.rooms(); }
     this.env(lane.g, t, 0.002, vol, 0.002, t + dur);
     lane.g.gain.setValueAtTime(0, t + dur + 0.01);
   }

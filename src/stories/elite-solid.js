@@ -1,11 +1,12 @@
 // Stories: the new world's Elites are something you bump into (src/elite-solid.js; what is solid of each: `solid` in its model). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { PLAYER, bus } from '../events.js';
+import { drawScale } from '../character.js';
 import { G, fresh, give, noChests, ok, record, step, story, stub, tp } from './kit.js';
 
 const { sin, cos, hypot, atan2, max, min, PI } = Math, r3 = (v) => +v.toFixed(3);
 const land = () => G().APT.jungle.land, middle = (e) => { const { chest: c, backAt: b = c } = e.brain.model; return { x: c.x * 0.6 + b.x * 0.4, y: b.y, z: c.z * 0.6 + b.z * 0.4 }; };
 // how deep the jelly is in what is solid of it
-const deep = () => { const { player, run } = G(), P = player.position, S = run.elites.solid; return S.n && S.deepest(P.x, P.y, P.z, run.cfg.radius, run.cfg.height * 1.2, run.cfg.stepHeight) ? S.out.d : 0; };
+const deep = () => { const { player, run } = G(), P = player.position, S = run.elites.solid; return S.n && S.deepest(P.x, P.y, P.z, run.cfg.radius, run.cfg.height * drawScale(), run.cfg.stepHeight) ? S.out.d : 0; };
 // swim straight on along `a` for `n` frames; each() before every one
 const swim = (a, n, each = () => {}) => { const { input, tpc } = G(); input.keys = new Set(['KeyW']); step(n, (i) => { tpc.yaw = a + PI; each(i); }); input.keys = new Set(); };
 const put = (e, a, d) => { const m = middle(e), x = m.x - sin(a) * d, z = m.z - cos(a) * d; tp(x, land().at(x, z) + 0.01, z, a + PI); };

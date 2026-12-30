@@ -200,6 +200,7 @@ import { movables } from './layout.js';
 import { markMoved } from './static-batch.js';
 import { caughtUp } from './on-beat.js';
 import { Solid } from './elite-solid.js';
+import { drawScale } from './character.js';
 
 // every elite's attacks, in the order it takes them (e.attack is the index); the clock strikes the
 // hour (its last) only once it's angry. The stories check each one's Warning (attacks/…, act2/attacks-…)
@@ -1654,7 +1655,7 @@ export class Elites {
   // would a jelly at (x, y, z) stand in one of them, right against it, or where it may settle once it heals? (a Treasure
   // there couldn't be reached)
   covers(x, y, z, cfg) {
-    return this.list.some((e) => e.brain && Math.hypot(e.base.x - x, e.base.z - z) < SETTLES) || !!this.fill(x, z).deepest(x, y, z, cfg.radius + ROOM, cfg.height * 1.2, 0);
+    return this.list.some((e) => e.brain && Math.hypot(e.base.x - x, e.base.z - z) < SETTLES) || !!this.fill(x, z).deepest(x, y, z, cfg.radius + ROOM, cfg.height * drawScale(), 0);
   }
   // what is solid of the ones near (x, z)
   fill(x, z) {

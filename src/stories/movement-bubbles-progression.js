@@ -317,7 +317,7 @@ story('content/levelup-and-elite-tuning', {
       soap: [E.soap.skills.trap.count, E.soap.skills.trap.angryCount, E.soap.skills.ring.rings, E.soap.skills.ring.angryRings],
     };
     const expected = {
-      xp: { base: 4, growth: 1.35, steadyFrom: 7, step: 30, first: 3 }, rarities: { common: 65, rare: 25, epic: 10 },
+      xp: { first: [3, 9, 16, 26, 38, 53, 70], growth: 1.14 }, rarities: { common: 65, rare: 25, epic: 10 },
       cards: { health: [3, 5, 7], fireRate: [12, 18, 24], regen: [0.12, 0.18, 0.24], dodge: [8.5, 11, 13.6], bubbleSize: [15, 20, 25] },
       bubbles: 0, bubbleSize: 0, pace: { recover: 1, tempo: 1.4 }, aggro: [1.1, 0.9, 1.4, 1.2, 1.25], mug: [7, 5, 3], soap: [1, 2, 3, 5],
     };
@@ -539,7 +539,7 @@ story('progression/dodge-diminishes', {
   },
 });
 story('progression/level-curve', {
-  about: 'Level 1 to 2 needs 3 XP (`first`); levels 2 to 7 need 1.35x the XP of the last, from 4 (5, 7, 10, 13, 18, 24); from level 7 each level needs 30 XP more than the last (54, 84, 114…). Three cockroaches (1 XP each) is level 2.',
+  about: 'The first seven level-ups need 3, 9, 16, 26, 38, 53 and 70 XP; after them each needs 1.14x the last (80, 91, 104…). XP that brings a well-played run to the end of each act (run log, Dec 2026) is 7, 6, 5 and 4 level-ups. Three cockroaches (1 XP each) is level 2.',
   setup() { fresh({ elites: false, lash: false }); tp(3.2, 0.05, 3.0, 0); },
   play() {
     const { run } = G(), curve = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(xpToNext);
@@ -551,8 +551,9 @@ story('progression/level-curve', {
       tp(e.pos.x, 0.05, e.pos.z);                  // swim over to where it burst and pick up the XP
       step(120);
     }
-    const ok1 = curve.join() === '3,5,7,10,13,18,24,54,84,114' && killed === 3 && run.level === 2 && xpToNext(run.level) === 5;
-    return ok(ok1, { curve, killed, level: run.level, xp: run.xp });
+    const roaches = run.level, ends = [237, 1009, 2119, 4016].map((all) => { fresh({ elites: false }); G().run.gainXp(all); return G().run.level; });
+    const ok1 = curve.join() === '3,9,16,26,38,53,70,80,91,104' && killed === 3 && roaches === 2 && ends.join() === '8,14,19,23';
+    return ok(ok1, { curve, killed, roaches, ends });
   },
 });
 
