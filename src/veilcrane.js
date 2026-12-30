@@ -275,7 +275,7 @@ export class Veilcrane {
   }
   stamp(x, z, foot, S, caught) {
     const at = this.spot(x, z), O = this.owner;
-    sfx.craneStep(1); juice.feel('impact'); this.quake(x, z, 1); this.foul(x, z, S.radius * 1.3); this.dust(x, z, 3);   // (each crumb is a draw, and these come every beat)
+    sfx.craneStep(1, true); juice.feel('impact'); this.quake(x, z, 1); this.foul(x, z, S.radius * 1.3); this.dust(x, z, 3);   // (each crumb is a draw, and these come every beat)
     O.fx.impact(at.clone().setY(at.y + 0.01), this.color, 0.018, 5);
     if (!caught && floorShapeHits('circle', at, S.radius, S.height, this.P, this.jelly)) { caught = true; this.struck(S.dmg, at, S.knock); }
     // its print stays, sour, and dries out as it dies

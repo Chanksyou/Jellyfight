@@ -10,6 +10,15 @@ the pull request step in `.github/workflows/game-checks.yml`
 `node tests/run.mjs <name> --seeds=10`.
 What `fresh()` in `src/stories/kit.js` puts back is what a story can't leave behind
 
+## The check before a push
+
+`tools/ready.mjs` (`near` picks the stories: the edited story files, then those named after a changed source file, up to `BUDGET` seconds);
+the lanes and gates it belongs to are in `CLAUDE.md`, "The workflow"
+
+`node tests/ready.test.mjs`;
+`node tools/ready.mjs --plan` lists the stories without playing them.
+The whole output is in `.wrangler/ready.log`
+
 ## How CI splits the stories into its ten shards
 
 `tests/run.mjs` (`deal`: by measured seconds, a page's opening included);

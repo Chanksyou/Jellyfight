@@ -1,6 +1,6 @@
 // Sound packs (src/sfx.js, docs/agents/sound.md): recorded takes by role, their synthesized fallbacks,
 // when they download, and the cue log later stories use to say which cue played on which frame.
-import { sfx, attackSfx, unlock as unlockAudio, loadPack, wantPacks, freeVoices, sample, cueLog, audio, heardAt } from '../sfx.js';
+import { EASE, sfx, attackSfx, unlock as unlockAudio, loadPack, wantPacks, freeVoices, sample, cueLog, audio, heardAt } from '../sfx.js';
 import { TIMED_WORDS } from '../words.js';
 import * as THREE from 'three';
 import { G, V, ok, roachAt, setupFight, startVacuum, story, stub, withElement, fresh, tp, step, spawn, near, spy, tangleFight, underFight, stillFight, bellFight } from './kit.js';
@@ -35,8 +35,8 @@ function watchTakes(ctx) {
     s.stop = (when) => { if (s.take) s.take.stop = when; return stop(when); };
     return s;
   });
-  // the most voices held at once: each take from where it starts to where it ends, or is let go (its 12 ms stop, a 10 ms fade, starts then)
-  takes.most = (list = takes) => Math.max(0, ...list.map((a) => list.filter((b) => b.when <= a.when && a.when < (b.stop != null ? b.stop - 0.012 : b.when + b.len / b.rate)).length));
+  // the most voices held at once: each take from where it starts to where it ends, or is let go (its fade, EASE and 2 ms, starts then)
+  takes.most = (list = takes) => Math.max(0, ...list.map((a) => list.filter((b) => b.when <= a.when && a.when < (b.stop != null ? b.stop - EASE - 0.002 : b.when + b.len / b.rate)).length));
   return takes;
 }
 
@@ -179,7 +179,7 @@ story('sound/cue-log-says-which-cue-played-on-which-frame', {
 });
 
 story('sound/takes-line-up-by-their-peak-and-danger-keeps-two-voices', {
-  about: 'A recorded take asked to peak at a moment starts early by its measured peak, so its peak lands on it; ordinary sounds use at most 6 of the 8 recorded voices (a 7th takes over the oldest, so the newest is heard), and the last 2 are kept for hostile build-ups and hits on the jelly, which no ordinary sound takes over.',
+  about: 'A recorded take asked to peak at a moment starts early by its measured peak, so its peak lands on it; ordinary sounds use at most 8 of the 10 recorded voices (a 9th takes over the oldest, so the newest is heard), and the last 2 are kept for hostile build-ups and hits on the jelly, which no ordinary sound takes over.',
   setup() { setupFight(); },
   async play() {
     unlockAudio();
@@ -197,7 +197,7 @@ story('sound/takes-line-up-by-their-peak-and-danger-keeps-two-voices', {
     const all = sounding(), urgent = started.length - played;
     for (let i = 0; i < 3; i++) sample('lightning-chain');
     const after = sounding(), urgentKept = started.slice(played, played + urgent).every((t) => t.stop === null);
-    return ok(loaded && lands !== null && Math.abs(lands) < 0.002 && played === 11 && ordinary === 6 && urgent === 2 && all === 8 && after === 8 && urgentKept,
+    return ok(loaded && lands !== null && Math.abs(lands) < 0.002 && played === 11 && ordinary === 8 && urgent === 2 && all === 10 && after === 10 && urgentKept,
       { loaded, lands, played, ordinary, urgent, all, after, urgentKept });
   },
 });
@@ -282,10 +282,10 @@ story('sound/everyday-sounds-leave-voices-for-the-rarer-ones', {
     await wait(2000);   // every recorded voice from earlier stories has rung out
     const started = watchTakes(ctx);
     const every = { soft: true, max: 2 };
-    for (let i = 0; i < 3; i++) for (const role of ['bubble-pop', 'bubble-hit', 'kill']) sample(role, every);
+    for (let i = 0; i < 3; i++) for (const role of ['bubble-pop', 'bubble-hit', 'kill', 'crit']) sample(role, every);
     const swarm = started.filter((t) => t.stop === null).length, played = started.length;
     sample('lightning-chain');
-    return ok(loaded && played === 9 && swarm === 4 && started.length === 10 && started.at(-1).stop === null, { loaded, played, swarm, after: started.length });
+    return ok(loaded && played === 12 && swarm === 6 && started.length === 13 && started.at(-1).stop === null, { loaded, played, swarm, after: started.length });
   },
 });
 
@@ -314,7 +314,7 @@ story('sound/recordings-keep-their-level-through-one-path', {
 });
 
 story('sound/a-capped-hit-takes-over-its-oldest-voice', {
-  about: 'A third bubble hit while 2 already sound (its cap) is heard, not skipped: the oldest of the 2 fades out over 10 ms from the moment the new one starts, and an urgent sound (a hit on the jelly) is never taken over.',
+  about: 'A third bubble hit while 2 already sound (its cap) is heard, not skipped: the oldest of the 2 fades out over 60 ms (at 10 ms it was heard as a cut) from the moment the new one starts, and an urgent sound (a hit on the jelly) is never taken over.',
   setup() { setupFight(); },
   async play() {
     unlockAudio();
@@ -323,12 +323,78 @@ story('sound/a-capped-hit-takes-over-its-oldest-voice', {
     const started = watchTakes(ctx), every = { soft: true, max: 2 };
     const said = [0, 1, 2].map(() => sample('bubble-hit', every));
     const [a, b, c] = started, fade = a?.stop !== null ? +(a.stop - c.when).toFixed(4) : null, newest = b?.stop === null && c?.stop === null;
-    for (let i = 0; i < 8; i++) sample('hurt', { urgent: true });
+    for (let i = 0; i < 10; i++) sample('hurt', { urgent: true });
     const urgent = started.slice(3).filter((t) => t.stop === null).length;
     for (let i = 0; i < 6; i++) sample('bubble-hit', every);
     const hurtKept = started.slice(3, 3 + urgent).every((t) => t.stop === null);
-    return ok(loaded && said.every(Boolean) && started.length >= 3 && fade !== null && fade > 0.009 && fade < 0.02 && newest && urgent > 0 && hurtKept,
+    return ok(loaded && said.every(Boolean) && started.length >= 3 && fade !== null && fade > 0.05 && fade < 0.08 && newest && urgent > 0 && hurtKept,
       { loaded, said, fade, newest, urgent, hurtKept });
+  },
+});
+
+story('sound/steps-and-wingbeats-cut-nothing-off', {
+  about: 'The small sounds of moving about (an Elite\'s wingbeats and steps, a swim stroke) yield: a third wingbeat over 2 is skipped and cuts neither, and none takes a voice the jelly\'s attack is using. What matters is heard all the same with every everyday voice busy: the jelly\'s hit, over one of theirs, and a Boss\'s pod landing, its hurt, a dust patch laid and the Veilcrane\'s stamp, over the jelly\'s own.',
+  setup() { setupFight(); },
+  async play() {
+    const S = await freshSfx();
+    S.unlock();
+    const { ctx } = S.audio(), { sfx: X } = S, tentacle = () => { for (const r of ['tentacle-hit', 'tentacle-hit', 'tentacle-launch', 'tentacle-launch', 'tentacle-kill', 'tentacle-kill']) S.sample(r, { soft: true, max: 2 }); };
+    try {
+      const loaded = (await Promise.all(['elite-gloamwing', 'elite-veilcrane', 'elite-wickmother', 'elite-barrowback', 'boss-tanglecrown', 'jelly-tentacle', 'world'].map((p) => S.loadPack(p)))).every(Boolean);
+      const run = async (...plays) => { S.freeVoices(); await wait(150); const at = started.length; for (const play of plays) { play(); clock += 1000; } return started.slice(at).map((t) => (t.stop === null ? 1 : 0)).join(''); };
+      const started = watchTakes(ctx); let clock = performance.now();
+      const flap = () => X.gloamFlap(), launch = () => S.sample('tentacle-launch', { soft: true, max: 2 }), hit = () => S.sample('tentacle-hit', { soft: true, max: 2 });
+      performance.now = () => clock;   // (past every repeat gap)
+      const own = await run(flap, flap, flap), others = await run(tentacle, flap, () => X.wickStep(), () => X.swim()), hits = await run(launch, flap, flap, () => X.wickStep(), () => X.swim(), () => X.barrowStep(), hit);   // (the launch is the oldest, and stays)
+      const heard = {}; for (const [cue, ...args] of [['tanglePod'], ['tangleHurt'], ['gloamDust'], ['craneStep', 1, true]]) heard[cue] = await run(tentacle, () => X[cue](...args));
+      return ok(loaded && own === '11' && others === '111111' && hits === '1011111' && Object.values(heard).every((h) => h === '0111111'), { loaded, own, others, hits, ...heard });
+    } finally { delete performance.now; S.freeVoices(); await ctx.close(); }
+  },
+});
+
+story('sound/a-voice-on-its-way-out-is-not-turned-up-again', {
+  about: 'A fireball\'s flight that is fading after its hit, taken over by the next launch, goes on fading: it is not brought back to full first, which was a short burst.',
+  setup() { setupFight(); },
+  async play() {
+    const S = await freshSfx();
+    S.unlock();
+    const { ctx } = S.audio();
+    try {
+      const loaded = await S.loadPack('jelly-fire'), started = watchTakes(ctx), raised = [], { setValueAtTime } = AudioParam.prototype;
+      const fly = () => S.sample('fire-flight', { max: 3 }), stops = []; let clock = performance.now(); performance.now = () => (clock += 1000);   // (past every repeat gap)
+      for (let i = 0; i < 3; i++) stops.push(S.sfx.fireLaunch());
+      const from = ctx.currentTime, heard = async (s) => { for (let i = 0; i < 400 && ctx.currentTime < from + s; i++) await wait(5); };   // (the sound's own clock: it runs behind on a busy machine)
+      delete performance.now; await heard(0.15);
+      stops[0]?.(); const n = started.length, cut = ctx.currentTime; await heard(cut - from + 0.012);
+      stub(AudioParam.prototype, 'setValueAtTime', function (v, ...a) { if (v > 0) raised.push(v); return setValueAtTime.call(this, v, ...a); });
+      fly();
+      return ok(loaded && n === 3 && typeof stops[0] === 'function' && started.length === 4 && !raised.length, { loaded, n, after: started.length, raised });
+    } finally { delete performance.now; S.freeVoices(); await ctx.close(); }
+  },
+});
+
+story('sound/what-voices-share-is-unplugged-with-the-last', {
+  about: 'Every sound effect made of several voices through one filter, tremolo or envelope unplugs what they share when the last of them ends, and not before: left in, Chrome goes on working at it, and a long fight\'s worth makes the sound skip.',
+  setup() { setupFight(); },
+  async play() {
+    const S = await freshSfx(), oc = new OfflineAudioContext(2, 16000, 16000), into = new Map(), ends = new Map(), kept = new Set(), early = new Set();
+    const { when } = S.preview(oc, oc.destination), { connect, disconnect } = AudioNode.prototype, { stop } = AudioScheduledSourceNode.prototype; let name = '', t = 0, shared = 0;
+    stub(AudioNode.prototype, 'connect', function (to, ...a) { if (to instanceof AudioNode) into.set(to, [...(into.get(to) || []), this]); return connect.call(this, to, ...a); });
+    stub(AudioScheduledSourceNode.prototype, 'stop', function (at = 0) { ends.set(this, at); return stop.call(this, at); });
+    const last = (n) => Math.max(ends.get(n) ?? 0, ...(into.get(n) || []).map(last));   // when all that feeds a node is over
+    let now = 0; const out = new Set();
+    stub(AudioNode.prototype, 'disconnect', function (...a) { out.add(this); if (last(this) > now + 0.03) early.add(name); return disconnect.apply(this, a); });   // (a tremolo's own wobble may run on 20 ms)
+    const makes = ['createGain', 'createBiquadFilter', 'createWaveShaper', 'createStereoPanner'], made = [];
+    for (const k of makes) { const make = oc[k].bind(oc); stub(oc, k, (...a) => { const n = make(...a); made.push(n); return n; }); }
+    for (name in S.sfx) for (const args of [[], [true], ['wake'], ['angry'], ['well'], ['heartbreak'], [1, true]]) {
+      if (typeof S.sfx[name] !== 'function') continue;
+      into.clear(); ends.clear(); out.clear(); made.length = 0; when(t += 10); await 0;
+      performance.now = () => t * 1000;   // (past every repeat gap)
+      try { S.sfx[name](...args); } catch { continue; } finally { delete performance.now; }   // (caught: not arguments it takes)
+      for (const [src, at] of [...ends].sort((a, b) => a[1] - b[1])) { now = at; src.dispatchEvent(new Event('ended')); }
+      for (const n of made) if ((into.get(n) || []).length > 1) { shared++; if (!out.has(n)) kept.add(name); }
+    }
+    return ok(shared > 100 && !kept.size && !early.size, { shared, kept: [...kept], early: [...early] });
   },
 });
 
@@ -979,7 +1045,7 @@ story('sound/threats-and-world-play-native-takes', {
         if (frames > 2880000) missing.push({ act, frames });
       }
       S.freeVoices();
-      for (let i = 0; i < 8; i++) S.sample('boss-entrance', { urgent: true });
+      for (let i = 0; i < 10; i++) S.sample('boss-entrance', { urgent: true });
       let fallback = false;
       const oscillator = ctx.createOscillator.bind(ctx);
       stub(ctx, 'createOscillator', () => { fallback = true; return oscillator(); });
