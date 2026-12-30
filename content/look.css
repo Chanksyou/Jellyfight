@@ -1175,7 +1175,7 @@
   --jungle-flake: #8f7446;  --jungle-ledge: #4f5a48;
   --mire-flake: #b6a563;    --mire-ledge: #6d6549;
   --shore-flake: #a89c8c;   --shore-ledge: #7b7067;
-  --coast-flake: #b0957a;   --coast-ledge: #75604c;
+  --coast-ledge: #75604c;
   --grade-split-jungle: 0.08;    --grade-shadow-jungle: #4f9fc0; --grade-highlight-jungle: #ffc08a;   /* a film's split tone: darks lean teal-blue, glows warm (0 = none; strong colours, the corruption and Warnings, keep their hue) */
   --grade-darks-jungle: 0.045 0.4;  --grade-mids-jungle: 1.8;  --grade-sat-jungle: 1.1;   /* contrast, on every tier: how far up the darks reach (0-1) and how much of the darkest is kept, how much brighter the middle is, and how strong colour is (Medium and High) */
   --grade-grain-jungle: 0.03;    /* fine moving film grain, of full white, to hide banding in the dark (0 = none; Medium and High) */

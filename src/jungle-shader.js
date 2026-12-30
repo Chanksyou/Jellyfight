@@ -158,7 +158,7 @@ vec3 underfoot(vec3 colour, float amount, vec3 at, float slope, vec2 grain) {
   amount *= 1.0 - slope;
 
   float face = smoothstep(0.29, 0.62, amount);
-  return mix(colour * (1.0 - 1.28 * min(amount, 0.32)), uFlake * (0.25 + amount * (0.52 + grain.y)), face * 0.73);
+  return mix(colour * (1.0 - 0.5 * min(amount, 0.32)), uFlake * (0.25 + amount * (0.52 + grain.y)), face * 0.73);
 }
 uniform vec3 uSurface;   // wet grain, bank contact, deposits
 uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight, uNight, uHush;   // uNight: how much of the sky's light reaches the floor; uHush: how much of the haze lies over what is near, too (the Paleshore's and the Morrowstrand's scenery: shore.js, coast.js)

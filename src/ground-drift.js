@@ -32,28 +32,25 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
   mask.width = mask.height = n;
   const ink = mask.getContext('2d'), { at } = land;
   uniforms.uFlake = { value: lit(place + '-flake', '#b69264') };
-  const rocks = { pos: [], tone: [] }, shells = { pos: [], tone: [] }, pale = place === 'shore' || place === 'coast';
+  const rocks = { pos: [], tone: [] }, plates = { pos: [], tone: [] }, pale = place === 'shore' || place === 'coast';
   const pieces = rng(seed + 2631);
   const point = (to, p) => { to.pos.push(p[0], p[1], p[2]); to.tone.push(p[3]); }, many = (of) => of.tone.length / 3;
-  // Low fan shells and split salt plates share the rock batch. Negative tone
-  // selects the lighter material. Bury the lip, leaving just the ridged crown.
+  // Split salt plates share the rock batch. Negative tone selects the lighter
+  // material. Bury the lip, leaving just the ridged crown.
   function flake(x, z, a, r) {
-    const shell = place === 'coast', c = Math.cos(a), s = Math.sin(a);
-    // Small waterlogged shells sit lower and darker on the tidal flats.
-    const wet = shell && at(x, z) < 0.05;
-    if (wet) r *= 0.7;
+    const c = Math.cos(a), s = Math.sin(a);
     function corner(u, w, lift, tint) {
       const X = x + r * (u * c - w * s), Z = z + r * (u * s + w * c);
-      return [X, at(X, Z) + r * lift, Z, -tint * (wet ? 0.43 : 1)];
+      return [X, at(X, Z) + r * lift, Z, -tint];
     }
-    const top = corner(shell ? -0.64 : -0.18, 0, shell ? 0.27 : 0.2, 1.6);
-    const n = shell ? 8 : 5, edge = [];
+    const top = corner(-0.18, 0, 0.2, 1.6);
+    const n = 5, edge = [];
     for (let i = 0; i < n; i++) {
       const b = i * turn / n, u = Math.cos(b);
-      edge.push(corner(u, Math.sin(b) * (shell ? 0.74 + u * 0.4 : 0.65), i % 2 ? -0.07 : 0.06, i % 2 ? 0.44 : 1.3));
+      edge.push(corner(u, Math.sin(b) * 0.65, i % 2 ? -0.07 : 0.06, i % 2 ? 0.44 : 1.3));
     }
     for (let i = 0; i < n; i++) {
-      for (const p of [top, edge[(i + 1) % n], edge[i]]) point(shells, p);
+      for (const p of [top, edge[(i + 1) % n], edge[i]]) point(plates, p);
     }
   }
   function ledge(x, z, a, r) {
@@ -89,7 +86,7 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
         if (!bare(X, Z)) ledge(X, Z, a + random() * 0.6 - 0.3, size * (j ? 0.35 + 0.52 * random() : 1));
       }
     }
-    if (pale && slope < 0.38 && many(shells) < 750 && pieces() < 0.29) {
+    if (place === 'shore' && slope < 0.38 && many(plates) < 750 && pieces() < 0.29) {
       const n = 2 + Math.floor(pieces() * 3);
       for (let j = 0; j < n; j++) {
         const d = pieces() * 0.24 - 0.12;
@@ -97,7 +94,7 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
         if (!bare(X, Z)) flake(X, Z, yaw, r);
       }
     }
-    if (pale || slope > 1.3) continue;   // (the paint is about 9 mm a dot: on open sand and salt its pieces read as stains, so there only the raised ones lie)
+    if (pale || slope > 1.3) continue;   // (the paint is about 9 mm a dot: on open sand and salt its pieces read as stains, so there is none there)
     const count = 3 + Math.floor(12 * random()), big = 0.65 + random() * 0.75;
     for (let j = 0; j < count; j++) {
       const u = (random() - random()) * 0.24, w = (random() - random()) * 0.11;
@@ -115,8 +112,8 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
     if (worn) g = mergeVertices(g);
     g.computeVertexNormals(); return worn ? g.toNonIndexed() : g;
   };
-  // Rock is worn round: light runs over its corners, so no flat triangle shows. A shell keeps its ridges.
-  const g = mergeGeometries([shape(rocks, true), ...(pale ? [shape(shells, false)] : [])]);
+  // Rock is worn round: light runs over its corners, so no flat triangle shows. A plate keeps its ridges.
+  const g = mergeGeometries([shape(rocks, true), ...(plates.pos.length ? [shape(plates, false)] : [])]);
   const mat = new THREE.ShaderMaterial({
     name: 'broken ledges', uniforms: { ...uniforms, uHaze: uniforms.uViewHaze || uniforms.uHaze, uStone: { value: lit(place + '-ledge', '#665e51') } },
     vertexShader: `#include <common>
