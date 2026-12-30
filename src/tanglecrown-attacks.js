@@ -4,8 +4,12 @@
 //   What is marked is where it goes: each Warning is worked out from the pose or the path its body is about to take.
 //   It hits as it gets there: down a lane, no further than its snout has come; in a sweep, only what its tail passes through.
 //
+// It fights in combos (`combos` in content/bosses.kdl): an attack that isn't the last of one runs straight on into the next (`flow`), without the opening it would leave.
+// Each blow in a row lands on a beat or half beat of the fight's song, and goes by turns for where the jelly is and for where it is going (`ahead`).
+//
 //   strike   rears into an S and shoots down a lane, `times` in a row, aiming anew each time; the last one's fangs stick: the opening.
 //   coil     races round the jelly and squeezes the ring shut, `times`, tighter with every breath: out over its body while it breathes in.
+//   noose    circles the jelly, body for a wall, and bites in across the ring from a new side every time, to a rhythm.
 //   fell     1.3 m of tail stands up like a tree, rattling, and comes down along a lane, `times` in a row, after the jelly; pods burst from it.
 //   sweep    the tail, low, right across the half circle behind it: jump it. Raw, it comes back.
 //   charge   jaws open, the whole length of it down a lane across the Hollow into the wall, `times` in a row.
@@ -17,6 +21,7 @@ import { NB, SEG, LONG, HEAD, girth, smooth } from './tanglecrown-model.js';
 import { RAD } from './jungle-hollow.js';
 import { LOOK } from './look.js';
 import { laneHits, floorShapeHits, blastHits, ringHits, shotTarget } from './vfx.js';
+import { halfBeat } from './on-beat.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 
@@ -28,15 +33,30 @@ export const TAIL = 0.8, TREE = 1.3, REAP = 1.1;           // m of tail that thr
 export const TAP = 0.16;                                   // m, the taproot's radius
 const FOLD = 2.2;                                          // how far round (rad) its raised neck may bend from the rest of it
 const STUCK_PITCH = -0.62;                                 // how steeply its face is down when its fangs are in the soil
+const LINK = 1.6;                                          // s at the most it looks for a way into the next of its combo
 const DEEP = 0.5, STEEP = 1.36;                            // m under the floor it tunnels, and how steeply (rad) it comes up and goes down
 const V = () => new THREE.Vector3();
-const _a = V(), _b = V(), _d = V(), _e = V(), _s = V();
+const _a = V(), _b = V(), _d = V(), _e = V(), _s = V(), _l = V();
 const BITS = ['#4a3826', '#2a1e14', '#ff3a12'], PODS = ['#a48c66', '#6b5a44'];
 
 export const ATTACKS = {
   // ---------------------------------------------------------------- shared
   times(S) { return (this.angry ? S.rawTimes : S.times) + (this.fury && S.fury ? 1 : 0); },
-  windup(S) { return this.nth ? S.next * (this.angry ? 0.85 : 1) : this.angry ? S.rawWindup ?? S.windup : S.windup; },
+  // how long blow `nth` is wound up for: as long as its numbers say, and on until it lands (`after` s from there) on a beat or half beat of the fight's song
+  windup(S, after = 0.13) {
+    const key = this.state + this.nth; if (this.sub || this.woundFor === key) return this.wind_; this.woundFor = key; this.gate = this.gated = null;
+    return this.wind_ = halfBeat(this.enemies, (this.nth ? S.next * (this.angry ? 0.85 : 1) : this.angry ? S.rawWindup ?? S.windup : S.windup) + after - 0.04).at - after;
+  },
+  // it has had to wait for its aim: it goes on following the jelly till what is left of it is on the beat again
+  onTheBeat(dt, wind, lock, after) {
+    if (this.st < wind - lock || this.gated) return;
+    if (this.gate == null) { this.gate = halfBeat(this.enemies, wind - this.st + after - 0.04).at - (wind - this.st) - after; if (this.gate < 0) this.st -= this.gate; }   // (a hair late: it hurries)
+    if (this.gate > dt / 2) { this.gate -= dt; this.st -= dt; } else this.gated = true;
+  },
+  // where blow `nth` of a row aims, `left` s before it lands: at the jelly, or (every other one) where it will be by then
+  ahead(P, left) { const v = this.ran, s = this.nth % 2 && v ? max(0, left) : 0; return _l.set(P.x + (s && v.x * s), P.y, P.z + (s && v.z * s)); },
+  // done: straight on into the next of its combo, or back to watching
+  flow() { this.go('stalk'); if (this.combo.length) this.linking = LINK; },
   // a Warning that goes when the attack does
   sign(...a) { const w = this.mark(...a); this.signs.push(w); return w; },
   unsign(w) { this.unmark(w); const i = this.signs.indexOf(w); if (i >= 0) this.signs.splice(i, 1); },
@@ -48,8 +68,8 @@ export const ATTACKS = {
   },
   // how far down lane L its snout has come
   snoutAlong(L) { this.model.snout(_s); return clamp((_s.x - L.from.x) * L.dir.x + (_s.z - L.from.z) * L.dir.z, 0, L.len); },
-  // down lane L it hits what its snout has passed, once
-  bite(L, front, S, what, P) { if (!this.hitDone && laneHits(L.from, L.dir, front, L.width, L.height, P, this.body)) { this.hitDone = true; this.struck(S.dmg, _e.copy(L.from).addScaledVector(L.dir, max(0, front - 0.2)), S.knock, what, { position: P }); } },
+  // down lane L it hits what its snout has passed, once (no further than `back` m behind it: its body pushes aside whoever stands there, and that isn't its jaws)
+  bite(L, front, S, what, P, back = 9) { const from = max(0, front - back); if (!this.hitDone && laneHits(_l.copy(L.from).addScaledVector(L.dir, from), L.dir, front - from, L.width, L.height, P, this.body)) { this.hitDone = true; this.struck(S.dmg, _e.copy(L.from).addScaledVector(L.dir, max(0, front - 0.2)), S.knock, what, { position: P }); } },
   // whether its body from point `a` to `b` goes through the jelly: where it is, and all it has passed since the frame before
   touches(P, a, b) {
     const p = this.model.points, o = this.before, B = this.body, lo = P.y + B.radius, hi = P.y + B.height - B.radius;
@@ -94,8 +114,8 @@ export const ATTACKS = {
     if (h === this.hd) { const base = this.neckYaw(), off = turn(this.aim - base); if (abs(off) > FOLD) this.aim = base + clamp(off, -FOLD, FOLD); }   // (never so far round that its neck folds onto itself)
     this.settled = abs(by) < 0.8;                         // (its lane isn't shown while it is still turning right round)
   },
-  // lane L shows once it has turned that far, or at the latest where it stops following; and never for less than half a second
-  reveal(L, wind, lock) { if (!L.seen && (this.settled || this.st >= wind - lock)) { L.seen = true; this.st = min(this.st, wind - 0.5); } L.floor.visible = L.vol.visible = !!L.seen; },
+  // lane L shows once it has turned that far, or at the latest where it stops following; and never for less than 0.42 s (and as it strikes)
+  reveal(L, wind, lock) { if (!L.seen && (this.settled || this.st >= wind - lock)) { L.seen = true; this.st = min(this.st, wind - 0.42); this.gate = this.gated = null; } L.floor.visible = L.vol.visible = !!L.seen; },
   wait(dt, lockAt) { if (this.st > lockAt - 2 * dt && (this.held += dt) < 0.6) this.st -= dt; },
   // m back from its lead along the way it will go: a point on that line
   behindLead(m) { return _d.set(this.lead.x - sin(this.way) * m, 0, this.lead.z - cos(this.way) * m); },
@@ -110,13 +130,13 @@ export const ATTACKS = {
       if (this.st < dt * 1.5) { sfx.tangleHiss(this.nth ? 0.6 : 0.8); this.aim = null; this.drawnBack = this.held = 0; this.hitDone = false; }
       this.look_(dt, 1, -0.04, 0.1); this.heat(k);
       this.ease('neck', NECK, 7, dt); this.ease('pitch', -0.30, 6, dt); this.ease('jaw', 0.25 + 0.65 * smooth(0.45, 0.8, k), 9, dt); this.flare = max(this.flare * (1 - 6 * dt), smooth(0.18, 0.42, k));
-      const follows = this.st < wind - S.lock || !this.lane; if (follows) this.aimAt(P, dt, this.nth ? 11 : 7, wind - S.lock);
+      const follows = this.st < wind - S.lock || !this.lane; const to = this.ahead(P, wind + 0.1 - this.st); if (follows) this.aimAt(to, dt, this.nth ? 13 : 9, wind - S.lock);
       this.aimPath(this.aim); this.look += clamp(turn(this.aim - this.look), -14 * dt, 14 * dt);
       const r = smooth(0, 0.7, k), shiver = this.st > wind - still ? 0.004 * sin(this.t * 90) : 0;
       this.poise(dt, 0.27 + 0.21 * r + 2 * shiver, 0.8 - 0.16 * r, this.nth ? 10 : 7, 0, 3 * shiver);
-      const a = this.aim; if (follows) { const x = H.x + sin(a) * 0.18, z = H.z + cos(a) * 0.18; this.lay(x, z, a, S.width, this.laneLen(_e.set(x, 0, z), clamp((P.x - x) * sin(a) + (P.z - z) * cos(a) + 0.35, 0.5, S.reach)), S.height); }   // (to a little past the jelly, so that it can draw back for the next)
-      const L = this.lane; L.set(k); this.reveal(L, wind, S.lock); if (this.st < wind) return;
-      this.sub = 1; this.st = 0; this.lunged = 0; this.poised = null; sfx.tangleStrike(lunge);
+      const a = this.aim; if (follows) { const x = H.x + sin(a) * 0.18, z = H.z + cos(a) * 0.18; this.lay(x, z, a, S.width, this.laneLen(_e.set(x, 0, z), clamp((to.x - x) * sin(a) + (to.z - z) * cos(a) + 0.35, 0.5, S.reach)), S.height); }   // (to a little past the jelly, so that it can draw back for the next)
+      const L = this.lane; L.set(k); this.reveal(L, wind, S.lock); this.onTheBeat(dt, wind, S.lock, lunge); if (this.st < wind) return;
+      this.sub = 1; this.st -= wind; this.lunged = 0; this.poised = null; sfx.tangleStrike(lunge);
       // from here to there: the snout ends in the soil at the lane's end; the body is thrown forward by what the neck can't reach
       const back = L.len - HEAD * cos(STUCK_PITCH) * 0.93; this.h0.copy(H); this.h1.set(L.from.x + sin(a) * back, this.floor - sin(STUCK_PITCH) * HEAD * 0.93 + 0.01, L.from.z + cos(a) * back);
       let go = 0; while (go < this.neck - 0.1 && this.along(this.neck - go, _e).setY(this.floor + 0.07).distanceTo(this.h1) > this.neck * 0.9) go += 0.03; this.shove = go;
@@ -134,10 +154,10 @@ export const ATTACKS = {
       if (u < 1) return;
       H.copy(this.h1); this.unsign(L); this.lane = null;
       this.pose(0); this.model.snout(_a); this.slam(_a, 1.2); sfx.tangleStuck(); juice.shake(LOOK.num('tanglecrown-strike-shake', 0.18));
-      this.nth++; this.st = 0; this.sub = this.nth < this.times(S) ? 4 : 2;
+      this.nth++; this.st = 0; this.sub = this.nth < this.times(S) || this.combo.length ? 4 : 2;
       return;
     }
-    if (this.sub === 4) { if (this.st > 0.12) { this.sub = 0; this.st = 0; this.slam(_a.copy(this.h1), 0.5); } return; }   // (barely in the soil: straight up and at it again)
+    if (this.sub === 4) { if (this.st > 0.12) { this.slam(_a.copy(this.h1), 0.5); if (this.nth >= this.times(S)) return this.flow(); this.sub = 0; this.st = 0; } return; }   // (barely in the soil: straight up and at it again)
     if (this.sub === 2) { if (!this.stuckIn(dt, this.angry ? S.angryStuck : S.stuck, a)) this.sub = 3; return; }
     this.wrench(dt);
   },
@@ -174,12 +194,12 @@ export const ATTACKS = {
 
   // ---------------------------------------------------------------- Coil
   coil(dt, P) {
-    const S = this.skill('coil'), R = S.radius, lap = TAU * R * 0.97, wind = this.angry ? S.rawWindup : S.windup;
+    const S = this.skill('coil'), R = S.radius, lap = TAU * R * 0.97, wind = this.wind_;
     if (this.sub === 0) {                                   // onto the ring, in one curve
-      if (this.st < dt * 1.5) { const c = this.ringAt = _a.set(P.x, this.floor, P.z).clone(); this.inside(c, RAD - R - 0.14, 0.2 + R + 0.14); this.side = this.sideOf(c); sfx.tangleSlither(wind + 0.6); sfx.tangleHiss(0.6); }
+      if (this.st < dt * 1.5) { const c = this.ringAt = _a.set(P.x, this.floor, P.z).clone(); this.inside(c, ...this.coilIn()); this.side = this.sideOf(c); sfx.tangleSlither(wind + 0.6); sfx.tangleHiss(0.6); }
       const c = this.ringAt, off = this.orbit(dt, c, R + 0.04, this.side, S.speed, 0.03);
       this.face(dt, P.x, P.z, 5); this.ease('neck', 0.5, 5, dt); this.poise(dt, 0.17, 0.85, 8, 0); this.ease('flare', 0.5, 5, dt); this.ease('pitch', -0.2, 5, dt);
-      if (abs(off) < 0.05 || this.st > 1.4) { this.sub = 1; this.st = 0; this.from = this.trail.gone; this.ring = this.sign('circle', c, _b.set(R, R, R), 0, 'disc', _d.set(R, S.height, R)); }
+      if (abs(off) < 0.05 || this.st > 1.4) { this.woundFor = null; this.sub = 0; this.windup(S, 0.2); this.sub = 1; this.st = 0; this.from = this.trail.gone; this.ring = this.sign('circle', c, _b.set(R, R, R), 0, 'disc', _d.set(R, S.height, R)); }
       return;
     }
     const c = this.ringAt;
@@ -205,21 +225,21 @@ export const ATTACKS = {
         for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; this.hollow.dust(_a.set(c.x + sin(a) * R * 0.75, this.floor + 0.015, c.z + cos(a) * R * 0.75), 0.12, 1, 0.3); if (i % 2) this.bits(_a, 3, 0.006, 0.5); }
         juice.feel('impact-big');
       }
-      if (this.st > S.squeeze) { this.st = 0; this.sub = this.nth < this.times(S) ? 3 : 4; }
+      if (this.st > S.squeeze) { this.st = 0; this.sub = 0; this.windup(S, 0.2); this.sub = this.nth < this.times(S) ? 3 : 4; }
       return;
     }
     if (this.sub === 3) {                                   // it breathes in: the ring slackens (over it now, or be in it for the next)
-      const k = smooth(0, 0.6, this.st / S.next), r = this.wide; if (!this.ring) { this.ring = this.sign('circle', c, _b.setScalar(r), 0, 'disc', _d.set(r, S.height, r)); sfx.tangleHiss(0.8); }
-      this.squeeze(c, mix(S.shut - 0.05 * (this.nth - 1), 0.95, k), 1 - k); this.ring.set(this.st / S.next); this.heat(this.st / S.next);
+      const next = this.wind_, k = smooth(0, 0.6, this.st / next), r = this.wide; if (!this.ring) { this.ring = this.sign('circle', c, _b.setScalar(r), 0, 'disc', _d.set(r, S.height, r)); sfx.tangleHiss(0.8); }
+      this.squeeze(c, mix(S.shut - 0.05 * (this.nth - 1), 0.95, k), 1 - k); this.ring.set(this.st / next); this.heat(this.st / next);
       this.poise(dt, 0.36, 0.8, 7, 0); this.look += clamp(turn(this.bearingTo(c) - this.look), -8 * dt, 8 * dt); this.ease('jaw', 0.5, 8, dt); this.ease('flare', 0.6, 6, dt);
-      if (this.st >= S.next) { this.sub = 2; this.st = 0; this.hitDone = false; sfx.tangleSqueeze(); }
+      if (this.st >= next) { this.sub = 2; this.st = 0; this.hitDone = false; sfx.tangleSqueeze(); }
       return;
     }
     // let go: its muscles slacken, the ring goes slack (left as tight as that it would fold up as it straightens) and it slithers off out of it
     { const k = smooth(0, 1, this.st / 0.5); if (this.drawn < 0.95) this.squeeze(c, mix(S.shut - 0.05 * (this.nth - 1), 0.95, k), 1 - k); else this.bunch(1 - k); }
     this.cool(dt, 2);
     this.slither(dt, this.G.x + sin(this.yaw), this.G.z + cos(this.yaw), 0.55, 0.045, 0.9, 1.5); this.poise(dt, 0.26, 0.8, 5); this.ease('jaw', 0.05, 6, dt); this.ease('pitch', -0.2, 6, dt); this.ease('flare', 0.15, 6, dt); this.ease('neck', 0.8, 3, dt);
-    if (this.st > 0.5) this.go('stalk');
+    if (this.st > (this.combo.length ? 0.3 : 0.5)) this.flow();
   },
   widen(w, r, height) { w.floor.scale.setScalar(r); w.vol.scale.set(r, height, r); },
   // (x, z) of p brought between `low` m and `r` m from the middle of the Hollow
@@ -231,6 +251,40 @@ export const ATTACKS = {
   },
   // its muscles standing out
   bunch(k) { const W = this.swell ||= this.bulge ||= new Float32Array(NB); for (let i = 0; i < NB; i++) W[i] = 1 + 0.16 * k * (1 + 0.5 * sin(i * 0.55 + this.t * 14)); },
+
+  // ---------------------------------------------------------------- Noose
+  // how far from the taproot the middle of its rings may lie (at the most, at the least), and how far from the jelly at that
+  coilIn() { const R = this.skill('coil').radius; return [RAD - R - 0.14, 0.2 + R + 0.14, R * 0.7]; },
+  nooseIn() { const R = this.skill('noose').radius; return [RAD - R - 0.17, 0.27 + R + 0.12, R * 0.6]; },
+  ringsRound(P, most, least, off) { this.inside(_s.copy(P), most, least); return hypot(_s.x - P.x, _s.z - P.z) < off; },
+  noose(dt, P) {
+    const S = this.skill('noose'), R = S.radius, H = this.hd, lunge = 0.13; let c = this.ringAt;
+    if (this.sub === 0) {                                   // onto a ring round the jelly
+      if (this.st < dt * 1.5) { c = this.ringAt = V().set(P.x, this.floor, P.z); this.inside(c, ...this.nooseIn()); this.side = this.sideOf(c); sfx.tangleSlither(1.4); sfx.tangleHiss(0.8); }
+      const off = this.orbit(dt, c, R, this.side, S.speed, 0.02); this.look_(dt, 1.15, 0.2, -0.2);
+      this.face(dt, P.x, P.z, 6); this.ease('neck', 0.9, 5, dt); this.poise(dt, 0.24, 0.84, 7, 0.1); this.ease('flare', 0.5, 5, dt); this.ease('pitch', -0.2, 5, dt); this.ease('jaw', 0.2, 6, dt);
+      if (abs(off) > 0.06 && this.st < 1.3) return;
+      this.sub = 1; this.st = 0; const { Q, at } = halfBeat(this.enemies, this.angry ? S.rawWindup : S.windup); let t = at; this.bites = [at, ...(this.angry ? S.rawGaps : S.gaps).map((g) => t += g * Q)];
+    }
+    c = this.ringAt; const hit = this.bites[this.nth], left = hit - this.st, since = this.nth ? this.st - this.bites[this.nth - 1] : 9; this.look_(dt, 1.15, 0.2, -0.2);
+    // it never stops going round (on in a rush, slower as it takes aim), and the ring comes after the jelly
+    { const x = P.x - c.x, z = P.z - c.z, d = hypot(x, z); if (d > 0.12) { const k = min(1, 0.22 * dt / d); c.x += x * k; c.z += z * k; this.inside(c, ...this.nooseIn()); } }
+    this.orbit(dt, c, R, this.side, mix(S.slow, S.speed, hit === undefined ? 1 : smooth(S.lock + lunge, S.lock + lunge + 0.14, left) * smooth(0.02, 0.12, since)), 0.02); if (this.st % 0.12 < dt) this.hollow.dust(_a.copy(this.lead).setY(this.floor + 0.015), 0.10, 1, 0.15);
+    if (hit === undefined) { this.face(dt, P.x, P.z, 6); this.poise(dt, 0.3, 0.78, 8, 0.1); this.ease('jaw', 0.05, 6, dt); this.cool(dt, 2); if (since > 0.3) this.flow(); return; }
+    if (left > lunge) {                                     // drawn back over the ring, its jaws on where the jelly is, or will be
+      const to = this.ahead(P, left), k = clamp(1 - (left - lunge) / (this.nth ? this.bites[this.nth] - this.bites[this.nth - 1] - lunge : hit - lunge)), base = this.neckYaw(), follows = left > lunge + S.lock || !this.lane;
+      this.ease('neck', NECK, 9, dt); this.ease('jaw', 0.25 + 0.7 * smooth(0.4, 0.9, k), 10, dt); this.ease('pitch', -0.3, 9, dt); this.flare = max(this.flare * (1 - 5 * dt), smooth(0.15, 0.5, k)); this.heat(k); this.bunch(0.7 * k);
+      // (held over the ring, a turn on from where its neck rises, and there it stays while the lane does)
+      this.along(this.neck, _e); const on = atan2(_e.x - c.x, _e.z - c.z) + this.side * 0.95, e = 1 - exp(-(this.nth ? 15 : 8) * dt); this.poised = null; _d.set(c.x + sin(on) * R * 0.98, this.floor + 0.26 + 0.14 * smooth(0, 0.6, k) + 0.012 * sin(this.t * 5), c.z + cos(on) * R * 0.98); if (follows) H.lerp(_d, e);
+      if (follows && since > 0.03) { this.aim = base + clamp(turn(atan2(to.x - H.x, to.z - H.z) - base), -2.7, 2.7); const x = H.x + sin(this.aim) * 0.16, z = H.z + cos(this.aim) * 0.16; this.along(this.neck, _e); let len = clamp(hypot(to.x - x, to.z - z) + 0.28, 0.4, S.reach); while (len > 0.4 && hypot(x + sin(this.aim) * (len - 0.12) - _e.x, z + cos(this.aim) * (len - 0.12) - _e.z) > this.neck * 0.9) len -= 0.03; this.lay(x, z, this.aim, S.width, min(len, this.laneLen(_e.set(x, 0, z), len)), S.height); this.hitDone = false; }
+      this.look += clamp(turn((this.lane ? this.aim : atan2(P.x - H.x, P.z - H.z)) - this.look), -13 * dt, 13 * dt); this.lane?.set(k); this.lunged = 0; return;
+    }
+    const L = this.lane, a = this.aim; if (!L) { this.nth++; return; }
+    if (!this.lunged) { this.lunged = 1; this.poised = null; sfx.tangleStrike(lunge); const back = L.len - HEAD * cos(STUCK_PITCH) * 0.93; this.h0.copy(H); this.h1.set(L.from.x + sin(a) * back, this.floor - sin(STUCK_PITCH) * HEAD * 0.93 + 0.01, L.from.z + cos(a) * back); }
+    const u = clamp(1 - left / lunge), k = u * u * (1.6 - 0.6 * u); this.flare = max(0, 1 - u * 2.5); this.jaw = 1; this.pitch = mix(-0.30, STUCK_PITCH, smooth(0.3, 0.9, u)); this.look = a; H.lerpVectors(this.h0, this.h1, k); H.y = mix(this.h0.y, this.h1.y, 1 - (1 - k) ** 4);
+    if (u < 1) return; this.bite(L, L.len, S, 'noose', P);   // (all at once, on the beat: its snout starts out over the ring already)
+    this.unsign(L); this.lane = null; this.nth++; this.pose(0); this.model.snout(_a); this.slam(_a, 0.8); sfx.tangleStuck(); juice.shake(LOOK.num('tanglecrown-strike-shake', 0.18) * 0.7);
+  },
 
   // ---------------------------------------------------------------- the tail
   // whether all of it is up on the floor (not still coming out of its hole)
@@ -279,7 +333,7 @@ export const ATTACKS = {
     for (let g = 0; g < 1.6; g += 0.1) { a += way * 0.1 / o; q.push(this.C.x + sin(a) * o, this.floor, this.C.z + cos(a) * o); }
     this.trail.relay(T.s, q);
   },
-  tailDown(dt) { const T = this.tail; this.layTail(); T.shake = 0; T.up = max(0, T.up - dt * 3); T.k = max(0, T.k - dt * 3); this.ease('flare', 0.1, 6, dt); this.ease('jaw', 0.04, 6, dt); this.cool(dt, 2); if (T.k <= 0) this.go('stalk'); },
+  tailDown(dt) { const T = this.tail; this.layTail(); T.shake = 0; T.up = max(0, T.up - dt * 3); T.k = max(0, T.k - dt * (this.combo.length ? 5 : 3)); this.ease('flare', 0.1, 6, dt); this.ease('jaw', 0.04, 6, dt); this.cool(dt, 2); if (T.k <= 0) this.flow(); },
   // its head up and on the jelly, but never in its own tail's way: it swings aside from where that comes down
   overShoulder(dt, P) {
     const T = this.tail, h = this.pos0(), sx = sin(T.dir), sz = cos(T.dir), x = h.x - T.at.x, z = h.z - T.at.z, on = x * sx + z * sz, off = x * sz - z * sx, aside = T.k > 0 && on > -0.2 && on < T.long && abs(off) < 0.26 ? (off < 0 ? -1 : 1) : 0;
@@ -291,21 +345,21 @@ export const ATTACKS = {
     const S = this.skill('stalk'), C = this.C, e = hypot(P.x - C.x, P.z - C.z); if (this.st < dt * 1.5) { this.side = this.sideOf(C); sfx.tangleSlither(S.raceTime); }
     this.orbit(dt, C, e > 0.95 ? max(0.62, e - 0.6) : min(1.25, e + 0.6), this.side, S.race * smooth(0, 0.4, this.st), 0.03); this.poise(dt, 0.14, 0.9, 5); this.ease('neck', 0.6, 4, dt); this.ease('jaw', 0.2, 5, dt); this.look_(dt, 1.15, 0.06, 0);
     if ((this.puff = (this.puff || 0) - dt) <= 0) { this.puff = 0.08; this.hollow.dust(_a.copy(this.lead).setY(this.floor + 0.02), 0.12, 2, 0.3); }
-    if (this.st > 0.4 && this.tailFree(P, this.state === 'sweep')) { this.sub = 0; this.st = 0; } else if (this.st > S.raceTime) { this.go('stalk'); this.st = 9; }
+    if (this.st > 0.4 && this.tailFree(P, this.state === 'sweep')) { this.sub = 0; this.st = 0; } else if (this.st > S.raceTime) { this.flow(); this.st = 9; }
   },
 
   // Treefall: the tail up like a tree, then down along a lane
   fell(dt, P) {
     if (this.sub < 0) return this.pass(dt, P);
-    const S = this.skill('fell'), T = this.tail, wind = this.windup(S);
+    const S = this.skill('fell'), T = this.tail, wind = this.windup(S, 0.2);
     this.overShoulder(dt, P); this.tailUp(dt, this.tail.at ? this.tailTo(P) : 0);
     if (this.sub === 0) {
       if (this.st < dt * 1.5) { sfx.tangleRattle(wind); if (!this.nth) sfx.tangleRise(); this.hitDone = false; }
       const k = this.st / wind; T.k = this.nth || this.st > dt * 3.5 ? min(1, T.k + dt * 5) : max(T.k, 1e-3); T.up = mix(T.up, 1.06, 1 - exp(-dt * (this.nth ? 11 : 6))); T.shake = 1.4; this.heat(k);
-      if (this.st < wind - S.lock || this.fallWay(T.at, T.dir, T.long) !== T.dir) { const w = this.treeWay(this.st < wind - S.lock ? this.tailTo(P, this.lane ? this.lane.from : T.at) : T.dir), by = !this.nth && this.st < dt * 3 ? PI : S.turn * dt; T.dir += clamp(turn(w - T.own) - turn(T.dir - T.own), -by, by); }   // (still swinging round past the taproot when it sets: it goes on till it is clear of it)
+      if (this.st < wind - S.lock || this.fallWay(T.at, T.dir, T.long) !== T.dir) { const w = this.treeWay(this.st < wind - S.lock ? this.tailTo(this.ahead(P, wind + 0.2 - this.st), this.lane ? this.lane.from : T.at) : T.dir), by = !this.nth && this.st < dt * 3 ? PI : S.turn * dt; T.dir += clamp(turn(w - T.own) - turn(T.dir - T.own), -by, by); }   // (still swinging round past the taproot when it sets: it goes on till it is clear of it)
       T.sweep = 0; T.lag = 0; this.ease('flare', 0.55, 6, dt); this.ease('jaw', 0.3, 6, dt); this.look_(dt, 1.15, 0.06, 0);
       if (T.k < 1) return;
-      this.tailLies(T.bends, 0, _a); this.tailLies(1, 0, _b); this.lay(_a.x, _a.z, atan2(_b.x - _a.x, _b.z - _a.z), S.width, hypot(_b.x - _a.x, _b.z - _a.z), S.height).set(k);
+      this.tailLies(T.bends, 0, _a); this.tailLies(1, 0, _b); this.lay(_a.x, _a.z, atan2(_b.x - _a.x, _b.z - _a.z), S.width, hypot(_b.x - _a.x, _b.z - _a.z), S.height).set(k); this.onTheBeat(dt, wind, S.lock, 0.2);
       if (this.st >= wind) { this.sub = 1; this.st = 0; sfx.tangleWhip(); }
       return;
     }
@@ -321,14 +375,14 @@ export const ATTACKS = {
     }
     T.up = 0.04 * exp(-this.st * 8) * abs(sin(this.st * 30));   // (it bounces, once down)
     const again = this.nth < this.times(S) && hypot(P.x - T.at.x, P.z - T.at.z) < T.long * 1.1;
-    if (again ? this.st > 0.16 : this.st > S.rest) { if (again) { this.sub = 0; this.st = 0; } else this.sub = 3; }
+    if (again ? this.st > 0.16 : this.st > (this.combo.length ? 0.2 : S.rest)) { if (again) { this.sub = 0; this.st = 0; } else this.sub = 3; }
     if (this.sub === 3) this.tailDown(dt);
   },
 
   // Sweep: the tail, low, across the half circle and, raw, back again
   sweep(dt, P) {
     if (this.sub < 0) return this.pass(dt, P);
-    const S = this.skill('sweep'), T = this.tail, wind = this.windup(S);
+    const S = this.skill('sweep'), T = this.tail, wind = this.windup(S, 0.16);
     this.overShoulder(dt, P); this.tailUp(dt, 0);
     if (this.sub === 0) {
       const k = this.st / wind;
@@ -339,7 +393,7 @@ export const ATTACKS = {
       if (this.st < 0.25 && !this.nth) return;
       if (!this.half) { this.tailLies(1, 0, _b); const c = this.sweepAt = T.at.clone().setY(this.floor), r = this.sweepR = hypot(_b.x - c.x, _b.z - c.z) + 0.03; this.half = this.sign('wedge', c, _b.set(r, r, r), T.dir - PI / 2, 'half', _d.set(r, S.height, r), S.half); this.half.vol.rotation.y = T.dir; }
       this.half.set(k);
-      if (this.st >= wind) { this.sub = 1; this.st = 0; sfx.tangleWhip(); }
+      if (this.st >= wind) { this.sub = 1; this.st -= wind; sfx.tangleWhip(); }
       return;
     }
     if (this.sub === 1) {                                   // across, its tip trailing and then whipping past
@@ -382,19 +436,19 @@ export const ATTACKS = {
 
   // ---------------------------------------------------------------- Charge
   charge(dt, P) {
-    const S = this.skill('charge'), wind = this.windup(S), H = this.hd;
+    const S = this.skill('charge'), wind = this.windup(S), H = this.hd, to = this.ahead(P, wind + 0.25 - this.st);
     if (this.sub === 0) {                                   // drawn up and back over the start of its lane, shaking its crown out
       const k = this.st / wind;
       if (this.st < dt * 1.5) { sfx.tangleHiss(1); this.aim = null; this.drawnBack = this.held = 0; this.way = this.yaw; this.hitDone = false; }
-      if (this.st < wind - S.lock || this.aim == null) this.aimAt(P, dt, 8, wind - S.lock, this.behindLead(0.4), 0.5);
-      this.ease('neck', 1.1, 8, dt); if (this.st < wind - S.lock) this.veer(this.openWay(this.lead, this.aim, clamp(hypot(P.x - this.lead.x, P.z - this.lead.z) + 0.1, 0.45, 1.1)), dt, wind - S.lock); this.aimPath(this.way); this.look += clamp(turn(this.way - this.look), -8 * dt, 8 * dt);
+      if (this.st < wind - S.lock || this.aim == null) this.aimAt(to, dt, 10, wind - S.lock, this.behindLead(0.4), 0.5);
+      this.ease('neck', 1.1, 8, dt); if (this.st < wind - S.lock) this.veer(this.openWay(this.lead, this.aim, clamp(hypot(to.x - this.lead.x, to.z - this.lead.z) + 0.1, 0.45, 1.1)), dt, wind - S.lock); this.aimPath(this.way); this.look += clamp(turn(this.way - this.look), -8 * dt, 8 * dt);
       const r = smooth(0.1, 0.7, k), shiver = this.st > wind - 0.25 ? 0.006 * sin(this.t * 80) : 0;
       this.poise(dt, 0.26 + 0.12 * r + shiver, 0.86 - 0.2 * r, 9, 0, 4 * shiver); this.ease('pitch', -0.1, 6, dt); this.ease('jaw', 0.3 + 0.7 * smooth(0.5, 0.9, k), 9, dt); this.flare = max(this.flare * (1 - 5 * dt), smooth(0.1, 0.4, k)); this.heat(k);
       this.look_(dt, 1.2, 0.1, 0.1);
       if (this.st > wind - 0.3 && (this.streak = !this.streak)) this.hollow.dust(_a.copy(this.lead).setY(this.floor + 0.015), 0.1, 1, 0.25);
       const G = this.lead, a = this.way, back = clamp((G.x - H.x) * sin(a) + (G.z - H.z) * cos(a) - 0.12, 0, 0.5), x = G.x - sin(a) * back, z = G.z - cos(a) * back;
-      const L = this.lay(x, z, a, S.width, this.toWall(_e.set(x, 0, z), a) - 0.12, S.height); L.set(k); this.reveal(L, wind, S.lock);
-      if (this.st >= wind) { this.sub = 1; this.st = 0; this.yaw = a; this.fast = 0.4; sfx.tangleStrike(0.2); sfx.tangleSlither(1); juice.shake(0.1); }
+      const L = this.lay(x, z, a, S.width, this.toWall(_e.set(x, 0, z), a) - 0.12, S.height); L.set(k); this.reveal(L, wind, S.lock); this.onTheBeat(dt, wind, S.lock, 0.13);
+      if (this.st >= wind) { this.sub = 1; this.st -= wind; this.yaw = a; this.fast = 0.4; sfx.tangleStrike(0.2); sfx.tangleSlither(1); juice.shake(0.1); }
       return;
     }
     const L = this.lane;
@@ -402,13 +456,13 @@ export const ATTACKS = {
       this.fast = min(S.speed, this.fast + dt * 12); this.ease('neck', 0.5, 12, dt); this.poise(dt, 0.08, 0.97, 28, 0); this.look = L.a; this.jaw = 1; this.ease('pitch', -0.05, 10, dt); this.ease('flare', 0.75, 9, dt);
       const G = this.G, left = L.len - ((G.x - L.from.x) * L.dir.x + (G.z - L.from.z) * L.dir.z) - HEAD * 0.95, go = min(this.fast * dt, max(0, left)); G.x += L.dir.x * go; G.z += L.dir.z * go; this.yaw = L.a; this.advance(dt, go, 0, 0.9);
       this.hollow.dust(_a.copy(this.lead).setY(this.floor + 0.02), 0.13, 1, 0.4); if ((this.streak = !this.streak)) this.bits(_a, 2, 0.007, 0.6);
-      this.bite(L, this.snoutAlong(L), S, 'charge', P); juice.shake(0.05);
+      this.bite(L, this.snoutAlong(L), S, 'charge', P, 0.35); juice.shake(0.05);
       if (left > 0.002) return;
-      this.bite(L, L.len, S, 'charge', P); this.unsign(L); this.lane = null; this.nth++; this.st = 0; this.sub = this.nth < this.times(S) ? 2 : 3;
+      this.bite(L, L.len, S, 'charge', P, 0.35); this.unsign(L); this.lane = null; this.nth++; this.st = 0; this.sub = this.nth < this.times(S) || this.combo.length ? 2 : 3;
       this.model.snout(_a); this.slam(_a, 1.8); this.slam(_a.setY(this.floor + 0.2), 1); juice.shake(LOOK.num('tanglecrown-slam-shake', 0.22)); juice.feel('impact-big'); sfx.tangleSqueeze(); sfx.tangleStuck();
       return;
     }
-    if (this.sub === 2) { this.jaw = 0.6; this.poise(dt, 0.2, 0.8, 8, 0); if (this.st > 0.18) { this.sub = 0; this.st = 0; } return; }
+    if (this.sub === 2) { this.jaw = 0.6; this.poise(dt, 0.2, 0.8, 8, 0); if (this.st > 0.18) { if (this.nth >= this.times(S)) return this.flow(); this.sub = 0; this.st = 0; } return; }
     // dazed, its head down by the wall: the opening
     const d = exp(-this.st * 2); this.poise(dt, 0.085 + 0.05 * abs(sin(this.st * 5)) * d, 0.93, 9, 0.02); this.ease('neck', 0.55, 4, dt); this.look += 0.03 * sin(this.st * 9) * d; this.ease('jaw', 0.35, 5, dt); this.ease('flare', 0.05 + 0.2 * d * abs(sin(this.st * 12)), 9, dt); this.ease('pitch', -0.12, 5, dt); this.cool(dt, 1.5); this.look_(dt, 0.95);
     if (this.st > (this.angry ? S.angryStuck : S.stuck)) this.go('stalk');
@@ -416,7 +470,7 @@ export const ATTACKS = {
 
   // ---------------------------------------------------------------- Slam
   slam_(dt, P) {
-    const S = this.skill('slam'), wind = this.angry ? S.rawWindup : S.windup, G = this.lead;
+    const S = this.skill('slam'), wind = this.windup(S, 0.17), G = this.lead;
     if (this.sub === 0) {                                   // it towers over the jelly, the sap running up it from the tail
       const k = this.st / wind, up = smooth(0, 0.6, k), top = smooth(0.8, 1, k);
       if (this.st < dt * 1.5) { sfx.tangleHiss(1); sfx.tangleFlood(wind); sfx.tangleRise(); this.aim = null; this.drawnBack = this.held = 0; this.way = this.yaw; this.hitDone = false; }
@@ -428,7 +482,7 @@ export const ATTACKS = {
       const a = this.way, far = (P.x - G.x) * sin(a) + (P.z - G.z) * cos(a); if (this.st < wind - S.lock) this.shove = clamp(min(far - 0.15, this.toWall(G, a) - HEAD - 0.12), 0, 0.4);
       let n = 0.4; for (; n < 0.68 * this.neck; n += 0.05) { this.along(n + 0.05, _e); if (abs((_e.x - G.x) * cos(a) - (_e.z - G.z) * sin(a)) > 0.03) break; }   // (as far back as its neck will lie straight)
       const x = G.x - sin(a) * n, z = G.z - cos(a) * n;
-      this.lay(x, z, a, S.width, n + this.shove + HEAD * 0.95, S.height).set(k); this.reveal(this.lane, wind, S.lock);
+      this.lay(x, z, a, S.width, n + this.shove + HEAD * 0.95, S.height).set(k); this.reveal(this.lane, wind, S.lock); this.onTheBeat(dt, wind, S.lock, 0.17);
       if (this.st >= wind) { this.sub = 1; this.st = 0; this.lunged = 0; this.poised = null; this.h0.copy(this.hd); this.h1.copy(G).setY(this.floor + 0.07); this.yaw = a; }
       return;
     }
@@ -439,10 +493,11 @@ export const ATTACKS = {
       if (u < 1) return;
       this.pose(0); this.bite(L, L.len, S, 'slam', P); this.unsign(L); this.lane = null; this.model.snout(_a); this.slam(_a, 1.9); _b.copy(L.from).addScaledVector(L.dir, L.len * 0.45); this.slam(_b, 1.2); juice.shake(LOOK.num('tanglecrown-slam-shake', 0.22)); juice.feel('impact-big'); sfx.tangleStuck();
       this.model.sap.fill(0); this.sub = 2; this.st = 0; this.h1.copy(this.hd);
-      for (let i = 0; i < (this.angry ? S.rawRings : S.rings); i++) this.quake(_a, i * S.apart);
+      for (let i = 0; i < (this.angry ? S.rawRings : S.rings); i++) this.quake(_a, i * S.apart * 60 / (this.enemies.bpm || 120));
       return;
     }
     this.cool(dt, 2);                                       // it lies there a moment, its jaw in the soil: an opening
+    if (this.combo.length && this.st > 0.25) return this.flow();
     if (this.st < S.rest) { this.hd.copy(this.h1); this.jaw = 0.6; } else { this.ease('jaw', 0.05, 5, dt); this.ease('pitch', -0.2, 5, dt); this.ease('flare', 0.1, 5, dt); this.poise(dt, 0.26, 0.8, 5); if (this.st > S.rest + 0.35) this.go('stalk'); }
   },
   // the ring a shock is drawn with: a hot broken edge, the ground glowing out behind it (made with the Boss, so its shader is warmed up)
@@ -498,7 +553,7 @@ export const ATTACKS = {
       for (let i = 0; i < count; i++) { const o = (i - (count - 1) / 2) * S.spread, c = cos(o), s = sin(o); this.shots.push(this.fx.shot(this.color, _a, _d.set(_a.x + dx * c + dz * s, _b.y, _a.z + dz * c - dx * s), { speed: S.speed, size: S.size, life: 3 })); }
       this.fx.impact(_a, this.color, 0.05, 12); this.pitch = 0.3; sfx.tangleStrike(0.02); sfx.tanglePod(); juice.shake(0.05);
     }
-    if (this.nth >= n && this.st > 0.35) { M.sap.fill(0); this.ease('jaw', 0.05, 8, dt); if (this.st > 0.5) this.go('stalk'); }
+    if (this.nth >= n && this.st > 0.35) { M.sap.fill(0); this.ease('jaw', 0.05, 8, dt); if (this.st > (this.combo.length ? 0.4 : 0.5)) this.flow(); }
   },
   tickShots(dt, P) {
     const S = this.skill('spit');
@@ -563,7 +618,7 @@ export const ATTACKS = {
     // sprawled where it came down, the rest of it still a hoop out of its hole: the opening
     if (this.st < S.stuck) { this.deep = 1; this.jaw = 0.3 + 0.1 * sin(this.st * 6); this.cool(dt, 1.5); this.look_(dt, 0.95); this.neck = 0.35; this.poise(dt, 0.085, 0.97, 20, 0); this.pitch = 0; this.look = this.yaw; return; }
     this.deep = max(0, 1 - (this.st - S.stuck) * 3); this.G.y = this.floor; this.ease('neck', 0.7, 3, dt); this.poise(dt, 0.2, 0.85, 4); this.slither(dt, this.G.x + sin(this.yaw), this.G.z + cos(this.yaw), 0.5, 0.03, 0.9, 1.5);
-    if (this.deep <= 0) this.go('stalk');
+    if (this.deep <= 0) this.flow();
   },
   rumble(c, k) { if ((this.puffT = (this.puffT || 0) - this.dt) > 0) return; this.puffT = 0.05; const a = this.t * 37; _a.set(c.x + sin(a) * 0.12, this.floor + 0.01, c.z + cos(a) * 0.12); this.hollow.dust(_a, 0.06 + 0.05 * k, 1, 0.15 + 0.2 * k); this.bits(_a, 2, 0.006, 0.25 + 0.4 * k); juice.shake(0.02 + 0.03 * k); },
   // which way a hoop from c goes: the way the jelly runs if there is room, clear of the taproot and the walls

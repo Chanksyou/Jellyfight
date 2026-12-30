@@ -12,3 +12,5 @@ export function caughtUp(song, elites, dt) {
   const behind = (elites.beat - song.beat) * 60 / (elites.bpm || 120) - song.t - dt, go = behind > 0 && behind < 0.5 ? dt + Math.min(behind, dt * 0.2) : dt;
   song.t += go; return go;
 }
+// the same for a Boss's string of blows, half beats counted too: s from now to the first beat or half beat at least `least` s away (`at`), and s in a beat (`Q`)
+export function halfBeat(clock, least) { const { Q, first } = onBeat({ beat: (clock.beat || 0) * 2, bpm: (clock.bpm || 120) * 2 }); return { Q: Q * 2, at: first(least) }; }
