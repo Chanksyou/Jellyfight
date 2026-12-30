@@ -800,7 +800,7 @@ story('sound/a-lands-bed-is-light-on-a-phone', {
     for (act of ['jungle', 'mire', 'shore', 'coast']) {
       const c = new OfflineAudioContext(2, 128, 16000), A = new Ambience(c, c.destination); t = 0; Object.defineProperty(c, 'currentTime', { get: () => t }); bus = A.bus.gain; A.once = () => false;
       const mean = (h, secs) => { let n = 0; for (let i = 0; i < secs * 10; i++) { t += 0.1; A.update(0.1, { act, off: false, boss: false, intensity: 0, paused: false, dawn: 0, hears: h }, HERE); n += W.at(A.bus).size; } return Math.round(n / secs / 10); };
-      mean(hears(1), 20); mean(hears(0), 10); got[act] = [mean(hears(0), 120), mean(hears(1), 120)];   // (parts plugged in, on average; first all that there is comes and goes again)
+      for (let i = 0; i < 10; i++) { mean(hears(1), 2); mean(hears(0), 6); } got[act] = [mean(hears(0), 120), mean(hears(1), 120)];   // (parts plugged in, on average; first all that there is comes and goes ten times)
     }
     const MOST = { jungle: [16, 38], mire: [27, 64], shore: [50, 125], coast: [21, 165] };   // a little over what they are now; a new sound may raise them, once its cost is known
     return ok(Object.keys(MOST).every((k) => got[k][0] <= MOST[k][0] && got[k][1] <= MOST[k][1]) && !W.slow && !dear.size, { got, slow: W.slow, dear: [...dear] });
@@ -817,7 +817,7 @@ story('sound/act-drums-land-on-the-bed-beat', {
     const { Music } = await import(`../music.js?copy=${++copies}`);
     const { SongTrack, TRACKS } = await import('../song-track.js');
     const out = {};
-    for (const name of BEDS) {
+    for (const name of [...BEDS, 'music-sands']) {
       const T = TRACKS[name], rate = 8000, ctx = new OfflineAudioContext(1, rate, rate), p = 60 / T.bpm;
       const track = new SongTrack(ctx, ctx.destination, T);
       track.buffer = ctx.createBuffer(1, Math.ceil(T.bars * 4 * p * rate) + 1, rate);
@@ -839,7 +839,7 @@ story('sound/act-drums-land-on-the-bed-beat', {
         agree: Math.abs(m.beatNow() - track.beatNow()) < 1e-6,
       };
     }
-    const good = BEDS.every((n) => { const r = out[n]; return r.kicks > 40 && r.quietKicks === 0 && r.onBeat && r.barLines > 8 && r.notBefore && r.agree; });
+    const good = Object.values(out).every((r) => { return r.kicks > 40 && r.quietKicks === 0 && r.onBeat && r.barLines > 8 && r.notBefore && r.agree; });
     return ok(good, out);
   },
 });
@@ -862,6 +862,16 @@ story('sound/acts-explore-over-recorded-beds', {
     }
     const whole = BEDS.every((n) => files[n].mb < 1.1 && Math.abs(files[n].bars - TRACKS[n].bars) < 0.01);
     return ok(acts.every(Boolean) && act4 && others && whole, { acts, act4, others, files });
+  },
+});
+
+story('sound/the-sands-explore-over-their-own-bed', {
+  about: 'The Morrow Sands (the new world\'s act 4) explore over their own recording, not the apartment\'s act 4 bed, with the game\'s drums on it at the same tempo; the file is under 0.6 MB and holds all of its loop.',
+  coast: true, setup() { fresh({ elites: false }); },
+  async play() {
+    const { TRACKS, recordingOf, synthFor, isBed } = await import('../song-track.js'), { run } = G(), st = run.musicState(), name = recordingOf(st), T = TRACKS[name];
+    const bytes = await (await fetch(T.url)).arrayBuffer(), buf = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(bytes), seconds = buf.duration, loop = T.bars * 240 / T.bpm;
+    return ok(run.phase === 'explore' && name === 'music-sands' && synthFor(st, true) === 'kit128' && isBed(T) && T.bpm === TRACKS.act4.bpm && STAGES[3].track === 'act4' && bytes.byteLength < 0.6e6 && seconds > T.offset + loop + 0.05, { phase: run.phase, name, mb: bytes.byteLength / 1e6, seconds, loop });
   },
 });
 

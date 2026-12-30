@@ -260,7 +260,7 @@ class Coast {
   stream(x, z) { if (this.tide?.on) return null; const { river, still } = this.land; let best = null, d = 1; for (let i = 0; i <= still; i++) { const p = river[i], q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < p.half * p.half && q < d) { d = q; best = p; } } return best; }
 
   makeStage() {
-    const { at, slope, shore } = this.land, spots = [], random = this.random, { duration, clock, music, track, treasures, toughness, bugs, xpMult, eliteHp } = STAGE4, { id } = STAGE1, { start } = this;
+    const { at, slope, shore } = this.land, spots = [], random = this.random, { duration, clock, music, treasures, toughness, bugs, xpMult, eliteHp } = STAGE4, { id } = STAGE1, { start } = this;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.016) return false; return true; };
     const fill = (random, most, apart) => { for (let t = 0; t < 9000 && spots.length < most; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
@@ -269,7 +269,7 @@ class Coast {
     } };
     fill(random, 16, 0.9); fill(rng(99), 40, 0.6);   // (more between them, on dice of their own: a Treasure must find a few near you in any corner, stages.js WILD_REACH)
     return {
-      id, duration, clock, music, track, treasures, bugs, xpMult,   // as long as the apartment's act 4 night, and paced as it is
+      id, duration, clock, music, track: 'music-sands', treasures, bugs, xpMult,   // as long as the apartment's act 4 night, and paced as it is
       toughness, eliteHp,                  // Health as in the apartment's act 4
       power: 1, bugPower: STAGE4.power, bossPower: 1,   // (what a hit is multiplied by: a bug's as in act 4, the Boss's by nothing)
       signs: ['High tide', 'Tide turning', 'Tide going out', 'Tide far out', 'Low tide', 'The sea gone out'],   // how far the night has gone, in place of the hour (run.js)
