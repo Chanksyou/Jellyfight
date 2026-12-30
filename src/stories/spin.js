@@ -290,6 +290,34 @@ story('spin/wild-reveals', {
   },
 });
 
+story('spin/wild-scene', {
+  about: 'Both wild picks stand in the living land: it comes with the reels, throws light at each landing, stays on under the cards, sends the taken one off with a burst, and is gone with the screen. Reduce effects: no light flies.',
+  jungle: true,
+  setup() { fresh({ spin: true }); },
+  play() {
+    const { run, menus } = G(), res = {}, scene = () => document.querySelector('.wp'), lights = (cls) => document.querySelectorAll(`.wp-fx .${cls}`).length;
+    for (const calm of [false, true]) for (const kind of ['level', 'pod']) {
+      document.body.classList.toggle('calm', calm);
+      if (kind === 'level') openLevelUp(); else run.pickTreasure();
+      const el = scene(), sp = spinning(), growth = el?.querySelectorAll('.wp-spray').length === 3 && !!el.querySelector('.pc-scene'), behind = el && +getComputedStyle(el).zIndex < +getComputedStyle(menus.modal).zIndex && getComputedStyle(el).pointerEvents === 'none';
+      const flying = lights('wp-orb');
+      step(400, () => sp.reels.every((r) => r.landed));
+      const burst = lights('wp-ring');
+      untilCards();
+      const stays = scene() === el && el.dataset.kind === kind && getComputedStyle(el).display !== 'none';
+      const rings = lights('wp-ring');
+      step(30);   // (the cards take a tap once they have settled)
+      shownCards()[0].click();
+      const off = el.classList.contains('leave') && (calm || lights('wp-ring') === rings + 1);
+      menus.close();
+      const lit = calm ? !flying && !burst : flying >= sp.reels.length && burst >= sp.reels.length;
+      res[`${kind}${calm ? ' calm' : ''}`] = { ok: growth && behind && lit && stays && off && !scene() && !document.querySelector('.wp-fx'), growth, behind, flying, burst, stays, off, gone: !scene() };
+    }
+    document.body.classList.remove('calm');
+    return ok(Object.values(res).every((r) => r.ok), res);
+  },
+});
+
 story('spin/cards-follow-the-spin', {
   about: 'A level-up and a chest open on the machine, not the cards; each reel lands on the offered card in order, and the cards deal in by themselves once the reels have landed and held (no tap needed).',
   setup() { fresh({ spin: true }); },

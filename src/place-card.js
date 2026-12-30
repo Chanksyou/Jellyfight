@@ -21,7 +21,7 @@ export const placeCard = {
   open(world) {
     const { id, place } = WORLDS.find((w) => w.id === world);
     Object.assign(this, { on: true, over: null }); tapped = false; go = null;
-    if (!document.getElementById('place-card-css')) document.head.insertAdjacentHTML('beforeend', `<style id="place-card-css">${CSS}</style>`);
+    styled();
     let still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     try { still ||= localStorage.getItem('jellyrun.calm') === 'on'; } catch {}   // (main.js CALM_KEY: it isn't here to say so yet)
     box.classList.add('place'); box.classList.toggle('still', still); box.dataset.place = id;
@@ -57,6 +57,9 @@ export const placeCard = {
   fail() { if (!this.on) return; off(); box.querySelector('.place-card').disabled = true; hint.textContent = ''; },
 };
 
+function styled() { if (!document.getElementById('place-card-css')) document.head.insertAdjacentHTML('beforeend', `<style id="place-card-css">${CSS}</style>`); }
+// a land's living picture for another screen, in an element of class `wp` with data-place (and `still` for Reduce effects)
+export const landScene = (id) => { styled(); return land(id); };
 function off() { placeCard.on = false; for (const el of hushed) el.inert = false; hushed = []; }
 function tap(e) {
   if (!placeCard.on) return;
@@ -80,7 +83,8 @@ function say() {
 
 // --- the picture: the land itself, photographed in the game and cut into layers by distance (tools/place-plates.mjs) that slide past
 // each other as the camera drifts in, with its own light and creatures between them ---------
-const DIR = './assets/ui/places/', plates = (id) => ['far', 'mid', 'near'].map((k) => `${DIR}${id}-${k}.webp`);
+const DIR = './assets/ui/places/';
+export const plates = (id) => ['far', 'mid', 'near'].map((k) => `${DIR}${id}-${k}.webp`);
 const some = (k, f) => Array.from({ length: k }, (_, i) => f(i, (a, b, n = 1) => a + (b - a) * ((i * 0.618 * n + n * 0.37) % 1))).join('');   // k of them, evenly strewn: r(a, b, n) is this one's n-th number
 const spot = (cls, x, y, more = '') => `<i class="${cls}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;${more}"></i>`;
 const stars = (top) => some(3, (g) => `<i class="pc-stars" style="animation-delay:${-g * 1.9}s;animation-duration:${4.6 + g * 1.7}s;background-image:${Array.from({ length: 9 }, (_, i) => { const k = i + g * 9; return `radial-gradient(circle at ${(k * 61.8 + 4) % 100}% ${(k * 38.2 + 7) % 100}%, #fff 0 .09em, transparent .16em)`; }).join()};height:${top}%"></i>`);
@@ -110,39 +114,40 @@ function land(id) {
 }
 const letters = (name) => { let i = 0; return name.split(' ').map((w) => `<span class="pc-word">${[...w].map((c) => `<span style="animation-delay:${(0.35 + i++ * 0.05).toFixed(2)}s">${c}</span>`).join('')}</span>`).join(' '); };
 
-const COLOURS = WORLDS.map(({ id }) => `#loading[data-place="${id}"] { ${['high', 'low', 'near', 'glow', 'name'].map((k) => `--pc-${k}: var(--place-${id}-${k});`).join(' ')} }`).join('\n');
+const LAND = ':is(#loading, .wp)';   // whatever shows a land: this card, and the picks' scene (wild-pick.js)
+const COLOURS = WORLDS.map(({ id }) => `${LAND}[data-place="${id}"] { ${['high', 'low', 'near', 'glow', 'name'].map((k) => `--pc-${k}: var(--place-${id}-${k});`).join(' ')} }`).join('\n');
 const CSS = `
 ${COLOURS}
 #loading.place:not([hidden]) { --pc-serif: var(--worlds-serif, Palatino, Georgia, serif); display: block; }
 #loading.place { transition: opacity .9s ease-in; }   /* it melts into the act's opening (boot.js hideLoading waits as long) */
 #loading .place-card { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: var(--pc-name); font-family: var(--pc-serif); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; outline: none; }
 #loading .place-card:disabled { cursor: default; }
-#loading .pc-scene { position: absolute; inset: 0; overflow: hidden; container-type: size; background: linear-gradient(180deg, var(--pc-high) 0%, var(--pc-low) 60%, var(--pc-near) 100%); animation: pc-fade 1.4s ease-out both; }
-#loading .pc-scene :is(i, img) { position: absolute; pointer-events: none; }
+${LAND} .pc-scene { position: absolute; inset: 0; overflow: hidden; container-type: size; background: linear-gradient(180deg, var(--pc-high) 0%, var(--pc-low) 60%, var(--pc-near) 100%); animation: pc-fade 1.4s ease-out both; }
+${LAND} .pc-scene :is(i, img) { position: absolute; pointer-events: none; }
 /* each layer is the picture's own shape (16 by 9), as wide or as tall as it takes to fill the screen; what stands in it is placed in % of it */
-#loading .pc-layer { --pw: max(100cqw, 177.8cqh); position: absolute; width: var(--pw); height: calc(var(--pw) * .5625); left: calc((100cqw - var(--pw)) / 2); top: calc((100cqh - var(--pw) * .5625) * var(--sky, .62)); font-size: calc(var(--pw) / 100); transform-origin: 50% 56%; transition: transform 1s cubic-bezier(.5, 0, .85, .5); }
-#loading .pc-drift { position: absolute; inset: 0; transform-origin: 50% 56%; animation: pc-in 22s var(--ui-ease-float, ease-in-out) infinite alternate; }
-#loading .pc-drift > img { inset: 0; width: 100%; height: 100%; }
-#loading .pc-far { --z0: 1.02; --z1: 1.045; --x: .35%; --dive: 1.25; }
-#loading .pc-mid { --z0: 1.03; --z1: 1.1; --x: .9%; --dive: 1.9; }
-#loading .pc-near { --z0: 1.06; --z1: 1.21; --x: 2%; --dive: 3.4; }
+${LAND} .pc-layer { --pw: max(100cqw, 177.8cqh); position: absolute; width: var(--pw); height: calc(var(--pw) * .5625); left: calc((100cqw - var(--pw)) / 2); top: calc((100cqh - var(--pw) * .5625) * var(--sky, .62)); font-size: calc(var(--pw) / 100); transform-origin: 50% 56%; transition: transform 1s cubic-bezier(.5, 0, .85, .5); }
+${LAND} .pc-drift { position: absolute; inset: 0; transform-origin: 50% 56%; animation: pc-in 22s var(--ui-ease-float, ease-in-out) infinite alternate; }
+${LAND} .pc-drift > img { inset: 0; width: 100%; height: 100%; }
+${LAND} .pc-far { --z0: 1.02; --z1: 1.045; --x: .35%; --dive: 1.25; }
+${LAND} .pc-mid { --z0: 1.03; --z1: 1.1; --x: .9%; --dive: 1.9; }
+${LAND} .pc-near { --z0: 1.06; --z1: 1.21; --x: 2%; --dive: 3.4; }
 #loading .place-card.dive .pc-layer { transform: scale(var(--dive)); }
 /* light and creatures */
-#loading .pc-orb { width: var(--d); aspect-ratio: 1; margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--pc-glow) 62%, transparent), color-mix(in srgb, var(--pc-glow) 20%, transparent) 32%, transparent 70%); --lo: calc(var(--o) * .35); --hi: var(--o); animation: pc-breathe 5.5s var(--ui-ease-float, ease-in-out) infinite; }
-#loading .pc-star { background: linear-gradient(90deg, transparent 12%, #fff9 50%, transparent 88%) center / 100% .12em no-repeat, linear-gradient(0deg, transparent 22%, #fff9 50%, transparent 78%) center / .12em 100% no-repeat, radial-gradient(circle, #fff 0 1.5%, color-mix(in srgb, var(--pc-glow) 50%, transparent) 5%, transparent 60%); }
-#loading .pc-ring { width: 34%; aspect-ratio: 2.1; margin: -8% 0 0 -17%; border-radius: 50%; box-shadow: 0 0 1.2em color-mix(in srgb, var(--pc-glow) 70%, transparent), inset 0 0 1.2em color-mix(in srgb, var(--pc-glow) 60%, transparent); opacity: 0; animation: pc-ring 6s ease-out infinite; }
-#loading .pc-shaft { width: var(--w); height: 74%; background: linear-gradient(180deg, color-mix(in srgb, var(--pc-name) 26%, transparent), transparent); -webkit-mask: linear-gradient(90deg, transparent, #000, transparent); mask: linear-gradient(90deg, transparent, #000, transparent); transform: rotate(var(--lean)); transform-origin: 50% 0; --lo: .12; --hi: .62; animation: pc-breathe 8s ease-in-out infinite; }
-#loading .pc-stars { left: 0; width: 100%; top: 0; --lo: .15; --hi: .95; animation: pc-breathe 5s ease-in-out infinite; }
-#loading .pc-fall { width: 13%; height: .16em; border-radius: 1em; background: linear-gradient(90deg, #fff, transparent); opacity: 0; animation: pc-fall 11s 3s ease-in infinite backwards; }
-#loading .pc-fly { width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle, #fff 0 14%, color-mix(in srgb, var(--pc-spark, var(--pc-name)) 80%, transparent) 30%, transparent 70%); scale: 2; --lo: .05; --hi: 1; animation: pc-wander 12s var(--ui-ease-float, ease-in-out) infinite, pc-breathe 4s ease-in-out infinite; }
-#loading[data-place="mire"] .pc-scene { --pc-spark: #7fe9cf; }
-#loading .pc-wisp { scale: 3.4; --lo: .1; --hi: .8; }
-#loading .pc-gust { width: var(--w); height: 1.7em; border-radius: 50%; background: radial-gradient(50% 50%, color-mix(in srgb, var(--pc-name) 24%, transparent), transparent); opacity: 0; animation: pc-gust 9s linear infinite; }
-#loading .pc-glint { width: 1.5em; aspect-ratio: 1; margin: -.75em; background: linear-gradient(90deg, transparent, #fff 50%, transparent) center / 100% .09em no-repeat, linear-gradient(0deg, transparent, #fff 50%, transparent) center / .09em 100% no-repeat; opacity: 0; animation: pc-twinkle 5.2s ease-in-out infinite; }
-#loading .pc-sea { width: 5em; aspect-ratio: 12; background: radial-gradient(50% 50%, color-mix(in srgb, var(--pc-glow) 80%, #fff), transparent); }
-#loading .pc-bird { width: 1.5em; height: .5em; background: var(--pc-near); clip-path: polygon(0 0, 28% 14%, 50% 70%, 72% 14%, 100% 0, 74% 34%, 50% 100%, 26% 34%); opacity: 0; animation: pc-bird 26s linear infinite; }
-#loading .pc-mist { left: -30%; right: -30%; top: 46%; height: 34%; background: radial-gradient(50% 50% at 34% 50%, color-mix(in srgb, var(--pc-low) 48%, transparent), transparent), radial-gradient(40% 40% at 72% 58%, color-mix(in srgb, var(--pc-low) 40%, transparent), transparent); animation: pc-drift 24s var(--ui-ease-float, ease-in-out) infinite alternate; }
-#loading .pc-low { top: 68%; opacity: .75; animation-duration: 31s; animation-direction: alternate-reverse; }
+${LAND} .pc-orb { width: var(--d); aspect-ratio: 1; margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--pc-glow) 62%, transparent), color-mix(in srgb, var(--pc-glow) 20%, transparent) 32%, transparent 70%); --lo: calc(var(--o) * .35); --hi: var(--o); animation: pc-breathe 5.5s var(--ui-ease-float, ease-in-out) infinite; }
+${LAND} .pc-star { background: linear-gradient(90deg, transparent 12%, #fff9 50%, transparent 88%) center / 100% .12em no-repeat, linear-gradient(0deg, transparent 22%, #fff9 50%, transparent 78%) center / .12em 100% no-repeat, radial-gradient(circle, #fff 0 1.5%, color-mix(in srgb, var(--pc-glow) 50%, transparent) 5%, transparent 60%); }
+${LAND} .pc-ring { width: 34%; aspect-ratio: 2.1; margin: -8% 0 0 -17%; border-radius: 50%; box-shadow: 0 0 1.2em color-mix(in srgb, var(--pc-glow) 70%, transparent), inset 0 0 1.2em color-mix(in srgb, var(--pc-glow) 60%, transparent); opacity: 0; animation: pc-ring 6s ease-out infinite; }
+${LAND} .pc-shaft { width: var(--w); height: 74%; background: linear-gradient(180deg, color-mix(in srgb, var(--pc-name) 26%, transparent), transparent); -webkit-mask: linear-gradient(90deg, transparent, #000, transparent); mask: linear-gradient(90deg, transparent, #000, transparent); transform: rotate(var(--lean)); transform-origin: 50% 0; --lo: .12; --hi: .62; animation: pc-breathe 8s ease-in-out infinite; }
+${LAND} .pc-stars { left: 0; width: 100%; top: 0; --lo: .15; --hi: .95; animation: pc-breathe 5s ease-in-out infinite; }
+${LAND} .pc-fall { width: 13%; height: .16em; border-radius: 1em; background: linear-gradient(90deg, #fff, transparent); opacity: 0; animation: pc-fall 11s 3s ease-in infinite backwards; }
+${LAND} .pc-fly { width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle, #fff 0 14%, color-mix(in srgb, var(--pc-spark, var(--pc-name)) 80%, transparent) 30%, transparent 70%); scale: 2; --lo: .05; --hi: 1; animation: pc-wander 12s var(--ui-ease-float, ease-in-out) infinite, pc-breathe 4s ease-in-out infinite; }
+${LAND}[data-place="mire"] .pc-scene { --pc-spark: #7fe9cf; }
+${LAND} .pc-wisp { scale: 3.4; --lo: .1; --hi: .8; }
+${LAND} .pc-gust { width: var(--w); height: 1.7em; border-radius: 50%; background: radial-gradient(50% 50%, color-mix(in srgb, var(--pc-name) 24%, transparent), transparent); opacity: 0; animation: pc-gust 9s linear infinite; }
+${LAND} .pc-glint { width: 1.5em; aspect-ratio: 1; margin: -.75em; background: linear-gradient(90deg, transparent, #fff 50%, transparent) center / 100% .09em no-repeat, linear-gradient(0deg, transparent, #fff 50%, transparent) center / .09em 100% no-repeat; opacity: 0; animation: pc-twinkle 5.2s ease-in-out infinite; }
+${LAND} .pc-sea { width: 5em; aspect-ratio: 12; background: radial-gradient(50% 50%, color-mix(in srgb, var(--pc-glow) 80%, #fff), transparent); }
+${LAND} .pc-bird { width: 1.5em; height: .5em; background: var(--pc-near); clip-path: polygon(0 0, 28% 14%, 50% 70%, 72% 14%, 100% 0, 74% 34%, 50% 100%, 26% 34%); opacity: 0; animation: pc-bird 26s linear infinite; }
+${LAND} .pc-mist { left: -30%; right: -30%; top: 46%; height: 34%; background: radial-gradient(50% 50% at 34% 50%, color-mix(in srgb, var(--pc-low) 48%, transparent), transparent), radial-gradient(40% 40% at 72% 58%, color-mix(in srgb, var(--pc-low) 40%, transparent), transparent); animation: pc-drift 24s var(--ui-ease-float, ease-in-out) infinite alternate; }
+${LAND} .pc-low { top: 68%; opacity: .75; animation-duration: 31s; animation-direction: alternate-reverse; }
 /* the land wakes: dark at first, it lightens as it loads, and swells with light when it is ready */
 #loading .pc-veil { inset: 0; background: #000; opacity: .1; animation: pc-veil 8s ease-out backwards; transition: opacity .9s ease-out; }
 #loading.ready .pc-veil { animation: none; opacity: 0; }
@@ -187,9 +192,9 @@ ${COLOURS}
 /* a phone on its side is short: the name moves up and the land down, clear of each other */
 @media (max-height: 520px) { #loading.place { --sky: .28; } #loading .pc-game { top: 9%; } #loading .pc-words > .pc-name { top: calc(9% + 22px); } #loading .pc-hint { bottom: max(14%, 50px); } }
 /* Reduce effects: it only fades */
-#loading.still :is(.pc-drift, .pc-mist) { animation: none; }
-#loading.still .pc-fly { animation: pc-breathe 5s ease-in-out infinite; }
-#loading.still :is(.pc-ring, .pc-gust, .pc-fall, .pc-bird, .pc-glint, .pc-wake) { display: none; }
+${LAND}.still :is(.pc-drift, .pc-mist) { animation: none; }
+${LAND}.still .pc-fly { animation: pc-breathe 5s ease-in-out infinite; }
+${LAND}.still :is(.pc-ring, .pc-gust, .pc-fall, .pc-bird, .pc-glint, .pc-wake) { display: none; }
 #loading.still .pc-word > span { animation-name: pc-dim; }
 #loading.still .place-card.dive .pc-layer { transform: none; }
 `;
