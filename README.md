@@ -59,9 +59,8 @@ The VS Code "Live Server" extension also works.
 Every agent, from any company, starts at `AGENTS.md`: it sends each kind of task to a playbook with the owner's requirements, a scorecard and how it's reviewed.
 The owner's taste is in `docs/taste/`, the shared rules are in `CLAUDE.md`, and tools other than Claude Code find the skills through `.agents/skills/`.
 Branches start with `claude/` for Claude Code, `ag/` for Antigravity and `codex/` for Codex.
-Start a task on a feature branch, implement and check the change, then ask the other agent to review it.
-Commit and push the branch, open a pull request, and merge only when
-you are ready to release: changes to `main` automatically deploy to Cloudflare.
+Every change takes the same seven steps, in `CLAUDE.md` under "The workflow"; `node tools/ready.mjs` is the check before each push.
+Changes to `main` automatically deploy to Cloudflare.
 Use separate worktrees and branches if both agents are editing at the same time.
 
 One-time setup in each fresh clone (Node.js/npm and Git required), from the repo root:
