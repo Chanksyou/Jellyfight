@@ -37,7 +37,7 @@ const TAU = Math.PI * 2, { sin, cos, hypot, atan2, asin, abs, PI, max, min, exp,
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a));
 export const FLY = { ...REST, flap: 0.1, amp: 0.5, rate: 0.72, sand: 0 }, CH = Object.keys(FLY);      // flap: what its wings beat about; amp, rate: how wide and how often (rad, a second); sand: how high it lifts the sand it is under (m)
 export const ROAM = 0.8, KEEP = 0.28, SPEED = 0.5;                         // how far from the middle of its ground it goes; how far from you it flies round you (m), and how fast (m/s)
-const AHEAD = [[0.16, 0], [0.38, 0], [0.62, 0], ...[0.2, 0.4].flatMap((w) => [[0, w], [0, -w], [0.3, w], [0.3, -w]])];      // where it looks for a bank to rise over: how far on, how far to the side (m)
+const AHEAD = [[0, 0], [0.08, 0], [0.16, 0], [0.16, 0.1], [0.16, -0.1], [0.38, 0], [0.62, 0], ...[0.2, 0.4].flatMap((w) => [[0, w], [0, -w], [0.3, w], [0.3, -w]])];      // where it looks for a bank to rise over: how far on, how far to the side (m)
 const UNDER = -0.13, DISH = [1.2, 1.14];                                   // how deep it swims (m); how much wider and longer than itself the ground it folds over is
 // how its body follows what it is told, channel by channel: how fast (Hz), how damped (under 1 it swings past and settles), how much it leads
 const FLOW = { y: [2.6, 0.62, 1.4], pitch: [2.2, 0.5, 1.3], roll: [1.7, 0.45, 1], flap: [2.4, 0.42, 1.2], curl: [1.9, 0.4, 1], asym: [1.8, 0.4, 1], arch: [2.4, 0.42, 1.2], mouth: [3.4, 0.6, 1.2], lobe: [2.6, 0.45, 1.1], ty: [2.4, 0.4, 1.2], tl: [2.0, 0.4, 1], bend: [1.7, 0.5, 1.2], nod: [2.0, 0.5, 1.2], scowl: [3, 0.7, 1.2], bristle: [3.6, 0.3, 1.3] }, FLOWS = Object.keys(FLOW);

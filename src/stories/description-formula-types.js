@@ -14,6 +14,7 @@ const BANNED = [
   [/\bheld\b|\bpinned\b|\bstuck\b/, 'Stunned, Frozen or Trapped'],
   [/for \d+(\.\d+)?x damage/, 'for Nx Attack damage, or N% of the hit'],
   [/\bEach (kill|hit)\b|\bstacks? of\b/, 'On a kill: / per <thing>'],
+  [/\bCrits? (do|does|for) \d/, '"+N% Crit damage", and nothing at the 2x base'],
   [/\blasts?\b|\blasting\b/, 'for N s / stay'],
   [/\b(pushes|pushed|push|knock\w*|throws? back)\b/, 'shoves / pulls / throws up'],
   [/\bup to \d+ stacks\b.*\+\d|\bfor each\b/, 'a total (up to +N%), or per <thing>'],
