@@ -294,7 +294,7 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=11700 contact=0 test=#true 
     // a wave runs out from where they land, `after` s later, as Drop In's does
     set     windup=0.94 lock=0.54 comes=0.5 falls=0.15 width=0.26 reach=1.3 from=0.66 height=0.3 stay=0.4 twice=0.5 next=0.83 stay2=0.85 wide=0.5 wideLock=0.8 wideNext=1.05 stay3=1.25 after=0.35 dmg=11 knock=1.2
     // Flick: the small claw shoots a standing piece at least `least` m from the jelly down a lane, `speed` m/s; `rest` s after it stops
-    flick   windup=0.9 lock=0.4 falls=0.12 width=0.16 height=0.24 least=0.3 speed=3.6 dmg=9 knock=1.0 rest=0.2
+    flick   windup=0.9 lock=0.48 falls=0.12 width=0.16 height=0.24 least=0.3 speed=3.6 dmg=9 knock=1.0 rest=0.2
     // Sidle: it rocks `back` m back and runs across the pan at `speed` m/s along a lane `width` m wide. It may turn and come back: `more` of the time in the first part, twice as often in the second, and in the third once for sure and as often once more, wound up `again` s each time.
     // If it broke a wall it lies on its back for `tripped` s, else it is out of breath for `bare` s, and `tired` more for each time it came back
     sidle   windup=1.18 lock=0.95 width=0.62 height=0.3 back=0.14 speed=3.4 more=0.35 again=1.05 dmg=11 knock=1.4 tripped=1.8 bare=0.38 tired=0.3 bugDmg=225
@@ -370,7 +370,7 @@ boss "farbell" name="The Farbell" icon="🔔" hp=52500 contact=0 test=#true tip=
     // Volley: `arms` arms (`moreArms` in the second part), `wide` m to one side of the jelly and the other, throw a Shot each, then it throws `fan` itself (`more`), `apart` rad between two of them; `gap` s from throw to throw, `speed` m/s, `size` m round, as far as `reach` m
     volley  windup=0.76 gap=0.32 arms=2 moreArms=4 fan=3 more=5 apart=0.24 wide=0.95 speed=2.8 size=0.034 reach=5 dmg=11 knock=0.7 rest=0.34
     // Skip: down a lane `width` m wide, `reach` m at most, at `speed` m/s; it stops following `lock` s before, and brakes over the last `slide` m. In the second part it goes `more` times, each after the first wound up `again` times as long
-    skip    windup=0.55 lock=0.36 width=0.24 reach=2.5 height=0.16 speed=3.8 slide=0.55 more=3 again=1.3 wash=0.04 dmg=13 knock=1.3 rest=0.34
+    skip    windup=0.55 lock=0.36 width=0.21 reach=2.5 height=0.16 speed=3.8 slide=0.55 more=3 again=1.3 wash=0.04 dmg=13 knock=1.3 rest=0.34
     // and where it stops an arm comes down along a strip `width` m wide and `reach` m long, `windup` s after it began to brake
     slap    windup=0.76 width=0.19 reach=0.85 wash=0.04 dmg=13 knock=1.3
     // Drop: it crouches `crouch` s, is up `high` m in `rises` s, hunts for `hunts` s; the circle shows for `windup` s. A ring runs on to `ring` m: hop it. In the second part to `wide` m, and it drops once more, `between` s after
@@ -396,7 +396,7 @@ boss "farbell" name="The Farbell" icon="🔔" hp=52500 contact=0 test=#true tip=
     // its fury: it does all this `from` sooner as this part begins, and `quicker` sooner by the end of its bar. Twice on the way, at 35% and 72% of it gone, it howls for about `howls` s and does nothing else; from then on it is pressed, and does more in the same time
     wild    from=0.1 quicker=0.31 howls=1.2
     // Toll: `rings` rings from the Well (`edge` m) over the whole flat, on beats 0, 2 and 5 (and 7 at the end of its bar), then `falls` circles, half a beat apart (`more` when pressed); its arms strike them two beats after they show
-    toll    windup=1.3 rings=3 edge=0.42 ringSpeed=1.35 ringHeight=0.05 ringDmg=11 ringKnock=0.8 dmg=12 knock=1.3 falls=6 more=4 radius=0.15 rest=0.5
+    toll    windup=1.3 rings=3 edge=0.42 ringSpeed=1.35 ringHeight=0.05 ringDmg=11 ringKnock=0.8 dmg=12 knock=1.3 falls=6 more=4 radius=0.14 rest=0.5
     // March: its nine arms down on nine wedges, `fills` of the way round between them, then on the nine others, every two beats, `stamps` times (`more` each time it is pressed, and then a circle of `radius` m falls somewhere on every beat between). `height`: too high to hop. The next set shows `faint` while this one still has to land. Its arms land `out` m from the Well
     march   windup=1.35 stamps=4 more=1 fills=0.5 faint=0.3 radius=0.15 height=0.3 out=0.85 wash=0.045 dmg=12 knock=0.8 ringSpeed=1.35 ringHeight=0.05 ringDmg=11 ringKnock=0.8 rest=0.45
     // the Drowned: `count` of them, each lands two beats after its circle shows, `lead` s ahead of where the jelly is going, and `lies` there. Each of the jelly's own does `kept` of its Health to it instead

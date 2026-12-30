@@ -134,6 +134,16 @@ function browser(ip) {
 }
 const cookieCode = (jar) => jar.cookie?.split('=')[1];
 
+test('an address starts one new backup a minute, however many it sends at once; backups already kept go on', async () => {
+  const codes = [...'ABCDEFGH'].map((c) => 'NEW' + c.repeat(13)), save = { 'jellyrun.name': 'a' };
+  const got = await Promise.all(codes.map((code) => call({ code, save, rev: 0 }, 'crowd')));
+  assert.deepEqual(got.map((r) => r.status).sort(), [200, ...Array(7).fill(429)]);
+  assert.equal((await call({ code: codes[7], save, rev: 0 }, 'elsewhere')).status, 200);
+  sqlite.exec("DELETE FROM posts WHERE key LIKE 'cloud:slot:%'");
+  const first = codes[got.findIndex((r) => r.status === 200)];
+  assert.equal((await call({ code: first, save: { 'jellyrun.name': 'b' }, rev: 1 }, 'crowd')).status, 200);
+});
+
 test('the browser remembers its code in a cookie the server sets, and a wiped browser gets its backup back before the game loads', async () => {
   const safari = browser('safari');
   const phone = store({ 'jellyrun.player': 'player-cccccccc', 'jellyrun.name': 'Nemo', 'jellyrun.found': '{"treasures":["candle"]}', 'jellyrun.graphics': 'low' });

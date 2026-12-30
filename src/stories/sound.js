@@ -148,12 +148,12 @@ story('sound/every-role-has-a-synthesized-sound', {
     for (const k of ['createOscillator', 'createBufferSource']) { const real = oc[k].bind(oc); oc[k] = () => { made++; return real(); }; }
     const silent = [];
     let t = 0;
-    for (const P of Object.values(packs)) for (const [role, r] of Object.entries(P.roles)) {
+    for (const P of Object.values(packs)) if (!P.player) for (const [role, r] of Object.entries(P.roles)) {   // (one with a `player` is played by that file, over its own: coast/farbell-sound-…)
       when(t += 0.5); made = 0;
       S.sfx[r.cue[0]](...r.cue.slice(1));
       if (!made) silent.push(role);
     }
-    const roles = Object.values(packs).flatMap((P) => Object.keys(P.roles));
+    const roles = Object.values(packs).filter((P) => !P.player).flatMap((P) => Object.keys(P.roles));
     return ok(roles.length > 0 && !silent.length, { roles, silent });
   },
 });

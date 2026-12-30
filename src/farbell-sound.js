@@ -1,11 +1,11 @@
 // The Farbell's sounds: the sea leaving, the first soldier's duel, the others getting up, and its reflection as a bell of standing water. Glass, water, breath and one deep
-// bell; worked out here, no recordings. They are put into the strand's own (coast-sound.js SOUNDS) and played as those are: bus.emit('coast_sound', { kind, pos, size }).
+// bell. Its attacks and its voice have recordings (RECORDED, below) over what is worked out here; all the rest is only worked out. They are put into the strand's own (coast-sound.js SOUNDS) and played as those are: bus.emit('coast_sound', { kind, pos, size }).
 //
 // `size` is s for the ones that take as long as they are told (ribs, undertow, grasp until it snaps, surge, wave-up, toll-up); which way or whose for lash and chooses; how hard, 0..1, for the rest.
 // Each Warning is known by its shape: ribs climb and stop dead · leap goes up and is gone · light falls · the Toll thins out upward to nothing · the wave sinks away, side after
 // side · the undertow drags · the rim shuts everything from the top down.
 import { aside, plink, tone } from './ambience.js';
-import { audio, makeRoom } from './sfx.js';
+import { audio, makeRoom, takeFrom } from './sfx.js';
 import { hiss, rnd } from './shore-sound.js';
 
 // up to `level` at `peak` (0..1 of `dur`) and down to nothing at `dur`; a peak near 1 is a stress let go all at once
@@ -124,6 +124,8 @@ export const FARBELL = {
     sing(c, deep, t, [58 * j, 96 * j, 61 * j], 0.7, 0.6, 0.55); wash(c, p, n, t, [240, 900 * j, 420], 1, 0.68, 1.5, 0.6); wash(c, wet, n, t + 0.06, [600, 1500 * j, 800], 1.3, 0.66, 1.1, 0.6);
     const at = t + 0.4 + 0.04 * take; wash(c, p, n, at, [700, 2500 * j, 1200], 1.9, 0.26, 2, 0.6); hiss(c, p, n, at + 0.155, 1700 * j, 700, 0.8, 0.07, 1.3, 0.002); for (let i = 0; i < 2 + take; i++) hiss(c, p, n, at + 0.22 + rnd(0, 0.18), rnd(1100, 1800), 700, 1.2, 0.05, 0.35, 0.003);
   } },
+  // the fall of an arm that is about to land, `size` s of it: all of it comes before the blow, faster and faster, and the blow cuts it off
+  'farbell-fall': { level: 0.3, reach: 60, gap: 0.09, long: 0.4, takes: 3, most: 3, play(c, out, t, n, s, take) { const d = secs(s, 0.1, 0.3), j = rnd(0.9, 1.1) * [1, 0.92, 1.08][take]; wash(c, out, n, t, [420, 900 * j, 2300 * j], 0.9, d, 2, 0.88); wash(c, out, n, t, [240, 520 * j], 0.8, d, 1.2, 0.88); } },
   // it falls flat, all the length of it: the root first, then slap after slap out to the tip, too close to count; water thrown out flat
   'farbell-slam': { level: 0.37, reach: 60, gap: 0.09, long: 1.3, takes: 3, most: 3, room: [0.5, 1.5], play(c, out, t, n, hard, take) {
     const k = 0.6 + 0.4 * hard, j = rnd(0.88, 1.12), way = Math.random() < 0.5 ? -1 : 1, deep = both(c, out, 2, 1.6); tone(c, deep, t, 84 * j, 36, 0.5, 0.8 * k); tone(c, out, t, 430 * j, 120, 0.11, 0.6 * k, 'triangle');
@@ -183,7 +185,7 @@ export const FARBELL = {
     wash(c, out, n, t + 0.015, [600 * j, 1600 * j, 900], 0.9, 0.2 + 0.14 * wet, wet * k, 0.25); for (let i = 0; i < take % 3; i++) hiss(c, out, n, t + rnd(0.18, 0.34), rnd(1100, 1800), 800, 1.6, 0.03, 0.4, 0.003);
   } },
   // its mouth shuts: two wet sides of it meet, a hair apart, with all its weight behind; the torn arms round it slap to after, and what was in it is pressed out
-  'farbell-jaws': { level: 0.208, reach: 60, gap: 0.25, long: 0.75, takes: 4, most: 2, play(c, out, t, n, hard, take) {
+  'farbell-jaws': { level: 0.208, reach: 60, gap: 0.25, long: 1.4, takes: 4, most: 2, play(c, out, t, n, hard, take) {
     const k = 0.6 + 0.4 * Math.min(1, hard), j = [1, 0.88, 1.1, 0.95][take] * rnd(0.95, 1.05), late = rnd(0.009, 0.018), deep = both(c, out, 2.4, 1.3); hiss(c, out, n, t, 1900 * j, 700, 0.5, 0.045, 2.4 * k, 0.0015); hiss(c, out, n, t + late, 1150 * j, 380, 0.6, 0.12, 2.4 * k, 0.002);
     tone(c, deep, t + late, 118 * j, 41, 0.34, 0.9 * k); tone(c, out, t + late, 470 * j, 140, 0.08, 0.45 * k, 'triangle'); for (let i = 0; i < 2 + take % 3; i++) hiss(c, aside(c, out, rnd(-0.6, 0.6)), n, t + 0.05 + 0.035 * i + rnd(0, 0.02), rnd(700, 1200) * j, 420, 1, 0.06, (1 - 0.18 * i) * k, 0.003);
     wash(c, out, n, t + 0.03, [1500 * j, 800, 380], 1.1, 0.5, 0.9 * k, 0.12);
@@ -258,6 +260,42 @@ export const FARBELL = {
     const at = t + 1.03; wash(c, out, n, at, [1800, 700, 260], 0.6, 1.5, 1, 0.06); tone(c, out, at, 300, 90, 0.35, 0.6, 'triangle'); for (let i = 0; i < 8; i++) { const f = rnd(420, 760) * (1 + 0.09 * i); tone(c, aside(c, out, rnd(-0.6, 0.6)), at + 0.12 + 0.15 * i, f, f * 1.7, 0.06, 0.22 * (1 - i / 10)); }
   } },
 };
+// What is recorded of them (the boss-farbell pack: tools/sounds.json, docs/agents/sound.md). Each: [how much of the sound worked out above stays under it, then what is laid over it, in order].
+// A layer: [role, how loud, { at: s after the start; most: how many ms later it may come; side: how far to either side; fill: it lasts the `size` it is told, swelling, and stops dead; end: comes when `size` is up }].
+// A blow and what falls after it are two pools of takes, so hardly any two blows are the same pair. Until the pack is in, what is worked out plays alone, as loud as ever
+const RECORDED = {
+  'farbell-break': [0.35, ['bell-break', 1.6], ['bell-tail', 0.7, { at: 0.1, most: 60, side: 0.6 }]],
+  'farbell-slam': [0.35, ['bell-slam', 1.3], ['bell-tail', 0.45, { at: 0.07, most: 50, side: 0.6 }]],
+  'farbell-swing': [0.35, ['bell-swing', 0.6, { at: 0.08 }]],
+  'farbell-fall': [0.35, ['bell-fall', 1]],
+  'farbell-grasp': [0.35, ['bell-stretch', 1.5, { fill: [0.25, 2.5] }], ['bell-snap', 1.25, { end: [0.25, 2.5] }]],
+  'farbell-sinks': [0.35, ['bell-sinks', 1]],
+  'farbell-surge': [0.45, ['bell-growl', 2.5, { fill: [0.4, 0.8] }]],
+  'farbell-roar': [0.35, ['bell-roar', 1.85]],
+  'farbell-rage': [0.35, ['bell-rage', 0.8, { at: 0.03 }]],
+  'farbell-growl': [0.45, ['bell-growl', 0.8, { at: 0.1 }]],
+  'farbell-jaws': [0.35, ['bell-jaws', 1.1], ['bell-tail', 0.2, { at: 0.09, most: 40, side: 0.5 }]],
+  'farbell-toll': [0.45, ['bell-toll', 0.85, { at: 0.09 }], ['bell-tail', 0.25, { at: 0.25, most: 90, side: 0.6 }]],
+  'farbell-ribs': [0.35, ['bell-ribs', 1, { fill: [0.2, 3] }]],
+  'farbell-shot': [0.35, ['bell-shot', 0.8]],
+  'farbell-wave': [0.35, ['bell-wave', 0.65]],
+};
+const FULL = new Set(['farbell-fall', 'farbell-grasp', 'farbell-surge', 'farbell-ribs']);      // (their `size` is seconds, not how hard)
+// one layer. No two times alike: how fast, how bright, and when; not only its pitch, which the ear hears through
+function lay(c, out, t, q, loud, size, { at = 0, most = 0, side = 0, fill = null, end = null }) {
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), d = fill && secs(size, ...fill), v = loud * q.vol, when = t + at + Math.random() * most / 1000 + (end ? secs(size, ...end) : 0);
+  let rate = rnd(0.94, 1.06), from = 0; if (d) { rate = Math.min(1.2, Math.max(0.8, q.length / d)); from = Math.max(0, q.length - d * rate); }      // (the last of it, if it is longer than it may be)
+  s.buffer = q.buf; f.type = 'highshelf'; f.frequency.value = 1800; f.gain.value = rnd(-3, 2); s.connect(f).connect(g).connect(side ? aside(c, out, rnd(-side, side)) : out);
+  if (d) { slide(s.playbackRate, [rate * 0.9, rate, rate * 1.08], when, d); g.gain.value = 0; g.gain.setValueAtTime(v * 0.03, when); g.gain.exponentialRampToValueAtTime(v, when + d - 0.012); g.gain.linearRampToValueAtTime(0, when + d); } else { s.playbackRate.value = rate; g.gain.value = v; }
+  s.start(when, q.start + from, d ? undefined : q.length); if (d) s.stop(when + d + 0.01);
+}
+for (const [name, [under, ...layers]] of Object.entries(RECORDED)) {
+  const e = FARBELL[name], { play } = e;
+  e.play = (c, out, t, n, hard, take) => {
+    const got = layers.map(([role]) => takeFrom(role)); if (got.includes(null)) return play(c, out, t, n, hard, take);
+    const g = c.createGain(), k = FULL.has(name) ? 1 : 0.6 + 0.4 * Math.min(1, hard); g.gain.value = under; g.connect(out); play(c, g, t, n, hard, take); layers.forEach(([, loud, o = {}], i) => lay(c, out, t, got[i], loud * k, hard, o));
+  };
+}
 // How they are played. `most`: how many of one are heard at once; one more, and the oldest fades. `room`: [s, how deep], what the music and the jelly's own shots step back by, for the
 // heaviest: the game's own dip (sfx.js makeRoom), and only where the game is what is playing (a story draws these somewhere else). Of a run of arms only the first: while one still sounds the next takes no more room, or the jelly's shots would be faint for whole attacks
 const RINGING = {};                             // [{ c, g, end }] of each that has a `most`

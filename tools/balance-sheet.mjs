@@ -277,11 +277,11 @@ function sheetA2() {
   const gained = ends.map((L, i) => L - (i ? ends[i - 1] : 1));
   const rows = ACTS.map((A, i) => [`${A.n} ${A.name}`, A.night + ' s', r(nights[i].out, 0), r(nights[i].xp, 0), r(ends[i]), r(RUN_LOG.level[i]), r(gained[i])]);
   // steady-step curves: each level costs `step` more than the last
-  const total = xp, step = (s) => (L) => Math.round(LV.xp.base + s * (L - 1));
+  const total = xp, step = (s) => (L) => Math.round(LV.xp.first[0] + s * (L - 1));
   const solve = (want) => { let lo = 0.1, hi = 40; for (let k = 0; k < 50; k++) { const m = (lo + hi) / 2; if (levelAt(total, step(m)) > want) lo = m; else hi = m; } return (lo + hi) / 2; };
   const sA = solve(ends[3]), sB = solve(ends[3] + 5);
-  const before = (L) => Math.round(LV.xp.base * LV.xp.growth ** (L - 1));
-  const curves = [['Before (x' + LV.xp.growth + ' every level)', before], ['Today', xpToNext], [`Steady +${r(sA)} from level 1, same end`, step(sA)], [`Steady +${r(sB)}, 5 more`, step(sB)]];
+  const before = (L) => (L === 1 ? 3 : L <= 7 ? Math.round(4 * 1.35 ** (L - 1)) : 24 + 30 * (L - 7));   // the curve of Nov 24 to Dec 30 2026
+  const curves = [['Before (x1.35, then +30 a level)', before], ['Today', xpToNext], [`Steady +${r(sA)} from level 1, same end`, step(sA)], [`Steady +${r(sB)}, 5 more`, step(sB)]];
   const perAct = curves.map(([label, cost]) => { let x = 0; const e = nights.map((N) => levelAt(x += N.xp, cost)); return [label, e.map((L, i) => L - (i ? e[i - 1] : 1))]; });
   const flags = [];
   if (gained[3] < gained[0] / 4) flags.push({ text: `Levels run out: ${gained.map((v) => r(v)).join(', ')} level-ups in acts 1 to 4. Each level costs ${r((LV.xp.growth - 1) * 100)}% more than the last, and each act's XP grows less than that.`,
@@ -311,7 +311,7 @@ function sheetA2() {
     id: 'A2', title: 'XP and levels',
     lede: 'XP on offer per act, the level it buys, and what each XP source is worth in levels.',
     numbers: [
-      ['XP to level up: base, growth, steady from, step', `${LV.xp.base}, x${LV.xp.growth}, level ${LV.xp.steadyFrom}, +${LV.xp.step}`, at('content/levelups.kdl', /^xp /)],
+      ['XP to level up: the first level-ups, then growth', `${LV.xp.first.join(', ')}, x${LV.xp.growth}`, at('content/levelups.kdl', /^xp /)],
       ['Spawning: rate, grow a second', `${CONTENT.waves.rate}, ${CONTENT.waves.grow}`, at('content/waves.kdl', /^\s+rate /)],
       ...ACTS.map((A) => [`Act ${A.n}: night, bugs, xpMult`, `${A.night} s, x${A.bugs}, x${A.xpMult}`, A.n === 1 ? at(A.file, /duration:/) : knob(A, 'xpMult')]),
       ...Object.values(CONTENT.enemies).filter((E) => E.xp > 0 && E.id !== 'hair').map((E) => [`${E.name}: XP, Health`, `${E.xp}, ${E.hp}`, kdl('content/enemies.kdl', 'enemy', E.id)]),
@@ -319,15 +319,15 @@ function sheetA2() {
     model: `bugs out in a night = ∫ (rate + grow x t) x act bugs dt   (alive cap ignored: a ceiling)
 each bug picked by weight among those already out (waves.kdl from=)
 XP on offer = Σ bugs x round(XP x act xpMult)        (+ act 3's wasp nests)
-level = XP in all through xpToNext(L) = round(${LV.xp.base} x ${LV.xp.growth}^(L-1)) up to level ${LV.xp.steadyFrom}, then ${LV.xp.step} more each level, as a fraction
+level = XP in all through xpToNext(L) = ${LV.xp.first.join(', ')}, then x${LV.xp.growth} a level, as a fraction
 real players clear ${RUN_LOG.cleared.map((c) => pct(c).slice(1)).join(', ')} of the bugs yet reach about the paper level: XP left on the floor is collected after the Boss.`,
     tables: [{ head: ['Act', 'Night', 'Bugs out', 'XP on offer', 'Paper level at the end', 'Real level', 'Level-ups in the act'], rows },
       { head: ['Curve', 'Act 1', 'Act 2', 'Act 3', 'Act 4'], rows: perAct.map(([l, v]) => [l, ...v.map((x) => r(x))]) },
       { head: ['XP Treasure', 'Copies', 'Levels over a run from act 1', 'From act 2'], rows: xpRows.map((x) => [x[1], x[2], r(x[3], 2), r(x[4], 2)]) }],
-    charts: [grouped(`Level-ups in each act: the old x${LV.xp.growth} curve, today's, and two steady steps (XP more per level)`, ['Act 1', 'Act 2', 'Act 3', 'Act 4'], perAct.map(([l, v]) => [l, v]), (v) => r(v)),
+    charts: [grouped(`Level-ups in each act: the curve before Dec 30, today's, and two steady steps (XP more per level)`, ['Act 1', 'Act 2', 'Act 3', 'Act 4'], perAct.map(([l, v]) => [l, v]), (v) => r(v)),
       bars('XP per 100 Health of bug (act in brackets)', bugRows.map(([l, v]) => [l, v]), { fmt: (v) => r(v) })],
     flags,
-    notes: ['The Pedometer and the Magnet need distance swum and pickup reach from play; they are left to Wave B4.', 'The curve: levels 1 to 7 as before, then +30 XP a level (steady-from and step in levelups.kdl), picked Nov 24.'],
+    notes: ['The Pedometer and the Magnet need distance swum and pickup reach from play; they are left to Wave B4.', 'The curve was refitted Dec 30 2026 to real runs, for about 7, 6, 5 and 4 level-ups in acts 1 to 4 played well. The real levels above are from before it.'],
   };
 }
 

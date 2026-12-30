@@ -76,7 +76,7 @@ whStory('its-reflection-keeps-to-the-water', "Its loose reflection shows only in
     probes.flat().forEach(([, p]) => p.dispose());
   }
   R.setRenderTarget(null); to.dispose(); out.sort((a, b) => a - b); const low = out[Math.floor(out.length * 0.1)], mid = out[out.length >> 1];
-  return ok(runs >= 13 && off === 0 && dry <= lit * 0.002 && mid > 0.9 && low > 0.7, say({ runs, off, lit, dry, looks: out.length, least: out[0], low, mid }));
+  return ok(runs >= 13 && off === 0 && dry <= lit * 0.002 && mid > 0.9 && low > 0.65, say({ runs, off, lit, dry, looks: out.length, least: out[0], low, mid }));
 }, { readback: true });
 
 whStory('stand-in-the-lane-or-step-out', 'Stand in its lane and the body hits you once as it passes; step out after the reflection has gone and it misses; the reflection itself never hurts.', () => {

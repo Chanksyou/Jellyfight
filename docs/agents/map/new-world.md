@@ -11,6 +11,15 @@ Achievements about the apartment's own things carry `apartment: true` (`src/achi
 Kept apart from an apartment run under `jellyrun.wild` with the number of the land it grew (`keepWild`, `keptWild`, `goOn`);
 a stage's `regrow(beaten)` wakes what its beaten Elites woke when a run is picked up.
 
+## Its own camera and jelly size
+
+`--new-world-<name>` in `content/look.css` stands in for `--<name>` on the new world's pages (`newWorldLook` in `src/look.js`, called by `src/boot.js` before anything reads a value);
+the apartment never sees it.
+Used for the view (`--new-world-camera-distance`, `-phone`, `--new-world-camera-tilt`: further back and flatter, for the hills) and the jelly (`--new-world-jelly-scale`: its real size, hits and walls included, the same on a phone and a desktop because they share a leaderboard).
+It is drawn at that size and no bigger (`--new-world-jelly-draw` and `--new-world-phone-jelly-draw` are 1), so what you see is what is hit.
+The fights' own views (`--<elite>-camera-*`) are not changed by it.
+Stories `jungle/`, `mire/`, `shore/` and `coast/the-jelly-is-as-big-as-it-looks`
+
 ## The new world's loading card
 
 Covers: ("Tap to wake"): the place's name over a picture of it while an act loads, and the one tap that turns sound on, brings Android's full screen back and starts the act

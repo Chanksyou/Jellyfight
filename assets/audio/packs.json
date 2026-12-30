@@ -7931,5 +7931,303 @@
     ]
    }
   }
+ },
+ "boss-farbell": {
+  "file": "boss-farbell.mp3",
+  "for": [
+   "boss farbell"
+  ],
+  "player": "src/farbell-sound.js",
+  "bytes": 224301,
+  "native24": true,
+  "seconds": 37.31,
+  "roles": {
+   "bell-slam": {
+    "vol": 1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 0.3675,
+      "peak": 0.0107
+     },
+     {
+      "start": 0.4775,
+      "length": 0.3891,
+      "peak": 0.0096
+     },
+     {
+      "start": 0.9216,
+      "length": 0.3674,
+      "peak": 0.012
+     },
+     {
+      "start": 1.344,
+      "length": 0.3995,
+      "peak": 0.0101
+     }
+    ]
+   },
+   "bell-break": {
+    "vol": 1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 1.7985,
+      "length": 0.8232,
+      "peak": 0.0147
+     },
+     {
+      "start": 2.6767,
+      "length": 0.6988,
+      "peak": 0.0848
+     },
+     {
+      "start": 3.4305,
+      "length": 0.6224,
+      "peak": 0.1068
+     }
+    ]
+   },
+   "bell-tail": {
+    "vol": 1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 4.1079,
+      "length": 1.0024,
+      "peak": 0.0991
+     },
+     {
+      "start": 5.1653,
+      "length": 1.1411,
+      "peak": 0.4672
+     },
+     {
+      "start": 6.3614,
+      "length": 1.054,
+      "peak": 0.0468
+     },
+     {
+      "start": 7.4704,
+      "length": 0.8454,
+      "peak": 0.0565
+     }
+    ]
+   },
+   "bell-swing": {
+    "vol": 1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 8.3708,
+      "length": 0.7641,
+      "peak": 0.6776
+     },
+     {
+      "start": 9.1899,
+      "length": 0.7338,
+      "peak": 0.5235
+     },
+     {
+      "start": 9.9788,
+      "length": 0.7883,
+      "peak": 0.3605
+     }
+    ]
+   },
+   "bell-fall": {
+    "vol": 1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 10.8221,
+      "length": 0.1276,
+      "peak": 0.1156
+     },
+     {
+      "start": 11.0047,
+      "length": 0.1216,
+      "peak": 0.1114
+     },
+     {
+      "start": 11.1813,
+      "length": 0.1326,
+      "peak": 0.121
+     }
+    ]
+   },
+   "bell-stretch": {
+    "vol": 1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 11.3689,
+      "length": 2.0567,
+      "peak": 0.3678
+     },
+     {
+      "start": 13.4805,
+      "length": 2.0929,
+      "peak": 0.7739
+     }
+    ]
+   },
+   "bell-snap": {
+    "vol": 1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 15.6285,
+      "length": 0.2975,
+      "peak": 0.0132
+     },
+     {
+      "start": 15.9809,
+      "length": 0.3194,
+      "peak": 0.1301
+     }
+    ]
+   },
+   "bell-sinks": {
+    "vol": 1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 16.3553,
+      "length": 0.8608,
+      "peak": 0.4316
+     },
+     {
+      "start": 17.2711,
+      "length": 0.8392,
+      "peak": 0.3803
+     }
+    ]
+   },
+   "bell-roar": {
+    "vol": 1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 18.1654,
+      "length": 2.3381,
+      "peak": 0.4367
+     },
+     {
+      "start": 20.5584,
+      "length": 2.3306,
+      "peak": 0.5123
+     }
+    ]
+   },
+   "bell-rage": {
+    "vol": 1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 22.9441,
+      "length": 0.745,
+      "peak": 0.3922
+     },
+     {
+      "start": 23.7441,
+      "length": 0.6643,
+      "peak": 0.2616
+     },
+     {
+      "start": 24.4633,
+      "length": 0.8339,
+      "peak": 0.4782
+     }
+    ]
+   },
+   "bell-growl": {
+    "vol": 1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 25.3523,
+      "length": 1.2814,
+      "peak": 0.3422
+     },
+     {
+      "start": 26.6886,
+      "length": 1.342,
+      "peak": 0.2769
+     }
+    ]
+   },
+   "bell-jaws": {
+    "vol": 1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 28.0856,
+      "length": 0.4499,
+      "peak": 0.0088
+     },
+     {
+      "start": 28.5905,
+      "length": 0.4817,
+      "peak": 0.0091
+     }
+    ]
+   },
+   "bell-toll": {
+    "vol": 1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 29.1272,
+      "length": 2.3883,
+      "peak": 0.1244
+     }
+    ]
+   },
+   "bell-ribs": {
+    "vol": 1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 31.5705,
+      "length": 2.4,
+      "peak": 2.2649
+     }
+    ]
+   },
+   "bell-shot": {
+    "vol": 1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 34.0255,
+      "length": 0.2727,
+      "peak": 0.02
+     },
+     {
+      "start": 34.3533,
+      "length": 0.275,
+      "peak": 0.0645
+     },
+     {
+      "start": 34.6833,
+      "length": 0.2702,
+      "peak": 0.0688
+     }
+    ]
+   },
+   "bell-wave": {
+    "vol": 1,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 35.0085,
+      "length": 2.2424,
+      "peak": 0.0267
+     }
+    ]
+   }
+  }
  }
 }
