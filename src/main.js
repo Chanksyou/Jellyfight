@@ -2149,7 +2149,7 @@ GAME.frame = (now) => {
   noteSilent(playing && !(count.left > 0) && run.startPicked && !(run.hintT > 0) && !run.hintAfter);   // once the opening pick and tips are done
   if (!due) return;
   if (warm) {   // on a frame that is drawn: on Low its corner of the screen is drawn over at once (warm-later.js)
-    later.tick(held ? 60 : 30, !picking());
+    later.tick(held ? 60 : 30, !picking() && !hidden);
     if (later.failed) { reportError(later.failed, 'preparing graphics'); later.failed = null; }
   }
   const t0 = playing ? performance.now() : 0;

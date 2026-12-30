@@ -110,6 +110,12 @@ Budgets and rules that the code now relies on:
   must not move the game's random numbers (a material's uuid is rolled from `Math.random`; round 3's copy shifted the seeded
   rolls and so the picture): make it with `Math.random` held still, as in `src/enemies.js`.
 
+- A screen of moving HTML costs what the browser has to blend, and nothing headless reports it as slow: `requestAnimationFrame`
+  keeps its pace and the game's own frame times leave it out. Every element with a running `transform` or `opacity` animation
+  is a picture of its own, blended at the screen's full sharpness and rate (up to 120 Hz), whatever the game's pixel ratio.
+  Count them (DevTools protocol, `LayerTree.enable`: sum width x height over the screen's) and keep one full-screen moving
+  picture, opaque. The new world's picks drew 15 screens a frame this way and dropped frames on a phone. Story `spin/wild-scene-is-light`.
+
 For a measured comparison, report frame intervals (including slow frames),
 sample count, rendering counts, or a profiler trace appropriate to the question.
 Keep before/after device, seed, scene, tier, warm-up, and duration comparable.

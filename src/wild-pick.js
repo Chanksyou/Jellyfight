@@ -10,17 +10,18 @@
 //   give(cards, at)         the cards are there: the title, the rows and the treasures glide from where they stood into their places
 //   leave(rect, tier)       taken: its light bursts, and the land rushes past and melts into play
 //   close()                 gone, whatever was going on
-//   covers                  the scene hides the whole game: main.js needn't draw it
+//   covers                  the scene is up: main.js doesn't draw the game, which stands still under it as it fades in, until one is taken
 // In its first column, the one who gives: on a level-up the Underbell, seen from under her rim (tools/pick-underbell.mjs photographs the
 // real one); on a Treasure pick the pod, whose petals open (tools/pick-pod.py cuts the painting into parts that move).
 // Only transform and opacity move. Reduce effects: it only fades, and no light flies. Look values: `--wild-pick-*` in content/look.css.
 import { LOOK } from './look.js';
-import { landScene, plates } from './place-card.js';
+import { landScene } from './place-card.js';
 import { pageWorld } from './stages.js';
 
 const TIERS = ['common', 'rare', 'epic', 'legendary'], ART = './assets/ui/pick/';
 // the pod's parts, back to front, and where each sits in the painting (x, y, width: tools/pick-pod.py prints them)
 const POD = [504, 420], PARTS = { branch: [99, 70, 398], back: [99, 88, 87], small: [273, 137, 57], orb: [153, 144, 85], left: [35, 158, 200], right: [201, 84, 85] };
+const landOf = (id) => `${ART}${id}-land.webp`;
 const under = (k) => `${ART}under-${k}.webp`, podPart = (k) => `${ART}pod-${k}.webp`;
 const HERO = {
   level: `<img class="wp-bell" src="${under('bell')}" alt=""><i class="wp-heart"></i><img class="wp-arms" src="${under('arms')}" alt="">`,
@@ -36,23 +37,23 @@ export class WildPick {
   constructor(modal) { this.modal = modal; this.el = this.fx = null; this.flying = []; }
 
   // fetched and decoded before the first pick needs them
-  static ready() { for (const src of [...plates(pageWorld()), ...['strand', 'root', 'spray', 'calyx'].map((k) => `${ART}${pageWorld()}-${k}.webp`), ...['bell', 'arms'].map(under), ...Object.keys(PARTS).map(podPart)]) { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); kept.push(im); } }
+  static ready() { for (const src of [landOf(pageWorld()), ...['strand', 'root', 'spray', 'calyx'].map((k) => `${ART}${pageWorld()}-${k}.webp`), ...['bell', 'arms'].map(under), ...Object.keys(PARTS).map(podPart)]) { const im = new Image(); im.src = src; im.decode?.().catch(() => {}); kept.push(im); } }
 
-  open(kind) {
+  open(kind, id = pageWorld()) {
     if (this.el?.dataset.kind === kind && !this.el.classList.contains('leave')) return;
     this.close();
-    const el = this.el = document.createElement('div'), id = pageWorld();
+    const el = this.el = document.createElement('div');
     el.className = `wp${still() ? ' still' : ''}`; el.dataset.place = id; el.dataset.kind = kind; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = `<div class="pc-scene">${landScene(id)}</div><i class="wp-dark"></i><i class="wp-halo"></i>
+    el.innerHTML = `<div class="pc-scene">${landScene(id, landOf(id))}</div><i class="wp-halo"></i>
       ${['a', 'b', 'c'].map((k) => `<span class="wp-spray wp-${k}"><img src="${ART}${id}-spray.webp" alt=""></span>`).join('')}<div class="wp-hero">${HERO[kind]}</div><i class="wp-flood"></i>`;
     this.modal.dataset.place = id;   // (the cards wear the land's art)
     this.modal.classList.remove('wp-leave');
     this.fx = dot('wp-fx', 0, 0); this.fx.dataset.place = id; this.fx.setAttribute('aria-hidden', 'true');   // (light flies over the choices, the land stands behind them)
-    this.modal.classList.add('wp-new'); this.from = null; this.since = performance.now();
+    this.modal.classList.add('wp-new'); this.from = null;
     this.modal.after(el, this.fx);
   }
 
-  get covers() { return !!this.el && !this.el.classList.contains('leave') && performance.now() - this.since > 600 && !!this.modal.querySelector(':scope > :is(.wild-pod, .wild-level)'); }
+  get covers() { return !!this.el && !this.el.classList.contains('leave') && !!this.modal.querySelector(':scope > :is(.wild-pod, .wild-level)'); }
 
   // where the light comes from: under the Underbell's bell or the pod's heart (in the modal's first column, or its top row held upright)
   heart() {
@@ -150,10 +151,10 @@ ${['jungle', 'mire', 'shore', 'coast'].map((id) => `${at(id)} { ${['strand', 'ro
 .wp > *, .wp-fx > * { position: absolute; }
 :is(#loading, .wp) > .pc-scene { animation: wp-come 1.1s var(--ui-ease-settle) backwards; }
 @media (max-height: 520px) { .wp { --sky: .5; } }
-/* (the Elderbell in the jungle's picture would show between the choices like a second jelly: the dark of the wood closes over it) */
-.wp[data-place="jungle"] .pc-far > .pc-drift::after { content: ''; position: absolute; left: 34%; top: 27%; width: 32%; height: 33%; background: radial-gradient(closest-side, #06110f 62%, transparent); }
-.wp[data-place="jungle"] :is(.pc-orb, .pc-ring) { display: none; }
-.wp-dark { inset: 0; background: radial-gradient(75% 85% at 64% 52%, color-mix(in srgb, var(--wp-deep) 74%, transparent), color-mix(in srgb, var(--wp-deep) 42%, transparent) 60%, transparent), radial-gradient(95% 95% at 50% 50%, transparent 45%, #000b 100%); }
+/* (the stars and the mist are in the picture, and a falling one would pass before the trees) */
+.wp :is(.pc-stars, .pc-fall), .wp[data-place="jungle"] :is(.pc-orb, .pc-ring) { display: none; }
+/* (the light in the sky breathes close about its moon: half the screen of glow is half a screen to blend) */
+.wp .pc-orb { --d: 34% !important; }
 .wp-halo { width: min(40vw, 92vh); aspect-ratio: 1; left: var(--pick-x); top: var(--pick-y); translate: -50% -50%; border-radius: 50%; --lo: .5; --hi: .95; animation: pc-breathe 5.5s ease-in-out infinite;
   background: radial-gradient(circle, color-mix(in srgb, #59cfe8 42%, transparent), color-mix(in srgb, #59cfe8 13%, transparent) 36%, transparent 68%); }
 .wp[data-kind="pod"] .wp-halo { background: radial-gradient(circle, color-mix(in srgb, #ffab4a 44%, transparent), color-mix(in srgb, #ffab4a 13%, transparent) 36%, transparent 68%); }
@@ -221,7 +222,7 @@ ${['jungle', 'mire', 'shore', 'coast'].map((id) => `${at(id)} { ${['strand', 'ro
 .wp.still.leave .wp-hero { scale: none; }
 :is(#loading, .wp).still.leave .pc-layer { transform: none; }
 .wp.still.leave .wp-spray { translate: none; }
-@media (orientation: portrait) { .wp-halo { width: 52vh; } .wp-dark { background: radial-gradient(95% 70% at 50% 64%, color-mix(in srgb, var(--wp-deep) 80%, transparent), transparent), radial-gradient(95% 95% at 50% 50%, transparent 45%, #000b 100%); } }
+@media (orientation: portrait) { .wp-halo { width: 52vh; } }
 
 /* --- the picks themselves, over that scene --- */
 .jf-modal:has(> :is(.wild-pod, .wild-level)) { background: none; }

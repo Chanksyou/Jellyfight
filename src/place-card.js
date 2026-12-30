@@ -58,8 +58,9 @@ export const placeCard = {
 };
 
 function styled() { if (!document.getElementById('place-card-css')) document.head.insertAdjacentHTML('beforeend', `<style id="place-card-css">${CSS}</style>`); }
-// a land's living picture for another screen, in an element of class `wp` with data-place (and `still` for Reduce effects)
-export const landScene = (id) => { styled(); return land(id); };
+// a land's living picture for another screen, in an element of class `wp` with data-place (and `still` for Reduce effects). `src`: the
+// whole land in one opaque picture. Full-screen see-through layers are what a phone's screen can't keep up with; what lives in it is small
+export const landScene = (id, src) => { styled(); const { back, fore } = LIFE[id]; return layer('mid', img(src) + back() + fore()); };
 function off() { placeCard.on = false; for (const el of hushed) el.inert = false; hushed = []; }
 function tap(e) {
   if (!placeCard.on) return;
@@ -84,7 +85,7 @@ function say() {
 // --- the picture: the land itself, photographed in the game and cut into layers by distance (tools/place-plates.mjs) that slide past
 // each other as the camera drifts in, with its own light and creatures between them ---------
 const DIR = './assets/ui/places/';
-export const plates = (id) => ['far', 'mid', 'near'].map((k) => `${DIR}${id}-${k}.webp`);
+const plates = (id) => ['far', 'mid', 'near'].map((k) => `${DIR}${id}-${k}.webp`);
 const some = (k, f) => Array.from({ length: k }, (_, i) => f(i, (a, b, n = 1) => a + (b - a) * ((i * 0.618 * n + n * 0.37) % 1))).join('');   // k of them, evenly strewn: r(a, b, n) is this one's n-th number
 const spot = (cls, x, y, more = '') => `<i class="${cls}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;${more}"></i>`;
 const stars = (top) => some(3, (g) => `<i class="pc-stars" style="animation-delay:${-g * 1.9}s;animation-duration:${4.6 + g * 1.7}s;background-image:${Array.from({ length: 9 }, (_, i) => { const k = i + g * 9; return `radial-gradient(circle at ${(k * 61.8 + 4) % 100}% ${(k * 38.2 + 7) % 100}%, #fff 0 .09em, transparent .16em)`; }).join()};height:${top}%"></i>`);
