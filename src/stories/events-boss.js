@@ -300,6 +300,20 @@ story('boss/vacuum-force-field-shows-and-holds-its-bugs', {
   },
 });
 
+story('boss/a-beaten-boss-drops-its-mark', {
+  about: 'Beat the Vacuum while it is Marked and the skull leaves its Health bar at once, not when the Mark would have run out: it is doomed but not dead until the cat\'s paw lands.',
+  setup() { fresh({ bubbles: false, lash: false, hurt: false }); G().run.startBossIntro(); },
+  play() {
+    step(180);
+    const { run, enemies } = G(), V = run.boss, e = enemies.list.find((o) => o.proxy === V), face = document.querySelector('#hud .boss .mark');
+    bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: 20, more: 0.25 });
+    step(2);
+    const shown = !face.hidden;
+    V.damage(V.hp);
+    step(2);
+    return ok(shown && V.dying && !V.dead && face.hidden, { shown, dying: V.dying, dead: V.dead, hidden: face.hidden });
+  },
+});
 story('boss/vacuum-enrages-at-half', {
   about: 'Below half health the Vacuum enrages: it stops and shudders for a moment (ENRAGED!), then does everything twice as fast.',
   setup() { fresh({ bubbles: false, lash: false, hurt: false }); G().run.startBossIntro(); },
