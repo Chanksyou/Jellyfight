@@ -100,6 +100,7 @@ Covers: patches of fallen leaves, snapped reeds, salt flakes and shells
 
 `src/ground-drift.js` (`weatherGround`, called last in each land's `paint()`);
 `stamp` draws one piece, and the patches go into the alpha of the land's paint, which `underfoot` in `src/jungle-shader.js` colours for each ground's shader: nothing else may use that alpha;
+only the Jungle and the Bog have painted pieces, for on open sand and salt they read as stains (the paint is about 9 mm a dot);
 `ledge` builds one broken rock and `flake` one raised shell or salt plate, all of them one mesh and one draw per land, with nothing to bump into;
 `bare` keeps them off the Morrowstrand's rocks, which are drawn apart from the ground;
 look.css `--jungle-flake`, `--mire-flake`, `--shore-flake`, `--coast-flake` (the pieces),

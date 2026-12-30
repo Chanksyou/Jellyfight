@@ -15,16 +15,12 @@ function stamp(place, chip) {
   const q = c.getContext('2d'); q.translate(24, 24);
   const shape = new Path2D(chip ? 'M-18 -2 L-9 -12 L9 -10 L17 1 L6 11 L-13 8Z'
     : place === 'jungle' ? 'M-21 1 Q-9 -16 7 -7 L4 -4 L10 -5 L22 -1 Q7 5 4 8 Q-6 12 -21 1'
-    : place === 'mire' ? 'M-22 5 Q-7 -7 14 -5 L21 -3 L14 -2 L18 0 Q-2 -2 -22 8Z'
-    : place === 'shore' ? 'M-21 0 L-4 -13 L14 -9 L21 1 L6 12 L-13 9Z'
-    : 'M-15 0 Q-8 -15 11 -15 Q23 -1 12 14 Q-3 16 -15 0');
+    : 'M-22 5 Q-7 -7 14 -5 L21 -3 L14 -2 L18 0 Q-2 -2 -22 8Z');
   q.fillStyle = 'rgba(0,0,0,.38)'; q.translate(1, 4); q.fill(shape); q.translate(-1, -4);
   q.globalCompositeOperation = 'copy'; q.save(); q.clip(shape);
   const g = q.createLinearGradient(0, -10, 0, 9);
   for (const [t, a] of [[0, 1], [0.48, 0.84], [0.51, 0.51], [1, 0.7]]) g.addColorStop(t, 'rgba(0,0,0,' + a + ')');
   q.fillStyle = g; q.fillRect(-24, -24, 48, 48);
-  q.globalCompositeOperation = 'destination-out'; q.strokeStyle = 'rgba(0,0,0,.48)'; q.lineWidth = 2;
-  if (!chip && place === 'coast') for (let i = -2; i <= 2; i++) { q.beginPath(); q.moveTo(-15, 0); q.lineTo(18, i * 6); q.stroke(); }
   q.restore();
   return c;
 }
@@ -101,7 +97,7 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
         if (!bare(X, Z)) flake(X, Z, yaw, r);
       }
     }
-    if (slope > 1.3) continue;
+    if (pale || slope > 1.3) continue;   // (the paint is about 9 mm a dot: on open sand and salt its pieces read as stains, so there only the raised ones lie)
     const count = 3 + Math.floor(12 * random()), big = 0.65 + random() * 0.75;
     for (let j = 0; j < count; j++) {
       const u = (random() - random()) * 0.24, w = (random() - random()) * 0.11;
@@ -112,7 +108,7 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
       ink.drawImage(small ? chip : bits, -width / 2, -width / 2, width, width);
     }
   }
-  q.save(); q.filter = 'none'; q.globalCompositeOperation = 'destination-out'; q.globalAlpha = 0.8; q.drawImage(mask, 0, 0); q.restore();
+  if (!pale) { q.save(); q.filter = 'none'; q.globalCompositeOperation = 'destination-out'; q.globalAlpha = 0.8; q.drawImage(mask, 0, 0); q.restore(); }
   const shape = ({ pos, tone }, worn) => {
     let g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aTone', new THREE.Float32BufferAttribute(tone, 1));

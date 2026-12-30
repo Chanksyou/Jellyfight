@@ -92,14 +92,15 @@ for (const land of ['jungle', 'mire', 'shore', 'coast']) story(land + '/drifts-a
     const M = jungle(), rocks = M.root.children.filter(o => o.name === 'broken ledges'), ledge = rocks[0];
     if (rocks.length !== 1 || !ledge.userData.noCollide) return ok(false, { count: rocks.length });
     const p = ledge.geometry.attributes.position, ink = M.uniforms.uPaint.value.image, a = ink.getContext('2d').getImageData(0, 0, ink.width, ink.height).data;
-    let covered = 0, peak = -Infinity, buried = 0;
+    const tone = ledge.geometry.attributes.aTone, pale = land === 'shore' || land === 'coast';   // there the small pieces are raised (aTone < 0), and none is painted: it would read as a stain
+    let covered = 0, peak = -Infinity, buried = 0, raised = 0;
     for (let i = 3; i < a.length; i += 4) if (a[i] < 200) covered++;
     for (let i = 0; i < p.count; i++) {
       const y = p.getY(i) - M.land.at(p.getX(i), p.getZ(i));
-      peak = Math.max(peak, y); if (y < 0) buried++;
+      peak = Math.max(peak, y); if (y < 0) buried++; if (tone.getX(i) < 0) raised++;
     }
     const fraction = 4 * covered / a.length;
-    return ok(fraction > 0.015 && fraction < 0.35 && p.count > 0 && p.count / 3 < 3700 && buried > p.count / 4 && peak < 0.055, { fraction, peak, buried, triangles: p.count / 3 });
+    return ok((pale ? !covered && raised / 3 > 300 : fraction > 0.015 && fraction < 0.35) && p.count > 0 && p.count / 3 < 3700 && buried > p.count / 4 && peak < 0.055, { fraction, raised: raised / 3, peak, buried, triangles: p.count / 3 });
   },
 });
 
