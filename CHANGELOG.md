@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1360 makes every Treasure grow by levels: taking one again raises its level, and nothing has copies any more. Cards give damage as a percent of Attack damage and say "bugs" or "enemies" in place of "Not Elites or the Boss". Reworks Burst Pod, Fuse Burr, Ghost Pollen, Mistleaf, Quarry Lantern, Rolling Geode, Sea Sponge, Thornpuff, Bell's Favour, Bleeding Barb, Brood Bud, Drumcap, Ember Berry, Geyser Pod, Keen Claw, Numbing Spine, Pale Grub, Racing Heart, Rime Bloom, Seeker Pod, Storm Seed, Sweet Thorn, Thrumming Shell, Bioluminescent Wake and Blister Pod (and their household twins). Ghost Pollen, Drumcap and Burst Pod now work on Elites and the Boss too. Rime Bloom slows bugs at every level. Mending Moss is Rare. Smuggler's Cut gives +8% Attack damage whenever a Treasure levels up. Removes Gilded Scale, Snapjaw Leaf, Spinecoat, Spore Drift and Storm Thistle.
+
 v1359 brings the new world's level-up and Treasure picks to life: the land you stand in moves behind them, its own growth reaches in from the corners, each choice grows from a root or hangs from a branch with its icon in a bloom, light flies from the jelly or the pod to every reel as it lands, rarer finds burst brighter, and the choice you take blooms as the land rushes past you back into play.
 
 v1358 keeps Treasures out of the rock in the Sourmere, the Paleshore and the Morrowstrand: beside the tall columns of the Broodkeeper's ground a beaten Elite's could land inside one, where the jelly could not reach it. The check that a spot is open looked down from 30 cm up, which was inside a taller rock; it now looks from above the tallest.
