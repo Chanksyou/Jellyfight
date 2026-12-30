@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1373 makes the sound lighter for a phone, so that it should break up less: the music's reverb and echo are plugged in only while a song or a crash is heard in them, not all the time; out of doors, what can no longer be heard is unplugged, and slow swells are set by hand and not by an oscillator each. It is as loud as before in every land and room, from bass to treble (within 0.1 dB). Dev tools > Check > Diagnostics shows how often the sound dropped out (Chrome).
+
 v1372 moves the skull of a Marked Boss beside its name, where it no longer covers Treasures on a phone, and takes it away the moment the Boss is beaten.
 
 v1371 pulls the camera back in all four lands of Again, Little Light (15% on phones, 9% on a computer) and tilts it 8 degrees flatter, so you see over half as much ground again ahead of you and slopes and ledges show their height. The jelly there is really 30% bigger, not only drawn bigger: what you see is what gets hit, on phones and computers alike. The apartment and the Elite and Boss fight views are unchanged. So that a bigger jelly can still walk out of everything, a few attacks there give way by a centimetre or so: the Holdfast's bite, butt and climb, the Broodkeeper's whistle, the Wickmother's breath, the Veilcrane's stepping rings, and the Farbell's Skip and Toll; the Stillclaw's flick stops following you slightly sooner.
