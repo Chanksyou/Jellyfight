@@ -54,10 +54,19 @@ for (const at of ['jungle', 'mire', 'shore', 'coast']) {
     const out = {}; let fine = true; for (const e of [...G().run.elites.list]) { for (let q = 0; q < 4 && !e.dead; q++) { put(e, q * PI / 2, 0.4); step(120, () => { e.cool = 1e9; e.damage(1e6); return e.dead; }); } step(2); noChests(); step(60 * 9); step(60 * 15, () => !e.brain.hidden); const r = out[e.kind] = rush(e); r.healed = G().run.elites.decor.includes(e); fine &&= r.healed && r.long < 15 && (!r.through || UNDER.includes(e.kind)); }
     return ok(fine, { out });
   } });
+  story(`${at}/a-treasure-is-never-inside-a-rock`, { about: 'No spot inside a rock, a trunk or a cliff counts as open for a Treasure, however tall it is: nobody could reach it there.', [at]: true, setup() { fresh({ bubbles: false, lash: false }); }, play() {
+    const { run, player } = G(), W = run.world, V = player.position.constructor, UP = new V(0, 1, 0), DOWN = new V(0, -1, 0), bad = []; let inside = 0;
+    for (const e of run.elites.list) for (let dx = -1.2; dx <= 1.2; dx += 0.12) for (let dz = -1.2; dz <= 1.2; dz += 0.12) {
+      const x = e.base.x + dx, z = e.base.z + dz, y = land().at(x, z), top = W.castAll(new V(x, y + 4, z), DOWN, 4);
+      if (!top || top.point.y < y + 0.32 || W.castAll(new V(x, y + 0.02, z), UP, 4)) continue;      // (something stands there, taller than 30 cm, with no underside over the ground: the ground there is inside it)
+      inside++; if (run.openSpot([x, y, z]).ok) bad.push([e.kind, r3(x), r3(z)]);
+    }
+    return ok(inside > 0 && !bad.length, { inside, open: bad.length, bad: bad.slice(0, 5) });
+  } });
   story(`${at}/a-beaten-elites-treasure-can-be-reached`, { about: 'What a beaten Elite leaves lies beside its body, not in it, and not right at your feet, where it would open at once: swim at it and you have it within four seconds, while the Elite is still coming round. The second one of a Goodie Bag too.', [at]: true, setup() { fresh({ bubbles: false, lash: false }); }, play() {
     const out = {}, { run, player } = G(), P = player.position; let fine = true;
     for (const e of [...run.elites.list]) {
-      for (const [side, bag] of [[0, 0], [2, 0], [4, 0], [6, 0], [1, 1]]) {
+      for (const [side, bag] of [[0, 0], [2, 0], [2.05, 0], [4, 0], [6, 0], [1, 1]]) {
         fresh({ bubbles: false, lash: false }); const o = run.elites.list.find((q) => q.kind === e.kind); run.mods.eliteBonus = bag ? { every: 1 } : null;
         for (let q = 0; q < 8 && !o.dead; q++) { put(o, (side + q) * PI / 4, 0.4); step(90, () => { o.cool = 1e9; return o.awake; }); step(6); if (player.grounded) o.damage(1e6); }      // (not from the edge of its ground, sliding off)
         step(1); const T = run.roomTreasures.filter((t) => t.active), t = T[bag] || T[0]; if (!t) { fine = false; out[e.kind] = 'none'; continue; }

@@ -2686,11 +2686,13 @@ export class Run {
   // The closest open spot to `at` (rings out to 50 cm), on the same surface if there is one there
   openSpotNear(at) {
     const P = this.player.position, solid = this.elites.covers(at.x, at.y, at.z, this.cfg); let other = null;
+    // a rock stands between it and the jelly, at the jelly's height
+    const behind = (p) => { const from = _drop.set(P.x, P.y + 0.05, P.z), to = p.clone(); to.y += 0.05; const far = to.sub(from).length(); return !!this.world.castAll(from, to.normalize(), far); };
     const open = (a, d) => {
       const x = at.x + Math.cos(a) * d, z = at.z + Math.sin(a) * d, r = this.openSpot([x, at.y, z]);
       if (!r.ok || this.elites.covers(x, r.y, z, this.cfg) || solid && Math.hypot(x - P.x, z - P.z) < REACH) return null;
       const spot = new THREE.Vector3(x, r.y, z);
-      if (Math.abs(r.y - at.y) < 0.1) return spot;
+      if (Math.abs(r.y - at.y) < 0.1 && !(solid && behind(spot))) return spot;
       other ||= spot; return null;
     };
     // a new world's Elite lies there, solid: beside it, on the jelly's side of it if that is open, else ever
@@ -2783,10 +2785,11 @@ export class Run {
     const hit = W.castAll(V(x, y + 0.15, z), DOWN, 0.4);
     if (!hit) return { ok: false, why: 'no surface' };
     const sy = hit.point.y;
-    if (W.castAll(V(x, sy + 0.01, z), V(0, 1, 0), 0.3)) return { ok: false, why: 'covered overhead' };
-    // a ray that starts inside something (a kettle standing on the spot) passes through its faces
-    // without a hit, so also look down from well above: the first thing below must be the surface
-    const top = W.castAll(V(x, sy + 0.3, z), DOWN, 0.31);
+    const tall = this.wild ? 4 : 0.3, over = W.castAll(V(x, sy + 0.01, z), V(0, 1, 0), tall), room = over ? over.distance : tall;      // (a new world's rocks stand taller than 30 cm)
+    if (room < 0.3) return { ok: false, why: 'covered overhead' };
+    // a ray that starts inside something (a kettle standing on the spot, a rock taller than the jelly) passes through its
+    // faces without a hit, so also look down from as high up as it's clear: the first thing below must be the surface
+    const top = W.castAll(V(x, sy + room, z), DOWN, room + 0.01);
     if (!top || top.point.y > sy + 0.01) return { ok: false, why: 'inside or under something' };
     // nothing beside it, low down or overhanging at the jelly's height (it would stand on it, too high to touch)
     for (const h of [0.015, 0.05, 0.09]) for (let i = 0; i < 8; i++) {
