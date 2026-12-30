@@ -22,7 +22,7 @@ story('treasures/wake', {
 });
 
 story('treasures/wake-jump-sets-it-off', {
-  about: 'wake: a jump off the ground sends a pulse from the jelly to the far end of the trail in 0.3 s; bugs by the trail are each hit once for 2x Attack damage, the near one before the far one, and the trail is used up. A second jump within 1 s sets nothing off, and a mid-air jump never does.',
+  about: 'wake: a jump off the ground sends a pulse from the jelly to the far end of the trail in 0.3 s; bugs by the trail are each hit once for 350% Attack damage, the near one before the far one, and the trail is used up. A second jump within 1 s sets nothing off, and a mid-air jump never does.',
   setup,
   play() {
     const { run, player, input } = G(), W = run.wake, start = player.position.clone(), log = record('damage_taken');
@@ -37,9 +37,9 @@ story('treasures/wake-jump-sets-it-off', {
       if (nearAt < 0 && hit.some((d) => d.targetId === near.id)) nearAt = i;
       if (farAt < 0 && hit.some((d) => d.targetId === far.id)) farAt = i;
     }
-    const hits = dmgBy(log, 'wake'), want = run.power * 2;
+    const hits = dmgBy(log, 'wake'), want = run.S.bubbleDamage * 3.5;
     const once = hits.filter((d) => d.targetId === near.id).length === 1 && hits.filter((d) => d.targetId === far.id).length === 1;
-    const amount = hits.every((d) => Math.abs(d.amount - want) < 1e-6);
+    const amount = hits.every((d) => Math.abs(d.amount / want - 1) < 1e-3);
     W.update(0.2); const usedUp = W.points.length === 0;
     walk(0.1, 0); const again = W.ignite();
     W.update(1); walk(0.05, 0);

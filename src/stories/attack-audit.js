@@ -79,7 +79,7 @@ export const AUDIT = {
     'burn-ramp', 'refresh-all', 'landing-burn',   // Fire Attack upgrades: Burn numbers, and a Burn stack the existing Burn looks already show
     'turret-element', 'turret-up', 'turret-on', 'turret-relay',   // Summoner Attack upgrades: the little jelly's shot (turret) fires an Element's own audited shot, its numbers, a block of timed effects audited where they're used, and a hand-off of an Element to your Signal
     'pierce', 'element-up', 'mark-on-hit', 'crit', 'pin-on-crit', 'extra-jumps', 'when-hit', 'rebirth',
-    'no-regen', 'shield-recharge', 'shield-full-damage', 'health-to-shield', 'adorn', 'death-save', 'damage-taken', 'land-heal', 'spotlight', 'heal-on-kill', 'crumb-on-kill', 'leave-on-kill', 'dodge-slip', 'dodge-cap', 'shot-speed', 'xp-reach', 'stat',
+    'no-regen', 'shield-recharge', 'shield-full-damage', 'health-to-shield', 'adorn', 'death-save', 'damage-taken', 'land-heal', 'spotlight', 'heal-on-kill', 'crumb-on-kill', 'leave-on-kill', 'dodge-cap', 'shot-speed', 'xp-reach', 'stat',
     'per', 'while', 'xp-mult', 'card-rarity', 'card-choices', 'heal-on-hit', 'grow-on-kills', 'more-treasures', 'elite-bonus',
     'elite-damage', 'bug-speed', 'more-bugs', 'every', 'dash', 'xp',
     'execute', 'fresh-damage', 'hit-less', 'boss-levels', 'night-light', 'bounty',   // hit and stat rules, not attacks of their own
@@ -97,7 +97,7 @@ export const AUDIT = {
     'first-treasure-bonus', 'elite-jump',   // extra Treasure pick per act and temporary mid-air jump on Elite kill (not attacks of their own)
     'still-heal',   // Damp Sponge: standing-still healing floor zone (not an attack)
     'cooldown-scale',   // Pocket Watch: scales Treasure cooldowns and timer periods (not an attack)
-    'treasure-respin', 'spin-match', 'spin-option', 'chest-rarity-mult', 'stack-cap', 'on-stack', 'on-treasure-stats', 'treasure-save',   // the Plunder Jelly's Treasure picks and hoard (not attacks)
+    'treasure-respin', 'spin-match', 'spin-option', 'chest-rarity-mult', 'on-treasure-level', 'on-treasure-stats', 'treasure-save',   // the Plunder Jelly's Treasure picks and hoard (not attacks)
     'on-treasure',   // a block of timed effects done as you touch a Treasure (its ring is audited as ring)
     'fall-slow', 'high-damage', 'ripen-xp', 'wall-spring', 'attack-scale', 'spread-statuses', 'skip-treasure', 'treasure-reroll', 'extra-rerolls',   // Feather, Step Stool, Cheese Wedge, Doorstop, Metronome, Sewing Machine, Domino, Price Tag, Receipt and Cassette Tape: falling, a hit rule, XP, a spring off walls, your attack's numbers, statuses passing on, and skipping or rerolling picks (not attacks of their own)
   ],

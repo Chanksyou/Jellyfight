@@ -66,11 +66,11 @@ const text = (good, name, ms, info) => `${good ? '✓' : '✗'} ${name}${ms != n
 // when it has a story to play). Later acts start as if the act before was just beaten, carrying a
 // level-6 run with a Candle (act 3: a level-10 run); stories with `phone: true` (phone/...) play in a page that looks
 // like a phone (opened on their act: `act: 3` plays in a phone page on act 3), and ones with `jungle: true` (jungle/...) in test jungle number 7, `mire: true` (mire/...) in Sourmere number 7, `shore: true` (shore/...) on Paleshore number 7, `coast: true` (coast/...) on Morrowstrand number 7. The first page that opens lists every story for the rest.
-const CARRY = { score: 5000, level: 6, xp: 0, purse: 4, stats: { health: 130 }, owned: [['goldRing', 1]], grown: 0, growCount: 0 };
+const CARRY = { score: 5000, level: 6, xp: 0, purse: 4, stats: { health: 130 }, owned: [['redEnvelope', 1]], grown: 0, growCount: 0 };
 // act 3 starts as if the Clog was just beaten: a level-10 run with act 1's and act 2's evolutions
-const CARRY3 = { score: 12000, level: 10, xp: 0, purse: 6, stats: { health: 160 }, owned: [['goldRing', 1], ['nailClipper', 1]], grown: 0, growCount: 0, evolved: ['manOWar', 'upsideDown'] };
+const CARRY3 = { score: 12000, level: 10, xp: 0, purse: 6, stats: { health: 160 }, owned: [['redEnvelope', 1], ['nailClipper', 1]], grown: 0, growCount: 0, evolved: ['manOWar', 'upsideDown'] };
 // act 4 as if the shark was just beaten: a level-15 run with three evolutions
-const CARRY4 = { score: 24000, level: 15, xp: 0, purse: 8, stats: { health: 200 }, owned: [['goldRing', 1], ['nailClipper', 1]], grown: 0, growCount: 0, evolved: ['manOWar', 'upsideDown', 'cinder'] };
+const CARRY4 = { score: 24000, level: 15, xp: 0, purse: 8, stats: { health: 200 }, owned: [['redEnvelope', 1], ['nailClipper', 1]], grown: 0, growCount: 0, evolved: ['manOWar', 'upsideDown', 'cinder'] };
 const PAGES = [
   { key: 'act1', opts: { viewport: { width: 1100, height: 650 } } },
   { key: 'portrait', opts: { viewport: { width: 960, height: 1000 } } },

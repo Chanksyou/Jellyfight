@@ -470,7 +470,7 @@ export class Gadgets {
   tickBounty(dt, M, feet, grown = {}) {
     const B = M.bounty, e = this.bountyBug, cd = M.cooldownScale ?? 1;
     if (e && (e.dead || !B)) { this.bountyBug = null; this.bountyId = null; }
-    if (B && !this.bountyBug && this.every('bounty', dt, B.every * cd, B.every * cd * 0.5) && B.pays.some((b) => (grown[b.key] || 0) < b.cap)) {   // (every copy full: nothing to pay, so no target)
+    if (B && !this.bountyBug && this.every('bounty', dt, B.every * cd, B.every * cd * 0.5) && (grown.bounty || 0) < B.cap) {   // (full: nothing to pay, so no target)
       const bugs = this.enemies.list.filter((x) => !x.dead && !x.proxy).map((x) => [Math.hypot(x.pos.x - feet.x, x.pos.z - feet.z), x]);
       const far = bugs.filter(([d]) => d >= B.far);
       const pick = far.length ? far[(Math.random() * far.length) | 0][1] : bugs.sort((a, b) => b[0] - a[0])[0]?.[1];
@@ -842,7 +842,7 @@ export class Gadgets {
       const Z = this.healZone;
       if (!Z.visible || Z.scale.x !== H.radius || Math.hypot(feet.x - Z.position.x, feet.z - Z.position.z) > 0.005) { Z.position.copy(feet); drape(Z, this.world, H.radius, E.crawl ? 5 : undefined); }   // (you stand still in it: laid once)
       this.healZoneAlpha = Math.min(1, this.healZoneAlpha + dt * 5);
-      ctx.heal?.(ctx.maxHealth * H.share * dt);
+      ctx.heal?.(H.health * dt);
       if (!this.looks.quiet) this.healZone.material.uniforms.uTime.value += dt * 0.4;
     } else {
       this.healZoneAlpha = Math.max(0, this.healZoneAlpha - dt * 6);
@@ -947,7 +947,7 @@ export class Gadgets {
       }
     }
 
-    // bricks on the floor: the first walking enemy to step on one takes the hit
+    // bricks on the floor: the first enemy on the ground to step on one takes the hit
     for (const b of this.bricks) {
       b.t -= dt;
       b.age+=dt;const body=b.m.userData.body;
@@ -956,10 +956,10 @@ export class Gadgets {
       body.position.y=this.looks.quiet?0:LOOK.num('gadget-brick-lift',.02)*(1-u)*(1-u)+Math.sin(Math.max(0,u-.65)/.35*Math.PI)*.002;
       body.rotation.z=this.looks.quiet?0:(1-u)*.1;
       body.scale.set(1,this.looks.quiet?1:1+.035*Math.sin(b.age*3),1);
-      const stepped = (e) => !e.proxy ? !e.T.fly : !!e.boss;   // bugs that walk, and the act bosses (not Elites)
+      const stepped = (e) => (e.proxy ? !E.inAir(e) : !e.T.fly);
       const hit = b.landed && this.near(b.m.position, 0.012 * b.size).find(stepped);
       if (hit) {
-        const hurt = b.burst ? this.near(b.m.position, b.burst).filter((e) => !e.proxy || e.boss) : [hit];
+        const hurt = b.burst ? this.near(b.m.position, b.burst) : [hit];
         for (const e of hurt) bus.emit('damage_taken', { targetId: e.id, amount: power * b.dmg, color: '#ff8a6a', source: 'brick' });
         fx.puff(b.m.position, this.looks.color.getHex(), 0.02 * b.size, 0.3);
         if (b.burst) this.looks.arc(b.m.position.clone().setY(b.m.position.y + 0.003), b.burst, this.looks.color, .35);
@@ -978,9 +978,10 @@ export class Gadgets {
       const R = 0.007 * mb.size, wall = this.world.cast(mb.m.position, mb.dir, step + R);
       if (wall) {
         const nrm = wall.normal.clone().setY(0).normalize(); mb.dir.addScaledVector(nrm, -2 * mb.dir.dot(nrm)).normalize();
-        // pinball: each of the first `bounces` wall hits speeds it up and hits harder, and it can bowl the same bugs again
-        const pin = mb.bounced < mb.bounces; if (pin) { mb.bounced++; mb.speed *= 1 + mb.grow; mb.dmg *= 1 + mb.grow; mb.hit.clear(); }
-        this.looks.contact(wall.point||mb.m.position,this.looks.color,R*(pin?.5+.15*mb.bounced:.5));sfx.gadgetMarble('wall',pin?mb.bounced:0);
+        // pinball: each of the first `bounces` wall hits makes it hit harder, and it can bowl the same bugs again
+        const pin = mb.bounced < mb.bounces; if (pin) { mb.bounced++; mb.dmg = mb.first * (1 + mb.grow * mb.bounced); mb.hit.clear(); }
+        const loud = Math.min(6, mb.bounced);   // the look and sound of a bounce stop growing here
+        this.looks.contact(wall.point||mb.m.position,this.looks.color,R*(pin?.5+.15*loud:.5));sfx.gadgetMarble('wall',pin?loud:0);
       }
       const previous=_to.copy(mb.m.position);
       mb.m.position.addScaledVector(mb.dir, step);
@@ -1078,7 +1079,7 @@ export class Gadgets {
       const state = m.userData.state ||= { dir: new THREE.Vector3(), hit: new Set(), trailAt: new THREE.Vector3() };
       state.vy = 0;
       state.dir.set(Math.sin(ctx.facing), 0, Math.cos(ctx.facing)); state.hit.clear(); state.trailAt.copy(m.position);
-      this.marbles.push(Object.assign(state, { m, t: ef.life, speed: ef.speed, dmg: ef.dmg, size: ef.size, trailT:0, bounces: ef.bounces, grow: ef.grow, bounced: 0 }));
+      this.marbles.push(Object.assign(state, { m, t: ef.life, speed: ef.speed, dmg: ef.dmg, first: ef.dmg, size: ef.size, trailT:0, bounces: ef.bounces, grow: ef.grow, bounced: 0 }));
       sfx.gadgetMarble('launch');ctx.pulse?.(.2);
     } else if (ef.kind === 'lash') {
       if (ef.all) ctx.lashAll?.(ef.dmg);

@@ -145,7 +145,7 @@ async function wildRun(f) {
   stub(nav, 'open', (q) => went.push(q)); stub(nav, 'reload', () => went.push('reload'));
   try {
     run.carry = null; run.start(); run.startPicked = true;
-    run.level = 9; run.stats.bubbleDamage += 5; run.stats.health += 11; run.owned.add('goldRing'); run.upgrades.push('kept-upgrade');
+    run.level = 9; run.stats.bubbleDamage += 5; run.stats.health += 11; run.owned.add('redEnvelope'); run.upgrades.push('kept-upgrade');
     return await f(run, went);
   } finally {
     run.ui.close(); G().picker.close(); back(); localStorage.removeItem(SAVE_KEY); localStorage.removeItem(WILD_KEY);
@@ -163,7 +163,7 @@ story('wild/the-jungle-leads-on-to-the-bog', {
     const real = run.wildRun && run.act === 1; run.bossWon = true;
     const next = run.nextAct; run.actComplete(next); const says = run.ui.modal.innerText; button(run, /On to the Acidic Bog/).click();
     const to = went.pop(), c = state(), k = keptWild();
-    const same = c.world === 'mire' && c.then.continue && c.carry.level === 9 && c.carry.stats.health === run.stats.health && c.carry.stats.bubbleDamage === run.stats.bubbleDamage && c.carry.owned.some(([id]) => id === 'goldRing') && c.carry.upgrades.includes('kept-upgrade');
+    const same = c.world === 'mire' && c.then.continue && c.carry.level === 9 && c.carry.stats.health === run.stats.health && c.carry.stats.bubbleDamage === run.stats.bubbleDamage && c.carry.owned.some(([id]) => id === 'redEnvelope') && c.carry.upgrades.includes('kept-upgrade');
     const keeps = k?.world === 'mire' && to === `?mire=${k.seed}` && k.carry.level === 9 && !keptRun();
     localStorage.removeItem(WILD_KEY); run.devRun(); run.actComplete(next); button(run, /On to the Acidic Bog/).click();
     const tools = !run.wildRun && /^\?mire=/.test(went.pop()) && !keptWild();
@@ -179,7 +179,7 @@ story('wild/a-run-is-picked-up-and-ends', {
     keepRun(2, { level: 7, score: 900 });
     run.t = 120; run.health = 20; run.keepProgress(); const k = keptWild(), kept = k?.world === 'jungle' && k.seed === G().APT.seed;
     run.carry = k.carry; run.resumed = false; run.start();
-    const back = run.t === 120 && run.level === 9 && run.health === 20 && run.owned.has('goldRing') && run.startPicked && run.wildRun;
+    const back = run.t === 120 && run.level === 9 && run.health === 20 && run.owned.has('redEnvelope') && run.startPicked && run.wildRun;
     run.die(); const open = await until(() => run.ui.open && button(run, /Try again/)), says = run.ui.modal.innerText;
     const gone = !keptWild() && keptRun()?.act === 2;
     button(run, /Run details/).click();

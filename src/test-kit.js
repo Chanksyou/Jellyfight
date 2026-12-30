@@ -1,5 +1,5 @@
 // Dev: the test kit (pause menu → 🧪 Test kit, behind the dev password). Try any treasure or
-// evolution on the run in front of you: add or take away copies and levels, see what you have,
+// evolution on the run in front of you: add or take away Treasures and levels, see what you have,
 // give level-up cards (any stat, at Common, Rare or Epic) or flat Attack damage and Fire rate, spawn a pack of bugs to try it on, turn the waves off and stop yourself dying. Nothing here is
 // for players; it only changes the run it's opened on.
 import { TREASURES, EVOLUTIONS, TREASURE_RARITY, RARITY, STAT_INFO, applyCard, cardAmount, cardText } from './stats.js';
@@ -121,7 +121,7 @@ export class TestKit {
     this.el.querySelector('[data-k="god"]').classList.toggle('on', !!R.devGod);
     this.el.querySelectorAll('[data-f]').forEach((b) => b.classList.toggle('on', b.dataset.f === this.filter));
     const evo = R.evolved.map((id) => EVOLUTIONS.find((e) => e.id === id)?.icon).join(' ');
-    const tre = [...R.owned].map((id) => { const t = TREASURES.find((x) => x.id === id), n = R.owned.count(id); return t ? t.icon + (n > 1 ? `<small>×${n}</small>` : '') : ''; }).join(' ');
+    const tre = [...R.owned].map((id) => { const t = TREASURES.find((x) => x.id === id), n = R.owned.count(id); return t ? t.icon + (n > 1 ? `<small>Lv${n}</small>` : '') : ''; }).join(' ');
     $('.have').innerHTML = evo || tre ? `${evo}${evo && tre ? ' · ' : ''}${tre}` : '<small>Nothing yet: tap + to add a treasure or an evolution.</small>';
     this.drawList();
   }
@@ -151,13 +151,13 @@ export class TestKit {
     this.el.querySelector('.search')?.toggleAttribute('hidden', stats);
     if (stats) { this.drawStats(); return; }
     list.innerHTML = this.items().map((t) => {
-      const n = this.count(t), max = t.kind === 'evolution' ? 1 : t.stack;
+      const n = this.count(t), max = t.levels.length;
       const tag = t.kind === 'evolution' ? `<span class="tag" style="background:#2ff0c4">Evolution</span>` : `<span class="tag" style="background:${TAG[t.rarity]}">${t.rarity}${t.kind === 'upgrade' ? ' · upgrade' : ''}</span>`;
-      const text = t.levels?.length > 1 && n > 0 ? t.levelText[Math.min(n, t.levels.length) - 1] : t.text;
+      const text = n > 0 ? t.levelText[Math.min(n, t.levels.length) - 1] : t.text;
       return `<div class="row" data-id="${t.id}" data-kind="${t.kind === 'evolution' ? 'evolution' : 'treasure'}">
         <div class="ic">${t.icon}</div>
         <div class="tx"><b>${t.name}${tag}</b><span>${text}</span></div>
-        <button data-k="minus" ${n ? '' : 'disabled'}>−</button><div class="n">${n ? (t.levels?.length > 1 ? `Lv${n}` : n) : ''}</div><button data-k="plus" ${n >= max ? 'disabled' : ''}>+</button>
+        <button data-k="minus" ${n ? '' : 'disabled'}>−</button><div class="n">${n ? `Lv${n}` : ''}</div><button data-k="plus" ${n >= max ? 'disabled' : ''}>+</button>
       </div>`;
     }).join('') || '<p style="padding:14px;opacity:.7">Nothing matches.</p>';
   }
@@ -186,7 +186,7 @@ export class TestKit {
     this.draw();
   }
 
-  // add (+1) or take away (-1) a copy, a level or an evolution
+  // add (+1) or take away (-1) a Treasure's level or an evolution
   change(kind, id, d) {
     const R = this.run;
     if (kind === 'evolution') {

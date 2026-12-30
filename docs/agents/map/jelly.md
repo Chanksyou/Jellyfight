@@ -137,10 +137,11 @@ bench moment `treasure storm`
 Effect words from `src/words.js` (`TREASURE_WORDS`, `TIMED_WORDS` for `every N { … }`).
 Systems read the run's combined effects (`run.mods`), never treasure ids.
 A new word also goes in `REACH` (does it reach Elites and the Boss?), which the card's text must match (story `vocabulary/cards-say-who-they-reach`).
-Stacking: a treasure with `level` blocks levels up when taken again (no `stack=`);
-one without levels stacks by default (3 copies, `stack=N` up to 5;
-`stack=1` for a rule-changer);
-Legendary treasures are one of a kind.
+Taking a Treasure again raises its level.
+`levels=N` (up to 5): each level is the same words once more, and every number that grows is written `{level 1|level 2}` in the text.
+`level 2 text="…" { … }` blocks write each level out instead.
+Without either it has one level, as every Legendary does.
+`retired=#true` takes one out of the game (never offered, dropped from saves, gone from the Treasure Book).
 Give it a `rarity=`: for damage, run `node tests/clear.mjs <id>` using paired controls and several scenarios ([Balance tools](../balance-tools.md);
 quick encounter checks need no permission).
 The old clear-strength thresholds (Legendary 3.5x+, Epic 2x+, Rare 1.4x+) are rough guides, not automatic rarity assignments;

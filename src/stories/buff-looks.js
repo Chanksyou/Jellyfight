@@ -137,28 +137,10 @@ story('buff-looks/fangs-and-juice-send-coloured-orbs-only-when-hurt', {
   },
 });
 
-story('buff-looks/odd-sock-skid-and-spin', {
-  about: 'Odd Sock: a dodged bug skids (a streak is drawn, its body spins while stunned and is straight again after); the stun length is unchanged.',
-  setup() { ready('sock'); roachAt(0.1, 0); },
-  play() {
-    const { run, enemies } = G(), e = enemies.list[0];
-    run.iFrames = 0; run.health = run.S.health;
-    const real = Math.random;
-    stub(Math, 'random', () => 0);   // the dodge roll always lands
-    run.hit(1, e.id);
-    Math.random = real;
-    const slipped = e.slipT > 0 && Math.abs(e.stunT - run.mods.dodgeSlip) < 0.05;
-    step(10);
-    const spun = e.mesh.rotation.y !== 0;
-    step(120);
-    return ok(slipped && spun && e.mesh.rotation.y === 0, { slipped, spun, y: e.mesh.rotation.y, ds: run.mods.dodgeSlip, slipT: e.slipT, stunT: e.stunT, ifr: run.iFrames, dodge: run.S.dodge });
-  },
-});
-
 // Treasure juice plan, task 2
 story('buff-looks/dartboard-sight-closes-in-and-goes', {
   about: 'Dartboard (focus-ramp): from the 2nd hit in a row on one bug a sight of glow dots rings it, closing in with each hit; the hit that reaches +60% flashes BULLSEYE once; hitting another bug or the bug dying takes the sight away.',
-  setup() { ready('dartboard'); roachAt(0.1, 0); roachAt(-0.1, 0); },
+  setup() { ready('dartboard'); step(90); roachAt(0.1, 0); roachAt(-0.1, 0); },
   play() {
     const { run, enemies, fx } = G(), [a, b] = enemies.list, Bu = run.bubbles, F = run.mods.focusRamp;
     const holds = spy(fx.glow, 'hold'), nums = spy(fx, 'number');

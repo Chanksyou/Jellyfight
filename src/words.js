@@ -1227,9 +1227,9 @@ export function newMods() {
     mouse: null,                     // toy-mouse: { every, dmg, speed, size, splash, push }
     reflect: null,                   // reflect: { every, invuln, dmg, burst, burstDmg, push }
     deathSave: null,                 // death-save: { health } (a share of max Health)                    // zap-on-pop: { chance, count, range, stun, dmg }
-    stats: { add: {}, pct: {}, lost: {}, dodge: [] },     // stat bonuses: added, and % of the starting value; lost: how much of pct the Range costs took (MOST_LOST); dodge: each treasure's Dodge, closing that share of the gap to the cap (Run.S)
+    stats: { add: {}, pct: {}, times: {}, dodge: [] },     // stat bonuses: added, and % of the starting value; times: what a Range cost leaves of the whole (Run.S); dodge: each Dodge, closing that share of the gap to the cap (Run.S)
     landingShockwave: null, landingBurn: null, extraJumps: 0,
-    dodgeCap: 0,                     // dodge-cap: a higher most Dodge than the usual 60% (Run.S)
+    dodgeCap: 0,                     // dodge-cap: added to the usual 60% most Dodge (Run.S)
     xpReach: 1, xpMult: 1, healOnKill: 0, healOnHit: null, damageTaken: 1,
     growth: [], bugSpeed: 1, moreBugs: 1, cardChoices: 0,
     luckySave: null,                 // lucky-save: { most, health, invuln } (run.js hurt)
@@ -1238,7 +1238,7 @@ export function newMods() {
     luckCrit: null,                  // crit-per-luck: { every, most, scopes, given } Crit chance from Luck, kept live by run.js S
     squeaks: [], onHurt: [], onAttack: [], landHeal: null, spotlight: null, burstOnKill: null, cardRarity: 0,
     crumbs: null,                    // crumb-on-kill: { chance, health }
-    leaves: [],                      // leave-on-kill: { chance, last, health, look, event } (run.js)
+    leaves: [],                      // leave-on-kill: { chance or every, last, health, look, event } (run.js)
     whiles: [],                      // conditionals: { when, stat, amount, percent } (Run.S)
     per: [],                         // converters: { stat, amount, every, of, percent } (Run.S)
     timed: [], orbit: null, beam: null, aura: null,
@@ -1275,9 +1275,9 @@ export function newMods() {
     regenMult: 1,                    // regen-mult: multiplies Health healing, Health regen and Shield refill (run.js, shield.js)
     firstTreasureBonus: 0,           // first-treasure-bonus: extra Treasure picks on the first Treasure opened each act (run.js)
     eliteJump: null,                 // elite-jump: { jumps, time } extra mid-air jumps after killing an Elite (run.js)
-    stillHeal: null,                 // still-heal: { share, perStack, wait, radius } (gadgets.js, run.js)
-    bombOnHit: null,                 // bomb-on-hit: { chance, dmg, fuse, radius } (run.js -> gadgets)
-    missileOnHit: null,              // missile-on-hit: { chance, dmg, speed, turn, life } (run.js -> gadgets)
+    stillHeal: null,                 // still-heal: { health, wait, radius } (gadgets.js, run.js)
+    bombOnHit: null,                 // bomb-on-hit: { every, dmg, fuse, radius } (run.js -> gadgets)
+    missileOnHit: null,              // missile-on-hit: { every, dmg, speed, turn, life } (run.js -> gadgets)
     cooldownScale: 1,                // cooldown-scale: multiplies Treasure cooldowns and timer periods (0.75 = 25% shorter)
     groundLock: [],                  // ground-lock: statuses whose bugs can't jump, fly up or climb (enemies.js)
     slideOnHit: [],                  // slide-on-hit: { status, distance } (bubbles.js strike)
@@ -1308,7 +1308,7 @@ export function newMods() {
     hitLess: 0, hitLeast: 0.5, hitShare: 0.25,   // hit-less: each hit on you takes this much less, never below hitLeast or hitShare of the hit (run.js hit)
     bossLevels: 0,                   // boss-levels: Treasures that level up when an act's boss falls (run.js onBossDead)
     nightLight: null,                // night-light: { radius, most } (gadgets.js; while "lit")
-    bounty: null,                    // bounty: { every, stat, far, pays: [{ amount, cap, key }] } (gadgets.js marks, run.js onKill pays)
+    bounty: null,                    // bounty: { every, stat, far, amount, cap } (gadgets.js marks, run.js onKill pays)
     distanceXp: { xp: 0, every: 2 }, // distance-xp: XP for every `every` m swum (run.js)
     wakeBubble: null,                // wake-bubble: { dmg, every, life, reach } (run.js pedometer, bubbles.js leaveBubble)
     drain: { dps: 0, least: 1, share: 0 },     // health-drain: Health lost a second, never below least or share of max Health (run.js)
@@ -1316,7 +1316,7 @@ export function newMods() {
     // the little jellies (Jelly Mould, src/turrets.js) and the Summoner Jelly's Attack upgrades
     turretElements: [],              // turret-element: the Elements they fire, taken in turn by each one set down
     turretOn: [],                    // turret-on: { when, every, effects } what goes off where one stands
-    turretUp: { rate: 1, most: 0, health: 1, time: 1, perElement: 0, crit: 0, critMult: 2, addTime: 0 },   // turret-up (copies: multiply, add)
+    turretUp: { rate: 1, most: 0, health: 1, time: 1, perElement: 0, crit: 0, critMult: 2, addTime: 0 },   // turret-up (several: multiply, add)
     turretRelay: null,               // turret-relay: { radius, dmg } your shots passing one take its Element
     prismNodes: [],                  // prism-node: { every, time, most, range, dmg, once } light nodes that fire with your Light Beam (bubbles.js)
     // the Plunder Jelly's Treasure picks and hoard (docs/jelly-types/types/plunder.md; run.js dealTreasures, ui.js choose)
@@ -1324,8 +1324,7 @@ export function newMods() {
     spinMatch: 3,                    // spin-match: how many of one rarity on a Treasure Spin upgrade one of them (stats.js threeOfAKindTreasures)
     spinOptions: {},                 // spin-option: { trade: { count }, gamble: { takes, speed, damage } } buttons on Treasure picks
     chestRarityMult: {},             // chest-rarity-mult: rarity -> how much likelier in Treasure picks (run.js rollChest, spin.js tierOdds)
-    stackCap: 0,                     // stack-cap: stackable Treasures stack this high, not their stack= (run.js stackCap)
-    onStack: [],                     // on-stack: { stat, amount, percent } for the run on each copy stacked (run.js gain)
+    onTreasureLevel: [],             // on-treasure-level: { stat, amount, percent } for the run each time a Treasure levels up (run.js addLevel)
     onTreasure: [],                  // on-treasure: { effects } done round you as you touch a Treasure in the room (run.js treasureOpened)
     onTreasureStats: null,           // on-treasure-stats: { health, shield, shieldMost } for the act on each Treasure touched (run.js treasureOpened)
     treasureSave: null,              // treasure-save: { health } once an act, a Treasure given up holds the last of your Health (run.js hurt)
@@ -1446,12 +1445,12 @@ export const TIMED_WORDS = {
     },
   },
   brick: {
-    doc: 'Drops a brick at your feet, `size` times the usual size; the first walking enemy to step on it takes `dmg`, and with `burst` (m) so does every enemy within that of the brick. Lasts `last` s, at most `most` on the floor.',
+    doc: 'Drops a brick at your feet, `size` times the usual size; the first enemy on the ground to step on it (an Elite or the Boss too) takes `dmg`, and with `burst` (m) so does every enemy within that of the brick. Lasts `last` s, at most `most` on the floor.',
     props: { dmg: 4, last: 14, most: 5, size: 1, burst: 0 },
     make: (_, p) => ({ kind: 'brick', ...p }),
   },
   marble: {
-    doc: 'Rolls a marble `size` times the usual size out the way you face at `speed` m/s for `life` s, bouncing off walls; each enemy it bowls through takes `dmg`. Like a pinball, each of its first `bounces` wall hits makes it `grow` (0.2 = 20%) faster and harder, and lets it bowl the same bugs again.',
+    doc: 'Rolls a marble `size` times the usual size out the way you face at `speed` m/s for `life` s, bouncing off walls; each enemy it bowls through takes `dmg`. Like a pinball, each of its first `bounces` wall hits adds `grow` (0.2 = 20%) of its first damage to it, and lets it bowl the same bugs again.',
     props: { dmg: 2, speed: 0.825, life: 1.47, size: 1, bounces: 0, grow: 0.2 },
     make: (_, p) => ({ kind: 'marble', ...p }),
   },
@@ -1466,8 +1465,8 @@ export const TIMED_WORDS = {
     make: (_, p) => ({ kind: 'geyser', ...p }),
   },
   puddle: {
-    doc: 'Drops an ice cube at your feet that melts into a slippery puddle `radius` m round for `last` s (at most `most` at once): a bug that walks onto it skids on, takes `dmg` times your power and is Stunned for `skid` s (once per puddle). Pair it with `while "wet"` for something while you\'re on one.',
-    props: { radius: 0.15, last: 5, skid: 0.5, most: 3, dmg: 0 },
+    doc: 'Drops an ice cube at your feet that melts into a slippery puddle `radius` m round for `last` s (at most `most` at once): a bug that walks onto it takes `dmg` times your power, skids on and is Stunned for `skid` s if above 0 (each once per puddle), and loses `slow` (0.5 = 50%) of its speed while on it. Pair it with `while "wet"` for something while you\'re on one.',
+    props: { radius: 0.15, last: 5, skid: 0.5, most: 3, dmg: 0, slow: 0 },
     make: (_, p) => ({ kind: 'puddle', ...p }),
   },
   lash: {
@@ -1662,9 +1661,8 @@ export const ADORNMENTS = ['sail', 'corsair', 'halo', 'moon-ring', 'mane', 'fron
 export const WHILE_WHEN = ['airborne', 'low-health', 'rooted', 'moving', 'lit', 'unhurt', 'wet'];   // lit: inside a night-light's glow; unhurt: no damage taken for 4 s, from a hit or over time (run.js UNHURT); wet: on one of your puddles
 
 // What `per` can count (Run.S works each one out)
-export const PER_SOURCES = ['max-health', 'move-speed-bonus', 'levels', 'chests', 'burning-nearby', 'little-jellies', 'epic-treasures', 'legendary-treasures'];   // burning-nearby: Burning bugs within 30 cm of you; little-jellies: out now (turrets.js); epic-/legendary-treasures: copies owned of that rarity (Legendary counts evolutions too)
+export const PER_SOURCES = ['max-health', 'move-speed-bonus', 'levels', 'chests', 'burning-nearby', 'little-jellies', 'epic-treasures', 'legendary-treasures'];   // burning-nearby: Burning bugs within 30 cm of you; little-jellies: out now (turrets.js); epic-/legendary-treasures: levels owned of that rarity (Legendary counts evolutions too)
 
-const MOST_LOST = { range: 60, reach: 60 };   // the most % of your starting Range and Tentacle reach that costs (Hot Chili) can take between them
 
 // The stats a treasure can raise with `stat`, by the name content files use
 export const STAT_NAMES = { bubbles: 'bubbles', range: 'range', 'bubble-damage': 'bubbleDamage', 'fire-rate': 'fireRate', health: 'health', shield: 'shield', 'move-speed': 'moveSpeed', 'health-regen': 'regen', 'tentacle-damage': 'tentacleDamage', dodge: 'dodge', luck: 'luck', 'bubble-size': 'bubbleSize', 'jump-height': 'jumpHeight', tentacles: 'tentacles', 'tentacle-reach': 'reach', 'tentacle-speed': 'tentacleSpeed', pierce: 'pierce', 'burn-damage': 'burnDamage' };
@@ -1699,16 +1697,15 @@ export const TREASURE_WORDS = {
       return (m) => { const P = (m.element[name] ||= elementParams(name)); for (const [k, v] of set) P[k] = ELEMENT_ADD.has(k) ? P[k] + v : P[k] * v; };
     },
   },
-  'mark-on-hit': { doc: 'Enemies you hit are marked for `seconds` and take `more` (0.5 = 50%) more damage from everything. `by` as above.', args: ['seconds'], props: { by: 'all', more: 0.5 }, make: ([s], p, where) => { const sc = scopes(p.by, where); return (m) => { for (const k of sc) { m.hits[k].mark = Math.max(m.hits[k].mark, s); m.hits[k].markMore = Math.max(m.hits[k].markMore, p.more); } }; } },
+  'mark-on-hit': { doc: 'Enemies you hit (Elites and the Boss too) are marked for `seconds` and take `more` (0.5 = 50%) more damage from everything. `by` as above.', args: ['seconds'], props: { by: 'all', more: 0.5 }, make: ([s], p, where) => { const sc = scopes(p.by, where); return (m) => { for (const k of sc) { m.hits[k].mark = Math.max(m.hits[k].mark, s); m.hits[k].markMore = Math.max(m.hits[k].markMore, p.more); } }; } },
   crit: { doc: '`chance` of a hit doing `mult` times damage. `by` as above. Several crits (or copies) add their chances and use the biggest mult.', props: { chance: 0.2, mult: 2, by: 'all' }, make: (_, p, where) => { const sc = scopes(p.by, where); return (m) => { for (const k of sc) { const c = m.hits[k].crit; m.hits[k].crit = c ? { chance: c.chance + p.chance, mult: Math.max(c.mult, p.mult) } : { chance: p.chance, mult: p.mult }; } }; } },
   'pin-on-crit': { doc: 'A critical hit pins the enemy in place for `seconds` (it can\'t move or attack). `by` as above.', args: ['seconds'], props: { by: 'all' }, make: ([s], p, where) => { const sc = scopes(p.by, where); return (m) => { for (const k of sc) m.hits[k].pin = Math.max(m.hits[k].pin, s); }; } },
   'zap-on-pop': { doc: '`chance` that a bubble popping on an enemy (a piercing one: on its first hit) snaps static to `count` other enemies within `range` m, stunning each for `stun` s (and doing `dmg`, x your attack damage). Copies add their chances.', props: { chance: 0.2, count: 1, range: 0.3, stun: 0.5, dmg: 0 }, make: (_, p) => (m) => { const z = m.popZap; m.popZap = z ? { ...z, chance: z.chance + p.chance, count: Math.max(z.count, p.count) } : { ...p }; } },
-  'dodge-slip': { doc: 'A bug whose hit you dodge slips: it is Stunned for `stun` s (not Elites or the boss).', args: ['stun'], make: ([t]) => (m) => { m.dodgeSlip = Math.max(m.dodgeSlip || 0, t); } },
   'shot-speed': { doc: 'Your shots (bubbles and Element shots) fly `percent`% faster. Copies add.', args: ['percent'], make: ([n]) => (m) => { m.bubbles.speed = (m.bubbles.speed || 1) + n / 100; } },
   'rear-shot': { doc: 'Every volley also fires `count` more of your shots straight behind you, each for your full Attack damage (no side-by-side share).', args: ['count'], make: ([n]) => (m) => { m.bubbles.rear = (m.bubbles.rear || 0) + n; } },
   'extra-jumps': { doc: '`count` more jumps in mid-air.', args: ['count'], make: ([n]) => (m) => { m.extraJumps += n; } },
   'landing-burn': { doc: 'Landing from a drop of at least `drop` m adds a Burn stack (your Fire attack\'s Burn, up to its stack limit) to every bug within `radius` m, lighting ones that were not Burning.', args: ['radius'], props: { drop: 0.04 }, make: ([r], p) => { if (!(r > 0)) throw new Error('landing-burn: radius must be above 0'); return (m) => { m.landingBurn = { radius: r, ...p }; }; } },
-  'landing-shockwave': { doc: 'Landing from a drop of at least `drop` m sends out a ring of `radius` m that stings bugs on the ground (not in the air: enemies.js inAir) for `dmg` (none if 0) and, with `push` (m), blasts everything in it that far away from you in a gust. Two of them (Cotton Ball and Updraft) make one ring: the larger radius, sting and push, the smaller drop.', args: ['radius'], props: { dmg: 2, drop: 0.04, push: 0 }, make: ([r], p) => (m) => { const o = m.landingShockwave; m.landingShockwave = o ? { radius: Math.max(o.radius, r), dmg: Math.max(o.dmg, p.dmg), drop: Math.min(o.drop, p.drop), push: Math.max(o.push, p.push) } : { radius: r, ...p }; } },
+  'landing-shockwave': { doc: 'Landing from a drop of at least `drop` m sends out a ring of `radius` m that stings enemies on the ground (not in the air: enemies.js inAir) for `dmg` (none if 0) and, with `push` (m), blasts every bug in it that far away from you in a gust. Two of them (Cotton Ball and Updraft) make one ring: the larger radius, sting and push, the smaller drop.', args: ['radius'], props: { dmg: 2, drop: 0.04, push: 0 }, make: ([r], p) => (m) => { const o = m.landingShockwave; m.landingShockwave = o ? { radius: Math.max(o.radius, r), dmg: Math.max(o.dmg, p.dmg), drop: Math.min(o.drop, p.drop), push: Math.max(o.push, p.push) } : { radius: r, ...p }; } },
   'squeak-when-hit': { doc: 'When you get hit, enemies within `radius` m are pushed back `push` m, take `dmg` times your power (0 for none) and are Stunned for `stun` s (not Elites or the boss). Once every `cooldown` s. Several stack.', props: { radius: 0.09, push: 0.06, dmg: 0, stun: 0, cooldown: 5 }, make: (_, p) => (m) => { m.squeaks.push(p); } },
   'on-attack': {
     doc: 'Each attack you make (a volley of bubbles, an Element shot, a round of tentacle stings) has `chance` (0.1 = 1 in 10) to do the effects in its { block } (whirl, ring, zap…). Copies each roll.',
@@ -1858,8 +1855,8 @@ export const TREASURE_WORDS = {
   'heal-on-kill': { doc: 'Every enemy you clear gives back `health`.', args: ['health'], make: ([n]) => (m) => { m.healOnKill += n; } },
   'burst-on-kill': { doc: 'Enemies you finish off burst, stinging everything within `radius` m for `dmg`.', args: ['radius'], props: { dmg: 0.5 }, make: ([r], p) => (m) => { m.burstOnKill = { radius: r, dmg: p.dmg }; } },
   'leave-on-kill': {
-    doc: '`chance` that an enemy you clear leaves something on the floor for `last` s; it stays put (no drift) until you swim over it. Picking one up heals `health` and, with `stat`, adds a stack of +`amount` of that stat (a % of its start with percent=#true) for `time` s, up to `stacks`. `look` is "dust" (a grey dust bunny) or "meatball". Copies add their chances.',
-    props: { chance: 0.1, last: 6, health: 0, look: 'dust', stat: '', amount: 0, percent: true, time: 5, stacks: 5 },
+    doc: '`chance` that an enemy you clear leaves something on the floor for `last` s; it stays put (no drift) until you swim over it. Picking one up heals `health` and, with `stat`, adds a stack of +`amount` of that stat (a % of its start with percent=#true) for `time` s, up to `stacks`. `look` is "dust" (a grey dust bunny) or "meatball". With `every`, it is every `every`th kill instead of a chance. Several of one look add their chances.',
+    props: { chance: 0.1, every: 0, last: 6, health: 0, look: 'dust', stat: '', amount: 0, percent: true, time: 5, stacks: 5 },
     make: (_, p, where) => {
       if (!['dust', 'meatball'].includes(p.look)) throw new Error(`${where}: leave-on-kill look= must be dust or meatball, not "${p.look}"`);
       const key = p.stat && STAT_NAMES[p.stat];
@@ -1867,7 +1864,7 @@ export const TREASURE_WORDS = {
       const event = `left:${p.look}`;
       return (m, copy = 0) => {
         const had = m.leaves.find((l) => l.look === p.look);
-        if (had) had.chance += p.chance; else m.leaves.push({ chance: p.chance, last: p.last, health: p.health, look: p.look, event });
+        if (had) had.chance += p.chance; else m.leaves.push({ chance: p.chance, every: p.every, last: p.last, health: p.health, look: p.look, event });
         if (key && !had) m.buffs.push({ event, stat: key, amount: p.amount, percent: p.percent, time: p.time, stacks: p.stacks, after: p.after, key: `${where}#${copy}` });
       };
     },
@@ -1881,10 +1878,10 @@ export const TREASURE_WORDS = {
       return (m) => { m.crumbs = m.crumbs ? { chance: m.crumbs.chance + p.chance, health: Math.max(m.crumbs.health, p.health) } : { chance: p.chance, health: p.health }; };
     },
   },
-  'dodge-cap': { doc: 'Raises the most Dodge you can have to `percent`% (60% without it). Dodge cards and treasures then close their share of the gap to that higher cap.', args: ['percent'], make: ([c]) => (m) => { m.dodgeCap = Math.max(m.dodgeCap, c); } },
+  'dodge-cap': { doc: 'Raises the most Dodge you can have by `percent`% (60% without it). Dodge cards and treasures then close their share of the gap to that higher cap.', args: ['percent'], make: ([c]) => (m) => { m.dodgeCap += c; } },
   'xp-reach': { doc: 'XP drifts to you from `times` as far.', args: ['times'], make: ([k]) => (m) => { m.xpReach *= k; } },
   stat: {
-    doc: 'Raises a stat by `amount` (negative lowers it; % costs to range and tentacle-reach take at most 60% of the start between them): bubbles, range, bubble-damage, fire-rate, health, shield, move-speed, health-regen (health a second), dodge (% chance a hit misses; each treasure closes that share of the gap to the 60% cap, so copies give less and less), luck (rarer cards and treasures), bubble-size, jump-height, tentacles (how many lash at once), tentacle-reach, tentacle-speed, tentacle-damage or burn-damage (how hard Burn hurts, 1 = as usual). `percent=#true` means % of its starting value. `no-penalty=#true` (bubbles only): those extra Attacks cost the others none of their damage.',
+    doc: 'Raises a stat by `amount` (negative lowers it; a % cost to range or tentacle-reach comes off what you have after everything else, so several never reach 0): bubbles, range, bubble-damage, fire-rate, health, shield, move-speed, health-regen (health a second), dodge (% chance a hit misses; each closes that share of the gap to the 60% cap, so several give less and less), luck (rarer cards and treasures), bubble-size, jump-height, tentacles (how many lash at once), tentacle-reach, tentacle-speed, tentacle-damage or burn-damage (how hard Burn hurts, 1 = as usual). `percent=#true` means % of its starting value. `no-penalty=#true` (bubbles only): those extra Attacks cost the others none of their damage.',
     args: ['name', 'amount'],
     props: { percent: false, 'no-penalty': false },
     make: ([name, amount], p) => {
@@ -1893,15 +1890,12 @@ export const TREASURE_WORDS = {
       if (typeof amount !== 'number') throw new Error(`stat ${name} needs a number`);
       if (p['no-penalty'] && (key !== 'bubbles' || p.percent || !(amount > 0))) throw new Error('stat: no-penalty=#true only goes with a positive whole number of bubbles (Attacks)');
       if (key === 'dodge' && !p.percent && amount > 0) return (m) => { m.stats.dodge.push(amount); };   // Dodge scales like the cards: each copy closes a share of the gap to the cap
-      if (p.percent && amount < 0 && MOST_LOST[key]) return (m) => {   // a Range cost: copies add only up to MOST_LOST, and every gain still counts in full
-        const { pct, lost } = m.stats, was = lost[key] || 0;
-        lost[key] = Math.min(MOST_LOST[key], was - amount); pct[key] = (pct[key] || 0) - (lost[key] - was);
-      };
+      if (p.percent && amount < 0 && (key === 'range' || key === 'reach')) return (m) => { m.stats.times[key] = (m.stats.times[key] ?? 1) * (1 + amount / 100); };
       return (m) => { const t = p.percent ? m.stats.pct : m.stats.add; t[key] = (t[key] || 0) + amount; if (p['no-penalty']) m.freeAttacks += amount; };
     },
   },
   per: {
-    doc: 'A stat grows by `amount` (a % of its starting value with percent=#true) for every `every` of `of`: max-health, move-speed-bonus (% above your starting Move speed), levels (gained this run), chests (treasures found this run), burning-nearby (Burning bugs within 30 cm), little-jellies (Jelly Mould\'s, out now), epic-treasures (Epic Treasures owned, each copy) or legendary-treasures (Legendary Treasures and evolutions owned), counting at most `most` of them. Stat names as in `stat`, plus tentacle-damage. Recomputed live, so it follows the stat it reads.',
+    doc: 'A stat grows by `amount` (a % of its starting value with percent=#true) for every `every` of `of`: max-health, move-speed-bonus (% above your starting Move speed), levels (gained this run), chests (treasures found this run), burning-nearby (Burning bugs within 30 cm), little-jellies (Jelly Mould\'s, out now), epic-treasures (Epic Treasures owned, each level) or legendary-treasures (Legendary Treasures and evolutions owned), counting at most `most` of them. Stat names as in `stat`, plus tentacle-damage. Recomputed live, so it follows the stat it reads.',
     args: ['name', 'amount'],
     props: { every: 1, of: null, percent: false, most: null },
     make: ([name, amount], p) => {
@@ -2010,7 +2004,7 @@ export const TREASURE_WORDS = {
     },
   },
   'stack-buff': {
-    doc: 'On each `event` (kill, hit, arc, big-splash, level-up, crit, elite-kill, turret-touch, turret-stayed or turret-absorb), a stat rises by `amount` (a % of its starting value with percent=#true) for `time` s, up to `stacks` at once; each new one restarts the time. With `extra-stacks`, copies share one buff and raise its stack cap by `extra-stacks` each. Stat names as in `stat`. turret-stayed fires once for each little jelly that has been out `after` s.',
+    doc: 'On each `event` (kill, hit, arc, big-splash, level-up, crit, elite-kill, turret-touch, turret-stayed or turret-absorb), a stat rises by `amount` (a % of its starting value with percent=#true) for `time` s, up to `stacks` at once; each new one restarts the time. With `extra-stacks`, each level past the first raises the stack cap by `extra-stacks` instead of adding a buff. Stat names as in `stat`. turret-stayed fires once for each little jelly that has been out `after` s.',
     args: ['event', 'name', 'amount'],
     props: { time: 3, stacks: 5, percent: false, 'extra-stacks': 0, after: 0 },
     make: ([event, name, amount], p, where) => {
@@ -2067,7 +2061,7 @@ export const TREASURE_WORDS = {
     },
   },
   'twin-copy': {
-    doc: 'When you take a Treasure from a pick: a chance equal to `share` x your Luck as a % (up to `most`) for 1 more copy (or its next level), if it can still stack or level up; never a one-of-a-kind or Legendary one. The extra copy is not a Treasure found (Spare Change, Piggy Bank).',
+    doc: 'When you take a Treasure from a pick: a chance equal to `share` x your Luck as a % (up to `most`) that it gains 1 more level, if it has one to go. The extra level is not a Treasure found (Spare Change, Piggy Bank).',
     props: { share: 0.5, most: 0.5 },
     make: (_, p) => {
       if (!(p.share > 0 && p.most > 0 && p.most <= 1)) throw new Error('twin-copy: share must be above 0, most above 0 and at most 1');
@@ -2088,14 +2082,17 @@ export const TREASURE_WORDS = {
   },
   'heal-on-hit': { doc: '`chance` that a bubble or tentacle hit gives back `health` (life steal).', props: { chance: 0.1, health: 1 }, make: (_, p) => (m) => { m.healOnHit = m.healOnHit ? { chance: m.healOnHit.chance + p.chance, health: Math.max(m.healOnHit.health, p.health) } : { ...p }; } },
   'grow-on-kills': {
-    doc: 'Every `kills` enemies you clear, a stat grows by `amount` (a % of its starting value with percent=#true) for the rest of the run (stat names as in `stat`; max health also refills by as much). With `cap`, each copy stops once it has grown that much in all. elite=#true: only Elite kills count (a bug Elite or a high-ground one). look="envelope": the gain flies from the kill to the jelly as a red envelope (luck-looks.js) instead of the plain burst.',
+    doc: 'Every `kills` enemies you clear, a stat grows by `amount` (a % of its starting value with percent=#true) for the rest of the run (stat names as in `stat`; max health also refills by as much). With `cap`, it stops once it has grown that much in all; each level adds its amount and its cap to the one count. elite=#true: only Elite kills count (a bug Elite or a high-ground one). look="envelope": the gain flies from the kill to the jelly as a red envelope (luck-looks.js) instead of the plain burst.',
     args: ['name', 'amount'],
     props: { kills: 10, percent: false, cap: null, elite: false, look: null },
     make: ([name, amount], p, where) => {
       const key = STAT_NAMES[name];
       if (!key) throw new Error(`grow-on-kills: stat must be one of ${Object.keys(STAT_NAMES).join(', ')}, not "${name}"`);
       if (p.look != null && !GROW_LOOKS.includes(p.look)) throw new Error(`grow-on-kills: look must be one of ${GROW_LOOKS.join(', ')}, not "${p.look}"`);
-      return (m, copy = 0) => { m.growth.push({ stat: key, amount, kills: p.kills, percent: p.percent, cap: p.cap, elite: p.elite, look: p.look, key: `${where}#${copy}` }); };
+      return (m) => {
+        const had = m.growth.find((g) => g.key === `${where}#0`);   // (#0: the name saves already keep its count under)
+        if (had) { had.amount += amount; if (p.cap != null) had.cap += p.cap; } else m.growth.push({ stat: key, amount, kills: p.kills, percent: p.percent, cap: p.cap, elite: p.elite, look: p.look, key: `${where}#0` });
+      };
     },
   },
   stomp: { doc: 'Falling onto a bug (after a drop of at least `drop` m from the top of the jump, its middle within `reach` m of touching sideways) stomps it for `dmg` x Attack damage, `step` x more for each stomp in a row before you touch the ground (at most `most` x), Stuns an ordinary bug for `stun` s and bounces you back up at jump speed with your mid-air jumps back, safe from bugs for `safe` s (never from Elites or the boss). A bounce is not a landing.', props: { dmg: 4, step: 1, most: 8, stun: 1, safe: 0.3, reach: 0.02, drop: 0.03 }, make: (_, p) => (m) => { m.stomp = { ...p }; } },
@@ -2181,22 +2178,14 @@ export const TREASURE_WORDS = {
       return (m) => { m.chestRarityMult[r] = (m.chestRarityMult[r] ?? 1) * k; };
     },
   },
-  'stack-cap': {
-    doc: 'Stackable Treasures (not ones with levels, unique ones or Legendaries) stack up to `cap`, not their own stack=. The highest wins.',
-    args: ['cap'],
-    make: ([n]) => {
-      if (!(Number.isInteger(n) && n >= 5)) throw new Error('stack-cap: cap must be a whole number, 5 or more');
-      return (m) => { m.stackCap = Math.max(m.stackCap, n); };
-    },
-  },
-  'on-stack': {
-    doc: 'Each copy you take of a stackable Treasure you already have raises a stat by `amount` (a % of its starting value with percent=#true) for the rest of the run. Stat names as in `stat`.',
+  'on-treasure-level': {
+    doc: 'Each time a Treasure you have levels up (a pick, a Trade, a free level), a stat rises by `amount` (a % of its starting value with percent=#true) for the rest of the run. Stat names as in `stat`.',
     args: ['name', 'amount'],
     props: { percent: false },
     make: ([name, amount], p) => {
       const key = STAT_NAMES[name];
-      if (!key) throw new Error(`on-stack: stat must be one of ${Object.keys(STAT_NAMES).join(', ')}, not "${name}"`);
-      return (m) => { m.onStack.push({ stat: key, amount, percent: p.percent }); };
+      if (!key) throw new Error(`on-treasure-level: stat must be one of ${Object.keys(STAT_NAMES).join(', ')}, not "${name}"`);
+      return (m) => { m.onTreasureLevel.push({ stat: key, amount, percent: p.percent }); };
     },
   },
   'on-treasure': {
@@ -2225,16 +2214,16 @@ export const TREASURE_WORDS = {
   execute: { doc: 'A hit that leaves an ordinary bug under `under` (0.15 = 15%) of its max Health finishes it off; an Elite goes under `elites` (0 for never). Never the boss. Copies take the biggest.', props: { under: 0.15, elites: 0.08 }, make: (_, p) => (m) => { m.execute = { under: Math.max(m.execute?.under || 0, p.under), elites: Math.max(m.execute?.elites || 0, p.elites) }; } },
   'fresh-damage': { doc: 'Hits (not damage over time) on anything above `above` (0.9 = 90%) of its max Health do `percent`% more. Copies add.', args: ['percent'], props: { above: 0.9 }, make: ([n], p) => (m) => { m.freshMore += n / 100; m.freshAbove = p.above; } },
   'hit-less': { doc: 'Every hit on you takes `amount` less Health, but never less than `least` (a hit already under it is left as it is) or `share` of the hit. Bleed and puddles are not hits. Copies add.', args: ['amount'], props: { least: 0.5, share: 0.25 }, make: ([n], p) => (m) => { m.hitLess += n; m.hitLeast = p.least; m.hitShare = p.share; } },
-  'boss-levels': { doc: 'When an act\'s boss falls, `count` of your Treasures that have levels to go (picked at random) go up a level. One without levels never gains a copy. Copies add.', args: ['count'], make: ([n]) => (m) => { m.bossLevels += n; } },
+  'boss-levels': { doc: 'When an act\'s boss falls, `count` of your Treasures that have levels to go (picked at random) go up a level. Several add.', args: ['count'], make: ([n]) => (m) => { m.bossLevels += n; } },
   spotlight: { doc: 'A disco ball hangs over you; every `every` s its spotlight picks the toughest bug within `range` m (an Elite or the boss first) and follows it for `time` s: everything you do hurts it `more` (1 = 100%) more.', props: { every: 4, time: 4, more: 1, range: 0.4 }, make: (_, p) => (m) => { m.spotlight = { ...p }; } },
   'night-light': { doc: 'Each Level-up plugs in a night-light on the floor where you are, glowing `radius` m round it, for the rest of the act; at most `most` at once (a new one unplugs the oldest). With safe=#true ordinary bugs won\'t walk into its glow (Elites, the boss and shots still reach in). Pair it with `while "lit"`.', props: { radius: 0.4, most: 3, safe: false }, make: (_, p) => (m) => { m.nightLight = { ...p }; } },
-  bounty: { doc: 'Every `every` s, if no bug has one, an ordinary bug at least `far` m from you (the farthest, if none is) gets a gold target; clearing it raises a stat (names as in `stat`) by `amount` for the rest of the run. With `cap`, each copy stops paying once it has given that much, and no bug is marked once none pays.', args: ['name', 'amount'], props: { every: 20, far: 0.4, cap: null },
+  bounty: { doc: 'Every `every` s, if no bug has one, an ordinary bug at least `far` m from you (the farthest, if none is) gets a gold target; clearing it raises a stat (names as in `stat`) by `amount` for the rest of the run. With `cap`, it stops paying (and marking) once it has given that much.', args: ['name', 'amount'], props: { every: 20, far: 0.4, cap: null },
     make: ([name, amount], p) => {
       const key = STAT_NAMES[name];
       if (!key) throw new Error(`bounty: stat must be one of ${Object.keys(STAT_NAMES).join(', ')}, not "${name}"`);
       return (m) => {
-        const pays = m.bounty?.pays || [];   // one per copy, each with its own total (Run.growTotal)
-        m.bounty = { every: p.every, far: p.far, stat: key, pays: [...pays, { amount, cap: p.cap ?? Infinity, key: pays.length ? `bounty#${pays.length}` : 'bounty' }] };
+        const had = m.bounty || { amount: 0, cap: 0 };   // (its total: Run.growTotal.bounty)
+        m.bounty = { every: p.every, far: p.far, stat: key, amount: had.amount + amount, cap: had.cap + (p.cap ?? Infinity) };
       };
     } },
   ghosts: { doc: '`chance` that a bug you clear rises as a glowing ghost for `time` s: it flies (`speed` m/s) at the nearest bug, slams it for `dmg` times your power, bounces off and goes again after `rest` s. At most `most` at once. Copies add their chances.', props: { chance: 0.1, time: 8, dmg: 0.6, speed: 0.5, rest: 0.5, most: 5 }, make: (_, p) => (m) => { m.ghosts = { ...p, chance: (m.ghosts?.chance || 0) + p.chance }; } },
@@ -2436,7 +2425,7 @@ export const TREASURE_WORDS = {
     },
   },
   'heal-on-treasure': {
-    doc: 'Each Treasure you take (a pick, a Trade, a Gamble; not a Twin Cherries copy) gives back `share` of your max Health at once (0.25 = 25%), this one included.',
+    doc: 'Each Treasure you take (a pick, a Trade, a Gamble; not a Twin Cherries level) gives back `share` of your max Health at once (0.25 = 25%), this one included.',
     args: ['share'],
     make: ([n]) => {
       if (!(n > 0 && n <= 1)) throw new Error('heal-on-treasure: share must be above 0 and at most 1');
@@ -2444,7 +2433,7 @@ export const TREASURE_WORDS = {
     },
   },
   'heal-on-crit': {
-    doc: 'Each Crit gives back `health` Health. Extra copies add `per-stack` (default: the same again).',
+    doc: 'Each Crit gives back `health` Health. Each level past the first adds `per-stack` (default: the same again).',
     args: ['health'],
     props: { 'per-stack': null },
     make: ([n], p) => {
@@ -2520,37 +2509,28 @@ export const TREASURE_WORDS = {
     },
   },
   'still-heal': {
-    doc: 'After standing still on the ground for `wait` s, a floor zone of `radius` m opens under you and heals `share` (0.05 = 5%) of your max Health a second while you stay in it. Extra copies add `per-stack`.',
-    args: ['share'],
-    props: { 'per-stack': 0.025, wait: 1, radius: 0.12 },
-    make: ([share], p) => {
-      if (!(share > 0 && p['per-stack'] >= 0 && p.wait > 0 && p.radius > 0)) throw new Error('still-heal: share, wait and radius must be above 0, and per-stack 0 or more');
-      return (m) => {
-        const s = m.stillHeal;
-        m.stillHeal = s ? { ...s, share: s.share + p['per-stack'], radius: Math.max(s.radius, p.radius) } : { share, perStack: p['per-stack'], wait: p.wait, radius: p.radius };
-      };
+    doc: 'After standing still on the ground for `wait` s, a floor zone of `radius` m opens under you and heals `health` Health a second while you stay in it.',
+    args: ['health'],
+    props: { wait: 2, radius: 0.12 },
+    make: ([health], p) => {
+      if (!(health > 0 && p.wait > 0 && p.radius > 0)) throw new Error('still-heal: health, wait and radius must be above 0');
+      return (m) => { m.stillHeal = { health: (m.stillHeal?.health || 0) + health, wait: p.wait, radius: p.radius }; };
     },
   },
   'bomb-on-hit': {
-    doc: '`chance` that a hit attaches a bomb to the bug; after `fuse` s (or when it dies) it blasts bugs within `radius` m for `dmg` times your Attack damage. Copies add their chances.',
-    props: { chance: 0.05, dmg: 1.8, fuse: 1.5, radius: 0.09 },
+    doc: 'Every `every`th hit attaches a bomb to the enemy; after `fuse` s (or when it dies) it blasts enemies within `radius` m for `dmg` times your Attack damage.',
+    props: { every: 20, dmg: 3, fuse: 1.5, radius: 0.09 },
     make: (_, p) => {
-      if (!(p.chance > 0 && p.chance <= 1 && p.dmg > 0 && p.fuse > 0 && p.radius > 0)) throw new Error('bomb-on-hit: chance must be in (0, 1], and dmg, fuse and radius above 0');
-      return (m) => {
-        const b = m.bombOnHit;
-        m.bombOnHit = b ? { ...b, chance: Math.min(1, b.chance + p.chance), dmg: Math.max(b.dmg, p.dmg), radius: Math.max(b.radius, p.radius) } : { ...p };
-      };
+      if (!(Number.isInteger(p.every) && p.every >= 1 && p.dmg > 0 && p.fuse > 0 && p.radius > 0)) throw new Error('bomb-on-hit: every must be a whole number, 1 or more, and dmg, fuse and radius above 0');
+      return (m) => { m.bombOnHit = { ...p }; };
     },
   },
   'missile-on-hit': {
-    doc: '`chance` that a hit fires a homing rocket at `speed` m/s (turning up to `turn` rad/s for `life` s) for `dmg` times your Attack damage. Copies add their damage.',
-    props: { chance: 0.1, dmg: 2.5, speed: 0.65, turn: 8, life: 2.5 },
+    doc: 'Every `every`th hit fires a homing rocket at `speed` m/s (turning up to `turn` rad/s for `life` s) for `dmg` times your Attack damage.',
+    props: { every: 10, dmg: 2.5, speed: 0.65, turn: 8, life: 2.5 },
     make: (_, p) => {
-      if (!(p.chance > 0 && p.chance <= 1 && p.dmg > 0 && p.speed > 0 && p.turn > 0 && p.life > 0)) throw new Error('missile-on-hit: chance must be in (0, 1], and dmg, speed, turn and life above 0');
-      return (m) => {
-        const r = m.missileOnHit;
-        m.missileOnHit = r ? { ...r, chance: Math.max(r.chance, p.chance), dmg: r.dmg + p.dmg } : { ...p };
-      };
+      if (!(Number.isInteger(p.every) && p.every >= 1 && p.dmg > 0 && p.speed > 0 && p.turn > 0 && p.life > 0)) throw new Error('missile-on-hit: every must be a whole number, 1 or more, and dmg, speed, turn and life above 0');
+      return (m) => { m.missileOnHit = { ...p }; };
     },
   },
   'cooldown-scale': {
@@ -2650,25 +2630,25 @@ export const REACH = {
   // bugs, Elites and the Boss: the card says "enemies"
   all: ['ring', 'zap', 'marble', 'swatter', 'geyser', 'lash', 'bubble-ring', 'dash', 'cone', 'shards', 'cloud', 'pass-stacks', 'blob', 'splash', 'turret', 'orb', 'big', 'sweep', 'bolt',
     'pierce', 'echo-bubble', 'giant-bubble', 'pin-on-crit', 'zap-on-pop', 'rear-shot', 'landing-burn', 'wake-bubble', 'reflect', 'venom', 'reach-sweetspot', 'pin-on-stings', 'polyps', 'rebound',
-    'fire-trail', 'wake', 'tether', 'shield-burst', 'touch-sting', 'touch-zap', 'orbit-lights', 'beam', 'aura', 'stomp', 'elite-damage', 'fresh-damage', 'close-damage', 'far-damage', 'high-damage',
+    'fire-trail', 'wake', 'tether', 'brick', 'mark-on-hit', 'landing-shockwave', 'shield-burst', 'touch-sting', 'touch-zap', 'orbit-lights', 'beam', 'aura', 'stomp', 'elite-damage', 'fresh-damage', 'close-damage', 'far-damage', 'high-damage',
     'spotlight', 'overkill', 'bleed-on-hit', 'bomb-on-hit', 'missile-on-hit', 'idle-flash', 'focus-ramp', 'spread-in-range', 'random-status', 'split-on-hit', 'splash-shots', 'big-splash',
     'charged-shot', 'homing', 'prism-node', 'turret-relay', 'element-up', 'burn-ramp', 'refresh-all', 'wish'],
-  // ordinary bugs only: "Not Elites or the Boss."
-  bugs: ['puddle', 'grab', 'whirl', 'mark-on-hit', 'dodge-slip', 'landing-shockwave', 'squeak-when-hit', 'toy-mouse', 'burst-on-kill', 'bug-speed', 'spread-statuses', 'night-light', 'bounty', 'ghosts',
+  // ordinary bugs only: the card says "bug"
+  bugs: ['puddle', 'grab', 'whirl', 'squeak-when-hit', 'toy-mouse', 'burst-on-kill', 'bug-speed', 'spread-statuses', 'night-light', 'bounty', 'ghosts',
     'swat', 'decoy', 'status-damage', 'status-taken', 'chill-to-freeze', 'ground-lock', 'slide-on-hit', 'gild', 'pushed-hits', 'trap-on-hit', 'wanted', 'ink', 'glide'],
-  'no-elites': ['brick'],               // bugs and the Boss: "Not Elites."
   'no-boss': ['execute', 'percent-dot'],   // bugs and Elites: "Not the Boss." or "Elites too."
   // no enemy by itself: your stats and your attack's own numbers, XP and picks, or a block word (what is in the block says)
   none: ['reach-flare', 'xp', 'heal', 'next-crits', 'next-attack', 'golden-bubble', 'crit', 'shot-speed', 'extra-jumps', 'on-attack', 'distance-xp', 'health-drain', 'when-hit',
     'sting-count', 'rebirth', 'shield-recharge', 'shield-full-damage', 'health-to-shield', 'no-regen', 'adorn', 'death-save', 'damage-taken', 'land-heal', 'heal-on-kill', 'leave-on-kill',
     'crumb-on-kill', 'dodge-cap', 'xp-reach', 'stat', 'per', 'while', 'turret-element', 'turret-up', 'turret-on', 'on-kill-of', 'nth-attack', 'stack-buff', 'xp-mult',
     'card-rarity', 'card-choices', 'lucky-save', 'end-sweep', 'twin-copy', 'crit-per-luck', 'heal-on-hit', 'grow-on-kills', 'elite-bonus', 'more-treasures', 'wanted-up', 'roll-damage', 'broadside',
-    'treasure-respin', 'spin-match', 'spin-option', 'chest-rarity-mult', 'stack-cap', 'on-stack', 'on-treasure', 'on-treasure-stats', 'treasure-save', 'hit-less', 'boss-levels', 'more-bugs', 'every',
+    'treasure-respin', 'spin-match', 'spin-option', 'chest-rarity-mult', 'on-treasure-level', 'on-treasure', 'on-treasure-stats', 'treasure-save', 'hit-less', 'boss-levels', 'more-bugs', 'every',
     'splash-reflect', 'wobble', 'travel-boost', 'heal-on-treasure', 'heal-on-crit', 'crit-damage', 'regen-mult', 'first-treasure-bonus', 'elite-jump', 'still-heal', 'cooldown-scale',
     'fall-slow', 'attack-scale', 'wall-spring', 'skip-treasure', 'treasure-reroll', 'extra-rerolls', 'ripen-xp'],
 };
 // Words whose settings change who they reach, from the .kdl node (undefined: as REACH says)
 export const REACH_BY = {
+  'landing-shockwave': ({ props: p }) => (p.dmg === 0 ? 'bugs' : undefined),   // only the gust
   ring: ({ props: p }) => (p.dmg === 0 && !p.chill && !p.slow && !p.stun ? 'bugs' : undefined),   // only a shove or a Freeze
   dash: ({ props: p }) => (p.dmg ? undefined : 'none'),   // only your speed
   'element-up': ({ props: p }) => (Object.keys(p).every((k) => k === 'collision') ? 'bugs' : undefined),   // a Gust shoves only bugs
@@ -2681,7 +2661,7 @@ export const REACH_BY = {
 export const BUGS_PART = {
   'on-kill-of': /When an? [^:]*\bbug\b[^:]* dies\b/, 'element-up': /When an? [^:]*\bbug\b[^:]* dies\b/,   // (an Elite or the Boss dying sets off no on-kill-of and spreads no Burn)
   wanted: /Wanted bugs/, 'status-taken': /ed bugs do \d+% less damage/,
-  ring: /shoves? bugs/, reflect: /shoves bugs/, dash: /shoves bugs/, geyser: /throws bugs up/, stomp: /Stuns bugs/, swatter: /nearest flying bug/,
+  ring: /shoves? bugs/, reflect: /shoves bugs/, dash: /shoves bugs/, geyser: /lifting bugs into the air/, stomp: /Stuns bugs/, swatter: /nearest flying bug/,
   wake: /mak(es|ing) bugs \d+% slower/,   // (Elites and the Boss: the 10% any slow does to them, --boss-chill)
 };
 

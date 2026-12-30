@@ -36,14 +36,14 @@ export const BODIES = {
   redEnvelope: { body: 'claimFeather', start: () => G().run.eliteDefeated({ kind: 'mug', name: 'The Mug', spec: { kind: 'mug', area: 'test' }, base: near(0.2, 0), r: 0.04 }) },
   domino: { body: 'sporeCap', bugs: () => { roachAt(0.1, 0, { still: true, hp: 5 }); roachAt(0.2, 0.02); roachAt(0.12, 0.1); }, start: () => { G().run.bubbles.ignite(target(), 10, null); bus.emit('damage_taken', { targetId: target().id, amount: 999, source: 'story' }); } },
   dustpan: { body: 'sporeDrift', start: () => killed(0.1) },
-  meatball: { body: 'paleGrub', start: () => killed(0.1) },
+  meatball: { body: 'paleGrub', start: () => { for (let i = 0; i < 10; i++) killed(0.1); } },
 };
 
 // (the Lego Brick and the Marble meet no bug here: treasures/brick and treasure-feel/marble-roll prove their damage)
 // what each other one lands on the bug by it, as a share of your Attack damage: the same in both worlds
 const HITS = {
-  'toyMouse toy-mouse': '5', 'fairyLights orbit-lights': '1.5', 'magnifier beam': '0.3', 'glowStick aura': '0.11', 'popRocks bomb-treasure': '1', 'toyRocket missile-treasure': '1.39',
-  'flySwatter swatter': '2', 'bathBomb geyser': '2', 'guitarPick ring': '2', 'newtonsCradle cradle': '3.89',
+  'toyMouse toy-mouse': '5', 'fairyLights orbit-lights': '1.5', 'magnifier beam': '0.3', 'glowStick aura': '0.11', 'popRocks bomb-treasure': '1.67', 'toyRocket missile-treasure': '1.39',
+  'flySwatter swatter': '2', 'bathBomb geyser': '2.22', 'guitarPick ring': '1.67', 'newtonsCradle cradle': '3.89',
 };
 const differ = (hits) => Object.keys({ ...HITS, ...hits }).filter((k) => hits[k] !== HITS[k]);
 

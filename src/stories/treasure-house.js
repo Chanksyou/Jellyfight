@@ -36,7 +36,7 @@ story('treasures/swatter-two-copies', {
 });
 
 story('treasures/geyser', {
-  about: 'geyser (Bath Bomb, every 6 s): a bath bomb is lobbed onto the biggest crowd (three bugs together, not the lone one nearer), fizzes for 0.6 s showing its reach, then erupts: each bug in it takes 3.6x Attack damage (2x power), is thrown up off the floor and Stunned until it lands; the lone bug is untouched.',
+  about: 'geyser (Bath Bomb, every 6 s): a bath bomb is lobbed onto the biggest crowd (three bugs together, not the lone one nearer), fizzes for 0.6 s showing its reach, then erupts: each bug in it takes 400% Attack damage, is thrown up off the floor and Stunned until it lands; the lone bug is untouched.',
   setup() { setupFight({ bubbles: false, lash: false }); give('bathBomb'); roachAt(0.1, 0); for (const [x, z] of [[-0.25, 0], [-0.27, 0.03], [-0.23, -0.03]]) roachAt(x, z); },
   play() {
     const { run, enemies } = G(), [lone, ...crowd] = enemies.list, log = record('damage_taken'), H = run.gadgets.house;
@@ -45,30 +45,27 @@ story('treasures/geyser', {
     step(60 * 8, () => { if (H.bombs.length) { lobbed = 1; disc ||= H.bombs[0].disc.visible; } return dmgBy(log, 'geyser').length > 0; });
     const hits = dmgBy(log, 'geyser'), ids = hits.map((d) => d.targetId);
     let peak = 0; step(20, () => { peak = Math.max(peak, crowd[0].pos.y - floor); });
-    return ok(lobbed && disc && hits.length === 3 && crowd.every((e) => ids.includes(e.id)) && !ids.includes(lone.id) && hits.every((d) => Math.abs(d.amount - run.power * 2) < 1e-6) && peak > 0.02 && crowd[0].stunT > 0,
+    return ok(lobbed && disc && hits.length === 3 && crowd.every((e) => ids.includes(e.id)) && !ids.includes(lone.id) && hits.every((d) => Math.abs(d.amount / run.S.bubbleDamage - 4) < 0.001) && peak > 0.02 && crowd[0].stunT > 0,
       { lobbed, disc, hits: hits.length, lone: ids.includes(lone.id), peak: +peak.toFixed(3), stun: crowd[0].stunT });
   },
 });
 
 story('treasures/puddle', {
-  about: 'puddle (Ice Cube, every 6 s): an ice cube melts into a puddle at your feet; a bug walking onto it skids, takes 1.8x Attack damage and is Stunned 0.5 s (once a puddle); you swim 25% faster while on it (while "wet") and not off it. No frost, no slow.',
+  about: 'puddle (Ice Cube, every 6 s): an ice cube melts into a puddle at your feet; a bug walking onto it takes 200% Attack damage (once a puddle) and is 50% slower while on it, not Stunned; at level 2 it is slowed as much, Stunned 1 s and takes 300%.',
   setup() { setupFight({ bubbles: false, lash: false }); give('iceCube'); },
   play() {
-    const { run, enemies, player } = G(), H = run.gadgets.house, st = record('status_applied'), speed0 = run.S.moveSpeed;
-    step(60 * 6, () => H.puddles.length > 0);
-    step(30);   // spread out
-    const wet = H.wetNow, wetSpeed = run.S.moveSpeed, dmg = record('damage_taken');
-    const bug = spawn('roach', near(0.05, 0), { hp: 9999 });   // a walker on the puddle
-    step(10);
-    const stuns = st.filter((s) => s.targetId === bug.id && s.status === 'stun');
-    step(60);
-    const once = st.filter((s) => s.targetId === bug.id && s.status === 'stun').length;
-    player.position.x += 0.5; step(2);
-    const hurt = dmg.filter((d) => d.targetId === bug.id && d.source === 'puddle'), hurtOk = hurt.length === 1 && Math.abs(hurt[0].amount - run.power) < 1e-6;
-    const dry = !H.wetNow && Math.abs(run.S.moveSpeed - speed0) < 1e-6;
-    const frosty = st.some((s) => s.status === 'slow' || s.status === 'chill');
-    return ok(wet && Math.abs(wetSpeed - speed0 * 1.25) < 1e-6 && stuns.length === 1 && stuns[0].duration === 0.5 && once === 1 && hurtOk && dry && !frosty && enemies.list.length === 1,
-      { wet, speed0, wetSpeed, hurt: hurt.map((d) => d.amount), power: run.power, stuns: stuns.length, once, dry, frosty });
+    const { run, enemies } = G(), H = run.gadgets.house, st = record('status_applied'), dmg = record('damage_taken');
+    const meet = () => {
+      step(60 * 7, () => H.puddles.length > 0); step(30);   // spread out
+      const bug = spawn('roach', near(0.05, 0), { hp: 9999 }), n = dmg.length;   // a walker on the puddle
+      step(10); const slow = bug.wadeT > 0 ? bug.wadeK : 0; step(60);
+      const hurt = dmg.slice(n).filter((d) => d.targetId === bug.id && d.source === 'puddle');
+      return { slow, stuns: st.filter((s) => s.targetId === bug.id && s.status === 'stun').map((s) => s.duration).join(), hits: hurt.length, times: Math.round(hurt[0]?.amount / run.S.bubbleDamage * 100) / 100 };
+    };
+    const one = meet();
+    enemies.clear(); run.gadgets.reset(); give('iceCube');
+    const two = meet();
+    return ok(one.slow === 0.5 && one.stuns === '' && one.hits === 1 && one.times === 2 && two.slow === 0.5 && two.stuns === '1' && two.hits === 1 && two.times === 3, { one, two });
   },
 });
 
