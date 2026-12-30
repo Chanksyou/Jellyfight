@@ -25,7 +25,7 @@ export function kitSheet() {
       <button class="ui-btn ui-btn--icon" aria-label="Settings">${icon('gear')}</button><button class="ui-btn" disabled>${icon('lock')}Locked</button></div>`),
     box('Header and panel', `<div class="ui-panel" style="box-shadow:none"><div class="ui-header"><h2>Treasure book</h2>
       <button class="ui-btn ui-btn--icon" aria-label="Close">${icon('close')}</button></div><p class="ui-text">A panel is solid and a little see-through.</p></div>`),
-    box('Cards', `<div style="display:grid;gap:8px">${[['common', '💍', 'Gold Ring', 'Damage <b>+10%</b>.', '×2'], ['rare', '🧲', 'Fridge Magnet', 'Pull XP from <b>+40%</b> farther.', ''],
+    box('Cards', `<div style="display:grid;gap:8px">${[['common', '💍', 'Gold Ring', 'Damage <b>+10%</b>.', '2'], ['rare', '🧲', 'Fridge Magnet', 'Pull XP from <b>+40%</b> farther.', ''],
       ['epic', '🕯️', 'Candle', 'Every <b>3 s</b> a ring of fire deals <b>8</b>.', ''], ['legendary', '🌙', 'Night-Light', 'While lit: <b>+40%</b> Fire rate, <b>+0.5</b> Health a second.', '']]
       .map(([r, i, n, t, c]) => `<button class="ui-card" data-rarity="${r}"><span class="ui-card-icon">${i}</span><span class="ui-card-rarity">${r}</span><h3 class="ui-card-name">${n}</h3><p class="ui-card-body">${t}</p>${c ? `<span class="ui-card-count">${c}</span>` : ''}</button>`).join('')}</div>`),
     box('Tiles', `<div ${row}><button class="ui-tile">${icon('book')}Book</button><button class="ui-tile">${icon('medal')}Achievements</button><button class="ui-tile">${icon('trophy')}Leaderboard</button><button class="ui-tile">${icon('pearl')}Shop</button></div>`),
@@ -120,7 +120,7 @@ const kitStory = (phone) => ({
 story('ui/kit', kitStory(false));
 
 story('ui/illustrated-icons', {
-  about: 'The HUD and pickup use different sheets, stacked counts survive, and matching IDs in other families keep their own symbols.',
+  about: 'The HUD and pickup use different sheets, level numbers survive, and matching IDs in other families keep their own symbols.',
   setup() { fresh({ elites: false }); },
   async play() {
     const { run } = G();
@@ -137,7 +137,7 @@ story('ui/illustrated-icons', {
     };
     const small = await read(tile), large = await read(run.ui.pop);
     const distinct = art('jellies', 'prism', 'A') !== 'A' && art('treasures', 'prism', 'B') === 'B';
-    return ok(distinct && tile.querySelector('sub')?.textContent === '×2'
+    return ok(distinct && tile.querySelector('sub')?.textContent === '2'
       && small.join() === '740,370,100%' && large.join() === '1360,680,100%', { small, large, distinct });
   },
 });
@@ -164,7 +164,7 @@ story('ui/illustrated-feedback', {
 });
 
 story('ui/stack-bumps-on-landing', {
-  about: 'A second copy keeps the original icon visible and waits for the flight before bumping the count.',
+  about: 'A second level keeps the original icon visible and waits for the flight before bumping the number.',
   setup() { fresh({ elites: false }); },
   async play() {
     const { run } = G(), h = run.hud, t = TREASURES.find((x) => x.levels.length > 1);
@@ -172,7 +172,7 @@ story('ui/stack-bumps-on-landing', {
     const flight = run.treasureSlot(t);
     h.setItems([{ ...t, count: 2 }]);
     await Promise.resolve();
-    const tile = h.$('.items span'), count = tile.querySelector('sub');
+    const tile = h.$('.items').querySelector('span'), count = tile.querySelector('sub');   // (h.$ keeps what it first found: an icon since replaced)
     const held = tile.classList.contains('jf-landing') && getComputedStyle(tile).opacity === '1' && getComputedStyle(count).animationName === 'none';
     flight?.done();
     const landed = !tile.classList.contains('jf-landing') && count.classList.contains('bump');

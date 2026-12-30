@@ -283,11 +283,11 @@ story('treasures/mark-on-hit-levels', {
   },
 });
 story('treasures/crit', {
-  about: 'crit (Nail Clipper, 12%): now and then a hit does double damage, well under half of them.',
+  about: 'crit (Nail Clipper, 10%): now and then a hit does double damage, well under half of them.',
   setup() { setupFight({ lash: false }); give('nailClipper'); roachAt(0, -0.15); },
   play() {
     const log = record('damage_taken'), pop = G().run.stats.bubbleDamage, e = G().enemies.list[0], home = e.pos.clone();
-    // held in range: a crit's bigger shove (knockFor) would push it out. A minute (~100 hits): at 12% none crit 1 time in 350,000 (20 s, ~34 hits: 1 in 77)
+    // held in range: a crit's bigger shove (knockFor) would push it out. A minute (~100 hits): at 10% none crit 1 time in 38,000
     step(60 * 60, () => { e.pos.copy(home); });
     const hits = dmgBy(log, 'bubble'), crits = hits.filter((d) => Math.abs(d.amount - pop * 2) < 1e-6).length;
     return ok(hits.length > 60 && crits > 0 && crits < hits.length * 0.5, { hits: hits.length, crits });

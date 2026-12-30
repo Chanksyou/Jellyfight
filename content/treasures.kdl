@@ -653,7 +653,7 @@ treasure "pocketWatch" needs-cooldown=#true name="Pocket Watch" icon="⏱️" ra
     cooldown-scale 0.75
 }
 
-// --- one of a kind (Epic, stack=1): each changes one rule of how you play
+// --- one of a kind (Epic, one level): each changes one rule of how you play
 treasure "feather" name="Feather" icon="🕊️" rarity="epic" text="You fall 60% slower." {
     fall-slow 0.4
 }

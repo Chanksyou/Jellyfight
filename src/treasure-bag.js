@@ -58,7 +58,7 @@ export function bagRows(run) {
     const t = TREASURES.find((x) => x.id === id);
     if (!t) continue;
     const top = t.levels.length, at = Math.min(run.owned.count(id), top), tag = top > 1 ? `Level ${at}${at === top ? ' (max)' : ''}` : '';
-    rows.push({ id, icon: t.icon, name: t.name, tag, text: t.levelText[at - 1], lines: growing(run, id) });
+    rows.push({ id, icon: t.icon, name: t.name, level: at, tag, text: t.levelText[at - 1], lines: growing(run, id) });
   }
   return rows;
 }

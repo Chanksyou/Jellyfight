@@ -246,6 +246,7 @@ const CSS = `
 .jf-pick:has(.ui-card:focus-visible) .ui-card:not(:focus-visible) { transform: scale(.975); opacity: .76; }
 .jf-cards .ui-card:focus-visible .jf-card-glint { opacity: .65; }
 .jf-cards .ui-card-icon { width: 54px; height: 54px; font-size: 44px; }
+.jf-cards .ui-card b { white-space: nowrap; }   /* "10 s" stays on one line */
 .jf-cards .ui-card-name b { color: var(--ui-mint); font-weight: inherit; }
 .jf-cards .ui-card-body { color: var(--ui-ink); }
 .jf-card.ui-enter { animation-fill-mode: backwards; animation-delay: var(--d, 0ms); }
