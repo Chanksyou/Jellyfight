@@ -344,7 +344,7 @@ class Mire {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt;
     U.uT.value = this.t; this.wind.set(this.t); this.sigh.update(this.t, dt); U.uJ.value.copy(P); wake(U, P, dt); U.uJellyColor.value.copy(color);
-    renderer.getDrawingBufferSize(this.size); this.scale.value = this.size.y; this.rim.near(P, high ? 1.8 : 0.9);
+    renderer.getDrawingBufferSize(this.size); this.scale.value = this.size.y; this.rim.near(P, high ? 1.8 : 0.9, camera);
     if (dt > 0) {
       const step = Math.hypot(P.x - this.last.x, P.z - this.last.z), near = P.y - this.land.at(P.x, P.z) < 0.03;
       if (step > 0.6) { this.last.copy(P); this.reset(P); }   // put somewhere else (a new run)

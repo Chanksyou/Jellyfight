@@ -374,7 +374,7 @@ class Jungle {
   constructor(parts) {
     Object.assign(this, parts);
     const { root, uniforms, spots, random, land, weave } = this, { at } = land;
-    this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), PLANTS, () => ({ kinds: RICH_PLANTS, spots: this.wild(RICH_PLANTS) }));
+    this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), PLANTS, () => ({ kinds: RICH_PLANTS, spots: this.wild(RICH_PLANTS) }), Object.keys(PLANTS).filter((name) => !PLANTS[name].hang && !PLANTS[name].whole));
     const each = (name, f) => { const s = spots[name]; for (let i = 0; i < s.length; i += 8) f({ x: s[i], y: s[i + 1], z: s[i + 2], size: s[i + 3], ready: 0, full: 0 }); };
 
     // Puffcaps answer a pulse with a breath of nectar
@@ -566,7 +566,7 @@ class Jungle {
     }
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.animals.scale.value = this.size.y;
     this.rain.update(dt, P, low, this);
-    this.rim.near(P, high ? 1.8 : 0.8); this.afar.update(camera.position);
+    this.rim.near(P, high ? 1.8 : 0.8, camera); this.afar.update(camera.position);
     if (dt > 0) {
       // the jelly presses down what it swims over, and every few steps sets off a pulse
       const step = Math.hypot(P.x - this.last.x, P.z - this.last.z);
@@ -611,6 +611,7 @@ class Jungle {
     this.meadow.enrich(high && !this.spare);
     if (drawn !== this.drawn) { this.drawn = drawn; this.rest = Math.max(0, drawn - (this.meadow.triangles || 0) - this.floor.triangles); }   // (all but the plants, as the last frame was drawn)
     const room = this.meadow.rich ? RICH.room : Math.min(ROOM, PICTURE - this.rest);
+    this.meadow.pictured(!low, renderer, camera, this.size.y);
     this.meadow.update(camera, dt, low ? 0.45 : 1, room);
     this.floor.update(this.meadow.jumped ? 9 : dt, P, camera, room - this.meadow.triangles);
     this.beams.update(dt, P, camera, low);

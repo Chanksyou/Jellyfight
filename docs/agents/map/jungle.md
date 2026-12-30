@@ -66,6 +66,9 @@ Wading slows the jelly by `wade` in `src/config.js`
 
 `src/jungle-plants.js` (`PLANTS`: a new plant is one entry;
 `REGIONS`: what grows best in each corner, and the colour it lends),
+`src/jungle-pictures.js` (`Pictures`: from `--jungle-picture-from` on the jungle's plants are flat pictures, drawn at load by the plants' own shaders and all one draw, on a phone and on Medium;
+a new plant gets its picture by itself;
+story `jungle/far-plants-are-pictures`),
 `src/jungle-company.js` (`COMPANY`: which plants stand together: each kind's layer, how wide its colonies are and what ground, water, rock or taller plant it keeps to;
 how much grows stays `many` and `where` in `PLANTS`;
 story `jungle/plants-keep-company`),
