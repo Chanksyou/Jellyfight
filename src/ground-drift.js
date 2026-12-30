@@ -84,7 +84,8 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
     const dx = at(x + 0.06, z) - at(x - 0.06, z), dz = at(x, z + 0.06) - at(x, z - 0.06);
     const slope = Math.hypot(dx, dz) / 0.12, a = Math.atan2(dx, -dz) + random() * 0.48 - 0.24;
     const c = Math.cos(a), s = Math.sin(a);
-    if (slope > 0.62 && many(rocks) < (pale ? 1710 : 3600)) {
+    // (the salt is within 3,000 triangles of its phone budget once its rivers run: shore/a-phone-can-draw-it)
+    if (slope > 0.62 && many(rocks) < (pale ? 750 : 3600)) {
       const size = (0.038 + 0.05 * random()) / Math.max(1, Math.min(1.9, slope * 1.1));
       for (let j = -1; j <= 1; j++) {
         const u = j * size * (0.85 + random() * 0.55), w = size * random() * 0.65;
@@ -92,7 +93,7 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
         if (!bare(X, Z)) ledge(X, Z, a + random() * 0.6 - 0.3, size * (j ? 0.35 + 0.52 * random() : 1));
       }
     }
-    if (pale && slope < 0.38 && many(shells) < 1830 && pieces() < 0.29) {
+    if (pale && slope < 0.38 && many(shells) < 750 && pieces() < 0.29) {
       const n = 2 + Math.floor(pieces() * 3);
       for (let j = 0; j < n; j++) {
         const d = pieces() * 0.24 - 0.12;
