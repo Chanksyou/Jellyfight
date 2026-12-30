@@ -1473,7 +1473,7 @@
   --coast-rose: #b0707f;         --coast-apricot: #e0a088;       --coast-belt: #80658a;        /* the dawn: over the light, in it, and the hem of the shadow across from it */
   --coast-air-cloud: 0.8;        --coast-air-morning: 0.9;       /* how much cloud; how bright the last star is */
   /* (its Elites' and its Boss's own values stand under their names at the end of the coast's block) */
-  --coast-quiet: 0.12;           /* how far all the strand's scenery sinks into its haze, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the long wave, the slipping sand and the sinking sand */
+  --coast-quiet: 0.14;           /* how far all the strand's scenery sinks into its haze, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the long wave, the slipping sand and the sinking sand */
   --haze-coast: 0.13;            --haze-color-coast: #4a5a82;    --coast-mist: 0.5;  --coast-mist-color: #7484a6;  --coast-mist-wade: 0.24 0.74;
   --coast-sand: #a2988c;         --coast-sand-low: #625d5c;      --coast-sand-dune: #b0a392;   /* the sand: where it is pale, in its hollows, and blown clean on the dunes */
   --coast-grit: 6 0.9 1 1.3;   /* the scans of real sand and rock close up: how many to a metre, how strong their light and dark, their slopes, and how far off they are gone (m) */
