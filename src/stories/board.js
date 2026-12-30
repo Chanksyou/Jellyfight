@@ -188,7 +188,7 @@ story('board/each-score-names-its-world', {
   },
 });
 
-// --- Deep End runs on the one leaderboard (worker/index.js world_board reads board and deep_board together)
+// --- Deep End runs on the one leaderboard (worker/index.js open_board reads board and deep_board together)
 const deepFixture = () => { const f = fixture(), deepRow = row(0, 'fire', 62000, { depth: 18, name: 'Abyss' }), low = row(1, 'normal', 30000, { depth: 4, won: false, acts: 3 });
   return { ...f, all: { ...f.all, top: [deepRow, ...f.all.top] }, champions: { ...f.champions, top: [deepRow, low, ...f.champions.top.filter((r) => r.jelly !== 'fire' && r.jelly !== 'normal')] } }; };
 const buttonsText = () => [...modal().querySelectorAll('.btns button')].map((b) => b.textContent.trim());

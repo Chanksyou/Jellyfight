@@ -416,7 +416,7 @@ Its address is <https://jellyrun.org> (a custom domain on that Worker).
 The Worker's old address, `jelly-fight.nycjfc.workers.dev`, sends players to jellyrun.org with their saves in the link (`src/rename.js`), since a browser keeps saves per address.
 The Worker serves the game's files from Cloudflare's CDN and answers `api/scores` (`worker/index.js`) from a D1 database called `jelly-fight-scores`, so anyone can post a score: signed in or not, any organization.
 `src/leaderboard.js` uses that; only the old claude.ai copy (v361) uses the artifact's database.
-A score is only accepted when it is the last act of a run its player logged in `run_summaries` and that run looks playable (`checkRun` in `worker/index.js`: acts follow on and finished, believable levels, acts 1-3 lasting 250 s or more, no treasure past 5 copies), so a score typed into the browser's console no longer lands on its own.
+A score is only accepted when it is the last act of a run its player logged in `run_summaries` and that run looks playable (`checkRun` in `worker/index.js`: acts follow on and finished, believable levels, acts 1-3 lasting 250 s or more, no treasure past 5 copies, a jelly type the game has, not Easy mode, and no more play time than the server's own clock saw between the run's first and last report), so a score typed into the browser's console no longer lands on its own.
 The Worker also rebuilds the score from those logged acts (`src/score.js`), so a posted score must match them, and it keeps each player's best run per season and jelly type in its `board` table.
 The death and win screens' beta bubble posts what a player types to `api/feedback`, kept in the same database's `feedback` table (only on the game's own site; there is no way to read it over the API).
 To read it, open Cloudflare's dashboard, Storage & Databases, D1, `jelly-fight-scores`, Console, and run `SELECT datetime(at / 1000, 'unixepoch') AS sent, text, build, act, won, score, device FROM feedback ORDER BY at DESC LIMIT 100;` (or the same query with `npx wrangler d1 execute jelly-fight-scores --remote --command "…"`).
@@ -436,7 +436,7 @@ Historical records remain in `runs`; [Run data](docs/agents/run-data.md) explain
   Wrangler creates the D1 database on the first deploy (no ID to paste), and the Worker creates its tables on the first request.
 - **What's served:** the repo root, minus what `.assetsignore` lists (`tests/`, `tools/`, `worker/`, the config, the docs, and the unused whole-apartment models).
 - **The board's rules:** a player is a random id kept in their browser, and the board only ever sends back your own (an id is all it takes to post as that player).
-  Scores are capped at 62,000 (the most a run can score, `src/score.js`), names are trimmed to 20 characters with HTML stripped, and each player can post once every 15 s and each address once every 5 s (addresses are stored only as a salted hash; set an `IP_SALT` secret on the Worker to choose your own salt).
+  Scores are capped at 62,000 (the most a run can score, `src/score.js`), names are trimmed to 20 characters with HTML and invisible characters stripped, and each player can post once every 15 s and each address once every 5 s (addresses are stored only as a salted hash; set an `IP_SALT` secret on the Worker to choose your own salt).
   Scores come from the player's browser, so this stops casual cheating, not a determined cheater.
 - **Try it locally:** `npx wrangler dev`, then open http://localhost:8787.
 
