@@ -59,7 +59,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1362';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1366';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -2143,7 +2143,8 @@ GAME.frame = (now) => {
   if (held && !holding) heldSince = now;
   if (held) playing = false;
   if (held !== holding) { holding = held; if (held) { hud.toast('Getting ready…', 60000); openVoice?.stop(); } else hud.untoast(); }   // (an act's opening stands still too: its voice picks up where it is)
-  const due = pacer.due(now, covered);
+  const hidden = !!menus.scene?.covers;                         // a new world's pick stands over the whole game (wild-pick.js): only its own pictures draw,
+  const due = pacer.due(now, covered && !menus.closing && !(hidden && menus.spinning));   // so its reels are kept time with at full rate; and play comes back at full rate as a pick ends
   if (playing) field.callback(now, !due); else field.rest();
   noteSilent(playing && !(count.left > 0) && run.startPicked && !(run.hintT > 0) && !run.hintAfter);   // once the opening pick and tips are done
   if (!due) return;
@@ -2158,7 +2159,7 @@ GAME.frame = (now) => {
   try {
     if (playing) adapt(ms);
     if (!held) GAME.step(dt);
-    if (!picking()) GAME.render();   // the pick screen covers the whole game: only its own pictures draw
+    if (!picking() && !hidden) GAME.render();   // the pick screen covers the whole game: only its own pictures draw
     lastWork = playing ? performance.now() - t0 : 0;   // the script time of the frame whose interval comes next
     if (playing) field.work(lastWork);
     frameFails = 0;

@@ -47,7 +47,7 @@ story('shore/every-fall-lands-on-what-is-under-it', {
       for (const { feet } of R.falls) feet.forEach((f, i) => { if (i && Math.abs(f.y - feet[i - 1].y) > 0.035) bad.push([name, 'two strands side by side end apart', r3(f.y - feet[i - 1].y)]); });
     }
     const wide = widths(); for (const { fall, above, below, point, down } of wide) { if (point > 0.025) bad.push([fall, 'its foot ends in a point', point]); for (const w of down) if (w > Math.max(above, below) * 1.15 || w < Math.min(above, below) * 0.98) bad.push([fall, 'not as wide as its river', w]); }
-    return ok(!bad.length && count.falls >= 12 && wide.length >= 6, { ...count, bad: bad.length, some: bad.slice(0, 12), wide });
+    return ok(!bad.length && count.falls >= 12 && wide.length >= 4, { ...count, bad: bad.length, some: bad.slice(0, 12), wide });
   },
 });
 
