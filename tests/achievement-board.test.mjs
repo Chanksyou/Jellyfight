@@ -557,12 +557,13 @@ test('checkRun refuses score facts no real act can have', async () => {
   assert.equal(one('died', 7000, { facts: { bossShare: null } }), 'unverified');
 });
 
-test('checkRun: a run lasts no longer than the server\'s own clock saw it, give or take the 40 s its first row may be held', () => {
+test('checkRun: a run lasts no longer than the server\'s own clock saw it, give or take the 2 minutes its first row may be late', () => {
   const run = (seconds) => { const [a, b] = [act(1, 'next-act', 12000, 12000), act(2, 'died', 19000, 7000)];   // 600 s of play
     return [{ ...a, at: 1000, updated_at: 1000 + seconds * 500 }, { ...b, at: 1000 + seconds * 500, updated_at: 1000 + seconds * 1000 }]; };
   assert.equal(checkRun(run(5000), 19000), null);      // paused for a long while
   assert.equal(checkRun(run(575), 19000), null);       // its first row came 25 s in
-  assert.equal(checkRun(run(550), 19000), 'unverified');
+  assert.equal(checkRun(run(485), 19000), null);       // and with no signal just then
+  assert.equal(checkRun(run(475), 19000), 'unverified');
   assert.equal(checkRun(run(300), 19000), 'unverified');   // each act fits the clock, the run does not
   assert.equal(checkRun([act(1, 'died', 7000, 7000)].map(({ at, ...a }) => a), 7000), 'unverified');
 });
@@ -588,6 +589,8 @@ test('a run that ended keeps its ending, a cleared act may still change, and an 
   assert.deepEqual(held(2), ['died', 305, undefined]);
   await save(2, 'next-act'); await save(2, 'won');
   assert.deepEqual(held(2), ['died', 305, undefined]);
+  await save(4, 'won'); await save(4, 'died');               // the page dropped during the last Boss's ending, and the fight lost the second time
+  assert.equal(held(4)[0], 'died');
 });
 
 test('a board row\'s level, kills, time and body are the logged run\'s', async () => {

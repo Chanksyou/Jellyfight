@@ -282,8 +282,9 @@ const MAX_COPIES = 5;                    // no treasure stacks past 5 (content/t
 // content/jellies.kdl's jelly types (tests check these match)
 export const JELLIES = ['normal', 'fire', 'lightning', 'ice', 'poison', 'wind', 'glitter', 'summoner', 'prism', 'plunder', 'tentacle'];
 // A run can't have been played for longer than the server saw it last, from its first act's first row (`at`) to its last act's
-// newest (`updated_at`). The slack is for that first row, which the game holds back up to 30 s (src/run-log.js START_HOLD).
-const CLOCK_SLACK = 40;                  // seconds: the real runs of Nov 19 to Dec 30 2026 were at most 25 s over
+// newest (`updated_at`). The slack is for that first row: the game holds it back 30 s (src/run-log.js START_HOLD), and a lost signal just then
+// delays it up to 100 s.
+const CLOCK_SLACK = 120;                 // seconds: the real runs of Nov 19 to Dec 30 2026 were at most 25 s over
 const MAX_UPGRADES = 4;                  // a jelly type's Attack upgrades: one at the start of a run (#360), then one after each of acts 1-3's bosses
 const MIN_BOSS_SECONDS = 5;              // no boss falls faster than this (the quickest real fights, by Dec 30 2026: 7.4 s in act 1, 9.2 s in act 3)
 // content/waves.kdl `spawning rate … grow=…`: bugs a second from the waves (tests check these match). Bugs out in an
@@ -778,7 +779,8 @@ async function postRun(request, env) {
 
 // A bounded batch amortizes the existing two rate-limit writes over up to eight pending acts.
 // Checkpoints update one row; an acknowledged final result is never replaced by an unfinished one, and a run
-// that ended stays ended the way it did (a cleared act's row may still change: the run goes on from it).
+// that died stays dead. (A cleared act's row may still change: the run goes on from it, and a page dropped during the
+// last Boss's ending comes back to that fight.)
 async function postSummaries(b, request, env) {
   if (!ID.test(b.id || '') || !Array.isArray(b.rows) || !b.rows.length || b.rows.length > 8 || b.rows.some(r =>
     !r || !ID.test(r.run || '') || !Number.isInteger(r.act) || r.act < 1 || r.act > 4
@@ -800,7 +802,7 @@ async function postSummaries(b, request, env) {
         boss_left = excluded.boss_left, device = excluded.device, details = COALESCE(excluded.details, run_summaries.details)
       WHERE excluded.finalized > run_summaries.finalized
          OR (excluded.finalized = run_summaries.finalized AND excluded.revision > run_summaries.revision
-           AND (run_summaries.finalized = 0 OR run_summaries.outcome IN (excluded.outcome, 'next-act')))`)
+           AND (run_summaries.finalized = 0 OR run_summaries.outcome IN (excluded.outcome, 'next-act', 'won')))`)
       .bind(b.id, r.run, r.act, now, now, r.revision, OUTCOMES.includes(r.outcome) ? 1 : 0, String(r.build || '').slice(0, 12),
         r.outcome, int(r.score, 0, MAX_SCORE), int(r.time, 0, 100000), int(r.level, 1, 999), int(r.kills, 0, 100000),
         word(r.body).slice(0, 16), pairs(r.treasures), words(r.evolutions), amounts(r.lost), r.bossLeft == null ? null : int(r.bossLeft, 0, 100),

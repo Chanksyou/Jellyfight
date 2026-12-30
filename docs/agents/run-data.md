@@ -11,7 +11,7 @@ Dev modes and story URLs do not collect new reports.
 - Hiding or leaving the page records `in-progress`, or the final outcome if already completed. Identical snapshots are skipped.
 - There are no recurring gameplay uploads and no movement or per-hit logs.
 - One row in `run_summaries` represents `(player_id, run_id, act)`. The same run ID follows the campaign across page reloads.
-- Revisions reject older snapshots; final outcomes cannot be replaced with unfinished checkpoints, and a run that `died`, `won` or `ended` keeps that outcome. `at` is the first receipt and `updated_at` the latest accepted receipt, both server timestamps.
+- Revisions reject older snapshots; final outcomes cannot be replaced with unfinished checkpoints, and an act that `died` or `ended` keeps that outcome (a `won` one can still change: a page dropped during the last Boss's ending comes back to that fight). `at` is the first receipt and `updated_at` the latest accepted receipt, both server timestamps.
 - Failed requests retry with exponential backoff and jitter (up to about five minutes), including after reload. Up to eight reports share a request and one pair of existing rate-limit records. Reports use `fetch` with `keepalive`, below 48 KB per request.
 - The local queue retains up to 32 pending acts for seven days. When browser storage is blocked it works in memory only. Abrupt phone/browser termination can still lose progress since the last checkpoint. The game does not wait for uploads.
 - Historical `runs` rows are preserved; nothing writes that table any more (the Worker refuses the old one-act format). Do not combine those rows with new summaries without accounting for their different coverage and potential historical duplicates.
