@@ -19,12 +19,12 @@ the lanes and gates it belongs to are in `CLAUDE.md`, "The workflow"
 `node tools/ready.mjs --plan` lists the stories without playing them.
 The whole output is in `.wrangler/ready.log`
 
-## How CI splits the stories into its ten shards
+## How CI splits the stories into its thirteen shards
 
 `tests/run.mjs` (`deal`: by measured seconds, a page's opening included);
 each story's CI time in `tests/story-times.json`
 
-`node tests/run.mjs --shard=1/10 --plan` prints each shard's estimate.
+`node tests/run.mjs --shard=1/13 --plan` prints each shard's estimate.
 Refresh the times from several recent runs' story logs (it takes each median) with `node tools/story-times.mjs <log files>` when shards drift apart;
 a story not in the file counts 0.45 s
 
