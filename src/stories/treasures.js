@@ -243,7 +243,7 @@ story('treasures/mark-on-hit', {
   play() { const e = G().enemies.list[0]; step(120, () => e.markT > 0); return ok(e.markT > 0 && !!e.note, { markT: +e.markT.toFixed(2) }); },
 });
 story('treasures/marks-and-stomps-reach-elites', {
-  about: 'Sticky Note\'s mark and Cotton Ball\'s shockwave work on Elites and the Boss too: a marked one takes 25% more for 3 s and then no more, with the skull over it all that time, and a landing hits one on the ground.',
+  about: 'Sticky Note\'s mark and Cotton Ball\'s shockwave work on Elites and the Boss too: a marked one takes 25% more for 3 s and then no more, with the skull over it all that time (a Boss has it beside its Health bar), and a landing hits one on the ground.',
   setup() { setupFight({ lash: false, bubbles: false }); give('stickyNote', 'cottonBall'); },
   play() {
     step(1);
@@ -253,9 +253,12 @@ story('treasures/marks-and-stomps-reach-elites', {
     try {
       bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: 3, more: 0.25 });
       const marked = hit(); step(60); const skull = !!e.note?.parent; step(60 * 2 + 5); const after = hit(), gone = !e.note;
+      e.boss = true; const face = document.querySelector('#hud .boss .mark'), before = face.hidden;
+      bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: 1, more: 0.25 }); step(2);
+      const bar = before && !face.hidden && /url/.test(face.style.backgroundImage) && !e.note; step(65); const barGone = face.hidden; e.boss = false;
       run.shockwave(player.position, 0.2, 5, '#ffffff');
       const stomp = dmgBy(log, 'shockwave').filter((d) => d.targetId === e.id).length;
-      return ok(marked === 12.5 && after === 10 && stomp === 1 && skull && gone, { skull, gone, marked, after, stomp });
+      return ok(marked === 12.5 && after === 10 && stomp === 1 && skull && gone && bar && barGone, { skull, gone, bar, barGone, marked, after, stomp });
     } finally { e.dead = true; enemies.list.splice(enemies.list.indexOf(e), 1); enemies.byId.delete(e.id); }
   },
 });

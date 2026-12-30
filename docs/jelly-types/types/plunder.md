@@ -30,7 +30,7 @@ Pierce (Bobby Pin) carries it through more bugs; little jellies (Jelly Mould) fi
 
 - `dealTreasures` deals a Treasure pick, again on each Re-spin with `treasure-respin`'s Luck added per Re-spin used; `treasureActions` builds the pick's buttons (`ui.choose` actions).
 - Pair Up (`spin-match 2`): any rarity twice on a Treasure Spin (the highest, below Legendary) upgrades 1 of them a rarity (`threeOfAKindTreasures` in `src/stats.js`).
-- Trade (`spin-option "trade"`): skips the offer and levels up `count` random owned Treasures that can take another level or copy, levelled ones first, never a Legendary. Disabled with none.
+- Trade (`spin-option "trade"`): skips the offer and levels up `count` random owned Treasures that can take another level, levelled ones first, never a Legendary. Disabled with none.
 - Gamble won: take `takes` of the cards, one pick at a time; `takes` as many as offered takes them all at once. Lost: `speed`% Move speed and `damage`% Attack damage for the act (`Run.actBonus`, kept on a reload, gone next act).
 - `chest-rarity-mult`: a rarity's weight in `rollChest` and in the Spin's Luck panel (`tierOdds` `rarityMult`).
 - `on-treasure-level`: each time a Treasure levels up, raises a stat for the run (`Run.gain`, into `Run.grown`).

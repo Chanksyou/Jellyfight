@@ -585,12 +585,14 @@ export class Enemies {
     return m;
   }
 
-  // the same skull over a marked Elite or Boss (it has no root of its own here: it stands in the room)
+  // the same skull over a marked Elite (it has no root of its own here: it stands in the room); a Boss's is beside its
+  // Health bar on the HUD, since one over a Boss is mostly off the top of the screen
   markProxy(e) {
     const on = !e.dead && e.markUntil > this.now;
+    if (e.boss) { if (on !== !!e.marked) bus.emit('boss_marked', { on: e.marked = on, face: this.skullFace ||= skullTexture().image.toDataURL() }); return; }
     if (!on) { if (e.note) { this.scene.remove(e.note); e.note = null; } return; }
     if (!e.note) { e.note = this.skull(Math.min(e.r * 1.7, LOOK.num('mark-elite-most', 0.06))); this.scene.add(e.note); }
-    const at = this.center(e, e.note.position), bar = e.proxy.bar;   // over an Elite's Health bar; a Boss's is on the HUD
+    const at = this.center(e, e.note.position), bar = e.proxy.bar;   // over its Health bar
     const top = bar?.isObject3D ? Math.max(at.y + e.r, bar.getWorldPosition(S.o).y) : at.y + e.r * 1.2;
     at.y = top + LOOK.num('mark-elite-lift', 0.05) + e.note.scale.y * 0.5 + Math.sin(performance.now() / 180 + e.id) * e.note.scale.y * 0.07;
   }
@@ -912,7 +914,7 @@ export class Enemies {
   }
 
   clear() {
-    for (const e of this.list) if (e.proxy && e.note) { this.scene.remove(e.note); e.note = null; }
+    for (const e of this.list) if (e.proxy) { e.markUntil = 0; this.markProxy(e); }
     this.passes.length = 0;
     this.gapAt = -Infinity; this.gapBy = null; this.seenWant = false;
     this._bonusAt = 0;   // a new run's first bonus flash isn't held by the last run's clock
@@ -2341,7 +2343,7 @@ export class Enemies {
     this.drawBurrows(t, dt);
     this.updateMissiles(dt, pc, player.radius || 0.03);
     this.drawLocks(t);
-    if (this.frame % 30 === 0) this.list = list.filter((e) => !e.dead);
+    if (this.frame % 30 === 0) this.list = list.filter((e) => { if (e.dead && e.proxy) this.markProxy(e); return !e.dead; });
   }
 
   // Only the scenery collision world is queried, never other enemies.

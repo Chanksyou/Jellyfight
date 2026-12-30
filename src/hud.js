@@ -132,6 +132,7 @@ body.calm #hud .shield-bar.charging > i::after { animation: none; opacity: 0; }
 /* a boss's or an Elite's name and Health (hot, like everything hostile), under the clock */
 #hud .boss { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 116px); transform: translateX(-50%); width: min(460px, 70vw); text-align: center; }
 #hud .boss .bar { height: 14px; }
+#hud .boss .mark { position: absolute; right: 100%; top: 0; width: 40px; height: 40px; margin-right: 2px; background: center / contain no-repeat; }   /* Marked (Sticky Note): it takes extra damage */
 /* a Boss with a bar for each of its parts: a mark for each, and a last bar cut in pieces, a hit each */
 #hud .boss .bars { display: flex; justify-content: center; gap: 7px; margin-top: 5px; }
 #hud .boss .bars:empty { display: none; }
@@ -224,6 +225,10 @@ export class Hud {
   constructor(plan, doorways = []) {
     this.plan = plan; // [[name, [[x, z], ...]], ...] for the rooms in this stage
     this.doorways = doorways;   // [[x0, z0, x1, z1], ...]: where two of them meet through a wall (stage.doorways)
+    bus.on('boss_marked', ({ on, face }) => {
+      const m = this.$('.boss .mark'); m.hidden = !on;
+      if (on && !m.style.backgroundImage) m.style.backgroundImage = `url(${face})`;   // the bugs' own skull
+    });
     bus.on('boss_health', ({ name, hp, maxHp, shielded, shieldText, exposed, tag, banked, bars, cells }) => { this.setBoss(name, hp / maxHp, shielded, shieldText, exposed, tag, (banked || 0) / maxHp); this.setBars(bars, cells); });
     bus.on('toast', ({ text, ms }) => this.toast(text, ms));   // a system's note (the Encore's)
     bus.on('title_card', ({ title, sub, ms, marquee }) => this.card(title, sub, ms, marquee));   // a fight's title card (the Encore's stages)
@@ -238,7 +243,7 @@ export class Hud {
         <div class="items"></div>
       </div>
       <div class="tc"><div class="clock"></div><div class="stage"></div><div class="easy-badge" hidden>Easy mode</div></div>
-      <div class="boss" hidden><div class="nm"></div><div class="bar ui-bar" data-kind="boss"><i></i><b></b></div><div class="bars" aria-hidden="true"></div></div>
+      <div class="boss" hidden><span class="mark" hidden></span><div class="nm"></div><div class="bar ui-bar" data-kind="boss"><i></i><b></b></div><div class="bars" aria-hidden="true"></div></div>
       <div class="elite" hidden><div class="nm"></div><div class="bar ui-bar" data-kind="boss"><i></i></div></div>
       <canvas class="map"></canvas>
       <div class="hint"></div><div class="toast ui-toast" role="status"></div><div class="card" role="status"><i></i><b></b><span></span></div><div class="hurt"></div><div class="veil"></div><div class="debug" hidden></div>
