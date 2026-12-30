@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1379 gives the jelly's body momentum: it tips back and stretches as it takes off, lurches on and rocks back as it stops, and in a turn its bell keeps leaning the old way while its rim and tentacles swing round after it. Its speed, steering and hit area are unchanged; Reduce effects keeps the swings small.
+
 v1378 makes the new world's level-up and Treasure screens far lighter to draw: the land behind the choices is one picture instead of a stack of see-through ones, and the game stands still from the first frame of the screen. They look the same.
 
 v1377 lays real recordings over nineteen of the Underbell's sounds: wet cloth and mud under her arms, water after her drop, rubber drawn tight as an arm lifts, a real bell under water for the Toll, and air through something huge as she breathes. Her quieter attacks are 2 to 6 dB louder, so the music no longer hides them; her heaviest blows are as loud as before. Her lamps, the lost jellies and the Elderbell's heartbeat are as they were.
