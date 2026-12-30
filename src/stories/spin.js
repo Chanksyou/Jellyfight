@@ -351,6 +351,25 @@ story('spin/wild-choices-in-place', {
   },
 });
 
+story('spin/wild-title-and-upgrade', {
+  about: 'In the new world an upgraded Treasure\'s disc wears gold and its neighbours don\'t, and a pick with no reels (a Boss\'s Legendary) fades its title in with the rest instead of snapping it on.',
+  jungle: true,
+  setup() { fresh({ spin: true }); },
+  play() {
+    const { run, menus } = G(), title = () => { const h = document.querySelector('.jf-modal h2'); return h.getAnimations().map((a) => a.animationName).join() + getComputedStyle(h).opacity; };
+    menus.spin = function (o) { delete menus.spin; return menus.spin({ ...o, offer: o.offer.map((c, i) => ({ ...c, upgraded: i === 1, was: i === 1 ? { ...c } : undefined })) }); };
+    run.pickTreasure();
+    step(900, () => spinning().phase === 'hold');
+    document.getAnimations().forEach((a) => { if (a.effect.getTiming().iterations === 1) a.finish(); });
+    const gold = [...document.querySelectorAll('.sp-reel')].map((r) => getComputedStyle(r.querySelector('.win > div')).borderColor);
+    untilCards(); const after = title(); menus.close();
+    run.pickLegendary('A Legendary treasure', 'Choose a treasure.', () => {});
+    const boss = title();
+    menus.close();
+    return ok(gold.length === 3 && gold[1] !== gold[0] && gold[1] !== gold[2] && !/fade/.test(after) && boss === 'ui-fade-in0', { gold, after, boss });
+  },
+});
+
 story('spin/wild-scene-hands-over', {
   about: 'A screen that takes the modal while a wild pick is still leaving (an Attack upgrade right after a Legendary) shows at full strength, with no land left over it.',
   jungle: true,

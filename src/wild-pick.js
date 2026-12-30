@@ -52,7 +52,7 @@ export class WildPick {
     this.modal.after(el, this.fx);
   }
 
-  get covers() { return !!this.el && !this.el.classList.contains('leave') && performance.now() - this.since > 600; }
+  get covers() { return !!this.el && !this.el.classList.contains('leave') && performance.now() - this.since > 600 && !!this.modal.querySelector(':scope > :is(.wild-pod, .wild-level)'); }
 
   // where the light comes from: under the Underbell's bell or the pod's heart (in the modal's first column, or its top row held upright)
   heart() {
@@ -94,7 +94,8 @@ export class WildPick {
   }
 
   take() {
-    const root = this.modal.querySelector('.jf-spin'); if (!this.el || !root || still()) return;
+    const root = this.modal.querySelector('.jf-spin'); if (!this.el || !root) return;
+    this.modal.classList.remove('wp-new'); if (still()) return;   // (the title has faded in with the reels: not again with the cards)
     const box = (el) => el.getBoundingClientRect(), pod = this.el.dataset.kind === 'pod';
     this.from = { head: box(root.querySelector('h2')), rows: [...root.querySelectorAll('.sp-reel')].map((reel) => {
       const cell = reel.querySelector('.sp-cell.win'), orb = cell.firstElementChild, ic = cell.querySelector('.ic'); if (!pod) return { box: box(reel), ic: box(ic), rar: box(cell.querySelector('.r')), name: box(cell.querySelector('.nm')) };
@@ -104,8 +105,9 @@ export class WildPick {
   }
 
   give(cards, at) {
-    const from = this.from; this.from = null; this.modal.classList.remove('wp-new'); if (!from || !this.el || still()) return false;
-    const head = this.modal.querySelector('h2'), D = LOOK.num('wild-pick-give', 420), ease = getComputedStyle(document.documentElement).getPropertyValue('--ui-ease-settle').trim() || 'ease-out'; head.classList.remove('ui-pop'); for (const c of cards) c.classList.remove('ui-enter');
+    const from = this.from, head = this.modal.querySelector('h2'); this.from = null;
+    if (!from || !this.el || still()) { head?.addEventListener('animationend', () => this.modal.classList.remove('wp-new'), { once: true }); return false; }   // (no reels before it: the title fades in with the rest, once)
+    const D = LOOK.num('wild-pick-give', 420), ease = getComputedStyle(document.documentElement).getPropertyValue('--ui-ease-settle').trim() || 'ease-out'; head.classList.remove('ui-pop'); for (const c of cards) c.classList.remove('ui-enter');
     // (all measured before anything moves: one layout)
     const box = (el) => el?.getBoundingClientRect(), to = cards.map((c) => ({ box: box(c), icon: box(c.querySelector('.ui-card-icon')), rar: box(c.querySelector('.ui-card-rarity')), name: box(c.querySelector('.ui-card-name')) })), top = box(head);
     head.parentElement.classList.add('wp-gliding'); setTimeout(() => head.parentElement?.classList.remove('wp-gliding'), D + 60);   // (what glides isn't cut at the box's edge)

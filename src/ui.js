@@ -121,6 +121,7 @@ const CSS = `
 .jf-modal .jf-spin.wild-level .sp-cell > div { grid-template-columns: auto minmax(0,1fr); justify-items: start; padding: 0 var(--row-pad); opacity: 1; transform: none; }
 .jf-modal .jf-spin.wild-level .sp-cell .ic { width: var(--icon); text-align: center; font-size: var(--glyph); }
 .jf-modal .jf-spin.wild-level .sp-cell .nm { font: 400 var(--name)/1.1 Georgia,serif; color: #fff1d4; }
+.jf-modal .jf-spin.wild-level .sp-cell .nm b { font-weight: inherit; }
 .jf-modal .jf-spin.wild-level .fast .sp-cell .ic { grid-row: span 2; transform: none; opacity: .9; }
 .jf-modal .jf-spin.wild-level .fast .sp-cell .r { display: block; opacity: .5; }
 .jf-modal .jf-spin.wild-level .fast .sp-cell .nm { display: -webkit-box; opacity: .5; }
@@ -135,6 +136,7 @@ const CSS = `
 .jf-modal .jf-spin.wild-pod .sp-cell .ic { font-size: calc(var(--cell) * .58); }
 .jf-modal .jf-spin.wild-pod .sp-cell :is(.nm,.r,.up) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .jf-modal .jf-spin.wild-pod .sp-reel.landed .sp-cell.win > div { box-shadow: inset 0 0 14px var(--c); }
+.jf-modal .jf-spin.wild-pod .sp-reel.up .sp-cell.win > div { border-color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold),inset 0 0 18px var(--ui-gold); }
 .jf-modal .jf-spin.wild-pod .sp-reel.landed .sp-cell.win .ic { opacity: 1; }
 .jf-modal .jf-spin.wild-pod .rolling .ic { opacity: .55; }
 @media (min-height: 521px) and (orientation: landscape) {
