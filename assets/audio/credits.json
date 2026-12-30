@@ -2084,7 +2084,11 @@
   "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
  },
  "music-farbell.mp3": {
-  "from": "Soundza generate_music (Stable model, two seamless loops played one after the other; AI-generated, https://soundza.com/g/cmy5wjvhb002h02mondjrwttq and https://soundza.com/g/cmy5wlp3z004q02mob0opgl08), made for this game on 2026-12-27 for the fight with the Farbell (act 4 of Again, Little Light): racing low strings, war drums, dark brass and a cello. Cut to a loop of 128 BPM, 32 bars (60 s), its last beat faded into what led up to its first, levelled to about -16 LUFS, encoded to 112 kbps MP3. The WAV masters stay out of git, in the project's files (boss-music/new-world).",
+  "from": "Soundza generate_music (Stable model; AI-generated, https://soundza.com/g/cmyaj45ug000c02md3t2kt7en), made for this game on 2026-12-30 and picked by the owner for the fight with the Farbell (act 4 of Again, Little Light): full orchestra, war drums and bells that climb, with voice-like choir in its second half. Cut to a loop of 128 BPM, 32 bars (60 s), its last beat faded into what led up to its first, its slow swell evened out a little, levelled to about -16 LUFS, encoded to 112 kbps MP3. The WAV masters stay out of git, in the project's files (boss-music/act4-audition).",
+  "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
+ },
+ "music-sands.mp3": {
+  "from": "Soundza generate_music (Stable model, a seamless loop; AI-generated, https://soundza.com/g/cmyaj2f94003p02s0pqoiay8q), made for this game on 2026-12-30 and picked by the owner for exploring the Morrow Sands (act 4 of Again, Little Light): glass notes, slow strings and whale-like calls over low toms. 128 BPM, 12 bars (22 s), turned round by 0.07 s so its notes land on the beat, its slow swell evened out, levelled to about -16 LUFS, encoded to 112 kbps MP3. The WAV masters stay out of git, in the project's files (boss-music/act4-audition).",
   "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
  }
 }
