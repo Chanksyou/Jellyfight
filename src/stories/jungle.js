@@ -1,5 +1,6 @@
 // Stories: the test jungle (src/jungle.js), played on jungle number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
+import { lightOpenAir } from '../jungle-shader.js';
 import { shadePicture } from '../shore-salt.js';
 import { fallsOf } from '../jungle-falls.js';
 import { currentOf } from '../jungle-current.js';
@@ -99,6 +100,26 @@ story('jungle/moonlit-haze-follows-the-view', {
       const shade = face(-1), lit = face(1), back = face(-1);
       return ok(lit.blue > shade.blue * 2 && shade.blue === back.blue && shade.shared && lit.shared && back.shared, { shade, lit, back });
     } finally { uHaze.value.copy(saved); fog.copy(old); }
+  },
+});
+
+for (const land of ['mire', 'shore', 'coast']) story(land + '/moonlit-haze-follows-the-view', {
+  about: 'Leaves and actors share the horizon light as the camera turns. The sky keeps its own base colour.',
+  [land]: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const J = jungle(), u = J.uniforms, fog = J.scene.fog.color, eye = new THREE.PerspectiveCamera();
+    const dir = u.uSunWay?.value || u.uMoonDir.value, air = u.uViewHaze.value;
+    const base = u.uHaze.value.clone(), old = fog.clone(), saved = air.clone();
+    const face = sign => {
+      eye.lookAt(sign * dir.x, -0.3, sign * (dir.z ?? dir.y)); eye.updateMatrixWorld();
+      lightOpenAir(J, eye);
+      return { red: air.r, shared: fog.equals(air) };
+    };
+    try {
+      const shade = face(-1), lit = face(1), back = face(-1);
+      return ok(lit.red > shade.red && shade.red === back.red && shade.shared && lit.shared && back.shared && base.equals(u.uHaze.value), { shade, lit, back });
+    } finally { air.copy(saved); fog.copy(old); }
   },
 });
 

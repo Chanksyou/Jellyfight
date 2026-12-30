@@ -328,9 +328,13 @@ export function buildRocks(ctx) {
     solids, seen, arch, pipes, blocks, columns: standing.filter((q) => !q.tall), tall, feet,      // (tall: the columns that stand up out of the Stair's top, `y` their tops; feet: the lowest corners of the columns, [x, y, z]: for the stories, as the rest of this line)
     // what stands clear of the land throws its shadow away from the low light (the land's own is there already), and it is dark at its foot
     shade(q, px, m_) {
-      const c = document.createElement('canvas'), n = q.canvas.width; c.width = c.height = n; const e = c.getContext('2d'), throw_ = (p, ix) => { for (let t = 0; t < ix.length; t += 3) { for (let k = 0; k < 3; k++) { const o = ix[t + k] * 3, x = p.at[o], z = p.at[o + 2], s = min(1.1, max(0, p.at[o + 1] - at(x, z)) / rise); e[k ? 'lineTo' : 'moveTo'](px(x - lx * s), px(z - lz * s)); } e.closePath(); } };
+      const c = document.createElement('canvas'), n = q.canvas.width;
+      // A broad penumbra even on phones without canvas blur. Keep the foot dabs at full resolution.
+      c.width = c.height = Math.ceil(n / 4);
+      const e = c.getContext('2d'); e.scale(c.width / n, c.height / n);
+      const throw_ = (p, ix) => { for (let t = 0; t < ix.length; t += 3) { for (let k = 0; k < 3; k++) { const o = ix[t + k] * 3, x = p.at[o], z = p.at[o + 2], s = min(1.1, max(0, p.at[o + 1] - at(x, z)) / rise); e[k ? 'lineTo' : 'moveTo'](px(x - lx * s), px(z - lz * s)); } e.closePath(); } };
       e.fillStyle = 'rgb(0,150,0)'; e.beginPath(); throw_(comb, comb.solid.arch || []); e.fill(); e.beginPath(); for (const p of [cliff, comb, crust]) throw_(p, p.solid.block || []); throw_(stair, stair.throws || []); e.fill();
-      q.save(); q.filter = `blur(${0.012 * m_}px)`; q.drawImage(c, 0, 0); q.restore();
+      q.save(); q.filter = `blur(${0.032 * m_}px)`; q.imageSmoothingEnabled = true; q.drawImage(c, 0, 0, n, n); q.restore();
       for (const p of [...blocks, ...tall.map((q) => ({ ...q, r: HEX * 0.8 })), ...(arch ? [{ ...arch.foot, r: 0.12 }] : [])]) { const r = p.r * 1.9 * m_, g = q.createRadialGradient(px(p.x), px(p.z), r * 0.3, px(p.x), px(p.z), r); g.addColorStop(0, 'rgb(0,120,0)'); g.addColorStop(1, 'rgb(0,0,0)'); q.fillStyle = g; q.fillRect(px(p.x) - r, px(p.z) - r, 2 * r, 2 * r); }
     },
   };

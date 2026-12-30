@@ -126,7 +126,7 @@ export class Pan {
     col = mix(col, old * (1.0 + 0.7 * uPan.w), pan);
   }
   // blown salt lies in ripples`);
-    pix('float tree = texture2D(uTrees, m).r,', `float tear = 0.0;
+    pix('float tree = texture2D(uTrees, m, 1.6).r,', `float tear = 0.0;
   if (pan > 0.0) {
     // where a blow fell: a bowl or a trench of tilted shards, sunk and dark, its lips pushed up, cracks running off it
     float sunk = 0.0, lips = 0.0; vec2 dip = vec2(0.0);
@@ -143,7 +143,7 @@ export class Pan {
     // a plate thrown up: dark down its broken side
     tear = smoothstep(0.22, 0.75, length(vHeave.yz)) * pan; n = normalize(n + vec3(vHeave.y, 0.0, vHeave.z) * 1.4); col *= 1.0 - 0.75 * tear;
   }
-  float tree = texture2D(uTrees, m).r * (1.0 - pan),`);
+  float tree = texture2D(uTrees, m, 1.6).r * (1.0 - pan),`);
     pix('// crystals catch the moon', `if (uStorm.x > 0.0) {      // salt blown along the floor, in the storm's own way
     vec2 g = vec2(dot(p, uWind.xy) - uStorm.z * 1.2, dot(p, vec2(-uWind.y, uWind.x))); vec4 g1 = texture2D(uNoise, g * vec2(0.22, 0.31) + 0.7); g.y += 0.16 * (g1.r - 0.5);      // (it snakes, and goes by in sheets with bare floor between)
     float blown = smoothstep(0.46, 0.74, texture2D(uNoise, g * vec2(0.24, 0.9)).r * 0.5 + texture2D(uNoise, g * vec2(0.9, 3.1) + 0.4).g * 0.5 + 0.12 * uStorm.y) * smoothstep(0.42, 0.62, g1.a + 0.12 * uStorm.y) * (0.22 * uStorm.x + 0.55 * uStorm.y) * (0.4 + c.r);
