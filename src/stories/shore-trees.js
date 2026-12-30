@@ -124,7 +124,7 @@ story('shore/dead-trees-are-drawn-where-they-are-seen', {
       }
       if (g.drawRange.count !== sum()) bad.push([k, g.drawRange.count, sum()]); most.push(drawn);
     }
-    const t = T.fallers[0]; let lain = true; if (t) { shore().wake(t.by, 1); for (let i = 0; i < 90 && t.state !== 'lies'; i++) step(30); tp(t.x + 0.5, L.at(t.x + 0.5, t.z) + 0.01, t.z, Math.PI / 2); step(5); lain = t.state === 'lies' && t.as === 'fine'; }
+    const t = T.fallers[0]; let lain = true; if (t) { tp(-t.x, L.at(-t.x, -t.z) + 0.01, -t.z, 0); shore().wake(t.by, 1); for (let i = 0; i < 90 && t.state !== 'lies'; i++) step(30); tp(t.x + 0.5, L.at(t.x + 0.5, t.z) + 0.01, t.z, Math.PI / 2); step(5); lain = t.state === 'lies' && t.as === 'fine'; }
     shore().sleep(); return ok(!bad.length && Math.min(...most) < T.trees.length / 2 && P.count < 65536 && lain, { bad: bad.slice(0, 5), most: Math.max(...most), least: Math.min(...most), trees: T.trees.length, lain });
   },
 });
