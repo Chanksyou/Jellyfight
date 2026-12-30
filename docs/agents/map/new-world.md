@@ -102,7 +102,8 @@ Covers: patches of fallen leaves, snapped reeds, salt flakes and shells
 `stamp` draws one piece, and the patches go into the alpha of the land's paint, which `underfoot` in `src/jungle-shader.js` colours for each ground's shader: nothing else may use that alpha;
 `ledge` builds one broken rock and `flake` one raised shell or salt plate, all of them one mesh and one draw per land, with nothing to bump into;
 `bare` keeps them off the Morrowstrand's rocks, which are drawn apart from the ground;
-look.css `--jungle-flake`, `--mire-flake`, `--shore-flake`, `--coast-flake` (the pieces), `--jungle-ledge`, `--mire-ledge`, `--shore-ledge`, `--coast-ledge` (the rock).
+look.css `--jungle-flake`, `--mire-flake`, `--shore-flake`, `--coast-flake` (the pieces),
+`--jungle-ledge`, `--mire-ledge`, `--shore-ledge`, `--coast-ledge` (the rock).
 The Paleshore has under 3,000 triangles to spare in `shore/a-phone-can-draw-it`.
 Stories `jungle/`, `mire/`, `shore/` and `coast/drifts-and-ledges`
 
