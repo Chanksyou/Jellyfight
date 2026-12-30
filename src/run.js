@@ -308,6 +308,7 @@ export class Run {
       if (Bo && hit && this.nth('bomb', Bo.every)) {
         const target = this.enemies.byId.get(d.targetId);
         if (target && !target.dead) this.gadgets.attachBomb(target, this.S.bubbleDamage * Bo.dmg, Bo.fuse, Bo.radius);
+        else this.growCount.bomb = Bo.every - 1;   // that hit killed it: the next enemy hit gets the bomb
       }
       const Mi = this.mods.missileOnHit;
       if (Mi && hit && this.nth('missile', Mi.every)) {
@@ -578,7 +579,7 @@ export class Run {
       this.stats = { ...BASE_STATS, ...C.stats };
       this.level = C.level; this.xp = C.xp; this.purse = C.purse;
       // a Treasure an older save names that the game no longer has (or, with jelly types, has retired) is dropped
-      for (const [id, n] of C.owned) { const t = TREASURES.find((x) => x.id === id); if (t && !t.retired) for (let k = 0; k < n; k++) this.owned.add(id); }
+      for (const [id, n] of C.owned) { const t = TREASURES.find((x) => x.id === id); if (t && !t.retired) for (let k = 0; k < Math.min(n, t.levels.length); k++) this.owned.add(id); }   // (never past its top level)
       this.grown = { ...C.grown }; this.growCount = { ...C.growCount }; this.growTotal = { ...C.growTotal };
       this.chestsOpened = C.chestsOpened || 0;
       this.evolved = (C.evolved || []).filter((id) => EVOLUTIONS.some((e) => e.id === id));

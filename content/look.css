@@ -284,6 +284,8 @@
   --signal-trail: #a98bff;       /* the violet in its ribbon */
   --signal-length: 2.8;          /* the dart's length, in its radii */
   --signal-trail-life: 0.16;     /* s each mote of its ribbon hangs in the air */
+  --mark-elite-most: 0.06;       /* the skull over a Marked Elite or Boss is at most this wide (m) */
+  --mark-elite-lift: 0.05;       /* ... and floats this much higher (m), clear of its Health bar */
   --signal-mark-color: #9fe8ff;  /* the glow and pulsing ring on the Signalled bug */
   --signal-mark-radius: 2.4;     /* that ring, in the bug's radii */
   --signal-mark-every: 0.6;      /* s between its pulses (held still in Reduce effects: the glow only) */

@@ -243,7 +243,7 @@ story('treasures/mark-on-hit', {
   play() { const e = G().enemies.list[0]; step(120, () => e.markT > 0); return ok(e.markT > 0 && !!e.note, { markT: +e.markT.toFixed(2) }); },
 });
 story('treasures/marks-and-stomps-reach-elites', {
-  about: 'Sticky Note\'s mark and Cotton Ball\'s shockwave work on Elites and the Boss too: a marked one takes 25% more for 3 s and then no more, and a landing hits one on the ground.',
+  about: 'Sticky Note\'s mark and Cotton Ball\'s shockwave work on Elites and the Boss too: a marked one takes 25% more for 3 s and then no more, with the skull over it all that time, and a landing hits one on the ground.',
   setup() { setupFight({ lash: false, bubbles: false }); give('stickyNote', 'cottonBall'); },
   play() {
     step(1);
@@ -252,10 +252,10 @@ story('treasures/marks-and-stomps-reach-elites', {
     const hit = () => { const was = obj.hp; bus.emit('damage_taken', { targetId: e.id, amount: 10, source: 'story' }); return +(was - obj.hp).toFixed(6); };
     try {
       bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: 3, more: 0.25 });
-      const marked = hit(); step(60 * 3 + 5); const after = hit();
+      const marked = hit(); step(60); const skull = !!e.note?.parent; step(60 * 2 + 5); const after = hit(), gone = !e.note;
       run.shockwave(player.position, 0.2, 5, '#ffffff');
       const stomp = dmgBy(log, 'shockwave').filter((d) => d.targetId === e.id).length;
-      return ok(marked === 12.5 && after === 10 && stomp === 1, { marked, after, stomp });
+      return ok(marked === 12.5 && after === 10 && stomp === 1 && skull && gone, { skull, gone, marked, after, stomp });
     } finally { e.dead = true; enemies.list.splice(enemies.list.indexOf(e), 1); enemies.byId.delete(e.id); }
   },
 });
@@ -1727,7 +1727,7 @@ story('treasures/still-heal', {
   },
 });
 story('treasures/bomb-on-hit', {
-  about: 'bomb-on-hit (Pop Rocks): bubble hit sticks a bomb to the bug that detonates after 1.5 s for 300% Attack damage to target and bugs close by; the 20th hit sticks it, not the 19th, and level 2 needs 15.',
+  about: 'bomb-on-hit (Pop Rocks): bubble hit sticks a bomb to the bug that detonates after 1.5 s for 300% Attack damage to target and bugs close by; the 20th hit sticks it, not the 19th (if that hit kills, the next enemy hit gets it), and level 2 needs 15.',
   setup() { setupFight({ lash: false }); give('popRocks'); G().run.stats.bubbles = 1; roachAt(0, -0.12); roachAt(0.05, -0.12); },
   play() {
     const { run, enemies } = G(), [e0, e1] = enemies.list, pop = run.S.bubbleDamage;
@@ -1751,6 +1751,12 @@ story('treasures/bomb-on-hit', {
     const hitIds = new Set(bombHits.map((d) => d.targetId));
     const expected = 3 * pop;
     const dmgOk = bombHits.length >= 2 && bombHits.every((d) => Math.abs(d.amount - expected) < 1e-6);
+    // the 20th hit kills: the bomb waits for the next enemy hit
+    e1.hp = 1; run.growCount.bomb = every1 - 1;
+    bus.emit('damage_taken', { targetId: e1.id, amount: 5, source: 'bubble' });
+    const none = e1.dead && run.gadgets.stickyBombs.length === 0;
+    bus.emit('damage_taken', { targetId: e0.id, amount: 1, source: 'bubble' });
+    const waited = none && run.gadgets.stickyBombs.length === 1;
     give('popRocks');
     const every2 = run.mods.bombOnHit.every;
     return ok(
@@ -1758,8 +1764,8 @@ story('treasures/bomb-on-hit', {
       && attached === 1
       && afterCount === 0
       && hitIds.has(e0.id) && hitIds.has(e1.id)
-      && dmgOk,
-      { every1, every2, nineteenth, attached, afterCount, bombHits: bombHits.length, expected: +expected.toFixed(4) },
+      && dmgOk && waited,
+      { waited, every1, every2, nineteenth, attached, afterCount, bombHits: bombHits.length, expected: +expected.toFixed(4) },
     );
   },
 });

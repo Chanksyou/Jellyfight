@@ -578,18 +578,29 @@ export class Enemies {
     this.guardShow(e);
   }
 
+  skull(size) {
+    this.skullMat ||= new THREE.SpriteMaterial({ map: skullTexture(), transparent: true, depthWrite: false, toneMapped: false });
+    const m = new THREE.Sprite(this.skullMat);
+    m.scale.setScalar(Math.max(0.034, size)); m.renderOrder = 6;
+    return m;
+  }
+
+  // the same skull over a marked Elite or Boss (it has no root of its own here: it stands in the room)
+  markProxy(e) {
+    const on = !e.dead && e.markUntil > this.now;
+    if (!on) { if (e.note) { this.scene.remove(e.note); e.note = null; } return; }
+    if (!e.note) { e.note = this.skull(Math.min(e.r * 1.7, LOOK.num('mark-elite-most', 0.06))); this.scene.add(e.note); }
+    const at = this.center(e, e.note.position), bar = e.proxy.bar;   // over an Elite's Health bar; a Boss's is on the HUD
+    const top = bar?.isObject3D ? Math.max(at.y + e.r, bar.getWorldPosition(S.o).y) : at.y + e.r * 1.2;
+    at.y = top + LOOK.num('mark-elite-lift', 0.05) + e.note.scale.y * 0.5 + Math.sin(performance.now() / 180 + e.id) * e.note.scale.y * 0.07;
+  }
+
   // The mark (Sticky Note, acid): a little skull over the enemy while it takes extra damage, always
   // facing the camera and bobbing; frozen: a shell of frost; slowed (Ice Cube, Glitter Glue):
   // pale frost drifting up off it
   markLook(e, dt) {
     e.markT = Math.max(0, (e.markT || 0) - dt);
-    if (e.markT > 0 && !e.note) {
-      this.skullMat ||= new THREE.SpriteMaterial({ map: skullTexture(), transparent: true, depthWrite: false, toneMapped: false });
-      e.note = new THREE.Sprite(this.skullMat);
-      e.note.scale.setScalar(Math.max(0.034, e.r * 1.7));
-      e.note.renderOrder = 6;
-      e.root.add(e.note);
-    }
+    if (e.markT > 0 && !e.note) { e.note = this.skull(e.r * 1.7); e.root.add(e.note); }
     if (e.note) {
       e.note.visible = e.markT > 0;
       e.note.position.y = e.r * 2.7 + Math.sin(performance.now() / 180 + e.id) * e.r * 0.12;
@@ -901,6 +912,7 @@ export class Enemies {
   }
 
   clear() {
+    for (const e of this.list) if (e.proxy && e.note) { this.scene.remove(e.note); e.note = null; }
     this.passes.length = 0;
     this.gapAt = -Infinity; this.gapBy = null; this.seenWant = false;
     this._bonusAt = 0;   // a new run's first bonus flash isn't held by the last run's clock
@@ -2114,6 +2126,7 @@ export class Enemies {
       if (e.proxy) {   // an Elite's or boss's clocks (timeScale)
         if (e.stunWait && !(e.stunRest > 0.02)) this.miniStun(e);
         e.slowT = Math.max(0, (e.slowT || 0) - dt); e.chillT = Math.max(0, (e.chillT || 0) - dt); e.stunT = Math.max(0, (e.stunT || 0) - dt); e.stunRest = Math.max(0, (e.stunRest || 0) - dt);
+        this.markProxy(e);
         continue;
       }
       if (e.dead) continue;

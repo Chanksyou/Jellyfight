@@ -110,16 +110,16 @@ story('types/book-has-jellies-page', {
 });
 
 story('types/old-save-with-retired-treasure-loads', {
-  about: 'A saved run that names a Treasure the game no longer has (or, with jelly types on, an Element or another retired one) loads without error and simply drops it; the rest of what it carried stays.',
+  about: 'A saved run that names a Treasure the game no longer has (or, with jelly types on, an Element or another retired one) loads without error and simply drops it, and one with more copies than the Treasure now has levels comes in at its top level; the rest of what it carried stays.',
   setup() {},
   play() {
     const { run } = G();
     fresh({ types: 'fire' });
-    const carry = { ...run.carryOver(), owned: [['redEnvelope', 2], ['notATreasureAnyMore', 1], ['luckyCat', 1], ['paperclipChain', 1]], evolved: ['goneEvolution'], upgrades: ['slowBurn', 'goneUpgrade'] };
+    const carry = { ...run.carryOver(), owned: [['redEnvelope', 2], ['thimble', 5], ['notATreasureAnyMore', 1], ['luckyCat', 1], ['paperclipChain', 1]], evolved: ['goneEvolution'], upgrades: ['slowBurn', 'goneUpgrade'] };
     stub(run, 'carry', carry);
     let error = null;
     try { run.start(); run.refreshHud(); } catch (e) { error = e.message; }
-    const kept = run.owned.count('redEnvelope') === 2 && !run.owned.has('notATreasureAnyMore') && !run.owned.has('luckyCat') && !run.owned.has('paperclipChain');   // a retired Treasure
+    const kept = run.owned.count('redEnvelope') === 2 && run.owned.count('thimble') === 2 && !run.owned.has('notATreasureAnyMore') && !run.owned.has('luckyCat') && !run.owned.has('paperclipChain');   // a retired Treasure
     const lists = run.evolved.length === 0 && run.upgrades.join() === 'slowBurn';
     return ok(!error && kept && lists, { error, owned: [...run.owned], evolved: run.evolved, upgrades: run.upgrades });
   },

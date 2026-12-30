@@ -525,7 +525,7 @@ treasure "bloodyFangs" low-health=#true name="Bloody Fangs" icon="🩸" rarity="
     stat fire-rate 50 percent=#true
     extra-jumps 1
 }
-treasure "pocketVacuum" name="Pocket Vacuum" icon="🌪️" rarity="epic" attack=#true text="1 in 10 attacks: a tornado at the nearest bug for 4 s pulls in bugs within 30 cm, hitting them for 50% Attack damage a second." {
+treasure "pocketVacuum" name="Pocket Vacuum" icon="🌪️" rarity="epic" attack=#true text="{1|2|3} in 10 attacks: a tornado at the nearest bug for 4 s pulls in bugs within 30 cm, hitting them for 50% Attack damage a second." levels=3 {
     on-attack chance=0.1 {
         whirl radius=0.3 time=4 pull=0.9 range=0.9 dmg=0.15 most=3
     }
