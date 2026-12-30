@@ -84,6 +84,32 @@ story('jungle/grade-is-its-own', {
   },
 });
 
+story('jungle/deep-darks-on-every-tier', {
+  about: 'The jungle\'s contrast is in the tone mapping every quality level draws with: dark greys come out darker, middle greys brighter, white stays white, and no two change places (--grade-darks-jungle, --grade-mids-jungle).',
+  jungle: true, readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const R = G().APT.renderer, was = R.getRenderTarget(), target = new THREE.WebGLRenderTarget(5, 1);
+    const scene = new THREE.Scene(), plane = new THREE.PlaneGeometry(2, 2), pixels = new Uint8Array(20), greys = [0.01, 0.03, 0.1, 0.3, 50];
+    // three's own tone curve for a grey, stored as its square root so that the darks fill more than a step or two of a byte
+    const plain = greys.map((v) => { const x = v / 0.6; return 255 * Math.sqrt(Math.min(1, (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.432951) + 0.238081))); });
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { greys: { value: greys }, toneMappingExposure: { value: 1 } },
+      vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `#include <common>
+        uniform float greys[5];
+        #include <tonemapping_pars_fragment>
+        void main() { gl_FragColor = vec4(sqrt(ACESFilmicToneMapping(vec3(greys[int(gl_FragCoord.x)]))), 1.0); }`,
+    });
+    scene.add(new THREE.Mesh(plane, mat));
+    try {
+      R.setRenderTarget(target); R.render(scene, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); R.readRenderTargetPixels(target, 0, 0, 5, 1, pixels);
+      const got = greys.map((_, i) => pixels[i * 4 + 1]);
+      return ok(got.every((n, i) => !i || n > got[i - 1]) && got[0] < plain[0] * 0.9 && got[1] < plain[1] && got[3] > plain[3] * 1.05 && got[4] >= 253, { got, plain: plain.map(Math.round) });
+    } finally { R.setRenderTarget(was); target.dispose(); mat.dispose(); plane.dispose(); }
+  },
+});
+
 story('jungle/moonlight-has-a-bearing', {
   about: 'In one frame the air is cooler and brighter toward the moon, with a gradual transition across the view.',
   jungle: true, readback: true,
