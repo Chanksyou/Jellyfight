@@ -612,7 +612,8 @@
   --wild-stops-treasure: 1250ms 1800ms 2350ms;
   --wild-hold-levelup: 260ms;
   --wild-hold-treasure: 480ms;
-  --wild-pick-fly: 520;           /* ms a light takes from the jelly or the pod to the place its choice lands (wild-pick.js) */
+  --wild-pick-give: 420;          /* ms the choices take to settle where their reels stood */
+  --wild-pick-fly: 520;           /* ms a light takes from the Underbell or the pod to the place its choice lands (wild-pick.js) */
   --wild-pick-trail: 6;           /* how many beads each of those lights is made of */
   --wild-pick-motes: 5 8 13 20;   /* sparks thrown as a choice is revealed: Common, Rare, Epic, Legendary (taken: 1.6 times these) */
   --wild-pick-flood: 0.34;        /* how strongly a Legendary's colour washes over the land; Epic and Rare are less */

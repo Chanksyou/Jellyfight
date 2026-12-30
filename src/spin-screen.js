@@ -206,7 +206,7 @@ export class Spin {
     this.host.innerHTML = `<div class="jf-spin ui-enter${o.wild ? (this.kind === 'levelup' ? ' wild-level' : ' wild-pod') : ''}${o.offer.length > 3 ? ' four' : ''}" role="group" aria-label="${esc(o.title)}">
       <div class="sp-sign"><span class="sp-bulbs">${bulbs}</span><h2>${esc(o.title)}</h2><p aria-live="polite">${calm ? this.line() : esc(o.hint || (o.wild ? (this.kind === 'levelup' ? 'Drawing upgrades…' : 'Treasure reels spinning…') : 'The reels are rolling…'))}</p><span class="sp-bulbs low">${bulbs}</span></div>
       <div class="sp-cab">${this.luck()}
-        <div class="sp-reels">${this.strips.map((s, i) => `<div class="sp-reel${calm ? ' landed' : ''}${calm && i === this.up ? ' up' : ''}"><div class="sp-strip">${this.cells(s)}</div></div>`).join('')}<div class="sp-payline"></div>
+        <div class="sp-reels">${this.strips.map((s, i) => `<div class="sp-reel${calm ? ' landed' : ''}${calm && i === this.up ? ' up' : ''}"${calm ? ` style="--c:var(--ui-${tierOf(this.o.offer[i])})"` : ''}><div class="sp-strip">${this.cells(s)}</div></div>`).join('')}<div class="sp-payline"></div>
           <i class="bub" style="left:31%;top:12%;width:9px;height:9px"></i><i class="bub" style="left:66%;top:80%;width:13px;height:13px"></i><i class="bub" style="left:5%;top:86%;width:7px;height:7px"></i></div>
         <div class="sp-lever" aria-hidden="true"><i class="slot"></i><i class="rod"></i><i class="hub"></i><i class="knob"><i class="tent"></i></i></div></div>
       <p class="sp-foot">${calm ? '' : coarse ? 'Tap to stop the reels' : 'Click or press Space to stop the reels'}</p></div>`;
@@ -272,7 +272,8 @@ export class Spin {
     r.anim.finish();   // (the game's clock rules: a reel is where it lands even if the page fell behind)
     r.el.classList.remove('fast', 'rolling');
     r.el.classList.add('landed');
-    this.o.scene?.burst(r.el.getBoundingClientRect(), tierOf(r.card));
+    r.el.style.setProperty('--c', `var(--ui-${tierOf(r.card)})`);   // (a new world's row wears its rarity)
+    this.o.scene?.burst(r.el.querySelector('.sp-cell.win > div').getBoundingClientRect(), tierOf(r.card));
     if (this.o.wild) sfx.bloom(TIERS.indexOf(tierOf(r.card)));
     else sfx.spinStop(TIERS.indexOf(tierOf(r.card)), 0);
   }
@@ -335,6 +336,7 @@ export class Spin {
     if (this.phase === 'hold' && this.t >= this.holdEnd && !this.stay) {
       this.phase = 'leave';
       this.fromRects = this.o.calm ? null : [...this.root.querySelectorAll('.sp-cell.win > div')].map((el) => el.getBoundingClientRect());
+      this.o.scene?.take();
       this.leaveEnd = this.t + (this.o.calm ? ms('ui-fast', 120) : ms('spin-anticipation', 130));
       this.root.classList.remove('ui-enter', 'sp-rolling');
       this.root.classList.add(this.o.calm ? 'ui-leave' : 'sp-leaving');
