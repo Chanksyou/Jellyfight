@@ -71,7 +71,7 @@ export function makeShore(seed, thin = true) {
   tiers[order[1]] = routeRng() < 0.68 ? 1 : 0;
   tiers[order[2]] = routeRng() < 0.72 ? 2 : 1;
   const band = (tier) => PAN + (tier === 0 ? 0.30 + 0.06 * routeRng() : tier === 1 ? 0.42 + 0.07 * routeRng() : 0.56 + 0.08 * routeRng());
-  const tops = raw.map((c, i) => { const y = band(tiers[i]); return { sx: c.sx, sz: c.sz, x: c.sx * 2.8, z: c.sz * 2.8, make: c.make, y, tier: tiers[i], wide: c.wide, run: { steps: 1.6, towers: 0.95, mirror: 1.2 }[c.make], steps: Math.max(1, Math.round({ steps: 3, towers: 2, mirror: 3 }[c.make] * (y - PAN) / 0.56)), lean: { steps: 0.3, towers: 0.12, mirror: -0.05 }[c.make], side: c.side }; });      // (a low ground comes down in fewer steps, each as tall as a high one's: so its river still falls)
+  const tops = raw.map((c, i) => ({ sx: c.sx, sz: c.sz, x: c.sx * 2.8, z: c.sz * 2.8, make: c.make, y: band(tiers[i]), tier: tiers[i], wide: c.wide, run: { steps: 1.6, towers: 0.95, mirror: 1.2 }[c.make], steps: { steps: 3, towers: 2, mirror: 3 }[c.make], lean: { steps: 0.3, towers: 0.12, mirror: -0.05 }[c.make], side: c.side }));
   const plates = platesOf(rng(seed * 53 + 7)), places = placesOf(rng(seed * 71 + 3), home, tops);
   const dips = thin ? rng(seed * 97 + 3) : null;    // (their own numbers, so the rest of the land is as it would be without them)
   let made, tries = 0;
