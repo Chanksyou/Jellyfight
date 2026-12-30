@@ -1,10 +1,10 @@
 name: Review gate
 
-# Decides from the changed files whether a pull request needs the other agent's review
+# Decides from the changed files whether a pull request needs a fresh agent's review
 # (tools/review-gate.mjs, .claude/skills/cross-review/SKILL.md). Docs, notes, look values, bakes and
-# number-only content tunes pass at once. Anything else gets review:claude or review:antigravity
-# from the branch prefix, and passes once the pull request carries `reviewed`. A later push that
-# touches a reviewed path takes `reviewed` off again.
+# number-only content tunes pass at once, and so does under 100 changed lines of anything else. The rest gets
+# review:claude, and passes once the pull request carries `reviewed`. A later push of 100 lines or more
+# in reviewed paths takes `reviewed` off again.
 #
 # Advisory until the owner sets the repository variable REVIEW_GATE_REQUIRED to true (and adds
 # "Review gate" to main's required checks): until then a missing review is a warning, not a failure.
@@ -31,7 +31,6 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       PR: ${{ github.event.pull_request.number }}
-      BRANCH: ${{ github.head_ref }}
       ACTION: ${{ github.event.action }}
       BEFORE: ${{ github.event.before }}
       AFTER: ${{ github.event.after }}
@@ -52,7 +51,7 @@ jobs:
             [ "$(jq length page.json)" = 0 ] && break
             jq -s 'add' files.json page.json > all.json && mv all.json files.json
           done
-          node tools/review-gate.mjs files.json "$BRANCH" > gate.json
+          node tools/review-gate.mjs files.json > gate.json
           cat gate.json
       - name: A push after the review takes reviewed off
         if: env.ACTION == 'synchronize'
@@ -61,9 +60,9 @@ jobs:
           grep -qx reviewed <<<"$labels" || exit 0
           gh api "repos/$GH_REPO/compare/$BEFORE...$AFTER" --jq '.files' > pushed.json 2>/dev/null || echo '[]' > pushed.json
           [ "$(jq length pushed.json)" = 0 ] && echo '[{"filename":"unknown"}]' > pushed.json   # a force push: assume code changed
-          if [ "$(node tools/review-gate.mjs pushed.json "$BRANCH" | jq .review)" = true ]; then
+          if [ "$(node tools/review-gate.mjs pushed.json | jq .review)" = true ]; then
             gh api -X DELETE "repos/$GH_REPO/issues/$PR/labels/reviewed" > /dev/null
-            echo "::notice::New commits touch reviewed code, so reviewed was taken off"
+            echo "::notice::New commits change 100 lines or more of code, so reviewed was taken off"
           fi
       - name: Label and decide
         run: |
@@ -75,13 +74,13 @@ jobs:
           done
           {
             echo "## Review gate"
-            if [ "$review" != true ]; then echo "No review needed: docs, notes, look values, bakes or number tunes only."; exit 0; fi
+            if [ "$review" != true ]; then echo "No review needed: docs, notes, look values, bakes and number tunes, or under 100 changed lines of code."; exit 0; fi
             grep -qx "$label" <<<"$labels" || gh api "repos/$GH_REPO/issues/$PR/labels" -f "labels[]=$label" > /dev/null
             echo "Needs \`$label\` (cross-review skill) because:"
             jq -r '.why[] | "- " + .' gate.json
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$review" != true ] && exit 0
           if grep -qx reviewed <<<"$labels"; then echo "Reviewed."; exit 0; fi
-          msg="Waiting for the other agent's review ($label), then the label reviewed"
+          msg="Waiting for a fresh agent's review (.claude/skills/cross-review), then the label reviewed"
           if [ "$REQUIRED" = true ]; then echo "::error::$msg"; exit 1; fi
           echo "::warning::$msg (advisory: not blocking yet)"

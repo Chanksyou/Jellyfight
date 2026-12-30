@@ -69,6 +69,7 @@ import { actParts, depthBonus, SEASON } from './score.js';
 import { WALL_START_HEIGHT } from './bug-climb.js';
 
 const RINGS = [0, 0.04, 0.08, 0.12, 0.16, 0.2, 0.25, 0.3, 0.4, 0.5];   // m: how far from where an Elite fell its Treasure may land (openSpotNear)
+const TALLEST = 0.7;   // m: over the tallest rock a Treasure could be buried in (63 cm), under the hall shelf over act 2's bin (78 cm; a shelf has no underside to see) (openSpot)
 const REACH = 0.12;       // m: and how far from the jelly at least (it opens by itself at `chest-grab`)
 const DOWN = new THREE.Vector3(0, -1, 0);
 const WALL_REST = 15;    // s a failed wall search waits before the next
@@ -2785,11 +2786,11 @@ export class Run {
     const hit = W.castAll(V(x, y + 0.15, z), DOWN, 0.4);
     if (!hit) return { ok: false, why: 'no surface' };
     const sy = hit.point.y;
-    const tall = this.wild ? 4 : 0.3, over = W.castAll(V(x, sy + 0.01, z), V(0, 1, 0), tall), room = over ? over.distance : tall;      // (a new world's rocks stand taller than 30 cm)
-    if (room < 0.3) return { ok: false, why: 'covered overhead' };
-    // a ray that starts inside something (a kettle standing on the spot, a rock taller than the jelly) passes through its
-    // faces without a hit, so also look down from as high up as it's clear: the first thing below must be the surface
-    const top = W.castAll(V(x, sy + room, z), DOWN, room + 0.01);
+    const over = W.castAll(V(x, sy + 0.01, z), V(0, 1, 0), TALLEST);
+    if (over && (over.distance < 0.3 || over.normal?.y > 0)) return { ok: false, why: 'covered overhead' };      // (a top seen from below: it is inside)
+    // a ray that starts inside something (a kettle standing on the spot, a column of rock) passes through its faces
+    // without a hit, so also look down from above the tallest, or from under what is overhead: the first thing below must be the surface
+    const top = W.castAll(V(x, over ? over.point.y - 0.001 : sy + TALLEST, z), DOWN, TALLEST + 0.01);
     if (!top || top.point.y > sy + 0.01) return { ok: false, why: 'inside or under something' };
     // nothing beside it, low down or overhanging at the jelly's height (it would stand on it, too high to touch)
     for (const h of [0.015, 0.05, 0.09]) for (let i = 0; i < 8; i++) {

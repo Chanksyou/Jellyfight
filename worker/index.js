@@ -659,6 +659,7 @@ const perf = (p) => !p || typeof p !== 'object' ? null : {
     longest: p.longest == null ? null : int(p.longest, 0, 250), gaps: p.gaps == null ? null : int(p.gaps, 0, 1e6),
     over50: p.over50 == null ? null : int(p.over50, 0, 1e6), over100: p.over100 == null ? null : int(p.over100, 0, 1e6),
     slowFirst: p.slowFirst == null ? null : num(p.slowFirst, 0, 1, 3), slowLast: p.slowLast == null ? null : num(p.slowLast, 0, 1, 3),
+    skips: p.skips == null ? null : int(p.skips, 0, 1e6), skipMs: p.skipMs == null ? null : int(p.skipMs, 0, 1e7),   // sound that fell behind
     worst: Array.isArray(p.worst) ? worstOf(p.worst) : null, load: loadFacts(p.load),
   }),   // an older client sends none
 };
