@@ -255,7 +255,7 @@ const cricket = (hz, gap, own, level, x, z) => worked(8 * gap, (d, R) => { for (
 const plain = (h) => 1 - 0.7 * Math.max(h.pools, 0.6 * h.reef, h.crystals), alone = (h) => h.spring * plain(h) * still(h);
 // Glass, down in the crater: long notes, each swelling and dying in a time of its own, so that no two chords are the same; and under them two so close that they turn slowly against each other
 const GLASS = asNeeded((c, out) => {
-  const v = [[0, 0, 0.0045], [0, 0, 0.0035], [11, 4, 0.005], [13.7, 6, 0.0036], [17.3, 8, 0.0028]].map(([turn, from, k], i) => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner?.(); glides(o.frequency, g.gain, p?.pan); o.frequency.value = SCALE[from] + 0.31 * (i === 1); g.gain.value = 0; o.connect(g); if (p) { p.pan.value = [-0.4, 0.4, -0.6, 0.6, 0.1][i]; g.connect(p).connect(out); } else g.connect(out); o.start(); return { o, g, turn, from, k, now: -1 }; });
+  const v = [[0, 0, 0.0045], [0, 0, 0.0035], [11, 4, 0.005], [13.7, 6, 0.0036], [17.3, 8, 0.0028]].map(([turn, from, k], i) => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner?.(); glides(o.frequency, g.gain, p?.pan); o.frequency.value = SCALE[from] + 0.31 * (i === 1); g.gain.value = 0; o.connect(g); if (p) { p.pan.value = [-0.4, 0.4, -0.6, 0.6, 0.1][i]; g.connect(p).connect(out); } else g.connect(out); o.start(); return { o, g, p, turn, from, k, now: -1 }; });
   return {
     stop: (at) => v.forEach((q) => q.o.stop(at)), unplug: () => v.forEach((q) => (q.p || q.g).disconnect()),
     listen(p, t, powered, h) {
@@ -322,7 +322,7 @@ const SEA_WIND = (c, out, n) => {
 };
 // The Well: a breath that does not end, and in it a few long notes, each of which comes up out of nothing, holds, lets itself up one step, and is gone. More of them as the dawn comes
 const WELL_SONG = asNeeded((c, out) => {
-  const v = [[13, 0, 0.0065], [17.3, 2, 0.0055], [21.7, 4, 0.004], [11.9, 6, 0.003]].map(([turn, from, k], i) => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner?.(); glides(o.frequency, g.gain, p?.pan); o.frequency.value = SCALE[from] / 2; g.gain.value = 0; o.connect(g); if (p) { p.pan.value = [-0.3, 0.3, -0.55, 0.55][i]; g.connect(p).connect(out); } else g.connect(out); o.start(); return { o, g, turn, from, k, now: -1 }; });
+  const v = [[13, 0, 0.0065], [17.3, 2, 0.0055], [21.7, 4, 0.004], [11.9, 6, 0.003]].map(([turn, from, k], i) => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner?.(); glides(o.frequency, g.gain, p?.pan); o.frequency.value = SCALE[from] / 2; g.gain.value = 0; o.connect(g); if (p) { p.pan.value = [-0.3, 0.3, -0.55, 0.55][i]; g.connect(p).connect(out); } else g.connect(out); o.start(); return { o, g, p, turn, from, k, now: -1 }; });
   return {
     stop: (at) => v.forEach((q) => q.o.stop(at)), unplug: () => v.forEach((q) => (q.p || q.g).disconnect()),
     listen(p, t, powered, h) {

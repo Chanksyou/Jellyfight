@@ -800,7 +800,7 @@ story('sound/a-lands-bed-is-light-on-a-phone', {
     for (act of ['jungle', 'mire', 'shore', 'coast']) {
       const c = new OfflineAudioContext(2, 128, 16000), A = new Ambience(c, c.destination); t = 0; Object.defineProperty(c, 'currentTime', { get: () => t }); bus = A.bus.gain; A.once = () => false;
       const mean = (h, secs) => { let n = 0; for (let i = 0; i < secs * 10; i++) { t += 0.1; A.update(0.1, { act, off: false, boss: false, intensity: 0, paused: false, dawn: 0, hears: h }, HERE); n += W.at(A.bus).size; } return Math.round(n / secs / 10); };
-      mean(hears(1), 20); mean(hears(0), 10); got[act] = [mean(hears(0), 120), mean(hears(1), 120)];   // (parts plugged in, on average; first all that there is comes and goes again)
+      for (let i = 0; i < 10; i++) { mean(hears(1), 2); mean(hears(0), 6); } got[act] = [mean(hears(0), 120), mean(hears(1), 120)];   // (parts plugged in, on average; first all that there is comes and goes ten times)
     }
     const MOST = { jungle: [16, 38], mire: [27, 64], shore: [50, 125], coast: [21, 165] };   // a little over what they are now; a new sound may raise them, once its cost is known
     return ok(Object.keys(MOST).every((k) => got[k][0] <= MOST[k][0] && got[k][1] <= MOST[k][1]) && !W.slow && !dear.size, { got, slow: W.slow, dear: [...dear] });
