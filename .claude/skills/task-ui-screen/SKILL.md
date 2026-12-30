@@ -21,6 +21,7 @@ Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-c
 3. One clear main button. No two controls for the same job. `[owner, Oct 26; one main button: reading]`
 4. Menus show the real jelly and its real attack, moving. Never a still or blurry render: "right now they're all kind of stiff and frozen." (Dec 15). `[owner]`
 5. Loading, world and end screens are rich, layered, moving scenes of their own place. The player's jelly stays off loading screens and world cards.
+   Never show a stand-in for it either: "Having a default jelly there makes no sense in the level up screen since the players jelly might look completely different." (Dec 30). Use a creature of the world.
    A win or a big reward is a moment before it is a report: the scene and one line first, the numbers after, and never the same numbers on two screens running. `[owner, Dec 26 and 28; the second part: reading]`
 
 **Less**
@@ -38,7 +39,7 @@ Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-c
 13. Teach once, by pausing when the thing first appears, lighting it, and saying one or two sentences. Not another passing tip. `[owner, Nov 11 and Dec 15]`
 
 **Motion**
-14. Smooth, slight and quick. Nothing jitters, flickers or snaps. `[owner, Dec 15 and 28]`
+14. Smooth, slight and quick. Nothing jitters, flickers or snaps, and "there's no clipping between the picks" (Dec 30): what turns into something else starts exactly where it was. `[owner, Dec 15 to 30; how: reading]`
 15. A random reward is a short show: the slot spin lets you "see which rarities you might have missed" (Nov 20). A fixed reward has none. `[owner; fixed rewards: reading]`
 
 ## Examples

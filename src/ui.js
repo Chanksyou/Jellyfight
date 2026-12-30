@@ -45,9 +45,12 @@ export const dealDelays = (tiers, beat = 0) => {
 };
 
 const CSS = `
-/* New World rewards: where things stand. How they look, and the land behind them: wild-pick.js. */
+/* New World rewards: where things stand (--pick-*: the first column, and the middle of what stands in it). How they look, and the land behind them: wild-pick.js. */
+:root { --pick-w: min(31vw, 480px); --pick-in: env(safe-area-inset-left, 0px); --pick-x: calc(var(--pick-in) + var(--pick-w) / 2); --pick-y: 46vh; }
+@media (min-height: 521px) and (orientation: landscape) { :root { --pick-w: min(36vw, 650px); --pick-in: max(0px, (100vw - 1760px) / 2); } }
+@media (orientation: portrait) { :root { --pick-w: min(100vw, 52vh); --pick-x: 50vw; --pick-y: min(13.5vh, 170px); } }
 .jf-modal:has(> :is(.wild-pod,.wild-level)) {
-  grid-template-columns: min(31vw, 480px) minmax(0, 1fr);
+  grid-template-columns: var(--pick-w) minmax(0, 1fr);
   overflow: hidden;
   grid-template-rows: minmax(0, 1fr);
 }
@@ -57,10 +60,8 @@ const CSS = `
 .jf-modal > :is(.wild-pod,.wild-level) { --accent: #9debe8; min-width: 0; max-height: 100%; overflow-x: hidden; overflow-y: auto; box-sizing: border-box; padding: 12px 0; }
 .jf-modal > .wild-pod { --accent: #dfdcff; }
 .jf-modal .wild-pod .jf-pick .ui-card-name { color: #e7f6ff; }
-.jf-modal > div.wild-level:has(.jf-pick) { max-width: 610px; }
-.jf-modal :is(.wild-level,.wild-pod) h2 { font: 400 clamp(22px, 4.3vmin, 44px)/1.12 Georgia,serif; color: var(--accent); }
+.jf-modal > :is(.wild-level,.wild-pod):is(.jf-spin,:has(.jf-pick)) h2 { font: italic 400 clamp(22px, 4.3vmin, 44px)/1.12 var(--worlds-serif, Georgia, serif); color: var(--wp-name); }
 .jf-modal :is(.wild-level,.wild-pod) .sub { font-family: Georgia,serif; font-style: italic; color: #e1ece8; }
-.jf-modal :is(.wild-level,.wild-pod) .jf-pick { padding: 4px; gap: clamp(6px,1.2vmin,14px); }
 .jf-modal :is(.wild-level,.wild-pod) .ui-card {
   background: radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--rarity) 14%,transparent),transparent 75%), linear-gradient(165deg,#10233bd9,#0a1026ed);
   border: 1px solid color-mix(in srgb,var(--rarity) 42%,#6489bf44); border-image: none; border-radius: 56px 56px 6px 6px;
@@ -73,7 +74,6 @@ const CSS = `
 .jf-modal :is(.wild-level,.wild-pod) .ui-card-name { font-family: Georgia, serif; font-weight: normal; line-height: 1.1; color: #fff1d4; overflow-wrap: anywhere; }
 .jf-modal :is(.wild-level,.wild-pod) .ui-btn::before { display: none; }
 .jf-modal :is(.wild-level,.wild-pod) .ui-btn { border: 1px solid color-mix(in srgb,var(--accent) 50%,transparent); border-image: none; background: #051514a8; color: var(--accent); border-radius: 6px; box-shadow: none; }
-.wild-level .jf-pick { flex-direction: column; }
 .jf-modal .wild-level .ui-card {
   flex: auto; min-height: 0; display: grid; grid-template-columns: auto 1fr auto;
   grid-template-areas: "icon rarity badge" "icon name dots" "icon body dots";
@@ -92,106 +92,85 @@ const CSS = `
 .wild-level .jf-cat-slot i { bottom: 5px; }
 .wild-pod .jf-badges { order: 1; min-height: 0; }
 .wild-pod .jf-badges:empty { display: none; }
-.jf-modal .jf-spin:is(.wild-pod,.wild-level) :is(.sp-sign,.sp-cab,.sp-luck) { border: 0; background: none; box-shadow: none; padding: 4px; }
-.jf-modal .jf-spin:is(.wild-pod,.wild-level) :is(.sp-lever,.sp-bulbs,.bub,.clover),
-.jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-reel::after { display: none; }
-.jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-reels { align-self: center; padding: 4px; }
-.jf-modal .jf-spin.wild-level .sp-payline { display: none; }
-.jf-modal .jf-spin.wild-level .sp-reel { height: var(--cell); background: transparent; }
-.jf-modal .jf-spin.wild-level .sp-strip { top: calc(-1 * var(--cell)); }
-.jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-cell > div { background: radial-gradient(ellipse, #254544aa,#09191b); border: 1px solid var(--c); }
-.jf-modal .jf-spin.wild-level { --cell: min(16vh,74px); }
-.jf-modal .jf-spin.wild-level:has(.sp-reel:nth-child(4)) { --cell: min(12vh,64px); }
-.jf-modal .jf-spin.wild-level .sp-reels { flex-direction: column; }
-.jf-modal .jf-spin.wild-level .sp-reel { width: min(38vw,300px); border-radius: 5px; }
+/* The reels and the choices stand in the same places, so nothing moves far as one becomes the other: a level-up's rows are its cards
+   (--row, --icon, --glyph, --name), a pod's reels stand over theirs, and the Luck row and the line under it give way to the buttons. */
+.jf-modal > :is(.wild-pod,.wild-level):is(.jf-spin,:has(.jf-pick)) { --row: clamp(54px,16.4vh,72px); --icon: 54px; --glyph: 44px; --name: var(--ui-size-title-s, 18px); --row-pad: 22px; width: 97%; }
+.jf-modal > .wild-level:is(.jf-spin,:has(.jf-pick)) { max-width: 610px; }
+.jf-modal > .wild-level.wild-level:is(:has(.ui-card:nth-child(4)),:has(.sp-reel:nth-child(4))) { --row: clamp(50px,13.7vh,58px); --icon: 44px; --glyph: 34px; }
+.jf-modal :is(.wild-level,.wild-pod) :is(.sp-sign p,.sub) { margin: 4px 0 6px; min-height: 0; font: italic var(--ui-size-body)/1.2 Georgia,serif; }
+.jf-modal :is(.wild-level,.wild-pod) :is(.jf-pick,.sp-reels) { padding: 4px; gap: clamp(6px,1.2vmin,14px); }
+.jf-modal .wild-level :is(.jf-pick,.sp-reels) { flex-direction: column; padding-left: clamp(24px,3vw,46px); padding-right: 14px; }
+.jf-modal .wild-level .jf-pick .ui-card { min-height: var(--row); }
+.jf-modal .wild-level .ui-card-icon { width: var(--icon); height: var(--icon); font-size: var(--glyph); }
+.jf-modal .wild-level .ui-card-name { font-size: var(--name); }
+.jf-modal .wild-level .btns { min-height: 62px; margin-top: 0; align-items: center; }
+.jf-modal .jf-spin:is(.wild-pod,.wild-level) { display: block; }
+.jf-modal .jf-spin:is(.wild-pod,.wild-level) :is(.sp-sign,.sp-cab,.sp-luck) { border: 0; background: none; box-shadow: none; padding: 0; }
+.jf-modal .jf-spin:is(.wild-pod,.wild-level) :is(.sp-lever,.sp-bulbs,.bub,.clover,.sp-payline,.bar) { display: none; }
+.jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-cab { width: 100%; flex-direction: column-reverse; gap: 0; }
+.jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-reels { align-self: stretch; justify-content: center; }
+.jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-luck { flex: none; align-self: center; flex-direction: row; align-items: center; gap: 18px; min-height: 40px; }
+.jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-luck .num { font-size: 18px; }
+.jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-odds { grid-auto-flow: column; gap: 14px; margin: 0; }
+.jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-odd { justify-content: center; }
+.jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-foot { height: 22px; min-height: 0; }
+.jf-modal .jf-spin.wild-level { --cell: var(--row); }
+.jf-modal .jf-spin.wild-level .sp-reel { flex: none; width: 100%; height: var(--row); box-sizing: border-box; }
+.jf-modal .jf-spin.wild-level .sp-strip { top: calc(-1 * var(--row) - 1px); }
+.jf-modal .jf-spin.wild-level .sp-cell { padding: 0; }
+.jf-modal .jf-spin.wild-level .sp-cell > div { grid-template-columns: auto minmax(0,1fr); justify-items: start; padding: 0 var(--row-pad); opacity: 1; transform: none; }
+.jf-modal .jf-spin.wild-level .sp-cell .ic { width: var(--icon); text-align: center; font-size: var(--glyph); }
+.jf-modal .jf-spin.wild-level .sp-cell .nm { font: 400 var(--name)/1.1 Georgia,serif; color: #fff1d4; }
+.jf-modal .jf-spin.wild-level .fast .sp-cell .ic { grid-row: span 2; transform: none; opacity: .9; }
+.jf-modal .jf-spin.wild-level .fast .sp-cell .r { display: block; opacity: .5; }
+.jf-modal .jf-spin.wild-level .fast .sp-cell .nm { display: -webkit-box; opacity: .5; }
+.jf-modal .jf-spin.wild-level .sp-cell .up { top: 50%; right: 16px; }
 .jf-modal .jf-spin.wild-pod { --cell: min(10.5vw,19vh,140px); }
-.jf-modal .jf-spin.wild-pod .sp-reels { padding: 0 14px; }
-.jf-modal .jf-spin.wild-pod .sp-payline { box-sizing: border-box; background: #ffe6850a; }
+.jf-modal .wild-pod .sp-reel { flex: 0 1 330px; width: auto; border-radius: 0; box-shadow: none; clip-path: inset(0 calc(50% - var(--cell) * .56) round var(--cell)); }
 .jf-modal .jf-spin.wild-pod .sp-strip { top: 0; }
 .jf-modal .jf-spin.wild-pod .sp-cell { display: grid; justify-items: center; }
-.jf-modal .jf-spin.wild-pod .sp-cell > div { width: calc(var(--cell) - 6px); }
+.jf-modal .jf-spin.wild-pod .sp-cell > div { width: calc(var(--cell) - 6px); display: flex; justify-content: center; border: 1px solid var(--c); border-radius: 50%; }
 .jf-modal .jf-spin.wild-pod .fast .sp-cell :is(div,.ic) { transform: none; opacity: .92; }
 .jf-modal .jf-spin.wild-pod .sp-cell:not(.win) > div { box-shadow: none; }
-.jf-modal .jf-spin.wild-pod .sp-reel::after { display: block; background: linear-gradient(#080f26ea,transparent 39% 61%,#080f26ea); }
+.jf-modal .jf-spin.wild-pod .sp-cell .ic { font-size: calc(var(--cell) * .58); }
+.jf-modal .jf-spin.wild-pod .sp-cell :is(.nm,.r,.up) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.jf-modal .jf-spin.wild-pod .sp-reel.landed .sp-cell.win > div { box-shadow: inset 0 0 14px var(--c); }
 .jf-modal .jf-spin.wild-pod .sp-reel.landed .sp-cell.win .ic { opacity: 1; }
+.jf-modal .jf-spin.wild-pod .rolling .ic { opacity: .55; }
 @media (min-height: 521px) and (orientation: landscape) {
-  .jf-modal:has(> :is(.wild-pod,.wild-level)) { grid-template-columns: min(36vw,650px) minmax(0,1fr); padding-inline: max(0px, (100vw - 1760px)/2); }
-  .jf-modal:has(> :is(.wild-pod,.wild-level))::before { height: min(100%,36vw,650px); }
-  .jf-modal > div.wild-pod:has(.jf-pick) { max-width: 1110px; }
-  /* The roll and the choices occupy the same tracks. Luck gives way to Reroll below them. */
-  .jf-modal > div.wild-level:is(.jf-spin,:has(.jf-pick)) {
-    --row-height: clamp(104px, 12vh, 134px); --row-gap: clamp(6px,1.2vmin,14px);
-    width: calc(100% - 2 * var(--ui-space-5)); max-width: min(860px,56vw);
-  }
-  .jf-modal .wild-level .jf-pick .ui-card { min-height: var(--row-height); }
-  .jf-modal .wild-level .jf-btn-in { min-height: 62px; align-items: center; margin-top: 0; }
-  .jf-modal .wild-level :is(.ui-pop,.ui-enter,.jf-btn-in), .jf-modal .wild-level.ui-enter { animation-name: ui-fade-in; }
-  .jf-modal .wild-level.ui-leave { animation-name: ui-fade-out; }
-  .jf-modal .jf-spin.wild-level { display: block; justify-items: stretch; }
-  .jf-modal .jf-spin.wild-level .sp-sign { padding: 0; }
-  .jf-modal .jf-spin.wild-level .sp-sign p, .jf-modal .wild-level .sub {
-    margin: var(--ui-space-2) 0 12px; font: italic clamp(17px,1.2vw,22px)/1.2 Georgia,serif;
-  }
-  .jf-modal .jf-spin.wild-level .sp-cab { width: 100%; flex-direction: column-reverse; gap: 0; padding: 12px 0 0; }
-  .jf-modal .jf-spin.wild-level .sp-reels { align-self: stretch; gap: var(--row-gap); padding: 18px clamp(20px,2vw,38px); }
-  .jf-modal .jf-spin.wild-level .sp-reel { width: 100%; height: var(--row-height); flex: none; }
-  .jf-modal .jf-spin.wild-level .sp-strip { top: calc(-1 * var(--row-height)); }
-  .jf-modal .jf-spin.wild-level .sp-cell { height: var(--row-height); padding: 0; }
-  .jf-modal .jf-spin.wild-level .sp-cell > div {
-    background: linear-gradient(100deg,#123639cc,#07191acc); border: 1px solid #4e96955c; border-left: 2px solid var(--c);
-    border-radius: 4px; padding: 0 22px; column-gap: 14px; transform: none; box-shadow: none;
-  }
-  .jf-modal .jf-spin.wild-level .sp-cell .ic { width: 68px; text-align: center; font-size: 54px; }
-  .jf-modal .jf-spin.wild-level .sp-cell .nm { font: 400 clamp(20px,1.55vw,30px)/1.1 Georgia,serif; color: #fff1d4; }
-  .jf-modal .jf-spin.wild-level .sp-cell.win > div { transition: none; transform: none; }
-  .jf-modal .jf-spin.wild-level .sp-luck { flex: none; flex-direction: row; align-items: center; gap: 18px; min-height: 40px; }
-  .jf-modal .jf-spin.wild-level .sp-luck .num { font-size: 18px; }
-  .jf-modal .jf-spin.wild-level .sp-odds { grid-auto-flow: column; gap: 12px; margin: 0; }
-  .jf-modal .jf-spin.wild-level .sp-foot { height: 22px; min-height: 0; }
-  .jf-modal .jf-spin.wild-level .sp-luck .bar { display: none; }
-  .jf-modal .jf-spin.wild-level .sp-luck .sp-odd { justify-content: center; }
-  .jf-modal :is(.wild-level,.wild-pod) .jf-pick { padding: 18px clamp(20px,2vw,38px); }
-  .jf-modal :is(.wild-level,.wild-pod) .ui-card-name { font-size: clamp(20px,1.55vw,30px); }
-  .jf-modal :is(.wild-level,.wild-pod) .sub { margin-bottom: 12px; font-size: clamp(17px,1.2vw,22px); }
-  .jf-modal .wild-level .ui-card-icon { width: 68px; height: 68px; font-size: 54px; }
+  .jf-modal:has(> :is(.wild-pod,.wild-level)) { padding-inline: var(--pick-in); }
+  .jf-modal > div:is(.wild-level,.wild-pod):is(.jf-spin,:has(.jf-pick)) { --row: clamp(104px,12vh,134px); --icon: 68px; --glyph: 54px; --name: clamp(20px,1.55vw,30px); width: calc(100% - 2 * var(--ui-space-5)); }
+  .jf-modal > div.wild-pod:is(.jf-spin,:has(.jf-pick)) { max-width: 1110px; }
+  .jf-modal > div.wild-level:is(.jf-spin,:has(.jf-pick)) { max-width: min(860px,56vw); }
+  .jf-modal > div.wild-level.wild-level:is(:has(.ui-card:nth-child(4)),:has(.sp-reel:nth-child(4))) { --row: clamp(84px,12vh,134px); }
+  .jf-modal :is(.wild-level,.wild-pod) :is(.sp-sign p,.sub) { margin: var(--ui-space-2) 0 12px; font-size: clamp(17px,1.2vw,22px); }
+  .jf-modal :is(.wild-level,.wild-pod) :is(.jf-pick,.sp-reels) { padding: 18px clamp(20px,2vw,38px); }
+  .jf-modal .wild-level :is(.jf-pick,.sp-reels) { padding-left: clamp(24px,3vw,46px); }
+  .jf-modal .wild-pod .ui-card-name { font-size: var(--name); }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     body:not(.calm) .jf-modal .wild-level .ui-card:is(:hover,.ui-aim) { transform: translateY(-3px) scale(1.022); }
   }
   .jf-modal .wild-pod .ui-card { flex-basis: 330px; min-height: min(39vh,420px); padding: 24px 14px; gap: 9px; }
   .jf-modal .wild-pod .ui-card-icon { width: 84px; height: 84px; font-size: 68px; }
-  .jf-modal .wild-level .ui-card { padding: clamp(12px,2vh,26px) 22px; }
+  .jf-modal .wild-level .ui-card { padding: clamp(8px,1.6vh,26px) 22px; }
   .jf-modal :is(.wild-level,.wild-pod) .ui-card-body { font-size: max(var(--ui-size-body),17px); }
 }
-.jf-modal .jf-spin:is(.wild-level,.wild-pod) .sp-luck { align-self: center; gap: 14px; }
-.jf-modal .jf-spin.wild-pod .sp-luck { flex-basis: min(21vw,190px); }
-.jf-modal .jf-spin.wild-pod .sp-reel { width: calc(var(--cell) * 1.12); flex-shrink: 0; border-radius: var(--cell); background: #060d25b8; border-inline: 1px solid #97c4ff55; }
-.jf-modal .jf-spin.wild-pod .sp-cell > div { display: flex; justify-content: center; border-radius: 50%; background: radial-gradient(circle at 40% 30%,#92edff45,#21235377 60%,#849bff66); }
-.jf-modal .jf-spin.wild-pod .sp-cell .ic { font-size: calc(var(--cell) * .58); }
-.jf-modal .jf-spin.wild-pod .sp-cell :is(.nm,.r,.up) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.jf-modal .jf-spin.wild-pod .sp-reel.landed .sp-cell.win > div { box-shadow: inset 0 0 14px var(--c); }
-.jf-modal .jf-spin.wild-pod .rolling .ic { opacity: .55; }
-@keyframes podRise { from { transform: translateY(12%) scale(.85); opacity: 0; } }
+@keyframes podRise { from { translate: 0 10px; opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.calm) .wild-pod .sp-reel { animation: podRise var(--ui-slow) var(--ui-ease-arrive) backwards; }
+  body:not(.calm) .wild-pod .sp-reel { animation: podRise var(--ui-slow) var(--ui-ease-settle) backwards; }
 }
 @media (max-height: 520px) {
-  .jf-modal .wild-level .jf-pick { padding-inline: 14px; }
-  .jf-modal .wild-level .ui-card { padding: 4px 10px; gap: 0 10px; }
+  .jf-modal .wild-level .ui-card { padding: 2px 10px 2px 22px; gap: 0 10px; }
   .jf-modal .wild-pod .ui-card { padding: 8px 6px; gap: 3px; border-radius: 34px 34px 5px 5px; }
-  .jf-modal > div:is(.wild-level,.wild-pod):has(.jf-pick) { width: 97%; }
   .jf-modal .wild-level .ui-card-body { line-height: 1.1; }
 }
 @media (orientation: portrait) {
   .jf-modal:has(> :is(.wild-pod,.wild-level)) { grid-template-columns: 100%; grid-template-rows: min(27vh,340px) minmax(0,1fr); }
-  .jf-modal:has(> :is(.wild-pod,.wild-level))::before { width: min(100%,52vh); }
-  .jf-modal > div:is(.wild-level,.wild-pod):has(.jf-pick) { width: 98%; }
+  .jf-modal > div:is(.wild-level,.wild-pod):is(.jf-spin,:has(.jf-pick)) { --row: clamp(72px,10vh,110px); width: 98%; }
   .jf-modal .wild-pod .jf-pick { flex-wrap: wrap; }
   .jf-modal .wild-pod .ui-card { flex-basis: 30%; padding: 12px 6px; }
   .jf-modal .wild-pod .jf-pick:has(> :nth-child(4)) .ui-card { flex-basis: 45%; }
-  .jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-cab { flex-direction: column-reverse; }
-  .jf-modal .jf-spin.wild-level .sp-reel { width: 75vw; }
   .jf-modal .jf-spin.wild-pod { --cell: min(23vw,13vh,120px); }
-  .jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-luck { flex-basis: auto; }
 }
 .jf-modal { position: fixed; inset: 0; display: grid; place-items: center; box-sizing: border-box; background: var(--ui-scrim); z-index: 30;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -655,6 +634,7 @@ export class UI {
     const focusTip = focusTipDue(Object.fromEntries(cards.map((c) => [c.stat, picks[c.stat] || 0])));   // once ever, kept through a reroll
     const render = (beat, fromRects = null) => {
       const at = dealDelays(cards.map((c) => c.rarity?.name), beat);
+      this.dealSound(at, cards.map((c) => c.rarity?.name));   // (what reads the page's styles goes before what changes them: one layout)
       this.modal.innerHTML = `<div class="jf-level${wildBody() ? ' wild-level' : ''}"><h2 class="ui-pop">Level ${level}!</h2><p class="sub">${focusTip ? FOCUS_TIP : spin?.hint ? 'Choose an upgrade. It lasts the whole run.' : 'Choose an upgrade.'}</p>
         <div class="jf-cards jf-pick">${cards.map((c, i) => {
           const info = STAT_INFO[c.stat], n = picks[c.stat] || 0, focus = isFocus(n), shown = focus ? focused(c) : c;
@@ -664,9 +644,7 @@ export class UI {
             badges: focus ? '<span class="jf-focus-tag">Focus x2</span>' : '', cls: focus ? ' jf-focus' : '' });
         }).join('')}${cat && cards.length < 3 ? `<div class="jf-cat-slot${walk ? ' walk' : ''}${wildBody() ? ' moth' : ''}" aria-hidden="true"><span>${art('treasures', 'blackCat', '')}</span><i>${wildBody() ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 8Q5 1 1 5Q2 13 9 13Q4 15 6 20Q10 21 12 15Q14 21 18 20Q20 15 15 13Q22 13 23 5Q19 1 12 8Z"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="4" cy="10" r="2.5"/><circle cx="9" cy="5" r="2.5"/><circle cx="15" cy="5" r="2.5"/><circle cx="20" cy="10" r="2.5"/><path d="M5 18Q12 3 19 18Q20 23 12 20Q4 23 5 18Z"/></svg>'}</i></div>` : ''}</div>
         <div class="btns jf-btn-in"><button class="ui-btn" data-act="reroll" ${rerolls > 0 ? '' : 'disabled'}>${icon('reroll')} Reroll (${rerolls}) <span class="jf-key">[R]</span></button></div></div>`;
-      const fixedRows = wildBody() && matchMedia('(min-height: 521px) and (orientation: landscape)').matches;
-      if (fromRects && !fixedRows) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
-      this.dealSound(at, cards.map((c) => c.rarity?.name));
+      this.handOver(fromRects, at);
       if (walk) setTimeout(() => { if (gen === this._gen) sfx.catMeow(); }, tok('--ui-mid', 240) + 950);   // as it stops in the middle
       walk = false;
     };
@@ -712,11 +690,11 @@ export class UI {
     this._arm = 0;
     const render = (fromRects = null) => {
       const at = dealDelays(choices.map((c) => c.tier?.name));
+      this.dealSound(at, choices.map((c) => c.tier?.name));
       this.modal.innerHTML = `<div${pod ? ' class="wild-pod"' : ''}><h2 class="ui-pop">${title}</h2><p class="sub">${sub}</p>
         <div class="jf-cards jf-pick">${choices.map((c, i) => tierCard({ i, tier: c.tier, icon: rewardArt(c), frame: rewardFrame(c), name: esc(c.name), body: hi(c.text) + changeLines(c.changes), d: at[i],
           badges: `${c.fresh ? '<span class="jf-new">New!</span>' : ''}${c.delta ? `<span class="ui-card-count">${esc(c.delta)}</span>` : ''}` })).join('')}</div>${actions?.length ? `<div class="btns jf-pick-actions jf-btn-in">${actions.map((a) => `<button type="button" class="ui-btn" data-act="${a.id}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)} <span class="jf-key">[${a.key}]</span></button>`).join('')}</div>` : ''}${onSkip ? `<p class="jf-skip jf-btn-in"><button type="button" class="ui-btn" data-skip>${esc(skipText || 'Skip')}</button></p>` : ''}</div>`;
-      if (fromRects) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
-      this.dealSound(at, choices.map((c) => c.tier?.name));
+      this.handOver(fromRects, at);
     };
     this.modal.hidden = false;
     if (pod) this.scene.open('pod');
@@ -758,6 +736,12 @@ export class UI {
     try { this._spin = new Spin(this.modal, { wild: wildBody(), scene: this.scene, calm: calm(), ...o, done }); } catch (e) { console.error(e); done(); }
   }
 
+  // the fresh cards take over from the reels: in the new world they grow where the reels stood (wild-pick.js give), elsewhere they fly out of them
+  handOver(fromRects, at) {
+    const cards = [...this.modal.querySelectorAll('.jf-pick .ui-card')];
+    if (!this.scene?.give(cards, at) && fromRects && !wildBody()) flipFromRects(cards, fromRects, at);
+  }
+
   // A whoosh per card as it's dealt (`at`: when each is, ms), then a chord as big as the rarest card's rarity
   dealSound(at, tiers) {
     at.forEach((ms) => sfx.deal(calm() ? 0 : ms / 1000));
@@ -769,9 +753,10 @@ export class UI {
   // treasure toast appears; `done` runs as it lands), and the unpicked cards drop away
   outro(gen, i, to, done) {
     const cards = [...this.modal.querySelectorAll('.jf-card')];
+    const lit = cards[i]?.querySelector('.ui-card-icon').getBoundingClientRect();
+    this.flyIcon(cards[i], to, done);   // (measures the card, so before anything about it changes)
     cards.forEach((el, j) => el.classList.add(j === i || i === 'all' ? 'jf-won' : 'jf-burn'));
-    this.scene?.leave(cards[i]?.querySelector('.ui-card-icon').getBoundingClientRect(), cards[i]?.dataset.rarity);
-    this.flyIcon(cards[i], to, done);
+    this.scene?.leave(lit, cards[i]?.dataset.rarity);
     sfx.pick();
     if (cards.length > 1 && i !== 'all') sfx.burn();
     // the outro runs on the game's clock (tick, from GAME.step), not a wall timer:
@@ -844,7 +829,6 @@ export class UI {
     el.setAttribute('aria-hidden', 'true');
     el.append(...Array.from(ic.childNodes, (node) => node.cloneNode(true)));
     el.style.cssText = `width:${r.width}px; height:${r.height}px; font-size:${getComputedStyle(ic).fontSize}`;
-    document.body.appendChild(el);
     // the flight: from the icon's centre to the target's, scaled about its centre to the target's size, along a curve
     // (a quadratic whose middle is pulled up) sampled into a few keyframes
     const at = (x, y, k) => `translate(${x - r.width / 2}px, ${y - r.height / 2}px) scale(${k})`;
@@ -852,6 +836,7 @@ export class UI {
     const cx = (x0 + x1) / 2, cy = Math.min(y0, y1) - Math.max(40, Math.abs(y1 - y0) * 0.5);   // the control point: above both ends
     const path = [0, 0.25, 0.5, 0.75, 1].map((t) => ({ offset: t, transform: at((1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1, (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t * t * y1, 1 + (k1 - 1) * t) }));
     const ms = tok('--ui-mid', 240) + tok('--ui-fast', 120), ease = getComputedStyle(document.documentElement).getPropertyValue('--ui-ease-arrive').trim() || 'ease-out';
+    document.body.appendChild(el);
     const fin = () => { if (el.isConnected) { el.remove(); done?.(); } };
     const a = el.animate(path, { duration: ms, easing: ease, fill: 'forwards' });
     a.onfinish = fin;
