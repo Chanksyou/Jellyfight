@@ -1,7 +1,7 @@
 // Loose material follows the relief. The small pieces live in the unused alpha of
 // the land's paint, the larger broken shelves share one static, non-solid mesh.
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HALF, PLAY, rng } from './jungle-land.js';
 import { LOOK } from './look.js';
 import { lit, SHARED } from './jungle-shader.js';
@@ -31,28 +31,9 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
   const bits = stamp(place, false), chip = stamp(place, true), mask = document.createElement('canvas');
   mask.width = mask.height = n;
   const ink = mask.getContext('2d'), { at } = land;
-  uniforms.uFlake = { value: lit(place + '-flake', '#b69264') };
-  const rocks = { pos: [], tone: [] }, plates = { pos: [], tone: [] }, pale = place === 'shore' || place === 'coast';
-  const pieces = rng(seed + 2631);
-  const point = (to, p) => { to.pos.push(p[0], p[1], p[2]); to.tone.push(p[3]); }, many = (of) => of.tone.length / 3;
-  // Split salt plates share the rock batch. Negative tone selects the lighter
-  // material. Bury the lip, leaving just the ridged crown.
-  function flake(x, z, a, r) {
-    const c = Math.cos(a), s = Math.sin(a);
-    function corner(u, w, lift, tint) {
-      const X = x + r * (u * c - w * s), Z = z + r * (u * s + w * c);
-      return [X, at(X, Z) + r * lift, Z, -tint];
-    }
-    const top = corner(-0.18, 0, 0.2, 1.6);
-    const n = 5, edge = [];
-    for (let i = 0; i < n; i++) {
-      const b = i * turn / n, u = Math.cos(b);
-      edge.push(corner(u, Math.sin(b) * 0.65, i % 2 ? -0.07 : 0.06, i % 2 ? 0.44 : 1.3));
-    }
-    for (let i = 0; i < n; i++) {
-      for (const p of [top, edge[(i + 1) % n], edge[i]]) point(plates, p);
-    }
-  }
+  const rocks = { pos: [], tone: [] }, pale = place === 'shore' || place === 'coast';
+  if (!pale) uniforms.uFlake = { value: lit(place + '-flake', '#b69264') };
+  const point = (p) => { rocks.pos.push(p[0], p[1], p[2]); rocks.tone.push(p[3]); };
   function ledge(x, z, a, r) {
     const c = Math.cos(a), s = Math.sin(a), y = at(x, z), v = 0.76 + 0.68 * random();
     // Follow the contour along the bank. Bury the skirt at each corner so
@@ -69,7 +50,7 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
     const peak = [x, y + h, z, v * 1.28];
     for (let i = 0; i < sides; i++) {
       const j = (i + 1) % sides;
-      for (const p of [peak, rim[j], rim[i], rim[i], rim[j], foot[i], foot[i], rim[j], foot[j]]) point(rocks, p);
+      for (const p of [peak, rim[j], rim[i], rim[i], rim[j], foot[i], foot[i], rim[j], foot[j]]) point(p);
     }
   }
   for (let i = 0; i < 920; i++) {
@@ -78,20 +59,12 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
     const slope = Math.hypot(dx, dz) / 0.12, a = Math.atan2(dx, -dz) + random() * 0.48 - 0.24;
     const c = Math.cos(a), s = Math.sin(a);
     // (the salt is within 3,000 triangles of its phone budget once its rivers run: shore/a-phone-can-draw-it)
-    if (slope > 0.62 && many(rocks) < (pale ? 750 : 3600)) {
+    if (slope > 0.62 && rocks.tone.length / 3 < (pale ? 750 : 3600)) {
       const size = (0.038 + 0.05 * random()) / Math.max(1, Math.min(1.9, slope * 1.1));
       for (let j = -1; j <= 1; j++) {
         const u = j * size * (0.85 + random() * 0.55), w = size * random() * 0.65;
         const X = x + c * u - s * w, Z = z + s * u + c * w;
         if (!bare(X, Z)) ledge(X, Z, a + random() * 0.6 - 0.3, size * (j ? 0.35 + 0.52 * random() : 1));
-      }
-    }
-    if (place === 'shore' && slope < 0.38 && many(plates) < 750 && pieces() < 0.29) {
-      const n = 2 + Math.floor(pieces() * 3);
-      for (let j = 0; j < n; j++) {
-        const d = pieces() * 0.24 - 0.12;
-        const X = x + c * d, Z = z + s * d, yaw = pieces() * turn, r = 0.017 + 0.031 * pieces();
-        if (!bare(X, Z)) flake(X, Z, yaw, r);
       }
     }
     if (pale || slope > 1.3) continue;   // (the paint is about 9 mm a dot: on open sand and salt its pieces read as stains, so there is none there)
@@ -106,14 +79,10 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
     }
   }
   if (!pale) { q.save(); q.filter = 'none'; q.globalCompositeOperation = 'destination-out'; q.globalAlpha = 0.8; q.drawImage(mask, 0, 0); q.restore(); }
-  const shape = ({ pos, tone }, worn) => {
-    let g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aTone', new THREE.Float32BufferAttribute(tone, 1));
-    if (worn) g = mergeVertices(g);
-    g.computeVertexNormals(); return worn ? g.toNonIndexed() : g;
-  };
-  // Rock is worn round: light runs over its corners, so no flat triangle shows. A plate keeps its ridges.
-  const g = mergeGeometries([shape(rocks, true), ...(plates.pos.length ? [shape(plates, false)] : [])]);
+  // Rock is worn round: light runs over its corners, so no flat triangle shows.
+  let g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(rocks.pos, 3)); g.setAttribute('aTone', new THREE.Float32BufferAttribute(rocks.tone, 1));
+  g = mergeVertices(g); g.computeVertexNormals();
   const mat = new THREE.ShaderMaterial({
     name: 'broken ledges', uniforms: { ...uniforms, uHaze: uniforms.uViewHaze || uniforms.uHaze, uStone: { value: lit(place + '-ledge', '#665e51') } },
     vertexShader: `#include <common>
@@ -127,7 +96,7 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
         vec3 j = uJ + vec3(0.0, 0.07, 0.0) - position;
         vec3 light = mix(uUnder, uSky, normal.y * 0.5 + 0.5) * uNight + uMoon * max(dot(normal, uMoonDir), 0.0) * (1.0 - shade);
         light += uJellyColor * uJellyLight / (dot(j, j) + uJellySoft.x) * (0.25 + 0.75 * max(dot(normal, normalize(j)), 0.0));
-        vLight = (aTone < 0.0 ? uFlake : uStone) * abs(aTone) * (light + 2.0 * uEmit * texture2D(uGlowMap, uv0).rgb);
+        vLight = uStone * aTone * (light + 2.0 * uEmit * texture2D(uGlowMap, uv0).rgb);
         vAt = position;
         vec4 mv = viewMatrix * vec4(position, 1.0);
         vFog = hazeAt(-mv.z);

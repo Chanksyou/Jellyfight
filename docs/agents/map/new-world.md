@@ -96,14 +96,14 @@ Stories `jungle/`, `mire/`, `shore/` and `coast/a-light-leads-to-each-treasure`
 
 ## What gathers underfoot and the broken rock along the banks, in all four lands
 
-Covers: patches of fallen leaves, snapped reeds, salt flakes and shells
+Covers: patches of fallen leaves and snapped reeds
 
 `src/ground-drift.js` (`weatherGround`, called last in each land's `paint()`);
 `stamp` draws one piece, and the patches go into the alpha of the land's paint, which `underfoot` in `src/jungle-shader.js` colours for each ground's shader: nothing else may use that alpha;
 only the Jungle and the Bog have painted pieces and `underfoot`, for on open sand and salt they read as stains (the paint is about 9 mm a dot);
-`ledge` builds one broken rock and `flake` one raised salt plate, all of them one mesh and one draw per land, with nothing to bump into;
+`ledge` builds one broken rock, all of them one mesh and one draw per land, with nothing to bump into;
 `bare` keeps them off the Morrowstrand's rocks, which are drawn apart from the ground;
-look.css `--jungle-flake`, `--mire-flake`, `--shore-flake` (the pieces),
+look.css `--jungle-flake`, `--mire-flake` (the pieces),
 `--jungle-ledge`, `--mire-ledge`, `--shore-ledge`, `--coast-ledge` (the rock).
 The Paleshore has under 3,000 triangles to spare in `shore/a-phone-can-draw-it`.
 Stories `jungle/`, `mire/`, `shore/` and `coast/drifts-and-ledges`
