@@ -219,7 +219,7 @@ Covers: (the apartment's aren't)
 `src/elite-solid.js` (`Solid`: `touch` slides the jelly along what is solid, eases it out at `EASE` of what an Elite moved onto it, faster the longer it is in (`HURRY`), slides it off the top, and lets it through after `STUCK` s shut in;
 it only ever moves the jelly, by its own `moveHorizontal`), filled by each model's own `solid(S)` (chains of points along its body: a new Elite with a `brain` needs one), called by `bump` in `src/elites.js` from `src/run.js` once a frame;
 `bump` also takes `touch=` Health (`content/elites.kdl`) from a jelly touching a corrupted one, once every `touchGap` s (`hit` in `src/run.js`);
-`covers` there keeps a beaten one's Treasure out of its body (`openSpotNear` in `src/run.js`)
+`covers` there keeps a beaten one's Treasure out of its body (`openSpotNear` in `src/run.js`), and `openSpot` out of the rock (story `*/no-treasure-lands-inside-a-rock`)
 
 Stories: `*/touching-an-elite-hurts`, `jungle/an-elites-touch-and-its-attack-are-one-blow`, `*/a-beaten-elites-treasure-can-be-reached`, `*/elites-are-solid`, `*/elites-cant-be-stood-on`, `*/healed-elites-are-solid`, `jungle/a-charging-elite-goes-through`, `jungle/an-elite-never-shuts-the-jelly-in`, `jungle/the-jellys-dash-goes-through-elites` (`src/stories/elite-solid.js`)
 
