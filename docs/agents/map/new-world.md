@@ -46,10 +46,12 @@ where things stand on them is the first block of `CSS` in `src/ui.js`.
 `content/look.css` (`--wild-pick-*`;
 the lands' colours are the loading card's `--place-*`)
 
-The land is one opaque picture, `assets/ui/pick/<land>-land.webp`, with the loading card's life over it (`landScene` in `src/place-card.js`).
+The land is one opaque picture,
+`assets/ui/pick/<land>-land.webp`, with the loading card's life over it (`landScene` in `src/place-card.js`).
 `tools/pick-land.py` stacks it from the loading card's three layers, the mist, the stars and the shade: run it again after `tools/place-plates.mjs`.
 Don't put full-screen see-through layers back: a phone blends each one again on every frame (story `spin/wild-scene-is-light`).
-The game itself isn't drawn from the frame after a pick opens until one is taken (`covers`; `GAME.frame` in `src/main.js`): its last frame stands under the fade.
+The game itself isn't drawn from the frame after a pick opens until one is taken (`covers`;
+`GAME.frame` in `src/main.js`): its last frame stands under the fade.
 The scene stands behind the modal, so it lives on from the reels to the cards and through a reroll.
 Each land's growth in `assets/ui/pick/` (`<land>-strand` over the pods, `-root` down the rows, `-spray` in the corners, `-calyx` round each icon) is drawn by `tools/pick-art.py` (Blender's `bpy`;
 `--only=mire-spray`, `--draft`).
