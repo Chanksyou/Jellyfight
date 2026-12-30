@@ -321,7 +321,7 @@ story('spin/wild-scene', {
 });
 
 story('spin/wild-choices-in-place', {
-  about: 'The new world\'s picks run in one piece: the Underbell gives a level-up and an opening pod a Treasure, the choices start exactly where their reels stopped with the title held, and no two choices touch or are cut off as they settle or as one is taken. Behind it all the game itself isn\'t drawn until the pick ends.',
+  about: 'The new world\'s picks run in one piece: the Underbell gives a level-up and an opening pod a Treasure, the choices start exactly where their reels stopped with the title held, and no two choices touch or are cut off as they settle or as one is taken. From the first frame until the pick ends the game itself isn\'t drawn.',
   jungle: true,
   setup() { fresh({ spin: true }); },
   play() {
@@ -333,7 +333,7 @@ story('spin/wild-choices-in-place', {
     for (const kind of ['level', 'pod']) {
       if (kind === 'level') openLevelUp(); else run.pickTreasure();
       const scene = menus.scene, giver = [...scene.el.querySelectorAll('.wp-hero > img')].map((x) => x.src), moving = scene.el.querySelector('.wp-hero').getAnimations({ subtree: true }).length;
-      const drawn = scene.covers; scene.since -= 1000; const hides = scene.covers;
+      const hides = scene.covers;
       step(400, () => spinning().phase === 'hold'); at(1e4);
       const title = all('h2')[0], from = all(kind === 'level' ? '.sp-reel' : '.sp-cell.win > div');
       untilCards(); at(0);
@@ -345,7 +345,7 @@ story('spin/wild-choices-in-place', {
       for (let t = 0; t <= 400; t += 40) { at(t); over(cards.map(box)); }
       menus.close();
       const who = kind === 'level' ? giver.length === 2 && giver.every((s) => /under-(bell|arms)/.test(s)) : giver.length === 6 && giver.every((s) => /pod-/.test(s));
-      res[kind] = { ok: who && moving >= giver.length && slip < 2 && touch <= 0.5 && !cut && !drawn && hides && back, who, moving, slip: +slip.toFixed(1), touch: +touch.toFixed(1), cut, drawn, hides, back };
+      res[kind] = { ok: who && moving >= giver.length && slip < 2 && touch <= 0.5 && !cut && hides && back, who, moving, slip: +slip.toFixed(1), touch: +touch.toFixed(1), cut, hides, back };
     }
     return ok(res.level.ok && res.pod.ok, res);
   },
@@ -367,6 +367,26 @@ story('spin/wild-title-and-upgrade', {
     const boss = title();
     menus.close();
     return ok(gold.length === 3 && gold[1] !== gold[0] && gold[1] !== gold[2] && !/fade/.test(after) && boss === 'ui-fade-in0', { gold, after, boss });
+  },
+});
+
+story('spin/wild-scene-is-light', {
+  about: 'A phone draws the wild picks\' land once a frame: in every new land what moves over the whole screen is one opaque picture, and everything else that moves in it covers at most two and a half screens put together (at 120 frames a second on a sharp screen, more than that drops frames).',
+  jungle: true,
+  setup() { fresh({ spin: true }); },
+  play() {
+    const { menus } = G(), res = {}, scene = menus.scene, screen = innerWidth * innerHeight;
+    // what the browser draws as a picture of its own: whatever moves. Only what shows on the screen costs
+    const seen = (el) => { const r = el.getBoundingClientRect(); return Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0)) * Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / screen; };
+    for (const place of ['jungle', 'mire', 'shore', 'coast']) for (const kind of ['level', 'pod']) {
+      menus.modal.innerHTML = `<div class="wild-${kind}"></div>`; menus.modal.hidden = false; scene.open(kind, place);
+      const parts = new Set(document.getAnimations().map((a) => a.effect.target).filter((el) => scene.el.contains(el) && el !== scene.el && !el.matches('.pc-scene')));
+      const own = [...parts].map((el) => [el.className || el.parentElement.className, seen(el)]), full = own.filter(([, s]) => s > 0.6), rest = own.filter(([, s]) => s <= 0.6).reduce((n, [, s]) => n + s, 0);
+      const over = [...scene.el.querySelectorAll('.pc-scene *, :scope > i')].filter((el) => !parts.has(el) && getComputedStyle(el).display !== 'none' && +getComputedStyle(el).opacity && !el.closest('.wp-spray') && el.localName !== 'img' && getComputedStyle(el).backgroundImage !== 'none' && seen(el) > 0.6).length;
+      res[`${place} ${kind}`] = { ok: full.length === 1 && full[0][0] === 'pc-drift' && scene.el.querySelectorAll('.pc-drift > img').length === 1 && /-land\.webp/.test(scene.el.querySelector('.pc-drift > img').src) && rest < 2.5 && !over, full, rest: +rest.toFixed(2), over };
+      menus.close();
+    }
+    return ok(Object.values(res).every((r) => r.ok), res);
   },
 });
 
