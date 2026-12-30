@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1354 Turn along the Jungle river and the mist brightens toward the moon while the forest on the other side stays dark.
+
 v1353 Shadows soften under the Bog’s snags, the Salt Flats’ trees and the arches of Morrow Sands. Leaves and creatures catch the light as you turn toward the moon or dawn.
 
 v1352 Softens the edges of shadows on the ground and fades light shafts before they cut through a hillside. Brightens the Jungle haze when you face the moon. Bog shadows take on a cool green, salt catches pale turquoise light, and the sand warms in the dawn. A fine grain softens bands in dark skies on Medium and High.
