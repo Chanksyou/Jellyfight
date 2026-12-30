@@ -2,12 +2,13 @@
 //
 // Each shape is made once from code, in two poses (at rest, and open), as sheets bent through space (`sheet`).
 // `open` says what opens it (jungle-shader.js): [at rest, by a pulse's glow, by nectar, shut by fear].
-// Drawing: one draw per kind. Plants are sorted into patches of land, and only the patches in view are copied into
-// the kind's buffer (Meadow.update), so what a phone draws follows the view, not the size of the jungle.
+// Drawing: one draw per kind. Plants are sorted into patches of land, and only the plants in view, of the patches in view, are copied into
+// the kind's buffer (Meadow.update), so what a phone draws follows the view, not the size of the jungle. A way off they are flat pictures (jungle-pictures.js).
 import * as THREE from 'three';
 import { HALF, PLAY, rng, smooth } from './jungle-land.js';
 import { livingMaterial } from './jungle-shader.js';
 import { upload } from './batch.js';
+import { BAND, Pictures } from './jungle-pictures.js';
 
 const TAU = Math.PI * 2;
 
@@ -425,7 +426,14 @@ export const RICH_PLANTS = {
 
 // --- drawing them --------------------------------------------------------------------
 const PATCH = 0.55, PATCHES = Math.ceil(2 * HALF / PATCH);
+const MOVED = 0.03;   // how far the camera may go (m), and turn (radians), before what it sees is looked over again
 const _ball = new THREE.Sphere(), _view = new THREE.Frustum(), _vp = new THREE.Matrix4();
+// whether a ball is in between the view's four sides: 0 not at all, 1 in part, 2 all of it
+function sides(x, y, z, r) {
+  let all = 2;
+  for (let i = 0; i < 4; i++) { const { normal: n, constant } = _view.planes[i], d = n.x * x + n.y * y + n.z * z + constant; if (d < -r) return 0; if (d < r) all = 1; }
+  return all;
+}
 
 // a kind's mesh: its shape, and room for `most` of it. Each is 8 numbers: where, how big, turned, leaning, its own
 export function livingMesh(kind, shared, most, random) {
@@ -448,11 +456,24 @@ function livingShape(kind, data, random, fine = false) {
 
 export class Meadow {
   // spots: per kind, the 8 numbers of each plant · more(): what a computer on High grows on top of them, { kinds, spots }
-  constructor(root, shared, spots, random, kinds = PLANTS, more = null) {
+  // flat: names of the kinds that are pictures a way off (jungle-pictures.js), once `pictured` is asked for them
+  constructor(root, shared, spots, random, kinds = PLANTS, more = null, flat = null) {
     Object.assign(this, { root, shared, more, kinds: [], key: '', reach: 1, rich: false });
     this.low = new Float32Array(PATCHES * PATCHES).fill(Infinity); this.high = new Float32Array(PATCHES * PATCHES).fill(-Infinity);
     for (const [name, kind] of Object.entries(kinds)) this.add(name, kind, spots[name], Math.floor(random() * 1e9));
     this.reckon();
+    const far = this.kinds.filter((K) => flat?.includes(K.name));
+    this.pictures = far.length ? new Pictures(root, shared, far, far.reduce((n, K) => n + K.sorted.length / 8, 0)) : null;
+  }
+
+  // Before each update, where kinds are pictures a way off: whether they are now (High on a computer keeps every plant's shape, and Low has no pictures of its own drawn),
+  // and how tall the screen is (pixels)
+  pictured(on, renderer, camera, tall) {
+    on &&= !this.rich;
+    if (on && !this.pictures.ready) { this.pictures.draw(renderer); this.key = ''; }
+    const sharp = Math.round(tall * camera.projectionMatrix.elements[5] / 40) * 40;
+    if (on === this.flat && sharp === this.sharp) return;
+    this.flat = on; this.sharp = sharp; this.key = ''; this.pictures.reckon(sharp);
   }
 
   add(name, kind, all, seed, extra = false) {
@@ -466,7 +487,9 @@ export class Meadow {
     const M = livingMesh(kind, this.shared, n, rng(seed));
     M.mesh.name = name;
     this.root.add(M.mesh);
-    this.kinds.push({ ...M, name, kind, sorted, seed, extra, from: count, far: M.mesh.material.uniforms.uFar.value, shapes: [M.mesh.geometry] });
+    // how far from its root any of it can be, for its size (what floats stands as tall as the water is deep: Infinity)
+    let wide = 0; for (const { array: a } of [M.mesh.geometry.attributes.position, M.mesh.geometry.attributes.aOpen]) for (let i = 0; i < a.length; i += 3) wide = Math.max(wide, Math.hypot(a[i], a[i + 1], a[i + 2]));
+    this.kinds.push({ ...M, name, kind, wide: kind.floats ? Infinity : wide * 1.5, sorted, seed, extra, from: count, far: M.mesh.material.uniforms.uFar.value, shapes: [M.mesh.geometry] });
   }
   // a ball round each patch's roots
   reckon() { this.middle = this.low.map((l, p) => (l + this.high[p]) / 2); this.round = this.low.map((l, p) => Math.hypot(PATCH * 0.71, (this.high[p] - l) / 2)); }
@@ -512,35 +535,47 @@ export class Meadow {
       _ball.radius = this.round[p] + 0.3;
       if (d > 4.4 * (this.rich ? RICH.far : 1) || !_view.intersectsSphere(_ball)) continue;
       _ball.radius = this.round[p] + 0.1;
-      seen.push(p, d, _view.intersectsSphere(_ball) ? 0 : 0.1);   // the last: only what stands taller than this could lean into view
-      key = (key * 31 + p * 7 + Math.floor(d * (d < 1.2 ? 25 : 10)) + seen[seen.length - 1] * 10) % 2147483647;
+      const lean = _view.intersectsSphere(_ball) ? 0 : 0.1;
+      seen.push(p, d, lean, sides(_ball.center.x, _ball.center.y, _ball.center.z, this.round[p] + 0.3) === 2);   // lean: only what stands taller than this could lean into view · the last: all of it is in view
+      key = (key * 31 + p * 7 + Math.floor(d * (d < 1.2 ? 25 : 10)) + lean * 10) % 2147483647;
     }
-    if (key === this.key) return;
-    this.key = key;
+    const from = this.eye ||= { at: new THREE.Vector3(1e9), way: new THREE.Quaternion() };
+    if (key === this.key && from.at.distanceTo(C) < MOVED && from.way.angleTo(camera.quaternion) < MOVED) return;
+    this.key = key; from.at.copy(C); from.way.copy(camera.quaternion);
+    const pics = this.flat ? this.pictures : null, flat = pics?.data.array;
+    let m = 0;
     this.drawn = 0; this.triangles = 0;
     for (const K of this.kinds) {
       if (K.extra && !this.rich) continue;
       const s = K.sorted, low = K.kind.tall < 0.06, cover = low ? share : 1, less = low ? Math.max(0.66, reach) : reach, start = K.kind.far[0] * less, end = K.kind.far[1] * less;   // (the lowest begin nearest as it is: they stand full grown a metre round the jelly)
       K.far.set(start, end);
       let n = 0;
-      for (let i = 0; i < seen.length; i += 3) {
+      const own = pics && K.picture;
+      for (let i = 0; i < seen.length; i += 4) {
         const last = Math.min(cover, (end - seen[i + 1] + 0.1) / (end - start));   // (0.1: until this is worked out again)
         if (last <= 0 || K.kind.tall < seen[i + 2]) continue;
         const a = K.from[seen[i]]; let b = K.from[seen[i] + 1];
         if (last < 1) { let to = b; b = a; while (b < to) { const mid = (b + to) >> 1; if (s[mid * 8 + 7] < last) b = mid + 1; else to = mid; } }
         if (b <= a) continue;
-        if (last >= 1) { K.data.array.set(s.subarray(a * 8, b * 8), n * 8); n += b - a; continue; }
-        // (where they thin out, one by one: those that are gone cost nothing)
+        const whole = seen[i + 3] || K.wide === Infinity;
+        if (last >= 1 && whole && !own) { K.data.array.set(s.subarray(a * 8, b * 8), n * 8); n += b - a; continue; }
+        // (one by one: those beside the view, and where they thin out those that are gone, cost nothing)
         const to = K.data.array;
         for (let q = a * 8; q < b * 8; q += 8) {
-          const x = s[q] - C.x, y = s[q + 1] - C.y, z = s[q + 2] - C.z, gone = end + (start - end) * s[q + 7] + 0.12;
-          if (x * x + y * y + z * z < gone * gone) { for (let m = 0; m < 8; m++) to[n * 8 + m] = s[q + m]; n++; }
+          const x = s[q] - C.x, y = s[q + 1] - C.y, z = s[q + 2] - C.z, d = Math.sqrt(x * x + y * y + z * z);
+          if (last < 1 && d >= end + (start - end) * s[q + 7] + 0.12) continue;
+          if (!whole && !sides(s[q], s[q + 1], s[q + 2], K.wide * s[q + 3] + 0.05 + MOVED * (1 + d))) continue;
+          const line = own ? pics.from(K, s[q + 7]) : Infinity;
+          if (d > line - 2 * MOVED) { for (let j = 0; j < 8; j++) flat[m * 8 + j] = s[q + j]; flat[m * 8 + 4] = K.picture.i; m++; if (d > line + BAND) continue; }
+          for (let j = 0; j < 8; j++) to[n * 8 + j] = s[q + j]; n++;
         }
       }
+      if (own) pics.table[K.picture.i * 2 + 1].setY(start).setZ(end);
       K.mesh.geometry.instanceCount = n; K.mesh.visible = n > 0;
       if (n) upload(K.data, n * 8);
       this.drawn += n; this.triangles += n * K.triangles;
     }
+    if (this.pictures) { const { mesh, data } = this.pictures; mesh.geometry.instanceCount = this.pictures.n = m; mesh.visible = m > 0; if (m) upload(data, m * 8); this.drawn += m; this.triangles += 2 * m; }
   }
 }
 

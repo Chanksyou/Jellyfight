@@ -126,7 +126,7 @@ export function wake(U, P, dt) {
   if (d > 0.45) { const far = d > 2 ? 0 : 0.45 / d; W.set(P.x + (W.x - P.x) * far, P.z + (W.y - P.z) * far); }   // (beyond 2 m it was put there, not swum)
 }
 // Each ray has its own bearing. Keep the vertical view finite and neutral.
-const FOREST_AIR = /* glsl */`
+export const FOREST_AIR = /* glsl */`
 uniform vec2 uForestWay;
 uniform vec3 uForestShade, uForestLight;
 vec3 forestAir(vec3 ray) {
