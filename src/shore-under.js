@@ -22,7 +22,7 @@ import { CRACK, SALT, wander } from './shore-salt.js';
 import { SKY } from './shore-horizon.js';
 import { BED, RAFT } from './shore-water.js';
 
-const TAU = Math.PI * 2, FISH = 72, MOTES = 28, LEGS = 64;      // how many there are at the most; LEGS: how many cracks back the way they came is known
+const TAU = Math.PI * 2, FISH = 72, MOTES = 28, LEGS = 40;      // how many there are at the most; LEGS: how many cracks back the way they came is known
 const STEP = 0.012;                                             // m from one known point of a crack to the next
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mid = (i) => (i + 0.5) * CELL - HALF, ease = (dt, k) => 1 - Math.exp(-dt * k);
 const turn = (a, b) => { const d = (b - a) % TAU; return d > Math.PI ? d - TAU : d < -Math.PI ? d + TAU : d; };
