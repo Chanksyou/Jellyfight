@@ -2086,5 +2086,106 @@
  "music-farbell.mp3": {
   "from": "Soundza generate_music (Stable model, two seamless loops played one after the other; AI-generated, https://soundza.com/g/cmy5wjvhb002h02mondjrwttq and https://soundza.com/g/cmy5wlp3z004q02mob0opgl08), made for this game on 2026-12-27 for the fight with the Farbell (act 4 of Again, Little Light): racing low strings, war drums, dark brass and a cello. Cut to a loop of 128 BPM, 32 bars (60 s), its last beat faded into what led up to its first, levelled to about -16 LUFS, encoded to 112 kbps MP3. The WAV masters stay out of git, in the project's files (boss-music/new-world).",
   "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
+ },
+ "boss-farbell.mp3": {
+  "from": [
+   {
+    "role": "bell-slam",
+    "soundza": "Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Wet Body Drop (cmvi9q1dzivhuaisi48eusi0g, https://soundza.com/sound/wet-body-drop); Wet Impact Flesh Hit (cmviabb3h3e5vea48zzxxee4g, https://soundza.com/sound/wet-impact-flesh-hit); Wet Splat Impact (cmv8vtd2e1c290oed7rslu2n6, https://soundza.com/sound/wet-splat-impact); Wet Towel Floor Impact (cmviacabaxa18ks0h2otqo2io, https://soundza.com/sound/wet-towel-floor-impact)",
+    "date": "2026-12-30",
+    "edits": "four takes: wet cloth on stone and a wet smack for the crack, a body dropped behind it; low sine sweeps or bubbles added by the builder; mono 48 kHz, nothing above 10.5 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "bell-break",
+    "soundza": "Body Splash Into Water (cmvi9z55vdazeqpj0m9c3tjvy, https://soundza.com/sound/body-splash-into-water); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Huge Layered Water Splash (cmtxr9fc1x2mig3fxghc2psch, https://soundza.com/sound/huge-layered-water-splash); Ice Crack Long (cmv0giimulhzte0ovdw1eyuti, https://soundza.com/sound/ice-crack-long); Large Water Splash (cmvovnu51je45gp28i6jg8uvb, https://soundza.com/sound/large-water-splash); Wet Impact Flesh Hit (cmviabb3h3e5vea48zzxxee4g, https://soundza.com/sound/wet-impact-flesh-hit); Wet Towel Floor Impact (cmviacabaxa18ks0h2otqo2io, https://soundza.com/sound/wet-towel-floor-impact)",
+    "date": "2026-12-30",
+    "edits": "three takes: ice cracked twice, slowed, a thud and wet cloth under it, water standing up through it; low sine sweeps or bubbles added by the builder; mono 48 kHz, nothing above 10.5 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "bell-tail",
+    "soundza": "Body Splash Into Water (cmvi9z55vdazeqpj0m9c3tjvy, https://soundza.com/sound/body-splash-into-water); Fish Splash (cmwy6fsys00gw07le6qol71at, https://soundza.com/sound/fish-splash); Huge Layered Water Splash (cmtxr9fc1x2mig3fxghc2psch, https://soundza.com/sound/huge-layered-water-splash); Large Water Splash (cmvovnu51je45gp28i6jg8uvb, https://soundza.com/sound/large-water-splash); Underwater Bubbling (cmukdxx4c2e1zmn76gdj72g3u, https://soundza.com/sound/underwater-bubbling)",
+    "date": "2026-12-30",
+    "edits": "four takes: splashes slowed, thinned out at both ends, drops and bubbles over them; low sine sweeps or bubbles added by the builder; mono 48 kHz, nothing above 10.5 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "bell-swing",
+    "soundza": "Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Fast Cable Whoosh (cmujffw8b2an6jwenoz4r1gxb, https://soundza.com/sound/fast-cable-whoosh); Medium Wave Crash (cmw7ujp8d0uudbuay2vfnoaw1, https://soundza.com/sound/medium-wave-crash); Whip Woosh (cmviavn96jtmg1ue59xt6set1, https://soundza.com/sound/whip-woosh)",
+    "date": "2026-12-30",
+    "edits": "three takes: a deep swipe, a wave behind it, a whip or a cable for the tip; mono 48 kHz, nothing above 10.5 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "bell-fall",
+    "soundza": "Big Whoosh Swipe (cmvcm04ki08y0ckr8j2120p3y, https://soundza.com/sound/big-whoosh-swipe); Fast Cable Whoosh (cmujffw8b2an6jwenoz4r1gxb, https://soundza.com/sound/fast-cable-whoosh); Medium Wave Crash (cmw7ujp8d0uudbuay2vfnoaw1, https://soundza.com/sound/medium-wave-crash); Whip Woosh (cmviavn96jtmg1ue59xt6set1, https://soundza.com/sound/whip-woosh)",
+    "date": "2026-12-30",
+    "edits": "three takes: a sixth of a second of a deep swipe, a whip or cable and a wave, rising into the blow; mono 48 kHz, nothing above 10.5 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "bell-stretch",
+    "soundza": "Rubber Stretch Squelch (cmx5npdznrceym506fwjs5bgp, https://soundza.com/sound/rubber-stretch-squelch); T Rex Creature Vocals (cmv90jqn8v2ywyrp1yq18nv5b, https://soundza.com/sound/t-rex-creature-vocals); Wet Rubber Stretch (cmx8df1v1qw6dj86jsswpxhyo, https://soundza.com/sound/wet-rubber-stretch)",
+    "date": "2026-12-30",
+    "edits": "two takes: wet rubber pulled again and again, each pull tighter, a low throat under it; mono 48 kHz, nothing above 10.5 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "bell-snap",
+    "soundza": "Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Monster Bite (cmvr69fw3boe9tuocfj5rsknl, https://soundza.com/sound/monster-bite); Wet Impact Flesh Hit (cmviabb3h3e5vea48zzxxee4g, https://soundza.com/sound/wet-impact-flesh-hit); Wet Splat Impact (cmv8vtd2e1c290oed7rslu2n6, https://soundza.com/sound/wet-splat-impact)",
+    "date": "2026-12-30",
+    "edits": "two takes: a bite, a wet smack and a thud with their starts lined up; low sine sweeps or bubbles added by the builder; mono 48 kHz, nothing above 10.5 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "bell-sinks",
+    "soundza": "Body Splash Into Water (cmvi9z55vdazeqpj0m9c3tjvy, https://soundza.com/sound/body-splash-into-water); Underwater Bubbling (cmukdxx4c2e1zmn76gdj72g3u, https://soundza.com/sound/underwater-bubbling); Water Gulps (cmv918rfatfexp8h5k44z4r7d, https://soundza.com/sound/water-gulps)",
+    "date": "2026-12-30",
+    "edits": "two takes: a splash slowing down, a deep gulp, bubbles; low sine sweeps or bubbles added by the builder; mono 48 kHz, nothing above 10.5 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "bell-roar",
+    "soundza": "Bile Pod Monster (cmvr861aeltbo86c28fg8jg4t, https://soundza.com/sound/bile-pod-monster); Huge Layered Water Splash (cmtxr9fc1x2mig3fxghc2psch, https://soundza.com/sound/huge-layered-water-splash); Lion Growling And Roaring (cmv90n45uxsqvion068s7virs, https://soundza.com/sound/lion-growling-and-roaring); T Rex Creature Vocals (cmv90jqn8v2ywyrp1yq18nv5b, https://soundza.com/sound/t-rex-creature-vocals); Underwater Whale Song Ambience (cmukbims03xfbn26xvrlmtzoj, https://soundza.com/sound/underwater-whale-song-ambience)",
+    "date": "2026-12-30",
+    "edits": "two takes: great animals slowed and torn, a whale over them, a wet throat under them, a short dark echo; mono 48 kHz, nothing above 10.5 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "bell-rage",
+    "soundza": "Bile Pod Monster (cmvr861aeltbo86c28fg8jg4t, https://soundza.com/sound/bile-pod-monster); Huge Layered Water Splash (cmtxr9fc1x2mig3fxghc2psch, https://soundza.com/sound/huge-layered-water-splash); Lion Growling And Roaring (cmv90n45uxsqvion068s7virs, https://soundza.com/sound/lion-growling-and-roaring); T Rex Creature Vocals (cmv90jqn8v2ywyrp1yq18nv5b, https://soundza.com/sound/t-rex-creature-vocals)",
+    "date": "2026-12-30",
+    "edits": "three takes: one short call each, slowed, a lion and a wet throat under it; mono 48 kHz, nothing above 10.5 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "bell-growl",
+    "soundza": "Lion Growling And Roaring (cmv90n45uxsqvion068s7virs, https://soundza.com/sound/lion-growling-and-roaring); T Rex Creature Vocals (cmv90jqn8v2ywyrp1yq18nv5b, https://soundza.com/sound/t-rex-creature-vocals); Underwater Bubbling (cmukdxx4c2e1zmn76gdj72g3u, https://soundza.com/sound/underwater-bubbling)",
+    "date": "2026-12-30",
+    "edits": "two takes: low growls, slowed, through water; mono 48 kHz, nothing above 10.5 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "bell-jaws",
+    "soundza": "Monster Bite (cmvr69fw3boe9tuocfj5rsknl, https://soundza.com/sound/monster-bite); Wet Impact Flesh Hit (cmviabb3h3e5vea48zzxxee4g, https://soundza.com/sound/wet-impact-flesh-hit); Wet Splat Impact (cmv8vtd2e1c290oed7rslu2n6, https://soundza.com/sound/wet-splat-impact); Wet Towel Floor Impact (cmviacabaxa18ks0h2otqo2io, https://soundza.com/sound/wet-towel-floor-impact)",
+    "date": "2026-12-30",
+    "edits": "two takes: a bite slowed, wet cloth and a wet smack a hair after it; low sine sweeps or bubbles added by the builder; mono 48 kHz, nothing above 10.5 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "bell-toll",
+    "soundza": "Body Splash Into Water (cmvi9z55vdazeqpj0m9c3tjvy, https://soundza.com/sound/body-splash-into-water); Church Bell Tolling (cmv8z5vyw2c0zmu9ia8yogr8n, https://soundza.com/sound/church-bell-tolling); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud)",
+    "date": "2026-12-30",
+    "edits": "a church bell slowed to the Well's own note and again an octave under, a thud and a splash with it; low sine sweeps or bubbles added by the builder; mono 48 kHz, nothing above 10.5 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "bell-ribs",
+    "soundza": "Crystal Wine Glass Hum (cmx5hy1mfe7udc8m2k90gfd8r, https://soundza.com/sound/crystal-wine-glass-hum); Wet Rubber Stretch (cmx8df1v1qw6dj86jsswpxhyo, https://soundza.com/sound/wet-rubber-stretch)",
+    "date": "2026-12-30",
+    "edits": "a wet finger round the rim of a glass, and the fifth above it; mono 48 kHz, nothing above 10.5 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "bell-shot",
+    "soundza": "Fast Cable Whoosh (cmujffw8b2an6jwenoz4r1gxb, https://soundza.com/sound/fast-cable-whoosh); Slime 7 (cmv5n999u01tz06l4p445tnbg, https://soundza.com/sound/slime-7-1); Water Gulps (cmv918rfatfexp8h5k44z4r7d, https://soundza.com/sound/water-gulps)",
+    "date": "2026-12-30",
+    "edits": "three takes: a gulp sped up, a wet smack, a thin whoosh; mono 48 kHz, nothing above 10.5 kHz, 48 kbps MP3"
+   },
+   {
+    "role": "bell-wave",
+    "soundza": "Body Splash Into Water (cmvi9z55vdazeqpj0m9c3tjvy, https://soundza.com/sound/body-splash-into-water); Heavy Impact Thud (cmw7qst9g0jgddxeiveyyhzof, https://soundza.com/sound/heavy-impact-thud); Huge Layered Water Splash (cmtxr9fc1x2mig3fxghc2psch, https://soundza.com/sound/huge-layered-water-splash); Large Water Splash (cmvovnu51je45gp28i6jg8uvb, https://soundza.com/sound/large-water-splash); Medium Wave Crash (cmw7ujp8d0uudbuay2vfnoaw1, https://soundza.com/sound/medium-wave-crash)",
+    "date": "2026-12-30",
+    "edits": "three splashes one after another, slowed, over a breaking wave; low sine sweeps or bubbles added by the builder; mono 48 kHz, nothing above 10.5 kHz, 48 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
  }
 }

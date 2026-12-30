@@ -134,6 +134,8 @@ function takeOf(role, n) {
   last.unshift(i); last.length = Math.min(last.length, 2);
   return i;
 }
+// one take of a role, for a sound that plays it through its own nodes, layered with others (farbell-sound.js): null until its pack is in
+export const takeFrom = (role) => { const r = ROLES[role]; return r ? { ...r.takes[takeOf(role, r.takes.length)], vol: r.vol } : null; };
 // The jelly's attack recordings (its own packs, lightning's and the shared hits and kills in core) vary on every play:
 // pitch within ±60 cents, level 0 to -3 dB (divided by that level's mean in energy, so the average loudness stays), and a
 // role repeated within 150 ms plays 2.5 dB quieter each time, down to -9 dB, until 150 ms pass without it ("first hit loud").

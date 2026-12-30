@@ -6,6 +6,7 @@ description: Playbook for Jelly Run sound effects, music and voices, covering wh
 # Playbook: sound and music
 
 ## Read first
+- `docs/agents/combat-sound-design.md`: for any attack: its layers, their timing and levels, and when the music gives way.
 - `docs/agents/sound.md`: how recordings get into the game, budgets and licences.
 - `docs/agents/map/`: search it for "music", "track" and the sound's source. Music is `TRACKS` in `src/song-track.js`.
 - `docs/taste/shared.md`, `docs/taste/refused.md`.

@@ -96,8 +96,9 @@ for (const f of fs.readdirSync(path.join(ROOT, 'assets')).filter((f) => /^(apart
     if (!fs.existsSync(file) || fs.statSync(file).size !== P.bytes) { bad++; console.log(`✗ sound pack ${name}: ${P.file} is missing or not the size packs.json says: run node tools/sounds.mjs`); }
     for (const [role, r] of Object.entries(P.roles)) {
       if (!r.takes?.length) { bad++; console.log(`✗ sound role ${role} has no takes`); }
-      if (!new RegExp(`\\n  ${r.cue?.[0]}\\(`).test(SFX)) { bad++; console.log(`✗ sound role ${role}'s cue sfx.${r.cue?.[0]} isn't in src/sfx.js`); }
-      if (!SFX.includes(`if (sample('${role}'`)) { bad++; console.log(`✗ sound role ${role}: src/sfx.js must play it as if (sample('${role}'…)) return; before its synthesized sound`); }
+      if (P.player) { if (!fs.readFileSync(path.join(ROOT, P.player), 'utf8').includes(`'${role}'`)) { bad++; console.log(`✗ sound role ${role}: ${P.player}, which plays its pack, never names it`); } }
+      else if (!new RegExp(`\\n  ${r.cue?.[0]}\\(`).test(SFX)) { bad++; console.log(`✗ sound role ${role}'s cue sfx.${r.cue?.[0]} isn't in src/sfx.js`); }
+      if (!P.player && !SFX.includes(`if (sample('${role}'`)) { bad++; console.log(`✗ sound role ${role}: src/sfx.js must play it as if (sample('${role}'…)) return; before its synthesized sound`); }
       if (!['replace', 'layer'].includes(r.mode) || !(r.vol > 0)) { bad++; console.log(`✗ sound role ${role} needs mode replace or layer and a vol`); }
     }
   }
