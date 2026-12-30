@@ -32,8 +32,8 @@ story('shore/crabs-never-run-on-the-spot', {
     // how long one goes on running without getting anywhere (frames)
     const watch = () => { for (const D of Z.live_) for (const c of D.crabs) { const o = runs.get(c) || { n: 0 }, moved = Math.hypot(c.x - o.x, c.z - o.z); o.n = Math.hypot(c.vx, c.vz) > 0.03 && moved < 0.0001 ? o.n + 1 : 0; o.x = c.x; o.z = c.z; runs.set(c, o); if (o.n > worst.n) { worst.n = o.n; worst.job = c.job; } } return false; };
     for (const job of ['run', 'rest', 'carry', 'back']) {
-      // one with open ground 12 cm out from its hole, on some side
-      const open = (h) => { for (let a = 0; a < 6.3; a += 0.2) if (Z.clear(h.x, h.z, h.x + Math.sin(a) * 0.12, h.z + Math.cos(a) * 0.12)) return a; return -1; }, c = C.crabs.find((q) => q.job === 'feed' && !met.has(q) && open(q.hole) >= 0), h = c.hole, a = open(h); met.add(c);
+      // one with open ground 12 cm out from its hole, on some side (and clear of any other hole in the colony)
+      const open = (h) => { for (let a = 0; a < 6.3; a += 0.2) { const x = h.x + Math.sin(a) * 0.12, z = h.z + Math.cos(a) * 0.12; if (Z.clear(h.x, h.z, x, z) && C.holes.every((o) => o === h || Math.hypot(o.x - x, o.z - z) > 0.11)) return a; } return -1; }, c = C.crabs.find((q) => q.job === 'feed' && !met.has(q) && open(q.hole) >= 0), h = c.hole, a = open(h); met.add(c);
       c.x = h.x + Math.sin(a) * 0.12; c.z = h.z + Math.cos(a) * 0.12; const s = Math.sin(a), k = Math.cos(a), real = Z.may; Z.may = function (x, z) { const X = x - h.x, W = z - h.z, on = X * s + W * k, off = X * k - W * s; return on > 0.05 && on < 0.075 && Math.abs(off) < 0.2 ? 0 : real.call(this, x, z); };
       if (job === 'run') Z.startle(c, 0.02, 1); else { c.job = job; c.stage = 0; c.crumb = job === 'carry' ? 1 : 0; }
       const pits = Z.told.dug, down = step(420, () => { watch(); return c.deep > 0.95; }), dug = Z.told.dug > pits; delete Z.may; stand(C.x + (C.x > 0 ? -3 : 3), C.z); step(20); const home = c.den === h && far(c, h) < 0.01; colony(); out[job] = [down, dug, home];
