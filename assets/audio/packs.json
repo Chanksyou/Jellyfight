@@ -9688,5 +9688,392 @@
     ]
    }
   }
+ },
+ "boss-underbell": {
+  "file": "boss-underbell.mp3",
+  "for": [
+   "boss underbell"
+  ],
+  "bytes": 238989,
+  "native24": true,
+  "seconds": 39.75,
+  "roles": {
+   "under-rise": {
+    "cue": [
+     "underRise",
+     1
+    ],
+    "vol": 0.395,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 0.9004,
+      "peak": 0.4944
+     },
+     {
+      "start": 1.0104,
+      "length": 0.8973,
+      "peak": 0.6412
+     },
+     {
+      "start": 1.9627,
+      "length": 0.8793,
+      "peak": 0.7232
+     }
+    ]
+   },
+   "under-fall": {
+    "cue": [
+     "underFall",
+     0.1
+    ],
+    "vol": 0.487,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 2.897,
+      "length": 0.3055,
+      "peak": 0.0175
+     },
+     {
+      "start": 3.2575,
+      "length": 0.2883,
+      "peak": 0.0167
+     },
+     {
+      "start": 3.6009,
+      "length": 0.3055,
+      "peak": 0.0185
+     },
+     {
+      "start": 3.9613,
+      "length": 0.3046,
+      "peak": 0.0216
+     }
+    ]
+   },
+   "under-stab": {
+    "cue": [
+     "underStab",
+     1
+    ],
+    "vol": 0.48,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 4.321,
+      "length": 0.1887,
+      "peak": 0.0177
+     },
+     {
+      "start": 4.5646,
+      "length": 0.1825,
+      "peak": 0.0165
+     },
+     {
+      "start": 4.8021,
+      "length": 0.2094,
+      "peak": 0.0119
+     },
+     {
+      "start": 5.0665,
+      "length": 0.2014,
+      "peak": 0.0094
+     }
+    ]
+   },
+   "under-burst": {
+    "cue": [
+     "underBurst"
+    ],
+    "vol": 0.319,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 5.3229,
+      "length": 0.4174,
+      "peak": 0.0499
+     },
+     {
+      "start": 5.7954,
+      "length": 0.417,
+      "peak": 0.0708
+     },
+     {
+      "start": 6.2674,
+      "length": 0.4211,
+      "peak": 0.0567
+     }
+    ]
+   },
+   "under-drag": {
+    "cue": [
+     "underDrag",
+     0.9
+    ],
+    "vol": 0.432,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 6.7435,
+      "length": 1.4277,
+      "peak": 0.1167
+     },
+     {
+      "start": 8.2261,
+      "length": 1.4124,
+      "peak": 0.526
+     }
+    ]
+   },
+   "under-toll": {
+    "cue": [
+     "underToll"
+    ],
+    "vol": 0.451,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 9.6935,
+      "length": 1.8933,
+      "peak": 0.2043
+     },
+     {
+      "start": 11.6418,
+      "length": 1.944,
+      "peak": 0.0273
+     }
+    ]
+   },
+   "under-toll-back": {
+    "cue": [
+     "underTollBack"
+    ],
+    "vol": 0.413,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 13.6408,
+      "length": 1.523,
+      "peak": 1.4857
+     }
+    ]
+   },
+   "under-seeds": {
+    "cue": [
+     "underSeeds"
+    ],
+    "vol": 0.246,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 15.2188,
+      "length": 0.7829,
+      "peak": 0.0517
+     },
+     {
+      "start": 16.0567,
+      "length": 0.8224,
+      "peak": 0.0547
+     }
+    ]
+   },
+   "under-seeds-back": {
+    "cue": [
+     "underSeedsBack",
+     1.4
+    ],
+    "vol": 0.295,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 16.9341,
+      "length": 1.2334,
+      "peak": 1.1763
+     }
+    ]
+   },
+   "under-close": {
+    "cue": [
+     "underClose"
+    ],
+    "vol": 0.481,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 18.2225,
+      "length": 0.564,
+      "peak": 0.0361
+     },
+     {
+      "start": 18.8415,
+      "length": 0.558,
+      "peak": 0.0459
+     }
+    ]
+   },
+   "under-drop": {
+    "cue": [
+     "underDrop"
+    ],
+    "vol": 0.428,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 19.4544,
+      "length": 1.0808,
+      "peak": 0.0233
+     },
+     {
+      "start": 20.5902,
+      "length": 1.0823,
+      "peak": 0.025
+     }
+    ]
+   },
+   "under-snap": {
+    "cue": [
+     "underSnap"
+    ],
+    "vol": 0.59,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 21.7275,
+      "length": 0.4429,
+      "peak": 0.1308
+     },
+     {
+      "start": 22.2254,
+      "length": 0.4459,
+      "peak": 0.1298
+     }
+    ]
+   },
+   "under-tear": {
+    "cue": [
+     "underTear",
+     0
+    ],
+    "vol": 0.468,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 22.7263,
+      "length": 0.7972,
+      "peak": 0.4748
+     },
+     {
+      "start": 23.5785,
+      "length": 0.7921,
+      "peak": 0.466
+     }
+    ]
+   },
+   "under-roll": {
+    "cue": [
+     "underRoll",
+     2.6
+    ],
+    "vol": 0.333,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 24.4256,
+      "length": 2.3469,
+      "peak": 0.9226
+     }
+    ]
+   },
+   "under-out": {
+    "cue": [
+     "underOut",
+     2
+    ],
+    "vol": 0.14,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 26.8275,
+      "length": 1.6603,
+      "peak": 0.3872
+     },
+     {
+      "start": 28.5429,
+      "length": 1.6588,
+      "peak": 0.3577
+     }
+    ]
+   },
+   "under-in": {
+    "cue": [
+     "underIn",
+     2
+    ],
+    "vol": 0.172,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 30.2567,
+      "length": 1.7987,
+      "peak": 1.7706
+     }
+    ]
+   },
+   "under-wake": {
+    "cue": [
+     "underWake"
+    ],
+    "vol": 0.245,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 32.1104,
+      "length": 2.9256,
+      "peak": 0.0907
+     }
+    ]
+   },
+   "under-hurt": {
+    "cue": [
+     "underHurt"
+    ],
+    "vol": 0.159,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 35.091,
+      "length": 0.6847,
+      "peak": 0.0075
+     },
+     {
+      "start": 35.8307,
+      "length": 0.6713,
+      "peak": 0.0075
+     },
+     {
+      "start": 36.557,
+      "length": 0.6645,
+      "peak": 0.0075
+     }
+    ]
+   },
+   "under-drain": {
+    "cue": [
+     "underDrain",
+     2.5
+    ],
+    "vol": 0.118,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 37.2765,
+      "length": 2.4208,
+      "peak": 1.7994
+     }
+    ]
+   }
+  }
  }
 }
