@@ -1471,27 +1471,27 @@
   --shore-under-back: #93a184 #a89c6c #a3b0ae;   --shore-under-flank: #e4ecc8 #f0e2b0 #f2f6ec;   --shore-under-mote: #e0d2a0 #b9c892;   /* the three kinds of small fish: down their backs, along their sides; the lights in the cracks, each between these two */
 
   /* --- the Morrowstrand (?coast=1, src/coast.js), sand and the open sea before sunrise. As above: a `--coast-…` value stands in for the `--jungle-…` one of the
-     same name there, and the rest are its own. The sand stays a dusk grey: a bright beach would swallow the jelly and every shot --- */
-  --coast-sky-light: #6f8bbd;    --coast-under-light: #3a3c4c;   /* what falls from the open sky, and what comes back up off the sand */
+     same name there, and the rest are its own. The sand is warm where the dawn lies on it and blue in its shade, and stays dusky: a bright beach would swallow the jelly and every shot --- */
+  --coast-sky-light: #4c8cba;    --coast-under-light: #3a3b3e;   /* what falls from the open sky, and what comes back up off the sand */
   --coast-night: 0.8;  --coast-mist-lit: 1 0;  --coast-jelly-light: 0.02;  --coast-jelly-soft: 0.012 0.3;  --coast-glow: 1;  --coast-leaf-through: 1.4;  --coast-leaf-wax: 1;  --grade-split-coast: 0.2;  --grade-grain-coast: 0.008;
-  --grade-shadow-coast: #6c82c4;  --grade-highlight-coast: #ffb67c;  --dof-far-coast: 3;  --dof-far-ramp-coast: 2;  --dof-far-blur-coast: 0.7;
-  --grade-darks-coast: 0.05 0.25;  --grade-mids-coast: 1.5;  --grade-sat-coast: 1.12;  --coast-leaf-rich: 1.35 1.02;  --coast-foot-shade: 0;  --coast-moss-a: #2b3a2c;  --coast-moss-b: #667654;  --coast-soil-a: #2a221e;  --coast-soil-b: #786454;  --coast-bark-a: #2b211c;  --coast-bark-b: #8a7058;   /* its contrast, its plants' colours and the shade at their feet (the jungle's names, above) */
-  --coast-moon: #f2b48c;         --coast-light-up: 0.34;         /* the light before the sun on the ground, and how high it comes from (rise over run) */
-  --coast-air-low: #56668f;      --coast-air-high: #101838;      --coast-air-shade: #2d3b61;   /* the sky near the horizon, overhead, and in the earth's shadow across from the dawn */
+  --grade-shadow-coast: #5a90bc;  --grade-highlight-coast: #ffb67c;  --dof-far-coast: 3;  --dof-far-ramp-coast: 2;  --dof-far-blur-coast: 0.7;
+  --grade-darks-coast: 0.05 0.4;  --grade-mids-coast: 1.6;  --grade-sat-coast: 1.12;  --coast-leaf-rich: 1.35 1.02;  --coast-foot-shade: 0;  --coast-moss-a: #2b3a2c;  --coast-moss-b: #667654;  --coast-soil-a: #2a221e;  --coast-soil-b: #786454;  --coast-bark-a: #2b211c;  --coast-bark-b: #8a7058;   /* its contrast, its plants' colours and the shade at their feet (the jungle's names, above) */
+  --coast-moon: #ffb67e;         --coast-light-up: 0.34;         /* the light before the sun on the ground, and how high it comes from (rise over run) */
+  --coast-air-low: #3f6f8a;      --coast-air-high: #0c2136;      --coast-air-shade: #22455d;   /* the sky near the horizon, overhead, and in the earth's shadow across from the dawn */
   --coast-rose: #b0707f;         --coast-apricot: #e0a088;       --coast-belt: #80658a;        /* the dawn: over the light, in it, and the hem of the shadow across from it */
   --coast-air-cloud: 0.8;        --coast-air-morning: 0.9;       /* how much cloud; how bright the last star is */
   /* (its Elites' and its Boss's own values stand under their names at the end of the coast's block) */
-  --coast-quiet: 0.1;           /* how far all the strand's scenery sinks into its haze, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the long wave, the slipping sand and the sinking sand */
-  --haze-coast: 0.13;            --haze-color-coast: #4a5a82;    --coast-mist: 0.5;  --coast-mist-color: #7484a6;  --coast-mist-wade: 0.24 0.74;
-  --coast-sand: #9b8b7b;         --coast-sand-low: #4a464f;      --coast-sand-dune: #a9957d;   /* the sand: where it is pale, in its hollows, and blown clean on the dunes */
+  --coast-quiet: 0.14;           /* how far all the strand's scenery sinks into its haze, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the long wave, the slipping sand and the sinking sand */
+  --haze-coast: 0.13;            --haze-color-coast: #2f5872;    --coast-mist: 0.35;  --coast-mist-color: #5f869e;  --coast-mist-wade: 0.24 0.74;
+  --coast-sand: #997f62;         --coast-sand-low: #3e3d44;      --coast-sand-dune: #a68964;   /* the sand: where it is pale, in its hollows, and blown clean on the dunes */
   --coast-grit: 6 0.9 1 1.3;   /* the scans of real sand and rock close up: how many to a metre, how strong their light and dark, their slopes, and how far off they are gone (m) */
   --coast-sand-look: 1 1 0.5 0.8;   /* how deep its ripples are, how dark it goes when it is wet, how much it glints, how much of the sky it holds */
   --coast-salt: #97a1b3;         /* the last of the salt: a few broken plates, and a crust on the end of the old cliff */
-  --coast-sea-shoal: #3f979c;    --coast-sea-deep: #0a2742;      --coast-sea-foam: #d0d8e2;    --coast-sea-fire: #3f8fe8;   /* the sea: over sand, over depth, its foam, and what lights up in it where it is torn */
+  --coast-sea-shoal: #2f9aa4;    --coast-sea-deep: #0a2742;      --coast-sea-foam: #ccdcde;    --coast-sea-fire: #3f8fe8;   /* the sea: over sand, over depth, its foam, and what lights up in it where it is torn */
   --coast-sea-look: 9 1.35 0.7 1;    /* how fast it closes over the bed, how much foam, how much of that light, how rough it is */
-  --coast-river-shoal: #3f979c;  --coast-river-deep: #0a2742;    --coast-river-foam: #d0d8e2;  --coast-river-alive: #4fa8f0;  --coast-river-caustics: 0.4;
+  --coast-river-shoal: #2f9aa4;  --coast-river-deep: #0a2742;    --coast-river-foam: #ccdcde;  --coast-river-alive: #4fa8f0;  --coast-river-caustics: 0.4;
   --coast-pulse: #63cdb9;        --coast-trail: #63cdb9;         /* the light in the sand under the jelly's step, and in the trails to the high grounds */
-  --coast-corrupt: #f0e2cc;      --coast-corrupt-edge: #fff4e2;  --coast-corrupt-streaks: 1.25;  --coast-corrupt-body: 0.4;  --coast-corrupt-size: 1;  --coast-corrupt-halo: 0.08;   /* the corruption here: mother-of-pearl, a pale ivory. The Warnings of this act's bugs are yellow, amber and green, so it is none of those */
+  --coast-corrupt: #f0e2cc;      --coast-corrupt-edge: #fff4e2;  --coast-corrupt-streaks: 1.45;  --coast-corrupt-body: 0.3;  --coast-corrupt-size: 1;  --coast-corrupt-halo: 0.08;   /* the corruption here: mother-of-pearl, a pale ivory. The Warnings of this act's bugs are yellow, amber and green, so it is none of those */
   --coast-actor-sky: #a8b8e0;    --coast-actor-under: #45424e;   --coast-actor-fill: 1.5;  --coast-actor-moon: #f0cdbc;  --coast-actor-key: 1.7;
 
   /* the coast: its rocks (coast-rocks.js, coast-sand.js) */
@@ -1551,7 +1551,7 @@
 
 
   /* the coast: what is in its air (coast-air.js) */
-  --coast-air-mist: #8797b6;     --coast-air-mist-look: 12 0.6;   /* the ribbons of sea mist; how many there are about, and how thick */
+  --coast-air-mist: #86a1b4;     --coast-air-mist-look: 12 0.6;   /* the ribbons of sea mist; how many there are about, and how thick */
   --coast-air-light: #9cc6e0;    --coast-air-light-look: 30 0.5;  /* the lights that go inland from the Well (they are half this, half --coast-well-light); how many, how bright: never as bright as a bug */
   --coast-air-flock: 40;         --coast-air-bird: #3f3d47;       --coast-air-bird-under: #8f94a0;   /* how many of the small birds; their backs, and their pale sides as they turn */
   --coast-air-sand: 0.6;         /* how much sand smokes along the ground in a gust */
