@@ -67,7 +67,8 @@ async function main() {
   const status = Object.fromEntries(git('diff', '--name-status', '--no-renames', base, 'HEAD').split('\n').map((l) => l.split('\t').reverse()));
   if (needsNote(changed.filter((f) => !(status[f] === 'D' && f.startsWith('changes/'))))) problems.push('no note in changes/ for a game change (changes/README.md)');
 
-  const g = gate(changed.map((f) => ({ filename: f, status: status[f] === 'M' ? 'modified' : 'added', patch: f.endsWith('.kdl') ? git('diff', '-U0', base, 'HEAD', '--', f).split('\n').filter((l) => !/^(diff|index|---|\+\+\+)/.test(l)).join('\n') : '' })), branch);
+  const size = Object.fromEntries(git('diff', '--numstat', '--no-renames', base, 'HEAD').split('\n').map((l) => l.split('\t')).map(([add, del, f]) => [f, (+add || 0) + (+del || 0)]));
+  const g = gate(changed.map((f) => ({ filename: f, status: status[f] === 'M' ? 'modified' : 'added', changes: size[f], patch: f.endsWith('.kdl') ? git('diff', '-U0', base, 'HEAD', '--', f).split('\n').filter((l) => !/^(diff|index|---|\+\+\+)/.test(l)).join('\n') : '' })));
 
   const open = run('gh', ['api', `repos/${REPO}/pulls?state=open&per_page=100`, '--jq', '.[]|[.number,.head.ref,.head.sha,.title]|@tsv']);
   if (open.status !== 0) console.log('Not checked: open pull requests on the same files (gh is missing or refused)');
@@ -107,7 +108,7 @@ async function main() {
   fs.mkdirSync(path.join(ROOT, '.wrangler'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, '.wrangler/ready.log'), log);
   if (problems.length) { console.log(`${problems.map((p) => `✗ ${p}`).join('\n')}\nNot ready. Fix all of it, then run this again before you push.`); process.exit(1); }
-  console.log(`Ready: ${git('rev-parse', '--short', 'HEAD')}, ${edited ? 'edited stories and ' : ''}${pick.names.length} nearest stories passed${pick.bare.length ? ` (none near ${pick.bare.length} files)` : ''}, ${g.review ? 'needs a cross-review' : 'no review needed'} (${Math.round((Date.now() - started) / 1000)} s). Paste this line in the pull request.`);
+  console.log(`Ready: ${git('rev-parse', '--short', 'HEAD')}, ${edited ? 'edited stories and ' : ''}${pick.names.length} nearest stories passed${pick.bare.length ? ` (none near ${pick.bare.length} files)` : ''}, ${g.review ? `needs a cross-review (${g.lines} lines)` : 'no review needed'} (${Math.round((Date.now() - started) / 1000)} s). Paste this line in the pull request.`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) await main();

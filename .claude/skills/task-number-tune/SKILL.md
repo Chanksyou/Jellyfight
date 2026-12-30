@@ -29,7 +29,7 @@ Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-c
 | 4 | Any text that states the number changed with it | The card's text |
 
 ## Review
-None beyond the checks: the diff is the review. If the number lives in `src/`, it counts as a code change: full stories and a cross-review (`CLAUDE.md`).
+None beyond the checks: the diff is the review. If the number lives in `src/`, it is a Change, not a Tune (`CLAUDE.md`, "The workflow").
 
 ## Done
 Add the `changes/` note (`changes/README.md`). Merge on green. Reply with the list of old → new.

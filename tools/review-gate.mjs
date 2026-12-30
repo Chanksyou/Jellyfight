@@ -1,6 +1,6 @@
-// The Review gate (.github/workflows/review-gate.yml): which pull requests need the other agent's
-// review (.claude/skills/cross-review/SKILL.md), and who that is. Pure functions plus a small CLI:
-//   node tools/review-gate.mjs <files.json> <branch>   (files.json: GitHub's pull request files list)
+// The Review gate (.github/workflows/review-gate.yml): which pull requests need a fresh
+// agent's review (.claude/skills/cross-review/SKILL.md) before they merge. Pure functions plus a small CLI:
+//   node tools/review-gate.mjs <files.json>   (files.json: GitHub's pull request files list)
 // prints { review, label, why }. No dependencies, no network.
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -40,15 +40,16 @@ export function needsReview(file) {
   return `${name}: code`;
 }
 
-// claude/ branches are reviewed by Antigravity; ag/, codex/ and any other branch by Claude
-export const reviewerLabel = (branch) => (/^claude\//.test(branch) ? 'review:antigravity' : 'review:claude');
-
-export function gate(files, branch) {
-  const why = files.map(needsReview).filter(Boolean);
-  return { review: why.length > 0, label: why.length ? reviewerLabel(branch) : '', why: why.slice(0, 10) };
+// The owner's call (Dec 30 2026): a review from this many changed lines up, added and removed, in the files above that need one.
+// Reviews asked for fixes on 18 of 30 changes over 400 lines, and on 3 of 28 under 100.
+export const LINES = 100;
+export function gate(files) {
+  const need = files.filter(needsReview), lines = need.reduce((n, f) => n + (f.changes ?? LINES), 0);   // no count: assume a big one
+  const review = need.length > 0 && lines >= LINES;
+  return { review, lines, label: review ? 'review:claude' : '', why: review ? need.map(needsReview).slice(0, 10) : [] };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  const [, , list, branch = ''] = process.argv;
-  process.stdout.write(JSON.stringify(gate(JSON.parse(fs.readFileSync(list, 'utf8')), branch)) + '\n');
+  const [, , list] = process.argv;
+  process.stdout.write(JSON.stringify(gate(JSON.parse(fs.readFileSync(list, 'utf8')))) + '\n');
 }

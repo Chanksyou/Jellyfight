@@ -42,7 +42,7 @@ A whole new act uses several: the world first, then its bugs, Elites and Boss, t
 ## Judged and reviewed
 
 Every playbook ends in a **scorecard**. Fill it in the pull request ([the template](.github/pull_request_template.md) has a place for it), with the evidence for each row.
-Then a fresh agent that didn't write the change scores it again from the evidence ([cross-review](.claude/skills/cross-review/SKILL.md)).
+From 100 changed lines of code up, a fresh agent that didn't write the change then scores it again from the evidence ([cross-review](.claude/skills/cross-review/SKILL.md)).
 Never score a row you couldn't check as a pass: write "not checked" and why. A row the change doesn't touch is "doesn't apply".
 
 ## When the owner corrects you
