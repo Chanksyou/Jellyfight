@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
+import { Clock } from '../systems.js';
 import { STAGES, nav } from '../stages.js';
 import { serverStamp, reloadIfStale, reloadAfterFailure } from '../fresh.js';
 import { FramePacer, FrameGovernor } from '../pacing.js';
@@ -89,7 +90,7 @@ story('engine/field-numbers-tell-our-work-from-the-browser', {
   },
 });
 story('engine/field-numbers-name-the-long-frames', {
-  about: 'The frame numbers leave out an act\'s cold first frames and the first interval after a menu, count frames over 50 and 100 ms, and keep the 5 longest as [ms, act second, script ms, cause], where the script is the frame drawn at the interval\'s start and the cause what happened in the last few frames. An act of 4 minutes or more also tells the slow share of its first and its last two minutes. In the game, a menu, a jump, a vent, a kill, an Elite waking and a chest each name themselves.',
+  about: 'The frame numbers leave out an act\'s cold first frames and the first interval after a menu, count frames over 50 and 100 ms, and keep the 5 longest as [ms, act second, script ms, cause], where the script is the frame drawn at the interval\'s start and the cause what happened in the last few frames. An act of 4 minutes or more also tells the slow share of its first and its last two minutes. In the game, a menu, a jump, a vent, a kill, an Elite waking and a chest each name themselves. A frame whose time comes before the last one\'s takes no time: the game never runs backwards.',
   setup: () => fresh({ elites: false, lash: false }),
   play() {
     const f = new FieldPerf(), run60 = (n, sec) => { for (let i = 0; i < n; i++) { f.sample(16.7, 16.7, 1, sec); f.work(5); } };
@@ -130,7 +131,8 @@ story('engine/field-numbers-name-the-long-frames', {
     bus.emit('moment', 'elite'); seen.elite = cause();
     bus.emit('moment', 'chest'); seen.chest = cause();
     const wired = Object.entries(seen).every(([name, i]) => CAUSES[i] === name);
-    return ok(cold && named && counts && heat && skipped && wired, { cold, named, counts, heat, skipped, wired, seen, short, long });
+    const forward = new Clock().tick(performance.now() - 1e5) === 0;
+    return ok(cold && named && counts && heat && skipped && wired && forward, { forward, cold, named, counts, heat, skipped, wired, seen, short, long });
   },
 });
 story('engine/visit-moves-forward', {
