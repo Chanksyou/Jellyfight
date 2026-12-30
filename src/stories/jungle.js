@@ -23,7 +23,7 @@ import { STAGE2 } from '../stage2.js';
 import { STAGE3 } from '../stage3.js';
 import { STAGE4 } from '../stage4.js';
 import { FEET } from '../jungle-animals.js';
-import { SHARED, closeUp, wake } from '../jungle-shader.js';
+import { SHARED, SKINS, closeUp, wake } from '../jungle-shader.js';
 import { gritUniforms, landDetail, loadScans } from '../jungle-textures.js';
 import { PLANTS, RICH, RICH_PLANTS } from '../jungle-plants.js';
 import { COMPANY } from '../jungle-company.js';
@@ -921,6 +921,21 @@ story('jungle/scans-take-the-drawn-ground\'s-place', {
     });
     const fits = scan.width === drawn.width && scan.data.length === drawn.data.length, good = seen[0].same && seen.slice(1).every((s) => !s.same && Math.abs(s.light - 127) < 8 && s.steep > 0.5 && s.steep < 2);
     return ok(asked[0] === null && asked[1] === 0 && fits && good && worn.data.every((v, k) => v === scan.data[k]), { asked, fits, seen });
+  },
+});
+
+story('jungle/a-scanned-skin-costs-no-shape', {
+  about: 'The Puffcap and the Mossback wear photo-scanned skins: a cracked cap and a barky stalk, a plated shell and a scaly hide. They have as many triangles as before and share one picture with every other plant, in which each scanned skin is about as light as the drawn ones and has slopes of its own; and no other plant or animal wears one.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const J = jungle(), one = (list, name) => list.find((k) => k.name === name), kinds = J.meadow.kinds, herds = J.animals.herds, worn = (k) => { const v = k.mesh.material.uniforms.uSkin.value; return [v.x, v.y]; };
+    const cap = one(kinds, 'puffcap'), beast = one(herds, 'mossback'), P = cap.mesh.material.uniforms.uSkins.value, { data, width, height, depth } = P.image, size = width * height * 4;
+    const skins = Array.from({ length: depth }, (_, q) => { let light = 0, slope = 0; for (let k = q * size; k < (q + 1) * size; k += 4) { light += data[k + 2]; slope += Math.abs(data[k] - 127.5) + Math.abs(data[k + 1] - 127.5); } return [Math.round(light * 4 / size), Math.round(slope * 4 / size)]; });
+    const shared = beast.mesh.material.uniforms.uSkins.value === P, plain = [...kinds, ...herds].filter((k) => k !== cap && k !== beast).every((k) => worn(k).every((v) => v <= SKINS.moss));
+    const triangles = [cap.shapes[0].index.count / 3, beast.triangles];
+    return ok(depth === 8 && shared && plain && String(worn(cap)) === String([SKINS.puff, SKINS.stipe]) && String(worn(beast)) === String([SKINS.shell, SKINS.hide]) && triangles[0] <= 350 && triangles[1] <= 268 && skins.slice(4).every(([l, s]) => l > 85 && l < 150 && s > 4),
+      { depth, shared, plain, worn: [worn(cap), worn(beast)], triangles, skins });
   },
 });
 

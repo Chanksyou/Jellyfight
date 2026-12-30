@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { HALF, noise, rng, smooth } from './jungle-land.js';
-import { landDetail } from './jungle-textures.js';
+import { landDetail, loadScans, scannedSkins } from './jungle-textures.js';
 import { WIND } from './jungle-wind.js';
 import { RAIN } from './jungle-rain.js';
 
@@ -35,10 +35,10 @@ function noisePicture() {
 const CUTS = { fern: 1, clover: 2, ivy: 3, tuft: 4, star: 5, palm: 6, leaf: 7 };
 // a pixel's alpha only smooths its edge: the picture's own stays whole, or High's corner shadows light the edges up
 export const SOFT_EDGE = { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, blendEquationAlpha: THREE.MaxEquation };
-export const SKINS = { leaf: 0, blade: 1, cap: 2, moss: 3 };
+export const SKINS = { leaf: 0, blade: 1, cap: 2, moss: 3, stipe: 4, hide: 5, shell: 6, puff: 7 };   // (from stipe on: photo scans, jungle-textures.js scannedSkins)
 const bow = (a) => 1.75 * a - 0.45 * a * a;      // how a side vein curves up toward the tip
 function skinPicture() {
-  const n = 256, random = rng(41), f = noise(rng(78)), d = new Uint8Array(n * n * 16), clamp = (x) => Math.max(0, Math.min(1, x)), step = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+  const n = 256, random = rng(41), f = noise(rng(78)), scans = scannedSkins() || [], d = new Uint8Array(n * n * 4 * (4 + scans.length)), clamp = (x) => Math.max(0, Math.min(1, x)), step = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
   // scattered points in nx x ny squares, tiling: [how far to the nearest, how much farther to the next, the nearest's number, and which way it lies (2)]
   const cells = (nx, ny) => {
     const P = Float32Array.from({ length: nx * ny * 3 }, random), out = new Float64Array(5), by = new Float64Array(27);
@@ -87,6 +87,7 @@ function skinPicture() {
       const lump = N(broad, x, y);
       return [best + 0.8 * lump, 0.1 + 0.6 * best + 0.2 * (own - 0.5) + 0.25 * lump + 0.12 * N(grit, x, y), 0.25 * best];
     },
+    ...scans,
   ];
   const H = new Float32Array(n * n);
   draw.forEach((at, k) => {
@@ -97,7 +98,7 @@ function skinPicture() {
       d[o + q * 4] = 127.5 + 127 * Math.max(-1, Math.min(1, (H[r] - H[l]) * 5)); d[o + q * 4 + 1] = 127.5 + 127 * Math.max(-1, Math.min(1, (H[u] - H[b]) * 5));
     }
   });
-  const t = new THREE.DataArrayTexture(d, n, n, 4);
+  const t = new THREE.DataArrayTexture(d, n, n, draw.length);
   t.wrapS = THREE.MirroredRepeatWrapping; t.wrapT = THREE.RepeatWrapping;       // (a leaf's other half is its mirror)
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 2; t.generateMipmaps = true; t.needsUpdate = true;
   return t;
@@ -303,6 +304,7 @@ void main() {
   vSkin.z = aMat.y > 0.5 ? uSkin.x : uSkin.y;
   // (a cap or a cushion is wrapped from above, let out where its sides fall away; their normals point inward as they are wound)
   vSkin.xy = vSkin.z > 1.5 ? (position.xz - normalize(normal.xz + 1e-5) * (vSkin.z > 2.5 ? 0.006 * (1.0 - aUv.y) : 0.014 * aUv.y * aUv.y)) * (vSkin.z > 2.5 ? 75.0 : 26.0) + seed : aUv * vec2(1.0, vSkin.z > 0.5 ? 2.0 : 7.0 / 3.0);
+  if (vSkin.z > 3.5) vSkin.xy = vSkin.z > 6.5 ? (position.xz + normal.xz * 0.012 * (1.0 - abs(normal.y))) * 26.0 + seed : aUv;   // (a scan: laid on as its part says, or on a cap from above)
   vTint = mix(uPale, mix(uTintA, uTintB, fract(seed * 3.7)), aMat.y) * (0.78 + 0.44 * fract(seed * 7.3));
   if (uPosed < 0.5) vTint *= 0.86 + 0.28 * own;
   if (uPosed < 0.5) vTint *= texture2D(uCast, onMap(aRoot.xz)).rgb * 2.0;
@@ -400,7 +402,7 @@ void main() {
   #endif
   float wrapped = step(1.5, vSkin.z), leafy = (1.0 - wrapped) * (1.0 - uPosed), across = abs(uv.x), hand = 1.0 - 2.0 * mod(floor(on.x), 2.0);   // hand: which way round the picture is
   vec4 skin = texture(uSkins, vec3(on, floor(vSkin.z + 0.5)));
-  float far = length(vV), near = 1.0 - smoothstep(0.45, 0.9, far), rib = smoothstep(0.1, 0.0, across), vein = max(rib, skin.a * (1.0 - across * 0.6) * 0.7) * uVeins.x;
+  float far = length(vV), near = 1.0 - smoothstep(0.45, 0.9, far), scan = step(3.5, vSkin.z), rib = smoothstep(0.1, 0.0, across) * (1.0 - scan), vein = max(rib, skin.a * (1.0 - across * 0.6) * 0.7) * uVeins.x;
   vec3 eye = vV / far, n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
   #ifdef CUT
     if (CUT == 5) n = normalize(vN);   // (a puff is lit the same from every side)
@@ -459,7 +461,7 @@ void main() {
   float edge = smoothstep(0.7, 1.0, across) * max(0.0, uVeins.y), cage = 1.0 - max(0.0, -uVeins.y) * smoothstep(0.45, 0.8, across);   // (below 0: dark ribs round a light)
   // some stand brighter than others, lit from the heart out and at the tips
   float alive = 0.25 + 1.5 * vLife.w * vLife.w, heart = exp(-vUv2.y * 4.5) * 0.35 + smoothstep(0.75, 1.0, vUv2.y) * 0.12;
-  col += uGlow * uEmit * ((vein * 0.42 + edge * 0.6 + heart * uVeins.x) * vLife.z * alive + vLife.x * (vein * 2.2 + edge * 1.9 + 0.16 * vLife.z) + vLife.y * cage);
+  col += uGlow * uEmit * ((vein * 0.42 + edge * 0.6 + heart * uVeins.x) * vLife.z * alive + vLife.x * (vein * 2.2 + edge * 1.9 + 0.16 * vLife.z) + vLife.y * cage * mix(1.0, 0.25 + 2.8 * skin.b * skin.b, scan));   // (its own light comes out through a scanned skin's cracks)
   col = mix(col, uMist * uMistLit.x + vBelow * 1.4 * uMistLit.y, vAir.y);
   #ifndef FOREST
     gl_FragColor = vec4(mix(col, uHaze, vAir.x), solid);
@@ -469,9 +471,10 @@ void main() {
   ${OUT}
 }`;
 
-// One kind of plant or animal. skin: that of its coloured parts, and of its pale ones (SKINS); open: [at rest, by glow, by nectar, shut by fear]; tall: its height (m)
-export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4', open = [0, 0, 0, 0], veins = [0.8, 0], bend = 1, tall = 0.1, sheen = 0.5, skin = ['leaf', 'blade'], cut, pairs = 1, petals = 0, stands, hang = 0, spots = 0, stripe = 0, dew = 0.2, sway = [0.9, 0.3, 0, 0.1], ring = [6, 0.3], posed = false, walks = false }) {
+// One kind of plant or animal. skin: that of its coloured parts, and of its pale ones (SKINS); scan: the photo-scanned ones it wears instead where the scans are loaded; open: [at rest, by glow, by nectar, shut by fear]; tall: its height (m)
+export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4', open = [0, 0, 0, 0], veins = [0.8, 0], bend = 1, tall = 0.1, sheen = 0.5, skin = ['leaf', 'blade'], scan, cut, pairs = 1, petals = 0, stands, hang = 0, spots = 0, stripe = 0, dew = 0.2, sway = [0.9, 0.3, 0, 0.1], ring = [6, 0.3], posed = false, walks = false }) {
   const c = (hex) => ({ value: new THREE.Color(hex).convertSRGBToLinear() });
+  if (scan && loadScans.has('land')) skin = scan;
   return new THREE.ShaderMaterial({
     name: posed ? 'jungle animal' : 'jungle plant', vertexShader: LIVING_VERTEX, fragmentShader: LIVING_FRAGMENT, side: THREE.DoubleSide,
     ...(cut && SOFT_EDGE), defines: { ...(shared.uForestWay && { FOREST: 1 }), ...(cut && { CUT: CUTS[cut] }), ...((stands ?? tall >= 0.06) && !hang && !posed && { STANDS: 1 }), ...(walks && { WALKS: 1 }) },

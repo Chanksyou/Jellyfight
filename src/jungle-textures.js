@@ -140,6 +140,41 @@ export async function loadScans(...lands) {
   }));
 }
 
+// The same scans as the skin of a plant and an animal close up (skinPicture in jungle-shader.js, in the order of SKINS from `stipe` on): each gives how high, how light and how veined
+// it is at x, y (0..1). A scan is read as a crop of itself; the shape of what it lies on (a shell's plates, a cap's cracks) is drawn. Null without the scans
+export function scannedSkins() {
+  if (!read.land) return null;
+  const [soil, rock, bark] = read.land.map(([make]) => { const H = new Float32Array(n * n), T = new Float32Array(n * n); make(0, H, T); for (let k = 0; k < T.length; k++) T[k] = 2 * T[k] / (1 + T[k]); return { H, T }; });
+  // (px between: read soft, or a crop shows its pixels)
+  const at = (P, x, y) => { x = x * n + 960; y = y * n + 960; const i = x | 0, j = y | 0, u = x - i, v = y - j, a = j % n * n, b = (j + 1) % n * n, c = i % n, d = (i + 1) % n; return (P[a + c] * (1 - u) + P[a + d] * u) * (1 - v) + (P[b + c] * (1 - u) + P[b + d] * u) * v; };
+  const fold = (y) => 1 - Math.abs(1 - 2 * y);   // (there and back, so it joins up with itself)
+  return [
+    // a mushroom's stalk: the bark's fibres, run up it
+    (x, y) => { const u = 0.1 + y * 0.9, v = 0.05 + x * 0.42, h = at(bark.H, u, v); return [0.55 * h, 0.2 + 0.36 * h + 0.5 * (at(bark.T, u, v) - 0.5), 0]; },
+    // a tortoise's hide: the gravel's round stones, as scales, with the bark's folds across them
+    (x, y) => { const u = 0.04 + x * 0.4, v = 0.42 + y * 0.4, h = at(soil.H, u, v), f = at(bark.H, 0.3 + x * 0.35, y * 0.8); return [0.5 * h + 0.3 * f, 0.08 + 0.5 * h + 0.2 * f + 0.35 * (at(soil.T, u, v) - 0.5), 0]; },
+    // its shell from above, half of it (the other is its mirror; x 0 the keel, y 0 the tail): five plates down the middle, four beside them, a rim of
+    // small ones, each grown ring by ring, in weathered stone
+    (x, y) => {
+      const bent = 0.05 * (at(rock.H, x * 0.5, y * 0.5) - 0.5), X = x + bent, Y = (y * 2 - 1) / 0.97 + bent, r = Math.hypot(X, Y), split = (t) => Math.abs(t - Math.round(t));
+      let d;
+      if (r > 0.8) d = Math.min(r - 0.8, split(Math.atan2(X, Y) / Math.PI * 11) * Math.PI / 11 * r);
+      else {
+        const t = (Y / 0.8 + 1) * 2.5, wide = 0.25 + 0.16 * split(t), beside = X - wide;
+        d = Math.min(0.8 - r, Math.abs(beside), beside < 0 ? split(t) * 0.32 : split((Y / 0.8 + 1) * 2) * 0.4);
+      }
+      const k = r > 0.8 ? 2 : 1, seam = smooth(0.028, 0.006, d), rise = smooth(0, 0.13, d * k), ring = 0.5 + 0.5 * Math.cos(d * k * 150 + 6 * bent), old = smooth(0.13, 0.17, d * k);
+      const grit = at(rock.T, x * 0.8, y * 0.8) - 0.5, h = at(rock.H, x * 0.8, y * 0.8);
+      return [0.5 * rise + 0.3 * smooth(0, 0.02, d) + 0.07 * ring * (1 - old) + 0.22 * h, Math.max(0.03, (0.46 + 0.12 * ring * (1 - old) + 0.2 * smooth(0.02, 0.07, d * k) * (1 - old) - 0.1 * old + 1.1 * grit) * (1 - 0.85 * seam)), 0];
+    },
+    // a mushroom's cap: dry skin split into plates as it swelled, the pale flesh showing in the cracks, fine pores between
+    (x, y) => {
+      const u = 0.03 + x * 0.66, v = 0.42 + fold(y) * 0.34, h = at(bark.H, u, v), g = at(soil.H, x * 0.6, fold(y) * 0.6), t = at(bark.T, u, v), crack = smooth(0.6, 0.26, h) * smooth(0.2, 0.5, 0.3 + 0.5 * at(rock.H, x * 0.3, fold(y) * 0.3));
+      return [1.3 * (1 - crack) + 0.6 * h + 0.35 * g, Math.max(0.05, 0.2 + 1.3 * (t - 0.45) + 0.3 * (g - 0.35)) * (1 - crack) + 0.76 * crack, 0.4 * crack];
+    },
+  ];
+}
+
 loadScans.wait = 5000;                                // ms: a stalled network must not hold the loading screen
 loadScans.has = (land) => !!read[land];      // (for stories)
 
