@@ -2,19 +2,22 @@
 //
 // Each goes out on her breath out and comes home on the breath in. What is marked is where it hits, and it hits as it gets there:
 //
-//   fall     three arms go up, light running to their tips, and fall like trees one after another, each turned to the jelly; the last drags home, a wide low sweep: hop it
+//   fall     four arms go up, light running to their tips, and fall like trees, one, two-three, four, by turns where the jelly is and where it is going; the last drags home, a wide low sweep: hop it
+//   drum     her arms beat her like a drum, four on her middle, four on her rim, turn about, always to the same rhythm: step out, step in, on the beat. No hop clears it
 //   toll     her bell rings: a low wave rolls out from her middle, meets her rim, and rolls back a little faster. Jump, and jump again
 //   sting    a cloud of slow hot seeds goes out from her lamps and hangs at the edge; then all of it streams home, twisting
 //   close    the air goes right out of her, the jelly with it; then one huge breath in and she shuts like a purse. Her middle is safe. Then she lies open
-//   spokes   (Turn) four arms planted like the spokes of a wheel, turning; they stop and swing back. Walk in a gap, or hop one
+//   spokes   (Turn) four arms planted like the spokes of a wheel lurch round on every beat, on, on, back, on, on, then all the way home. Walk in a gap, or hop one
 //   drop     she pulls herself up and her bell comes down: its rim hits, under it is safe. Then it lifts, and every arm snaps together in the middle. Then she hangs open
-//   reach    arm after arm stabs down where the jelly is going, and stays; then out they come in the same order, and each hole bursts
+//   reach    arm after arm stabs down on every half beat, by turns where the jelly is and where it is going, and stays; then out they come in the same order, and each hole bursts
+//   pulse    two hearts: a wave out from her middle and one in from her rim meet on every second beat, nearer or further out each time. Stand where they meet, and one hop clears both
 //   keep     (the Kept, underbell-kept.js) pale jellies swim the way the jelly has just come, burning it; and back again
 //   hold     (the Held breath) all still, her lamps going out, everything she threw hanging at the edge; then all of it at once, and the strongest pull. Then she lies open
 import * as THREE from 'three';
 import { ARMS, HANGS, LIES, NODES, clamp, mix, smooth } from './underbell-body.js';
 import { LOOK } from './look.js';
 import { arcHits, blastHits, floorShapeHits, hills, laneHits, ringHits } from './vfx.js';
+import { halfBeat } from './on-beat.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 
@@ -45,52 +48,56 @@ export const ATTACKS = {
   // the free arm whose foot stands nearest bearing `a`
   armFor(a) { let best = 9, at = 0; for (let k = 0; k < ARMS; k++) { if (this.hand[k]) continue; const w = this.model.way(k), d = abs(turn(atan2(cos(w), sin(w)) - a)); if (d < best) { best = d; at = k; } } return at; },
   bearing(P) { return atan2(P.x, P.z); },
+  // s into this attack (just begun) of the first half beat of the fight's song at least `least` s off; `Q`: s in a beat
+  beat(least) { const { Q, at } = halfBeat(this.enemies, least); this.Q = Q; this.song = { beat: this.enemies.beat, t: 0 }; return at; },
+  // where blow `i` of a string aims, `left` s before it lands: at the jelly, or (every other one) where it will be by then
+  aim(P, i, left, out) { const v = this.ran, s = i % 2 ? left : 0; return out.set(P.x + v.x * s, 0, P.z + v.z * s); },
   // the eye comes round behind the jelly, to look over it at her: only while there is nothing to dodge
   look(P, dt, rate) { const eye = this.mire.hush?.run?.tpc; if (eye) eye.yaw += turn(this.bearing(P) - eye.yaw) * (1 - exp(-rate * dt)); },
   mid(y = 0.0) { return _s.set(0, this.floorAt(0, 0) + y, 0); },
 
   // ---------------------------------------------------------------- Fall
   fall(dt, P) {
-    const S = this.skill('fall'), n = S.times, first = S.windup, last = first + (n - 1) * S.next, drag = last + S.rest, end = this.skill('breath').first;
-    if (this.was === 0) { this.falls = []; sfx.underRise(1); this.wide = null; }
+    const S = this.skill('fall'), n = S.times; if (this.was === 0) { this.falls = []; sfx.underRise(1); this.wide = null; const on = this.beat(S.windup); this.at_ = []; for (let i = 0, t = 0; i < n; i++, t += (i % 2 ? S.next : S.quick) * this.Q) this.at_.push(on + t); }
+    const last = this.at_[n - 1], drag = last + S.rest;
     this.air = this.st < drag ? 0.55 : -0.8;
     for (let i = 0; i < n; i++) {
-      const hit = first + i * S.next, up = i * 0.16; let F = this.falls[i];
-      if (!F) { if (this.st < up) continue; const a = this.bearing(P) + (i - 1) * 0.5, k = this.armFor(a); F = this.falls[i] = { k, a, hand: this.hand[k] = { at: 'tree', a, tilt: -0.1, len: S.reach, w: 7, lag: 0.55, hot: 0, run: 0, light: 1 }, mark: null }; if (i) sfx.underRise(0.75); }
+      const hit = this.at_[i], up = i * 0.1; let F = this.falls[i];
+      if (!F) { if (this.st < up) continue; const a = this.bearing(P) + (i - 1.5) * 0.4, k = this.armFor(a); F = this.falls[i] = { k, a, hand: this.hand[k] = { at: 'tree', a, tilt: -0.1, len: S.reach, w: 7, lag: 0.55, hot: 0, run: 0, light: 1 }, mark: null }; if (i) sfx.underRise(0.75); }
       const H = F.hand, left = hit - this.st;
-      if (left > S.lock) { const to = this.bearing(P); F.a += clamp(turn(to - F.a), -S.turn * dt, S.turn * dt); H.a = F.a; }
+      if (left > S.lock) { const to = this.bearing(this.aim(P, i, left, _s)); F.a += clamp(turn(to - F.a), -S.turn * dt, S.turn * dt); H.a = F.a; }
       if (left <= S.falls && left + dt > S.falls) sfx.underFall(max(0.02, left));
       if (left > 0) {
         H.tilt = left > S.falls ? mix(-0.05, -0.26, smooth(0.6, S.falls, left)) : -0.26 + (PI / 2 + 0.24) * (1 - left / S.falls) ** 2; H.w = left > S.falls ? 7 : 60; H.lag = left > S.falls ? 0.55 : 0.25; H.hot = smooth(1.0, 0.25, left); H.run = clamp(1.15 - left / 0.9, 0, 2);
         if (left < S.shown && !F.mark) F.mark = this.sign('strip', 0, 0, { width: S.width, len: S.reach, yaw: F.a, height: S.height }); F.mark?.turn(F.a); F.mark?.set(1 - left / S.shown); continue;
       }
       if (!F.down) {
-        F.down = true; F.mark = this.unsign(F.mark); H.tilt = PI / 2; juice.shake(LOOK.num('underbell-fall-shake', 0.16)); way(F.a, _d);
+        F.down = true; this.kick = 1; F.mark = this.unsign(F.mark); H.tilt = PI / 2; juice.shake(LOOK.num('underbell-fall-shake', 0.16)); way(F.a, _d);
         for (const r of [0.3, 0.58, 0.86]) this.thud(_b.copy(_d).multiplyScalar(r), 0.8); if (laneHits(this.mid(-0.01), _d, S.reach, S.width, S.height + 0.02, P, this.body)) this.struck(S.dmg, _b.copy(_d).multiplyScalar(max(0.1, hypot(P.x, P.z) - 0.1)).setY(P.y), S.knock, 'fall', P, 0.06, 0.4);
       }
-      H.w = 26; H.hot = max(0.25, 1 - (this.st - hit) * 2); if (i < n - 1 && this.st > drag + 0.1 * i) this.hand[F.k] = null;
+      H.w = 26; H.hot = max(0.25, 1 - (this.st - hit) * 2); if (i < n - 1 && this.st > hit + 0.25) this.hand[F.k] = null;      // (up again at once: lying there it would fence the jelly in under the next)
     }
     // the last one, home the long way round
     const F = this.falls[n - 1]; if (!F?.down) return; const H = F.hand, W = this.wide;
-    if (!W && this.st >= last + 0.25) { const s = turn(this.bearing(P) - F.a) < 0 ? -1 : 1; this.wide = { s, m: this.sign('wedge', 0, 0, { r: S.reach, half: S.sweep / 2, yaw: F.a + s * S.sweep / 2, height: S.low }) }; sfx.underDrag(S.time); return; }
+    if (!W && this.st >= last + 0.2) { const s = turn(this.bearing(P) - F.a) < 0 ? -1 : 1; this.wide = { s, m: this.sign('wedge', 0, 0, { r: S.reach, half: S.sweep / 2, yaw: F.a + s * S.sweep / 2, height: S.low }) }; sfx.underDrag(S.time); return; }
     if (!W) return; const go = drag - this.st;
-    if (go > 0) { W.m.set(1 - go / (S.rest - 0.25)); H.hot = 1; H.run = 2; H.a = F.a - W.s * 0.10 * smooth(0.4, 0, go); return; }
+    if (go > 0) { W.m.set(1 - go / (S.rest - 0.2)); H.hot = 1; H.run = 2; H.a = F.a - W.s * 0.10 * smooth(0.4, 0, go); return; }
     const u = min(1, -go / S.time), was = W.at ?? 0, k = W.at = u * u * (3 - 2 * u); H.a = F.a + W.s * S.sweep * k; H.w = 40; H.lag = 0.35; H.hot = 1;
     if (u < 1) { if (arcHits(this.mid(0), 0.1, S.reach, F.a + W.s * S.sweep * was, H.a, S.low + max(0, P.y - this.body.height - 9), _x.copy(P).setY(P.y - this.floorAt(P.x, P.z) + this.floorAt(0, 0)), this.body)) this.struck(S.dragDmg, _b.copy(way(H.a - W.s * 0.3, _d)).multiplyScalar(hypot(P.x, P.z)).setY(P.y), S.knock * 0.8, 'drag', P); way(H.a, _d); if ((this.scrape = (this.scrape || 0) - dt) < 0) { this.scrape = 0.05; this.fx.puff(_b.copy(_d).multiplyScalar(0.4 + 0.5 * Math.random()).setY(this.floorAt(0, 0.6) + 0.02), LOOK.color('underbell-mist', '#8d7a9c'), 0.05, 0.4, 0.3); } }
-    else { if (W.m) W.m = this.unsign(W.m); if (-go > S.time + 0.25) this.hand[F.k] = null; if (this.st >= end) this.next(); }
+    else { if (W.m) W.m = this.unsign(W.m); if (-go > S.time + 0.1) this.next(); }
   },
 
   // ---------------------------------------------------------------- Toll
   toll(dt) {
-    const S = this.skill('toll'), end = this.breath; if (this.was === 0) this.ring_ = null;
-    this.air = this.st < S.windup + S.reach / S.speed ? 0.5 : -0.6; this.ringUp(this.st, S.windup, this.breaths > 3 ? S.more : S.times);
-    if (this.st >= end) this.next();
+    const S = this.skill('toll'), n = this.breaths > 3 ? S.more : S.times; if (this.was === 0) { this.ring_ = null; this.on = this.beat(S.windup); } const out = this.on + (n - 1) * S.apart * this.Q;
+    this.air = this.st < this.on + S.reach / S.speed ? 0.5 : -0.6; this.ringUp(this.st, this.on, n);
+    if (this.st >= out + 1.1 && !this.waves.some((w) => w.on)) this.next();
   },
-  // her bell draws in, a disc filling at her middle, and lets a wave go (`times` of them, `apart` s between)
+  // her bell draws in, a disc filling at her middle, and lets a wave go (`times` of them, `apart` beats between)
   ringUp(t, wind, times = 1) {
     const S = this.skill('toll'), W = this.want, k = clamp(t / wind);
     if (t < wind) { this.ring_ ||= this.sign('disc', 0, 0, { r: S.from, height: S.height }); this.ring_.set(k); if (this.part === 1) W.curl += 0.25 * k; else W.clench = -0.3 * k; }
-    for (let i = 0; i < times; i++) if (this.now(wind + i * S.apart + (t - this.st) * -1)) { this.ring_ = this.unsign(this.ring_); this.wave(S.from * 0.8, S.reach, S.speed, 1); sfx.underToll(); juice.shake(0.06); this.thud(_b.set(0, 0, 0), 1); }
+    for (let i = 0; i < times; i++) if (this.now(wind + i * S.apart * this.Q)) { this.ring_ = this.unsign(this.ring_); this.wave(S.from * 0.8, S.reach, S.speed, 1); sfx.underToll(); this.kick = 1; juice.shake(0.06); this.thud(_b.set(0, 0, 0), 1); }
     if (t > wind && t < wind + 0.3) { if (this.part > 1) W.clench = 0.7; }
   },
   // a low wave from `r` m out, going to `far` and (`home`) back
@@ -119,9 +126,35 @@ export const ATTACKS = {
   recall(twist, speed) { if (!this.seeds.length) return; sfx.underSeedsBack(1.4); for (const s of this.seeds) if (!s.home) { s.home = true; s.spin = twist; s.t = 0; s.speed = speed; s.wait = 0.35 + 0.12 * s.own; s.from = s.r; } },
   dropSeeds() { for (const s of this.seeds) this.fx.free(s.m); this.seeds.length = 0; },
 
+  // ---------------------------------------------------------------- Drum
+  drum(dt, P) {
+    const S = this.skill('drum'), t = this.st;
+    if (this.was === 0) {
+      const on = this.beat(S.windup), first = this.breaths > 3 && Math.random() < 0.5 ? 1 : 0; let at = 0; sfx.underRise(1);      // (later on the rim may come first)
+      this.blows = [0, ...S.gaps].map((g, i) => ({ at: on + (at += g) * this.Q, shown: i ? min(S.shown, g) * this.Q : on, rim: (i + first) % 2, m: null }));      // (marked once the blow before it has landed: only one half is ever lit)
+      for (let k = 0; k < ARMS; k++) { const a = this.model.way(k), r = k % 2 ? 0.74 : 0.27; this.hand[k] = { at: 'stab', p: V().set(cos(a) * r, this.floorAt(cos(a) * r, sin(a) * r) + S.up, sin(a) * r), low: this.floorAt(cos(a) * r, sin(a) * r), w: 9, lag: 0.45, hot: 0, run: 0, light: 1 }; }
+      return;
+    }
+    const last = this.blows.at(-1), ahead = S.shown * this.Q; this.air = 0;
+    for (let k = 0; k < ARMS; k++) { const h = this.hand[k], rim = k % 2; if (!h) continue;      // the four that come next rise as they heat, and drop on the beat; the others are up out of the way
+      const b = this.blows.find((q) => q.rim === rim && q.at >= t), hit = this.blows.findLast((q) => q.rim === rim && q.at < t), left = b ? b.at - t : 9, since = hit ? t - hit.at : 9, fall = smooth(0.12, 0, left);
+      h.p.y = h.low + S.up * (since < 0.1 ? 0 : smooth(0.1, 0.24, since)) * (1 + 0.35 * smooth(0.4, 0.12, left)) * (1 - fall) - 0.01; h.w = left < 0.12 || since < 0.1 ? 60 : 20; h.lag = left < 0.12 || since < 0.1 ? 0.1 : 0.4; h.hot = max(1 - since * 4, smooth(ahead, 0.05, left)); h.run = clamp(1.3 - left / ahead, 0, 2);
+    }
+    for (const b of this.blows) {
+      const left = b.at - t, long = b.shown; if (b.done || left > long) continue;
+      b.m ||= b.rim ? this.sign('ring', 0, 0, { r: S.reach, inner: S.split, height: S.height }) : this.sign('disc', 0, 0, { r: S.split, height: S.height, kind: 'disc' }); b.m.set(1 - left / long);
+      if (left <= 0.12 && !b.sung) { b.sung = true; if (!b.rim) sfx.underFall(max(0.02, left)); }
+      if (left > 0) continue;
+      b.done = true; b.m = this.unsign(b.m); this.kick = 1; this.ripple = { r: b.rim ? 0.9 : 0.05, way: b.rim ? -1 : 1, t: 0 }; if (b.rim) sfx.underStab(1); juice.shake(0.09); const d = hypot(P.x, P.z);      // (its middle decides: half beats leave no time for its edges)
+      for (const h of this.hand.filter((x, k) => x && k % 2 === b.rim)) this.thud(_b.copy(h.p), 0.8);
+      if ((b.rim ? d > S.split - 0.004 : d < S.split + 0.004) && P.y - this.floorAt(P.x, P.z) < S.height) this.struck(S.dmg, _b.set(P.x * (b.rim ? 1.4 : 0.6), P.y, P.z * (b.rim ? 1.4 : 0.6)), S.knock, 'drum', P, 0.05, 0.2);
+    }
+    if (t >= last.at + 0.12) this.next();
+  },
+
   // ---------------------------------------------------------------- Close
   close(dt, P) {
-    const S = this.skill('close'), W = this.want, out = S.out, shut = out + S.windup;
+    const S = this.skill('close'), W = this.want; if (this.was === 0) this.on = this.beat(S.out + S.windup); const shut = this.on, out = shut - S.windup;
     if (this.was === 0) { sfx.underOut(out); this.shutHit = false; }
     if (this.st < out) { this.air = 1; this.gust = S.gust; W.curl = mix(0.1, -0.12, smooth(0, out, this.st)); W.lamps = 0.35; if (this.st > out - S.early && !this.edge) this.edge = this.sign('ring', 0, 0, { r: S.reach, inner: S.safe, height: S.height }); }
     else if (this.st < shut) { const k = (this.st - out) / S.windup; if (this.now(out)) sfx.underIn(S.windup); this.air = -1; this.gust = 1.1; W.curl = 0.25 + 1.0 * k; W.lamps = 0.35 + 0.9 * k; W.y = this.rest.y + 0.02 * k; if (k > 0.72) { W.shut = 1; W.shutRate = 9; } }
@@ -156,7 +189,7 @@ export const ATTACKS = {
       if (t > pull + S.tip * 0.6 && (this.mudT = (this.mudT || 0) - dt) < 0 && v < 0.5) { this.mudT = 0.03; const w = T.a + (Math.random() - 0.5) * 2.4; M.floorOn(w, wide * (0.75 + 0.25 * Math.random()), _b); this.fx.burst(_b, LOOK.list('underbell-mud-bits', ['#2a211a', '#4a3a2c', '#14100d']), 2, 0.009, 0.25, this.y0); }
     }
     if (t < all) return;
-    this.part = 2; this.breaths = 0; this.lately.length = 0; this.rest.y = this.y0 + HANGS; M.q.set(sin(PI / 2) * sin(this.taken.a), 0, -cos(this.taken.a), 0).normalize(); this.taken = null; this.swimming = false; for (const A of M.roots) A.going = 0; this.wake8(); this.go('hang');
+    this.part = 2; this.breaths = 0; this.combo = null; this.rest.y = this.y0 + HANGS; M.q.set(sin(PI / 2) * sin(this.taken.a), 0, -cos(this.taken.a), 0).normalize(); this.q0 = M.q.clone(); this.taken = null; this.swimming = false; for (const A of M.roots) A.going = 0; this.wake8(); this.go('hang');
   },
   // what comes off her as she goes: mud, wet, light
   wash(big) { for (let i = 0; i < 26 * big; i++) { const a = Math.random() * TAU, r = 0.5 + 0.5 * Math.random(); this.fx.glow.emit(_b.set(cos(a) * r, this.y0 + 0.3 + 0.5 * Math.random(), sin(a) * r), this.mote ||= new THREE.Color(LOOK.color('underbell-mote', '#a9e4dc')), 0.012, 0.003, 0.9, 0.8, _c.set(cos(a) * 0.2, -0.1, sin(a) * 0.2), 0.8); } },
@@ -164,32 +197,42 @@ export const ATTACKS = {
 
   // ---------------------------------------------------------------- Turn
   spokes(dt, P) {
-    const S = this.skill('spokes'), W = this.want, t = this.st, n = S.arms, a0 = this.a0, on = S.windup + S.time, back = on + S.rest, end = back + S.back + 0.5;
-    if (this.was === 0) { this.a0 = this.bearing(P) + PI / n; this.way_ = Math.random() < 0.5 ? 1 : -1; this.at_ = 0; this.set = Array.from({ length: n }, (_, i) => { const a = this.a0 + i / n * TAU, k = this.armFor(a), h = this.hand[k] = { at: 'lie', a, from: S.from, to: S.reach, up: 0.3, w: 9, lag: 0.4, hot: 0, run: 0, light: 1 }; return { a, h, m: this.sign('strip', sin(a) * S.from * 0.8, cos(a) * S.from * 0.8, { width: S.width, len: S.reach - S.from * 0.8, yaw: a, height: S.height }) }; }); for (let k = 0; k < ARMS; k++) this.hand[k] ||= { at: 'coiled', w: 6 }; return; }
-    if (!this.set || a0 === undefined) return;
-    W.y = this.rest.y - S.low * smooth(0, S.windup, t) * smooth(end, back + S.back, t); this.air = t < on ? 0.5 : -0.7;
-    const spin = t < S.windup ? 0 : t < on ? ease((t - S.windup) / S.time) * S.sweep : t < back ? S.sweep : t < back + S.back ? S.sweep * (1 - ease((t - back) / S.back)) : 0, by = spin * this.way_, was = this.at_; this.at_ = by;
+    const S = this.skill('spokes'), W = this.want, t = this.st, n = S.arms;
+    if (this.was === 0) {
+      this.on = this.beat(S.windup); this.way_ = Math.random() < 0.5 ? 1 : -1; this.by = 0; const a0 = this.bearing(P) + PI / n; let from = 0; sfx.underRise(0.8);
+      this.lurches = S.turns.map((k, i, all) => { const by = k * S.step * this.way_, l = { at: this.on + (i + 1) * this.Q, by, from, time: i < all.length - 1 ? S.time : this.Q * 0.9, m: null }; from += by; return l; });
+      this.set = Array.from({ length: n }, (_, i) => { const a = a0 + i / n * TAU, k = this.armFor(a), h = this.hand[k] = { at: 'lie', a, from: S.from, to: S.reach, up: 0.3, w: 9, lag: 0.4, hot: 0, run: 0, light: 1 }; return { a, h, m: this.sign('strip', sin(a) * S.from * 0.8, cos(a) * S.from * 0.8, { width: S.width, len: S.reach - S.from * 0.8, yaw: a, height: S.height }) }; }); for (let k = 0; k < ARMS; k++) this.hand[k] ||= { at: 'coiled', w: 6 }; return;
+    }
+    if (!this.set) return;
+    const L = this.lurches, end = L.at(-1).at + L.at(-1).time, live = t < end, was = this.by; let by = 0, moving = 0;
+    // each lurch is drawn back a little before it goes, and shown: the wedge every arm is about to cross
+    for (const l of L) {
+      const u = (t - l.at) / l.time, near = l.at - t; by += u > 0 ? l.by * ease(u) : near < 0.2 ? -Math.sign(l.by) * 0.05 * smooth(0.2, 0.04, near) : 0; if (u > 0 && u < 1) moving = Math.sign(l.by);
+      if (near < S.shown && u < 1) { l.m ||= this.set.map((s) => this.sign('wedge', 0, 0, { r: S.reach, half: abs(l.by) / 2, yaw: s.a + l.from + l.by / 2, height: S.height })); for (const m of l.m) { m.set(1 - near / S.shown); m.fade(u > 0 ? 1 - u : 1); } } else if (l.m) { for (const m of l.m) this.unsign(m); l.m = null; }
+      if (this.now(l.at)) { this.kick = 0.6; if (l !== L.at(-1)) sfx.underStab(0.8); else sfx.underDrag(l.time); }
+    }
+    this.by = by; W.y = this.rest.y - S.low * smooth(0, this.on, t) * smooth(end + 0.4, end, t); this.air = t < L[2].at ? 0.5 : -0.5; W.twist = by;
     for (const s of this.set) {
-      const h = s.h, k = t / S.windup; if (t < S.windup) { h.up = 0.30 * smooth(1, 0.82, k) + 0.02; h.w = k > 0.8 ? 34 : 9; h.hot = smooth(0.3, 1, k); h.run = k * 1.3; s.m.set(k); continue; }
+      const h = s.h, k = t / this.on; if (t < this.on) { h.up = 0.30 * smooth(1, 0.82, k) + 0.02; h.w = k > 0.8 ? 34 : 9; h.hot = smooth(0.3, 1, k); h.run = k * 1.3; s.m.set(k); continue; }
       if (!s.down) { s.down = true; s.m.set(1); way(s.a, _d); this.thud(_b.copy(_d).multiplyScalar(0.8), 1); if (laneHits(_c.copy(_d).multiplyScalar(S.from * 0.8).setY(this.floorAt(P.x, P.z)), _d, S.reach - S.from * 0.8, S.width, S.height, P, this.body)) this.struck(S.dmg, _b.copy(P).setY(P.y), S.knock, 'spokes', P); }
-      const a = s.a + by; h.a = a; h.up = 0; h.w = 30; h.lag = 0.3; h.hot = t < on - 0.1 || t > back ? 1 : 0.6; h.run = 2; const live = t < back + S.back; if (live) { s.m.floor.position.set(sin(a) * S.from * 0.8, s.m.floor.position.y, cos(a) * S.from * 0.8); s.m.vol.position.set(sin(a) * S.from * 0.8, s.m.vol.position.y, cos(a) * S.from * 0.8); s.m.turn(a); s.m.fade(0.55); }
-      if (live && (spin !== 0 || t < on) && arcHits(_c.set(0, this.floorAt(P.x, P.z), 0), S.from * 0.7, S.reach, s.a + was, a, S.height, P, this.body)) this.struck(S.dmg, _b.copy(way(a - (by - was) * 9, _d)).multiplyScalar(hypot(P.x, P.z)).setY(P.y), S.knock, 'spokes', P);
+      const a = s.a + by; h.a = a; h.up = 0; h.w = 34; h.lag = 0.3; h.hot = moving ? 1 : 0.6; h.run = 2; if (live) { for (const o of [s.m.floor, s.m.vol]) o.position.set(sin(a) * S.from * 0.8, o.position.y, cos(a) * S.from * 0.8); s.m.turn(a); s.m.fade(0.55); }
+      if (live && arcHits(_c.set(0, this.floorAt(P.x, P.z), 0), S.from * 0.7, S.reach, s.a + was, a, S.height, P, this.body)) this.struck(S.dmg, _b.copy(way(a - moving * 0.3, _d)).multiplyScalar(hypot(P.x, P.z)).setY(P.y), S.knock, 'spokes', P);
       if (!live) { if (s.m) s.m = this.unsign(s.m); h.up = 0.3; h.hot = 0; h.w = 6; }
     }
-    if (this.now(S.windup - 0.1)) sfx.underSpokes(S.time + 0.1); if (this.now(S.windup)) juice.shake(0.14); if (this.now(back)) sfx.underDrag(S.back);
-    if (t >= end) { this.set = null; this.a0 = undefined; this.next(); }
+    if (this.now(this.on)) { juice.shake(0.14); this.kick = 1; } if (this.now(this.on - 0.05)) sfx.underStab(1);
+    if (t >= end + 0.12) { this.set = null; this.next(); }
   },
 
   // ---------------------------------------------------------------- Drop
   drop(dt, P) {
-    const S = this.skill('drop'), W = this.want, t = this.st, down = S.windup, lift = down + S.stay, snap = lift + S.lift;
-    if (this.was === 0) { this.edge = this.sign('ring', 0, 0, { r: S.reach, inner: S.inner, height: S.height }); this.mid_ = null; sfx.underIn(S.windup * 0.8); }
-    if (t < down) { const k = t / S.windup, fall = smooth(0, 1, (t - down + S.falls) / S.falls); this.air = -0.6; this.edge?.set(k); W.rate = 5; W.y = this.rest.y + 0.30 * smooth(0, 0.7, k); W.clench = 0.75 * smooth(0, 0.75, k); if (fall > 0) { W.drop = true; const f = (t - down + S.falls) / S.falls; W.y = mix(this.rest.y + 0.30, this.y0 + S.under, f * f); W.clench = -0.2; } else W.drop = false; for (let k_ = 0; k_ < ARMS; k_++) (this.hand[k_] ||= { at: 'coiled', w: 9 }); return; }
+    const S = this.skill('drop'), W = this.want, t = this.st; if (this.was === 0) { this.on = this.beat(S.windup); this.snap = this.on + Math.ceil((S.stay + S.lift) / this.Q * 2) / 2 * this.Q; } const down = this.on, lift = down + S.stay, snap = this.snap; W.level = true;
+    if (this.was === 0) { this.edge = this.sign('ring', 0, 0, { r: S.reach, inner: S.inner, height: S.height }); this.mid_ = null; sfx.underIn(down * 0.8); }
+    if (t < down) { const k = t / down, fall = smooth(0, 1, (t - down + S.falls) / S.falls); this.air = -0.6; this.edge?.set(k); W.rate = 5; W.y = this.rest.y + 0.30 * smooth(0, 0.7, k); W.clench = 0.75 * smooth(0, 0.75, k); if (fall > 0) { W.drop = true; const f = (t - down + S.falls) / S.falls; W.y = mix(this.rest.y + 0.30, this.y0 + S.under, f * f); W.clench = -0.2; } else W.drop = false; for (let k_ = 0; k_ < ARMS; k_++) (this.hand[k_] ||= { at: 'coiled', w: 9 }); return; }
     W.drop = t < down + 0.06; W.rate = 6;
     if (this.now(down)) { this.edge = this.unsign(this.edge); sfx.underDrop(); juice.shake(LOOK.num('underbell-drop-shake', 0.34)); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; this.thud(_b.set(cos(a) * 0.79, 0, sin(a) * 0.79), 0.9); } if (this.inRing(P, S.inner, S.reach, S.height)) this.struck(S.dmg, _b.set(P.x * 0.8, P.y, P.z * 0.8), S.knock, 'drop', P); }
     if (t < lift) { W.y = this.y0 + S.under; W.clench = -0.25; }
     if (t >= down + 0.15 && t < snap) { this.mid_ ||= this.sign('disc', 0, 0, { r: S.middle, height: S.tall }); this.mid_.set((t - down - 0.15) / (snap - down - 0.15)); }
-    if (t >= lift && t < snap) { const k = (t - lift) / S.lift; W.y = this.rest.y; this.air = -1; this.gust = 1.2; for (let i = 0; i < ARMS; i++) { const h = this.hand[i]; h.at = 'snap'; h.bow = mix(0.45, 0.62, k); h.end = mix(0.45, 0.6, k); h.up = mix(0.35, 0.10, k); h.w = 11; h.hot = k; h.run = 2 * k; h.light = 1; } }
+    if (t >= lift && t < snap) { const k = (t - lift) / (snap - lift); W.y = this.rest.y; this.air = -0.6; for (let i = 0; i < ARMS; i++) { const h = this.hand[i]; h.at = 'snap'; h.bow = mix(0.45, 0.62, k); h.end = mix(0.45, 0.6, k); h.up = mix(0.35, 0.10, k); h.w = 11; h.hot = k; h.run = 2 * k; h.light = 1; } }
     if (this.now(snap - 0.1)) sfx.underSnap();
     if (t >= snap) {
       for (const h of this.hand) if (h) { h.bow = 0.10; h.end = 0.05; h.up = 0.02; h.w = 45; h.lag = 0.2; h.hot = max(0, 1 - (t - snap) * 2); }
@@ -201,39 +244,54 @@ export const ATTACKS = {
 
   // ---------------------------------------------------------------- Reach
   reach(dt, P) {
-    const S = this.skill('reach'), t = this.st, n = min(ARMS, S.times + (this.breaths > 3 ? S.more : 0)), W = this.want; if (this.was === 0) { this.stabs = []; sfx.underRise(1); }
-    const out = S.windup + (n - 1) * S.next + S.rest; W.y = this.rest.y - 0.06; this.air = t < out ? 0.4 : -0.7;
+    const S = this.skill('reach'), t = this.st, n = min(ARMS, S.times + (this.breaths > 3 ? S.more : 0)), W = this.want; if (this.was === 0) { this.stabs = []; sfx.underRise(1); this.on = this.beat(S.windup); }
+    const Q = this.Q, next = S.next * Q, back = S.pull * Q, fuse = S.fuse * Q, out = this.on + Math.ceil(((n - 1) * next + S.rest) / Q * 2) / 2 * Q; W.y = this.rest.y - 0.06; this.air = t < out ? 0.4 : -0.7;
     for (let i = 0; i < n; i++) {
-      const hit = S.windup + i * S.next, left = hit - t; let s = this.stabs[i];
-      if (!s) { if (left > S.shown) continue; const p = this.ahead(P, S.lead, V()); if (hypot(p.x, p.z) > 1.2) p.multiplyScalar(1.2 / hypot(p.x, p.z)); const k = this.armFor(atan2(p.x, p.z)), h = this.hand[k] = { at: 'stab', p: p.clone(), w: 9, lag: 0.45, hot: 0, run: 0, light: 1 }; s = this.stabs[i] = { p, k, h, m: this.sign('disc', p.x, p.z, { r: S.radius }) }; }
+      const hit = this.on + i * next, left = hit - t; let s = this.stabs[i];
+      if (!s) { if (left > S.shown) continue; const p = this.aim(P, i, left, V()); if (hypot(p.x, p.z) > 1.2) p.multiplyScalar(1.2 / hypot(p.x, p.z)); const k = this.armFor(atan2(p.x, p.z)), h = this.hand[k] = { at: 'stab', p: p.clone(), w: 9, lag: 0.45, hot: 0, run: 0, light: 1 }; s = this.stabs[i] = { p, k, h, m: this.sign('disc', p.x, p.z, { r: S.radius }) }; }
       const { p, h } = s;
       if (left > 0) {
-        if (left > S.lock) { this.ahead(P, S.lead * left / S.shown, _b); p.x += clamp(_b.x - p.x, -S.follow * dt, S.follow * dt); p.z += clamp(_b.z - p.z, -S.follow * dt, S.follow * dt); s.m.move(p.x, p.z); }
+        if (left > S.lock) { this.aim(P, i, left, _b); p.x += clamp(_b.x - p.x, -S.follow * dt, S.follow * dt); p.z += clamp(_b.z - p.z, -S.follow * dt, S.follow * dt); s.m.move(p.x, p.z); }
         const k = 1 - left / S.shown, y = this.floorAt(p.x, p.z), strike = smooth(0.13, 0, left); s.m.set(k); h.p.set(p.x, y + mix(0.42 + 0.1 * k, -0.01, strike), p.z); h.w = left < 0.13 ? 60 : 9; h.lag = left < 0.13 ? 0.1 : 0.45; h.hot = smooth(0, 0.7, k); h.run = k * 1.3; continue;
       }
-      if (!s.down) { s.down = true; s.m = this.unsign(s.m); h.p.y = this.floorAt(p.x, p.z) - 0.015; h.w = 40; sfx.underStab(0.7 + 0.3 * i / n); juice.shake(0.07); this.thud(_b.copy(p), 0.9); if (blastHits(_c.set(p.x, this.floorAt(p.x, p.z), p.z), S.radius, P, this.body)) this.struck(S.dmg, _c, S.knock, 'reach', P, 0.06, 0.3); }
+      if (!s.down) { s.down = true; this.kick = 0.7; this.tilt?.(p.x, p.z, 0.13); s.m = this.unsign(s.m); h.p.y = this.floorAt(p.x, p.z) - 0.015; h.w = 40; sfx.underStab(0.7 + 0.3 * i / n); juice.shake(0.07); this.thud(_b.copy(p), 0.9); if (blastHits(_c.set(p.x, this.floorAt(p.x, p.z), p.z), S.radius, P, this.body)) this.struck(S.dmg, _c, S.knock, 'reach', P, 0.06, 0.3); }
       h.hot = max(0.15, h.hot - dt * 2);
       // and out again in the order they went in, the hole they leave filling
-      const pull = out + i * S.pull, go = pull + S.fuse;
+      const pull = out + i * back, go = pull + fuse;
       if (t >= pull && !s.out) { s.out = true; this.hand[s.k] = null; s.m = this.sign('disc', p.x, p.z, { r: S.burst }); this.fx.puff(_b.copy(p).setY(this.floorAt(p.x, p.z) + 0.02), LOOK.color('underbell-mist', '#8d7a9c'), 0.05, 0.4, 0.4); }
-      if (s.out && t < go) s.m?.set((t - pull) / S.fuse);
+      if (s.out && t < go) s.m?.set((t - pull) / fuse);
       if (t >= go && !s.gone) { s.gone = true; s.m = this.unsign(s.m); sfx.underBurst(); this.thud(_b.copy(p), 1.1); this.fx.burst(_b.copy(p).setY(this.floorAt(p.x, p.z) + 0.01), LOOK.list('underbell-mud-bits', ['#2a211a', '#4a3a2c', '#14100d']), 10, 0.008, 0.8, this.y0); if (blastHits(_c.set(p.x, this.floorAt(p.x, p.z), p.z), S.burst, P, this.body)) this.struck(S.burstDmg, _c, S.knock * 0.7, 'burst', P, 0.09, 0.35); }
     }
-    if (t >= out + (n - 1) * S.pull + S.fuse + 0.5) this.next();
+    if (t >= out + (n - 1) * back + fuse + 0.1) this.next();
   },
-  ahead(P, s, out) { const v = this.player.velocity; return out.set(P.x + v.x * s, 0, P.z + v.z * s); },
 
   // ---------------------------------------------------------------- 30%: her bell comes down over the jelly
   settle() {
     const S = this.skill('settle'), W = this.want, t = this.st, k = t / S.time; if (this.was === 0) { this.clearAll(); sfx.underIn(S.time * 0.5); }
-    W.rate = 2.2; W.spread = mix(1, S.spread, smooth(0.2, 0.7, k)); W.lamps = mix(0.7, 1, k); this.air = -1; this.gust = 1.5; W.clench = 0.6 * smooth(0, 0.3, k) * smooth(0.5, 0.35, k); W.y = k < 0.42 ? this.rest.y + 0.22 : this.y0 + S.high; W.arms = 'short'; W.view_distance = k < 0.5 ? 1.45 : undefined;
+    W.rate = 2.2; W.level = true; W.spread = mix(1, S.spread, smooth(0.2, 0.7, k)); W.lamps = mix(0.7, 1, k); this.air = -1; this.gust = 1.5; W.clench = 0.6 * smooth(0, 0.3, k) * smooth(0.5, 0.35, k); W.y = k < 0.42 ? this.rest.y + 0.22 : this.y0 + S.high; W.arms = 'short'; W.view_distance = k < 0.5 ? 1.45 : undefined;
     this.dim(smooth(0.35, 0.95, k)); this.model.uniforms.uInside.value = smooth(0.45, 0.8, k); if (this.now(S.time * 0.62)) { sfx.underDrop(); juice.shake(0.12); this.wash(1); }
-    if (k < 1) return; this.part = 3; this.breaths = 0; this.lately.length = 0; this.rest.y = this.y0 + S.high; this.wake8(); this.next();
+    if (k < 1) return; this.part = 3; this.breaths = 0; this.combo = null; this.rest.y = this.y0 + S.high; this.wake8(); this.next();
   },
   // the moon goes out under her (0 as it was .. 1)
   dim(k) {
     const U = this.mire.uniforms, L = this.light0 ||= { sky: U.uSky.value.clone(), moon: U.uMoon.value.clone(), under: U.uUnder.value.clone() }, n = LOOK.num('underbell-dark', 0.62); if (k === this.dimmed) return; this.dimmed = k;
     U.uSky.value.copy(L.sky).multiplyScalar(1 - n * k); U.uMoon.value.copy(L.moon).multiplyScalar(1 - 0.92 * k); U.uUnder.value.copy(L.under).multiplyScalar(1 - 0.3 * k);
+  },
+
+  // ---------------------------------------------------------------- Pulse
+  pulse(dt, P) {
+    const S = this.skill('pulse'), T = this.skill('toll'), W = this.want, t = this.st, n = this.breaths > 3 ? S.more : S.times, in0 = T.from * 0.8; W.arms = 'short';
+    if (this.was === 0) { const on = this.beat(S.windup); this.pairs = Array.from({ length: n }, (_, i) => { const m = S.meet[i % S.meet.length], at = on + i * 2 * this.Q; return { at, out: at - (m - in0) / S.speed, in: at - (S.far - m) / S.speed }; }); }
+    this.air = 0; let beat = 0;
+    for (const p of this.pairs) {
+      for (const [way_, go] of [['out', p.out], ['in', p.in]]) {
+        const left = go - t, key = 'm_' + way_; if (left > 0 && left < 0.5) { p[key] ||= way_ === 'out' ? this.sign('disc', 0, 0, { r: T.from, height: T.height }) : this.sign('ring', 0, 0, { r: S.far, inner: S.far - 0.1, height: T.height }); p[key].set(1 - left / 0.5); }
+        if (left <= 0 && !p[way_ + '_']) { p[way_ + '_'] = true; if (p[key]) this.unsign(p[key]); if (way_ === 'out') { this.wave(in0, S.far, S.speed, 1, false); sfx.underToll(); this.kick = 1; } else { this.wave(S.far, 0, S.speed, -1, false); sfx.underStab(0.8); } }
+      }
+      const by = p.at - t; if (abs(by) < 0.3) beat = max(beat, 1 - abs(by) / 0.3); if (this.now(p.at)) { juice.shake(0.06); this.kick = 1; }
+    }
+    W.clench = -0.25 + 0.9 * beat; W.lamps = 0.6 + 0.7 * beat;
+    if (t >= this.pairs.at(-1).at + 0.35) this.next();
   },
 
   // ---------------------------------------------------------------- the Kept
@@ -264,7 +322,7 @@ export const ATTACKS = {
   // ---------------------------------------------------------------- what she has let go of, whatever she is doing now
   tick(dt, P) {
     const T = this.skill('toll'), S = this.skill('sting');
-    if (this.over && this.st > 0.3) { const t = this.st - 0.3; if (this.over === 'toll') this.ringUp_(t); else this.sow(t, S.windup, S.fewer, this.breath * 0.5); }
+    if (this.over && this.st > this.late) { const t = this.st - this.late; if (this.over === 'toll') this.ringUp_(t); else this.sow(t, S.windup, S.fewer, this.breath * 0.45); }
     let best = null;
     for (const w of this.waves) if (w.on) {
       w.t += dt; w.was = w.r; w.r += w.dir * w.speed * dt * (w.back ? T.faster : 1); const U = w.m.material.uniforms, in_ = smooth(0, 0.2, w.t);
@@ -273,7 +331,8 @@ export const ATTACKS = {
       if (w.dir < 0 && w.r <= 0.16) w.on = false; w.m.visible = w.on; const high = T.height * in_ * smooth(0.12, 0.26, w.r); U.uR.value = w.r; U.uHigh.value = high; U.uDir.value = w.dir; U.uGlow.value = LOOK.num('warning-floor-glow', 1.45); if (!best || w.r > best.r) best = w; best.high = high * 0.7;
       if (w.on && !w.hit && high > T.height * 0.5 && ringHits(_c.set(0, this.floorAt(P.x, P.z), 0), min(w.was, w.r) - 0.015, max(w.was, w.r) + 0.015, T.height, P, this.body)) { w.hit = true; this.struck(T.dmg, _b.set(P.x * (w.dir > 0 ? 0.5 : 1.5), P.y, P.z * (w.dir > 0 ? 0.5 : 1.5)), T.knock, 'toll', P, 0.05, 0.3); }
     }
-    this.swell = this.part === 1 ? best : null;
+    const q = this.ripple; if (q) { q.t += dt; q.r += q.way * 2.6 * dt; if (q.t > 0.35) this.ripple = null; }      // (each blow of Drum runs through her)
+    this.swell = this.part === 1 ? best || (q && { r: max(0.02, q.r), high: 0.014 * (1 - q.t / 0.35) }) : null;
     for (let i = this.seeds.length - 1; i >= 0; i--) {
       const s = this.seeds[i], p = s.m.position; s.t += dt;
       if (!s.home) { s.r += (s.edge - s.r) * (1 - exp(-S.out * dt)); if (this.state !== 'hold') s.a += 0.05 * dt * (s.own - 0.5); } else if (s.t > s.wait) { s.v = min(s.speed, s.v + 1.6 * dt * s.speed); s.r -= s.v * dt; s.a += s.spin * dt * s.v / max(0.25, s.r) * 0.5; } else s.r += 0.05 * dt;
@@ -283,19 +342,19 @@ export const ATTACKS = {
     }
   },
   ringUp_(t) { const S = this.skill('toll'), wind = S.windup; if (t < wind) { this.ring_ ||= this.sign('disc', 0, 0, { r: S.from, height: S.height }); this.ring_.set(t / wind); } else if (this.ring_) { this.ring_ = this.unsign(this.ring_); this.wave(S.from * 0.8, S.reachDown, S.speed, 1); sfx.underToll(); this.thud(_b.set(0, 0, 0), 1); } },
-  clearAll() { this.clearWarnings(); this.signs.length = 0; this.dropSeeds(); for (const w of this.waves) { w.on = false; w.m.visible = false; } this.kept.away(); this.edge = this.ring_ = this.mid_ = this.set = this.wide = null; this.a0 = undefined; this.over = null; this.hand.fill(null); },
+  clearAll() { this.clearWarnings(); this.signs.length = 0; this.dropSeeds(); for (const w of this.waves) { w.on = false; w.m.visible = false; } this.kept.away(); this.edge = this.ring_ = this.mid_ = this.set = this.wide = this.over = this.combo = null; this.hand.fill(null); },
 
   // ---------------------------------------------------------------- beaten
   die() {
     if (this.dead) return; this.dead = true; this.open = false; this.clearAll(); this.queue.length = 0; this.held = 0; this.model.uniforms.uWave.value.y = 0; sfx.underFree(); this.go('home'); this.air = 0; this.from = { y: this.model.at.y, part: this.part, q: this.model.q.clone() };
   },
   home(dt, P) {                                              // she stops in the middle of a breath; the Elderbell's beat comes down the great root, and she takes it up
-    const M = this.model, W = this.want, t = this.st, U = M.uniforms.uState.value, S = this.skill('home'), F = this.from; this.air = this.flow = 0; W.lamps = t < S.still ? 0.12 : 1.1 * smooth(S.still, S.still + 2, t); W.clench = 0.2;
+    const M = this.model, W = this.want, t = this.st, U = M.uniforms.uState.value, S = this.skill('home'), F = this.from; this.air = this.flow = 0; W.level = true; W.lamps = t < S.still ? 0.12 : 1.1 * smooth(S.still, S.still + 2, t); W.clench = 0.2;
     if (t < S.still) { W.y = F.y; W.dome = F.part === 1 && !this.off ? 0 : 1; W.spread = M.skin.wide_; return; }
     this.look(P, dt, 1.6); const on = t - S.still, k = on / S.beat, near = k % 1, beat = exp(-near * 5) * smooth(0, 0.04, near); if (Math.floor(k) !== this.beats) { if (this.beats = Math.floor(k)) sfx.underBeat(); this.mire.weave?.pulse(0, 0, 1); }
     M.roots[3].hot = max(M.roots[3].hot, 1); U.x = 1.3 * smooth(0.6, 3.6, on); U.w = 1 - smooth(0.4, 3.0, on); U.y = max(0, U.y - dt); W.clench = 0.7 * beat; M.uniforms.uInside.value *= exp(-2 * dt); this.dim(this.dimmed ? max(0, this.dimmed - dt * 0.6) : 0); this.mire.refill?.(smooth(1.5, 5.5, on));
     // up and over, back onto her back, open like a flower
-    if (F.part > 1 || this.off) { const v = smooth(1.0, 3.6, on), a = PI * (1 - v); this.axis ||= new THREE.Vector3(F.q.x, F.q.y, F.q.z).normalize(); M.q.setFromAxisAngle(this.axis, a); W.drop = true; W.dome = on > 2.0 ? 0 : 1; W.rate = 2; W.spread = 1; W.y = mix(F.y, this.y0 + LIES, smooth(0.2, 3.9, on)) + 0.62 * sin(PI * smooth(0.0, 3.9, on)); W.arms = on < 2.4 ? 'short' : null; if (on > 2.3 && this.part > 1) this.part = 1, this.off = true, this.rest.y = this.y0 + LIES; W.curl = 0.32 + 0.3 * beat; }
+    if (F.part > 1 || this.off) { const v = smooth(1.0, 3.6, on), a = PI * (1 - v); this.axis ||= new THREE.Vector3(F.q.x, F.q.y, F.q.z).normalize(); (this.q0 ||= new THREE.Quaternion()).setFromAxisAngle(this.axis, a); W.drop = true; W.dome = on > 2.0 ? 0 : 1; W.rate = 2; W.spread = 1; W.y = mix(F.y, this.y0 + LIES, smooth(0.2, 3.9, on)) + 0.62 * sin(PI * smooth(0.0, 3.9, on)); W.arms = on < 2.4 ? 'short' : null; if (on > 2.3 && this.part > 1) this.part = 1, this.off = true, this.rest.y = this.y0 + LIES; W.curl = 0.32 + 0.3 * beat; }
     else W.curl = 0.32 + 0.3 * beat;
     for (const A of M.roots) A.loose = max(0, A.loose - dt * 0.8);
     // the jelly is let down gently beside her

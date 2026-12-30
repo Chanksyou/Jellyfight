@@ -5,9 +5,10 @@
 // One rule: everything she lets out, she takes back. Each attack goes out from her on a breath out and comes home on the breath in, and the water she
 // breathes goes with it: `air` (1 out .. -1 in) carries the jelly at about a third of its own speed. A living root holds it still (`hold`), but keeps nothing off it.
 //
-//   part 1   on her back, a dish the jelly stands on, held down by four roots: Fall, Toll, Sting, and every third breath Close
-//   part 2   from `turn.at` of her Health: the roots tear, she tips it off, rolls over in the air and hangs the right way up: Turn, Drop, Reach, with Toll and Sting laid over them
-//   part 3   from `settle.at`: her bell comes down over it, and the ones she keeps swim its own way after it: the Kept; at `held.at`, the Held breath
+//   part 1   on her back, a dish the jelly stands on, held down by four roots: Fall, Toll, Sting, Drum, then Close
+//   part 2   from `turn.at` of her Health: the roots tear, she tips it off, rolls over in the air and hangs the right way up: Turn, Reach, then Drop, with Toll and Sting laid over them
+//   part 3   from `settle.at`: her bell comes down over it, and the ones she keeps swim its own way after it: the Kept, Pulse; at `held.at`, the Held breath
+//   She fights in combos (`combos` in content/bosses.kdl): attacks that run straight on into each other, each blow on a beat of the fight's song, the last leaving her open.
 //   At the start of parts 2 and 3 bugs walk in to her asleep; each that gets there heals her.
 //   Beaten, she stops in the middle of a breath, and the Elderbell's beat comes down the great root and takes her over.
 //
@@ -16,6 +17,7 @@ import * as THREE from 'three';
 import { UnderbellModel } from './underbell-model.js';
 import { ARMS, HANGS, LIES, NODES, Skin, clamp, girth, mix, smooth } from './underbell-body.js';
 import { ATTACKS } from './underbell-attacks.js';
+import { caughtUp, ranBy } from './on-beat.js';
 import { Kept, MOST } from './underbell-kept.js';
 import { CONTENT } from './content.js';
 import { LOOK } from './look.js';
@@ -39,7 +41,7 @@ export class Underbell {
     this.kind = 'underbell'; this.def = CONTENT.bosses.underbell; this.hp = this.maxHp = this.def.hp; this.color = hostile('underbell');
     const mire = this.mire = B.mire, M = this.model = mire.her ||= new UnderbellModel(mire); if (!M.holder.parent) scene.add(M.holder); M.holder.visible = true;
     this.y0 = M.y0; this.C = V().set(0, this.y0, 0);
-    this.pos = V(); this.r = 0.07; this.t = 0; this.st = 0; this.state = 'first'; this.part = 1; this.breaths = 0; this.lately = []; this.hurtT = 0; this.dt = 0;
+    this.pos = V(); this.r = 0.07; this.t = 0; this.st = 0; this.state = 'first'; this.part = 1; this.breaths = 0; this.combo = null; this.hurtT = 0; this.dt = 0;
     this.air = 0; this.flow = 0; this.gust = 1; this.held = 0;             // her breath as the jelly feels it: where it is going, how it blows now, how much harder than usual; how firmly a root holds the jelly
     this.hand = new Array(ARMS).fill(null);                                 // what each arm is doing (underbell-attacks.js `place`); null: nothing of its own
     this.warn = []; this.signs = []; this.waves = []; this.seeds = []; this.holes = []; this.queue = []; this.walkers = [];
@@ -92,7 +94,7 @@ export class Underbell {
     // (each part begins as soon as it is due, whatever she is in the middle of; and nothing carries her past one in a single blow)
     if (this.part === 1 && this.hp <= H * S.turnover.at) { this.hp = max(this.hp, H * S.turnover.at * 0.96); this.go('tear'); }
     else if (this.part === 2 && this.hp <= H * S.settle.at) { this.hp = max(this.hp, H * S.settle.at * 0.92); this.go('settle'); }
-    else if (this.part === 3 && !this.heldOnce && this.hp <= H * S.held.at) { this.hp = max(this.hp, H * S.held.at * 0.7); this.heldOnce = true; this.go('hold'); }
+    else if (this.part === 3 && !this.heldOnce && this.hp <= H * S.held.at) { this.hp = max(this.hp, H * S.held.at * 0.7); this.heldOnce = true; this.combo = null; this.go('hold'); }
     if (this.hp <= 0) { this.hp = 0; this.die(); }
   }
   heal(share) { if (this.dead) return; this.hp = min(this.maxHp, this.hp + this.maxHp * share); sfx.underHeal(); }
@@ -126,10 +128,10 @@ export class Underbell {
 
   // ---------------------------------------------------------------- the fight
   update(dt, player) {
-    const P = player.position, U = this.model.uniforms, S = this.def.skills; this.dt = dt; this.t += dt; this.was = this.st; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
+    const P = player.position, U = this.model.uniforms, S = this.def.skills; ranBy(this, dt, P); if (this.enemies.timeScale(this) < 1) this.song = null; if (this.song) dt = caughtUp(this.song, this.enemies, dt); this.dt = dt; this.t += dt; this.was = this.st; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
     U.uState.value.z = max(0, U.uState.value.z - dt * 5);
     // how she holds herself when nothing else is asked: her breath runs through her
-    const W = this.want, out = max(0, this.flow), in_ = max(0, -this.flow), one = this.part === 1; W.y = this.rest.y + (one ? 0 : 0.035 * out - 0.03 * in_); W.curl = one ? 0.22 - 0.12 * out + 0.32 * in_ : 0.25; W.shut = 0; W.clench = one ? 0 : 0.55 * out - 0.12 * in_; W.dome = one ? 0 : 1; W.spread = this.part === 3 ? S.settle.spread : 1; W.rate = 3; W.arms = null; W.lamps = 0.7; W.drop = false; this.air = 0; this.gust = 1; this.swell = null;
+    const W = this.want, out = max(0, this.flow), in_ = max(0, -this.flow), one = this.part === 1; W.y = this.rest.y + (one ? 0 : 0.035 * out - 0.03 * in_); W.curl = one ? 0.22 - 0.12 * out + 0.32 * in_ : 0.25; W.shut = 0; W.clench = one ? 0 : 0.55 * out - 0.12 * in_; W.dome = one ? 0 : 1; W.spread = this.part === 3 ? S.settle.spread : 1; W.rate = 3; W.arms = null; W.lamps = 0.7; W.drop = false; W.level = false; W.twist = 0; this.air = 0; this.gust = 1; this.swell = null;
     if (one && !this.off && !this.dead) { const y = this.floorAt(P.x, P.z); if (P.y < y - 0.03) { P.y = y + 0.003; player.velocity.y = max(0, player.velocity.y); } }   // (never under what it stands on)
     this.kept.remember(dt, P, player.facing);
     this[this.state](dt, P);
@@ -149,19 +151,17 @@ export class Underbell {
     for (let s = 0.08; s < far; s *= 1.35) for (let w = -1; w <= 1; w++) up = max(up, Math.atan2(this.mire.land.at(P.x + x * s - z * w * 0.08, P.z + z * s + x * w * 0.08) - P.y + 0.03, s)); return min(1.15, up);
   }
   now(t) { return this.st >= t && this.was < t; }      // (`was` is 0 on a state's first frame, and only there: frames are never all as long as each other)
-  go(state) { for (const w of this.signs) this.unmark(w); this.signs.length = 0; this.hand.fill(null); this.state = state; this.st = 0; this.open = false; this.over = null; }
+  go(state) { for (const w of this.signs) this.unmark(w); this.signs.length = 0; this.hand.fill(null); this.state = state; this.st = 0; this.song = null; this.open = false; this.over = null; }
   sign(...a) { const w = this.mark(...a); this.signs.push(w); return w; }
   unsign(w) { const i = this.signs.indexOf(w); if (i >= 0) this.signs.splice(i, 1); this.unmark(w); return null; }
 
   first(dt, P) { this.want.lamps = 1; this.air = 0.6 * sin(min(1, this.st / 1.2) * PI); if (this.st > 1.2) this.next(); }
-  // What next: in parts 1 and 2 every third breath is the big one, that leaves her open after it (Close, Drop); in between never the same twice running.
-  // From the fourth breath on, and all through part 3, one of the first ones is laid over it (`over`), Toll and Sting by turns
+  // What next: the next attack of her combo, with what is laid over it (`over`, from `late` s in, so that it too is on the beat); out of them, the next combo of this part, and after the last any but the one before.
+  // Close, Drop and the Held breath leave her open by themselves
   next() {
-    this.breaths++; const n = this.breaths, late = this.lately, pick = (list) => { const can = list.filter((x) => x !== late[0]); return can[Math.floor(Math.random() * can.length)]; }; let what, over = null;
-    if (this.part === 1) { what = n % 3 === 0 ? 'close' : n === 1 ? 'fall' : n === 2 ? 'toll' : pick(['fall', 'toll', 'sting']); if (n > 3) over = what === 'toll' ? 'sting' : what === 'sting' ? 'toll' : null; }
-    else if (this.part === 2) { what = n % 3 === 0 ? 'drop' : n === 1 ? 'spokes' : n === 2 ? 'reach' : pick(['spokes', 'reach']); if (n > 3 && what !== 'drop') over = this.laid = this.laid === 'toll' ? 'sting' : 'toll'; }
-    else { what = n % 4 === 0 ? this.heldOnce ? 'hold' : 'limp' : 'keep'; if (what === 'keep' && n > 1) over = this.laid = this.laid === 'toll' ? 'sting' : 'toll'; }
-    late.unshift(what); late.length = min(3, late.length); this.go(what); this.over = over;
+    this.breaths++;
+    if (!this.combo?.length) { const all = Object.values(this.def.combos)[this.part - 1], n = this.round?.part === this.part ? this.round.n + 1 : 0, can = all.filter((c) => c !== this.lastCombo); this.round = { part: this.part, n }; this.lastCombo = n < all.length ? all[n] : can[Math.floor(Math.random() * can.length)]; this.combo = this.lastCombo.slice(); }
+    const [what, over] = this.combo.shift(); this.go(what === 'kept' ? 'keep' : what === 'limp' && this.heldOnce ? 'hold' : what); this.over = over || null; if (over) { const w = this.skill(over).windup; this.late = this.beat(0.3 + w) - w; }
   }
   // spent: she lies open, her lamps low
   limp(dt) {
@@ -203,9 +203,12 @@ export class Underbell {
   // ---------------------------------------------------------------- how she holds herself
   stance(dt) {
     const M = this.model, K = M.skin, W = this.want, U = M.uniforms, k = 1 - exp(-W.rate * dt), quick = 1 - exp(-7 * dt), t = this.t;
+    // every blow of hers goes through all of her (`kick`), and hanging she sways, and leans the way she strikes
+    const kick = this.kick = (this.kick || 0) * exp(-6 * dt); if (!this.changing && !this.dead) { if (this.part === 1) W.curl += 0.3 * kick; else { W.clench += 0.45 * kick; if (!W.level) W.y -= 0.05 * kick; } }
+    if (this.q0) this.leaning(dt, W);
     K.curl += (W.curl - K.curl) * quick; K.shut += (W.shut - K.shut) * (1 - exp(-(W.shutRate || 5) * dt)); K.clench += (W.clench - K.clench) * quick; K.dome += (W.dome - K.dome) * k; K.wide_ += (W.spread - K.wide_) * k;
-    if (!this.taken) { M.at.x = 0; M.at.z = 0; M.at.y += (W.y - M.at.y) * (W.drop ? 1 : k); }
-    if (W.arms === 'limp') M.droop(W.limp); else if (this.part === 1) M.stand(1 + 0.25 * this.flow); else M.hangDown(W.arms === 'short' ? 0.62 : 1);
+    if (!this.taken) { const L = this.lean; M.at.x = L ? L.x * 0.35 : 0; M.at.z = L ? L.z * 0.35 : 0; M.at.y += (W.y - M.at.y) * (W.drop ? 1 : k); }
+    if (W.arms === 'limp') M.droop(W.limp); else if (this.part === 1) M.stand(1 + 0.25 * this.flow + 0.35 * kick); else M.hangDown(W.arms === 'short' ? 0.62 : 1);
     M.grip();
     for (const A of M.arms) {
       const h = this.hand[A.k]; A.w += ((h?.w ?? 7) - A.w) * (1 - exp(-(h?.w > 12 ? 40 : 8) * dt)); A.lag += ((h?.lag ?? 0.62) - A.lag) * quick; if (h) this.place(A, h);
@@ -215,6 +218,13 @@ export class Underbell {
     for (const A of M.roots) { A.lives = A.k - ARMS === 3 || A.k - ARMS < this.healed; A.light += ((A.lives ? 1 : 0) - A.light) * quick; A.hot += ((A.held || 0) - A.hot) * quick; A.run = 2; }
     const Q = U.uWave.value, w = this.swell; if (w) { Q.x = w.r / K.long; Q.y = w.high; } else Q.y *= exp(-9 * dt);
     M.update(dt);
+  }
+  // toward (x, z) she leans, by up to `by` rad, for a moment
+  tilt(x, z, by) { const l = hypot(x, z) || 1, L = this.lean; if (L) { L.vx += x / l * by * 7; L.vz += z / l * by * 7; } }
+  leaning(dt, W) {
+    const L = this.lean ||= { x: 0, z: 0, vx: 0, vz: 0 }, t = this.t, by = W.level ? 0 : 0.045, x = by * sin(t * 0.83 + W.twist), z = by * cos(t * 0.61 + W.twist), n = max(1, Math.ceil(dt * 120)), h = dt / n;
+    for (let i = 0; i < n; i++) { L.vx += ((x - L.x) * 46 - L.vx * 8.5) * h; L.vz += ((z - L.z) * 46 - L.vz * 8.5) * h; L.x += L.vx * h; L.z += L.vz * h; }
+    const a = hypot(L.x, L.z); this.model.q.copy(this.q0); if (a > 1e-5) this.model.q.premultiply(_q.setFromAxisAngle(_dir.set(-L.z / a, 0, L.x / a), min(a, 0.2)));
   }
   // the nearest of her to the jelly that it can reach: what its attacks aim at
   nearest(P) {

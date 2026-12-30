@@ -1,13 +1,13 @@
 // Stories: the Tanglecrown (src/tanglecrown.js, src/tanglecrown-model.js), the test jungle's Boss, fought in its Hollow
 // (src/jungle-hollow.js), on jungle number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
-import { PLAYER } from '../events.js';
+import { PLAYER, bus } from '../events.js';
 import { CONTENT } from '../content.js';
 import { LOOK } from '../look.js';
 import { tapR } from '../jungle-hollow.js';
 import { HEAD, LIGHTS, SEG, girth } from '../tanglecrown-model.js';
 import { DEATHS_KEY, remember } from '../deaths.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, ok, record, shownWarnings, startTangle, step, story, tangleFight, tangleHold, tp, uncoil } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, holdJelly, hop, ok, record, shownWarnings, startTangle, step, story, stub, swim, tangleFight, tangleHold, tp, uncoil } from './kit.js';
 
 const SK = () => CONTENT.bosses.tanglecrown.skills;
 const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source === 'boss' && (!what || d.from === 'tanglecrown-' + what));
@@ -176,6 +176,77 @@ tcStory('bursts-up-under-the-jelly', "Burrow (once it has shed): all of it goes 
   return ok(under > 20 && safe === under && high > 0.45 && caught >= 1 && left === S.rawTimes && away === 0, { under, safe, high: r3(high), caught, left, away });
 });
 
+// what a jelly that knows each attack does, frame by frame: stands till a lane has stopped turning, then steps off it; out of a ring; over what is low
+export const KNOWS = (() => {
+  const { abs, cos, hypot, sin } = Math, still = () => swim(0, 0);
+  // whether its body lies in the way that way
+  const into = (B, P, x, z) => { const p = B.model.points; for (let i = 0; i < p.length; i += 9) { const a = p[i] - P.x, b = p[i + 2] - P.z, d = hypot(a, b); if (d < 0.24 && p[i + 1] - B.floor < 0.12 && a * x + b * z > 0.3 * 0.42 * d) return true; } return false; };
+  // off lane L, the nearer way there is floor to go
+  const off = (B, P, S) => {
+    const L = B.lane; if (B.state === 'noose' && !B.sub) return still(); const left = B.state === 'noose' ? B.bites[B.nth] - 0.13 - B.st : B.wind_ - B.st; if (!L || B.sub === 0 && left > S.lock || B.state === 'noose' && left > S.lock) { B.way_off = null; return still(); }
+    const w = (P.x - L.from.x) * L.dir.z - (P.z - L.from.z) * L.dir.x, c = B.state === 'noose' ? B.ringAt : B.C;
+    // (not into the taproot, out of the ring or into its body)
+    if (!B.way_off) { const free = (s) => { const x = L.dir.z * s, z = -L.dir.x * s, d = hypot(P.x + x * 0.14 - B.C.x, P.z + z * 0.14 - B.C.z); return d > 0.24 && d < 1.55 && hypot(P.x + x * 0.14 - c.x, P.z + z * 0.14 - c.z) < (B.state === 'noose' ? 0.36 : 9) && !into(B, P, x * 0.42, z * 0.42); }, by = Math.sign(w) || 1; B.way_off = free(by) || !free(-by) ? by : -by; } else if (abs(w) > 0.08) B.way_off = Math.sign(w);
+    if (abs(w) < S.width / 2 + 0.06) swim(L.dir.z * B.way_off, -L.dir.x * B.way_off); else still();
+  };
+  // the way to swim (or not) that keeps furthest from what `gap` tells the distance to, up to `enough` m
+  const furthest = (P, enough, gap) => { let best = [0, 0], most = -1; for (let i = -1; i < 12; i++) { const x = i < 0 ? 0 : sin(i / 12 * 6.283) * 0.42, z = i < 0 ? 0 : cos(i / 12 * 6.283) * 0.42, d = Math.min(enough, gap(x, z)); if (d > most + 0.004) { most = d; best = [x, z]; } } swim(...best); };
+  return {
+    strike: off, charge: off, noose: off,
+    // (and between two falls, out from among the pods they shake loose, but not up against the wall)
+    fell: (B, P, S) => { off(B, P, S); if (!(B.lane && (B.sub === 1 || B.wind_ - B.st <= S.lock))) furthest(P, 0.14, (x, z) => (into(B, P, x, z) || hypot(P.x + x * 0.3 - B.C.x, P.z + z * 0.3 - B.C.z) > 1.5 ? 0.2 : 1) * Math.min(9, ...B.pods.map((p) => { const t = Math.max(0, S.podDelay - p.t - 0.06); return hypot(P.x + x * t - p.at.x, P.z + z * t - p.at.z); }))); },
+    coil: (B, P, S) => { still(); if (B.sub === 1 && B.wind_ - B.st < 0.1 || B.sub === 3 && B.wind_ - B.st < 0.1) hop(); },
+    sweep: (B, P, S) => { still(); if (B.sub === 0 && B.half && B.wind_ - B.st < 0.3) hop(); },
+    slam: (B, P, S) => { if (B.sub < 2) off(B, P, S); else still(); if (B.sub === 0 && B.wind_ - B.st < 0.04 && hypot(P.x - B.lane.from.x - B.lane.dir.x * B.lane.len, P.z - B.lane.from.z - B.lane.dir.z * B.lane.len) < 0.4) hop(); for (const q of B.quakes) { const gap = hypot(P.x - q.at.x, P.z - q.at.z) - q.r; if (q.on && q.wait <= 0 && gap > 0 && gap / S.ringSpeed < 0.22) hop(); } },
+    // between the drops
+    spit: (B, P) => furthest(P, 0.09, (x, z) => { let d = 9; for (const s of B.shots) for (let t = 0.03; t < 0.6; t += 0.03) { const q = s.m.position, v = s.v, on = Math.max(0, t - 0.06); d = Math.min(d, hypot(q.x + v.x * t - P.x - x * on, q.z + v.z * t - P.z - z * on)); } return d; }),
+    // out of the circle once it stops, across the way it will come over
+    burrow: (B, P) => { const c = B.ring ? B.ringAt : null; if (B.sub === 2 && c && B.landAt) { const x = B.landAt.x - c.x, z = B.landAt.z - c.z, s = (P.x - c.x) * z - (P.z - c.z) * x < 0 ? -1 : 1; swim(z * s, -x * s); if (B.way_.out - B.way_.s < 0.9 && !B.hopped_) { B.hopped_ = true; hop(); } } else { still(); B.hopped_ = false; } },
+  };
+})();
+tcStory('can-be-dodged', 'Every attack of its can be dodged by a jelly with +30% Move speed that knows it, whole and raw, with the real controls: it stands till a lane stops turning and steps off it, hops each squeeze, the tail and the shocks, slips between the drops and leaves the circle. Standing still, it is hit by every one.', () => {
+  const out = {}, bad = [];
+  const B = tangleFight(), P = G().player.position; stub(G().player.cfg, 'walkSpeed', G().player.cfg.walkSpeed * 1.3);
+  for (const raw of [false, true]) for (const [name, knows] of Object.entries(KNOWS)) {
+    if (name === 'burrow' && !raw) continue; const r = out[name + (raw ? ' raw' : '')] = {};
+    for (const how of ['knows', 'knows', 'knows', 'still', 'still', 'still']) {
+      if (how === 'knows' ? r[how] === '' : r[how]) continue;   // (up to three goes at each: caught between its body and the taproot there is nowhere to go, and there a ring can come down beside a jelly that stands)
+      if (how in r) { tp(2 * B.C.x - P.x, B.floor + 0.05, 2 * B.C.z - P.z); step(60); }   // (another go starts from the other side of the Hollow, not the same corner again)
+      B.shedDone = raw; startTangle(name, B, true); delete G().player.update; B.way_off = null; const log = record('damage_taken');
+      through(B, 60 * 16, () => { if (how === 'knows') knows(B, P, B.skill(name)); else swim(0, 0); }); swim(0, 0); r[how] = hits(log).map((d) => d.from.slice(12)).join(' ');
+    }
+    if (r.knows || !r.still) bad.push(name + (raw ? ' raw' : ''));
+  }
+  return ok(!bad.length, { bad, ...out });
+});
+
+tcStory('a-stun-breaks-nothing', 'Stunned over and over while the jelly stands still, it goes on: its body stays whole through a Strike, a Treefall, a Noose, a Charge and a Slam.', () => {
+  const bad = [], done = [];
+  for (const name of ['strike', 'fell', 'noose', 'charge', 'slam']) {
+    const B = tangleFight(), id = G().enemies.list.find((e) => e.proxy === B).id; startTangle(name, B); holdJelly();
+    step(60 * 14, () => { if (Math.floor(B.t) % 2 === 0) bus.emit('status_applied', { targetId: id, status: 'stun', duration: 1 }); if (![B.hd.x, B.hd.y, B.hd.z, B.ran?.x ?? 0].every(Number.isFinite)) bad.push(name); return B.state !== name; }); if (B.state !== name) done.push(name);
+  }
+  return ok(!bad.length && done.length === 5, { bad: [...new Set(bad)], done });
+});
+
+tcStory('fights-in-combos-on-the-beat', "It fights in the combos its content writes: an attack that isn't a combo's last runs straight on into the next, only the last leaves it open, and every bite, fall, squeeze and slam lands on a beat or half beat of the fight's own song.", () => {
+  const out = {}, bad = [], { run, player } = G(), all = CONTENT.bosses.tanglecrown.combos;
+  for (const raw of [false, true]) {
+    const B = tangleFight(); stub(run, 'song', null);      // (the beats counted in the fight's own time: a song another story left playing runs in real time)
+    const C = B.C, go = B.go, runs = []; let gap = 0, most = 0, off = 0, blows = 0, ended = 0, worst = '', open = 0; B.def = CONTENT.bosses.tanglecrown; B.swarms = 9; uncoil(B); B.shedDone = raw; B.go('stalk'); B.combo = [];
+    B.go = function (s) { if (s !== 'stalk') { if (this.linking > 0) { runs.at(-1).push(s); most = Math.max(most, gap); } else runs.push([s]); } return go.call(this, s); };
+    const { struck, slam } = B, beat = () => Math.abs(run.beat * 2 - Math.round(run.beat * 2)) / 2 * 60 / run.enemies.bpm; let was = 0, squeezed = 0; const by = {};
+    const land = (what) => { const d = beat(); blows++; (by[what] ||= []).push(r3(d)); if (d > off) { off = d; worst = what; } };
+    step(60 * 60, (f) => {
+      const a = f / 60 * 0.6; tp(C.x + Math.sin(a) * 0.8, B.floor + 0.02, C.z + Math.cos(a) * 0.8); gap = B.state === 'stalk' ? gap + 1 : 0;
+      if (B.state !== was) squeezed = 0; was = B.state; if (['strike', 'charge', 'noose', 'fell', 'coil', 'slam'].includes(B.state)) { const n = B.state === 'slam' ? +(B.sub === 2) : B.nth; if (n > squeezed && B.state !== 'charge') land(B.state); squeezed = n; }
+    });
+    B.go = go; const list = all[raw ? 'raw' : 'whole'].map((c) => c.map(([n]) => n)), fits = (c, l) => l.length === c.length && c.every((n, i) => l[i].split('/').includes(n)), odd = runs.slice(0, -1).filter((c) => !list.some((l) => l.length >= c.length && c.every((n, i) => l[i].split('/').includes(n)))), whole = runs.slice(0, -1).filter((c) => list.some((l) => fits(c, l))).length;
+    const r = out[raw ? 'raw' : 'whole'] = { runs: runs.map((c) => c.join(' ')), odd, whole, blows, off: r3(off), worst, wait: r3(most / 60), by }; if (odd.length || whole < runs.length * 0.6 || off > 0.05 || blows < 12 || most > 96) bad.push(raw);
+  }
+  return ok(!bad.length, { bad, ...out });
+});
+
 tcStory('no-lane-goes-unseen', "Strike, Charge and Slam never go off unmarked: wherever the jelly swims, right behind it too, the lane is seen for a third of a second or more before it hits.", () => {
   const B = tangleFight(), C = B.C, P = G().player.position; uncoil(B); let least = 999, n = 0, seen = 0, went = null;
   for (let i = 0; i < 15; i++) {
@@ -194,7 +265,7 @@ tcStory('never-the-same-round', "It picks what suits where the jelly is, never t
   return ok(Object.keys(EVERY_ATTACK.jungle.tanglecrown).every((n) => got[n]) && !twice, { got, twice });
 });
 
-tcStory('presses-the-jelly', "It keeps coming: with each of its attacks played once and the wait before it, it strikes at the jelly at least 34 times a minute whole and 41 raw, every Shot fan and shock counted.", () => {
+tcStory('presses-the-jelly', "It keeps coming: with each of its attacks played once and the wait before it, it strikes at the jelly at least 41 times a minute whole and 46 raw, every Shot fan and shock counted.", () => {
   const S = SK(), out = {}, B = tangleFight(), { mark, quake } = B; let blows = 0;
   B.mark = function (shape, ...a) { blows++; return mark.call(this, shape, ...a); }; B.quake = function (...a) { blows++; return quake.apply(this, a); };
   B.throwPod = () => {};                                    // (the pods come with the tail's own blows)
@@ -203,7 +274,7 @@ tcStory('presses-the-jelly', "It keeps coming: with each of its attacks played o
     for (const name of Object.keys(EVERY_ATTACK.jungle.tanglecrown)) { if (name === 'burrow' && !raw) continue; startTangle(name, B); n += through(B, 60 * 14) + 60 * (raw ? S.stalk.angryTime : S.stalk.time); if (name === 'spit') blows += S.spit[raw ? 'rawTimes' : 'times']; }
     out[raw ? 'raw' : 'whole'] = r3(blows / (n / 3600));
   }
-  return ok(out.whole >= 34 && out.raw >= 41, out);
+  return ok(out.whole >= 41 && out.raw >= 46, out);
 });
 
 tcStory('swarms-at-three-marks', "At 75, 50 and 25% of its Health the walls split and 8 roaches pour out of the gaps at the jelly: three swarms a fight, never a fourth.", () => {

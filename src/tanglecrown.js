@@ -20,6 +20,7 @@ import { TanglecrownModel, NB, SEG, LONG, HEAD, girth, smooth } from './tanglecr
 import { Lights } from './tanglecrown-lights.js';
 import { Trail, over, hug } from './tanglecrown-body.js';
 import { ATTACKS, NECK, TAIL } from './tanglecrown-attacks.js';
+import { ranBy } from './on-beat.js';
 import { RAD } from './jungle-hollow.js';
 import { CONTENT } from './content.js';
 import { LOOK } from './look.js';
@@ -71,7 +72,7 @@ export class Tanglecrown {
     this.tail = { k: 0, up: 0, dir: 0, sweep: 0, lag: 0, shake: 0, long: TAIL, bends: 0.6, foot: 0, at: V(), own: 0 };   // how much of the raised pose it has, how high it stands, which way, how far swung, how far its tip trails the swing; how much of it is raised, over what share of that it turns; and from which point, where that is and which way it goes there
     this.t = 0; this.state = 'rise'; this.st = 0; this.attacks = 0; this.swarms = 0; this.hurtT = 0;
     this.warn = []; this.signs = []; this.pods = []; this.shots = []; this.quakes = []; this.husk = null; this.shedDone = false; this.dyingT = -1;
-    this.lane = this.ring = this.ring2 = this.half = null; this.h0 = V(); this.h1 = V(); this.nth = 0; this.deep = 0; this.lately = []; this.waited = {};   // its attack's Warnings; where its skull goes from and to; how many of a row it has done; how far it goes head first along its path (burrowing: 0 to 1); its last few attacks, and how many it has done since each
+    this.lane = this.ring = this.ring2 = this.half = null; this.h0 = V(); this.h1 = V(); this.nth = 0; this.deep = 0; this.lately = []; this.waited = {}; this.combo = []; this.linking = 0;   // its attack's Warnings; where its skull goes from and to; how many of a row it has done; how far it goes head first along its path (burrowing: 0 to 1); its last few attacks, and how many it has done since each; what is left of its combo, and how long it still looks for a way into that
     // wound round the taproot, tail up, its front coming off the bottom loop by where the jelly will stand
     const end = H.turn + PI - 0.55, long = LONG + 1.6;
     for (let k = long, a = end - (long - 0.6) / WRAP; k >= 0; k -= 0.01) {
@@ -336,7 +337,7 @@ export class Tanglecrown {
   // ---------------------------------------------------------------- the fight
   update(dt, player) {
     const P = player.position, S = this.def.skills, U = this.model.uniforms;
-    this.t += dt; this.st += dt; this.hurtT -= dt; this.dt = dt; this.ran = player.velocity;
+    this.t += dt; this.st += dt; this.hurtT -= dt; this.dt = dt; ranBy(this, dt, player.position);
     this.body = this.body || { radius: player.cfg.radius, height: player.cfg.height };
     U.uFlash.value = max(0, U.uFlash.value - dt * 5);
     // the swarms: at each mark of its Health, once
@@ -365,7 +366,7 @@ export class Tanglecrown {
     for (const w of this.signs) this.unmark(w); this.signs.length = 0;   // (an attack cut short takes its Warnings with it)
     this.lane = this.ring = this.ring2 = this.half = null; this.nth = 0; this.deep = 0;
     this.swell = null;
-    this.state = state; this.turning = null; this.st = 0; this.sub = 0; this.hitDone = false; this.lunged = 0;
+    this.state = state; this.turning = null; this.woundFor = null; this.linking = 0; this.st = 0; this.sub = 0; this.hitDone = false; this.lunged = 0;
     const T = this.tail; T.shake = 0; T.dir0 = null; if (T.k <= 0) { T.long = TAIL; T.bends = 0.6; }
   }
 
@@ -419,24 +420,36 @@ export class Tanglecrown {
     // some of it still in a hole or round the taproot: off round the Hollow till it is all out (most of what it does needs its whole length)
     const pull = !this.whole() || this.wound; if (this.st < dt * 1.5) { this.side = this.sideOf(this.C); if (pull) sfx.tangleSlither(2); }
     if (pull) this.orbit(dt, this.C, 1.15, this.side, S.race * smooth(0, 0.4, this.st), 0.03);
+    else if (this.linking > 0) this.slither(dt, P.x, P.z, S.link, 0.04, 0.85, 7, 0.3);   // (round onto the jelly for the next of its combo)
     else this.slither(dt, gx, gz, far ? S.dash : S.speed * (this.angry ? 1.4 : 1), far ? 0.10 : 0.06, far ? 1.0 : 0.85, far ? 2.4 : 1.8, 0.04);
     this.poise(dt, far ? 0.16 : 0.27 + 0.03 * sin(this.t * 0.8), far ? 0.88 : 0.8, 5);
     if (far && this.st < dt * 1.5) sfx.tangleSlither(1.2);
-    this.face(dt, P.x, P.z, 3.4);
+    this.face(dt, P.x, P.z, this.linking > 0 ? 9 : 3.4);
+    // (straight on into the next of its combo, as soon as there is a way into it: the first it might be, or after half a second any)
+    if (this.linking > 0) { this.linking -= dt; const can = this.can(P), next = this.combo[0].split('/').find((n, i) => can[n] >= 1 && (!i || this.st > 0.5)); if (next) { this.combo.shift(); this.picked(next); this.begin(next, P); } else if (this.linking <= 0) this.combo.length = 0; else if (this.st > 0.4 && this.combo.length > 1) { this.combo.shift(); this.st = 0; } return; }
     if (this.st < long || pull && this.st < 3) return;
-    this.go(this.choose(P)); if (this.state === 'fell' && !this.tailFree(P) || this.state === 'sweep' && !this.tailFree(P, true)) this.sub = -1;   // (it brings its tail round first: `pass`)
+    this.begin(this.choose(P), P);
   }
-  // What next: of what it can do from here, one at random, each as likely as it suits where the jelly is and the longer it hasn't done it, and hardly ever what it has just done
-  choose(P) {
-    const S = this.def.skills, h = this.pos0(), d = hypot(P.x - h.x, P.z - h.z), behind = this.behind(P), to = this.bearingTo(P), free = this.whole(), late = this.lately;
-    const open = !behind && this.openWay(h, to, min(d, 0.6)) === to, can = {
-      strike: open && d < S.strike.reach + 0.2 ? this.roomFor('strike', P) ? 3 : 0.4 : 0, spit: open && d > 0.4 ? 1.4 : 0.15, slam: !this.roomFor('slam', P) ? 0 : d < 1.4 ? 1.8 : 0.6, coil: free && !this.wound ? 1.6 : 0,
-      charge: !this.roomFor('charge', P) ? 0 : d > 0.5 ? 2 : 1, fell: !free || this.wound ? 0 : !this.tailFree(P) ? 1.6 : behind ? 6 : 2.5, sweep: !free || this.wound ? 0 : !this.tailFree(P, true) ? 1.2 : behind ? 6 : 3, burrow: this.angry && free && !this.wound ? 2.2 : 0,
+  begin(name, P) {
+    this.go(name); if (this.state === 'fell' && !this.tailFree(P) || this.state === 'sweep' && !this.tailFree(P, true)) this.sub = -1;   // (it brings its tail round first: `pass`)
+  }
+  // What next: how well each of its attacks suits where the jelly is (0: it can't from here)
+  can(P) {
+    const S = this.def.skills, h = this.pos0(), d = hypot(P.x - h.x, P.z - h.z), behind = this.behind(P), to = this.bearingTo(P), free = this.whole(), open = !behind && this.openWay(h, to, min(d, 0.6)) === to, can = {
+      strike: open && d < S.strike.reach + 0.2 ? this.roomFor('strike', P) ? 3 : 0.4 : 0, spit: open && d > 0.4 ? 1.4 : 0.15, slam: !this.roomFor('slam', P) ? 0 : d < 1.4 ? 1.8 : 0.6, coil: free && !this.wound && this.ringsRound(P, ...this.coilIn()) ? 1.6 : 0, noose: free && !this.wound && this.ringsRound(P, ...this.nooseIn()) ? 1.6 : 0,
+      charge: !this.roomFor('charge', P) ? 0 : d > 0.5 ? 2 : 1, fell: !free || this.wound ? 0 : !this.tailFree(P) ? 1.6 : behind ? 6 : 2.5, sweep: !free || this.wound ? 0 : !this.tailFree(P, true) ? 1.2 : behind ? 6 : 3, burrow: this.angry && free && !this.wound && this.ringsRound(P, RAD - 0.3, 0.55, S.burrow.radius) ? 2.2 : 0,
     };
-    let sum = 0; for (const n in can) { const ago = late.indexOf(n); if ((this.wound || !free) && (n === 'charge' || n === 'slam')) can[n] = 0; if (ago >= 0) can[n] *= [0, 0.35, 0.6][ago]; can[n] *= 1 + (this.waited[n] || 0) / 3; sum += can[n]; }
-    let r = Math.random() * sum, pick = late[0] === 'spit' ? 'strike' : 'spit'; for (const n in can) if (can[n] && (r -= can[n]) <= 0) { pick = n; break; }
-    late.unshift(pick); late.length = min(late.length, 3); for (const n in can) this.waited[n] = n === pick ? 0 : (this.waited[n] || 0) + 1; this.attacks++; return pick;
+    if (this.wound || !free) can.charge = can.slam = 0; return can;
   }
+  // Of what it can do from here, one at random, each as likely as it suits where the jelly is and the longer it hasn't done it, and hardly ever what it has just done
+  choose(P) {
+    const late = this.lately, can = this.can(P);
+    let sum = 0; for (const n in can) { const ago = late.indexOf(n); if (ago >= 0) can[n] *= [0, 0.35, 0.6][ago]; can[n] *= 1 + (this.waited[n] || 0) / 3; sum += can[n]; }
+    let r = Math.random() * sum, pick = late[0] === 'spit' ? 'strike' : 'spit'; for (const n in can) if (can[n] && (r -= can[n]) <= 0) { pick = n; break; }
+    const all = this.def.combos[this.angry ? 'raw' : 'whole'].filter((c) => c[0][0] === pick); this.combo = all.length ? all[Math.floor(Math.random() * all.length)].slice(1).map(([n]) => n) : [];   // (and what follows it)
+    this.picked(pick); return pick;
+  }
+  picked(pick) { const late = this.lately; late.unshift(pick); late.length = min(late.length, 3); for (const n in this.def.skills) this.waited[n] = n === pick ? 0 : (this.waited[n] || 0) + 1; this.attacks++; }
   behind(P) { const h = this.pos0(); return abs(turn(atan2(P.x - h.x, P.z - h.z) - this.yaw)) > 2.1; }
 
   // At half Health: it stops, writhes, and tears out of its skin, which stays where it lay

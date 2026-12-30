@@ -1026,7 +1026,7 @@ EVERY_ATTACK.mire = {
   gloamwing: Object.fromEntries(ELITE_ATTACKS.gloamwing.map((name) => [name, { is: 'volume', start: () => startGloam(name) }])),
   wickmother: Object.fromEntries(ELITE_ATTACKS.wickmother.map((name) => [name, { is: 'volume', start: () => startWick(name) }])),
   // and its Boss, the Underbell (underbell.js; checked by mire/underbell-every-attack-warns). Sting's seeds are Shots; the Kept mark the way they will swim themselves (mire/underbell-kept-swim-your-way)
-  underbell: { ...Object.fromEntries(['fall', 'toll', 'sting', 'close', 'spokes', 'drop', 'reach', 'hold'].map((name) => [name, { is: name === 'sting' ? 'shot' : 'volume', start: () => startUnder(name) }])), keep: { is: 'none' } },
+  underbell: { ...Object.fromEntries(['fall', 'drum', 'toll', 'sting', 'close', 'spokes', 'drop', 'reach', 'pulse', 'hold'].map((name) => [name, { is: name === 'sting' ? 'shot' : 'volume', start: () => startUnder(name) }])), keep: { is: 'none' } },
 };
 // The Underbell's fight (the Sourmere's Boss), the night's end played through to it, and on to its second or third part; then she waits for the story to pick
 export function underFight({ hurt = false, part = 1, ...more } = {}) {
@@ -1038,7 +1038,7 @@ export function underFight({ hurt = false, part = 1, ...more } = {}) {
 }
 // one of her attacks begun, the jelly held `d` m from her middle on bearing `a` (0: +z), as in the part of the fight it belongs to
 export function startUnder(name, { d, a = 0.4, ...more } = {}) {
-  const part = ['spokes', 'drop', 'reach'].includes(name) ? 2 : ['keep', 'hold'].includes(name) ? 3 : 1, B = underFight({ part, ...more });
+  const part = ['spokes', 'drop', 'reach'].includes(name) ? 2 : ['keep', 'pulse', 'hold'].includes(name) ? 3 : 1, B = underFight({ part, ...more });
   underHold(B, d ?? [0.62, 0.9, 0.5][part - 1], a); B.go(name); return B;
 }
 export function underHold(B, d, a = 0) { const x = Math.sin(a) * d, z = Math.cos(a) * d; tp(x, B.floorAt(x, z) + 0.01, z); return holdJelly(); }
@@ -1104,7 +1104,7 @@ EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.ma
   lampback: Object.fromEntries(ELITE_ATTACKS.lampback.map((name) => [name, { is: 'volume', start: () => startLamp(name) }])),
   loomwalker: Object.fromEntries(ELITE_ATTACKS.loomwalker.map((name) => [name, { is: 'volume', start: () => startLoom(name, { at: name === 'tune' ? [0, 0.4] : name === 'snap' ? [0, 0.16] : [0, 0.3] }) }])),
   // and its Boss, the Tanglecrown (tanglecrown.js; checked by tanglecrown/every-attack-warns)
-  tanglecrown: Object.fromEntries(['strike', 'coil', 'fell', 'sweep', 'charge', 'slam', 'spit', 'burrow'].map((name) => [name, { is: name === 'spit' ? 'shot' : 'volume', start: () => startTangle(name, tangleFight(), name === 'strike'), ...(name === 'slam' && { end: () => step(60 * 6) }) }])) };
+  tanglecrown: Object.fromEntries(['strike', 'coil', 'noose', 'fell', 'sweep', 'charge', 'slam', 'spit', 'burrow'].map((name) => [name, { is: name === 'spit' ? 'shot' : 'volume', start: () => startTangle(name, tangleFight(), name === 'strike'), ...(name === 'slam' && { end: () => step(60 * 6) }) }])) };
 // The Tanglecrown's fight (the test jungle's Boss), straight in: roots, fade, its Hollow, and its rise skipped; the jelly held `d` m in front of its head
 export function tangleFight({ hurt = false } = {}) {
   fresh({ bubbles: false, lash: false, elites: false, hurt });
@@ -1133,13 +1133,16 @@ export function startTangle(name, B = tangleFight(), straight = false) {
   // (at its tail: wherever round it the jelly would have it lash out)
   const across = name === 'sweep', tail = across || name === 'fell', p = B.model.points, at = { x: 0, z: 0 };
   const free = () => { if (B.wound) return false; const a = B.tailWay(94); for (const o of [0, 0.7, -0.7, 1.2, -1.2]) { at.x = p[282] + Math.sin(a + o) * 0.7; at.z = p[284] + Math.cos(a + o) * 0.7; if (Math.hypot(at.x - B.C.x, at.z - B.C.z) < 1.55 && B.tailFree(at, across)) return true; } return false; };
-  const d = name === 'strike' ? 0.45 : 0.6, ahead = { x: 0, z: 0 }, room = () => { if (B.wound) return false; ahead.x = p[0] + Math.sin(B.look) * d; ahead.z = p[2] + Math.cos(B.look) * d; return Math.hypot(ahead.x - B.C.x, ahead.z - B.C.z) < 1.35 && (!/strike|slam|charge/.test(name) || B.roomFor(name, ahead)) && (!straight || Math.cos(B.look - B.neckYaw()) > 0.7); };   // (not out past the wall)
+  const d = name === 'strike' ? 0.45 : 0.6, ahead = new B.pos.constructor(), room = () => { if (B.wound) return false; ahead.x = p[0] + Math.sin(B.look) * d; ahead.z = p[2] + Math.cos(B.look) * d; return Math.hypot(ahead.x - B.C.x, ahead.z - B.C.z) < 1.35 && (!/strike|slam|charge/.test(name) || B.roomFor(name, ahead)) && (!/coil|noose|burrow/.test(name) || B.ringsRound(ahead, ...(name === 'burrow' ? [1.4, 0.55, 0.1] : B[name + 'In']()))) && (!straight || Math.cos(B.look - B.neckYaw()) > 0.7); };   // (not out past the wall)
   uncoil(B, tail ? free : room);
   if (tail) { tp(at.x, B.floor + 0.05, at.z); holdJelly(); } else tangleHold(B, d);
   if (name === 'burrow') B.shedDone = true;
-  B.go(name);
+  B.combo = []; B.go(name);   // (by itself, not the middle of a combo)
   return B;
 }
+// swims it, with the real controls, along (x, z), or stops it
+export const swim = (x, z) => { const { input, tpc } = G(); input.keys = new Set(x || z ? ['KeyW'] : []); if (x || z) tpc.yaw = Math.atan2(-x, -z); };
+export const hop = () => { G().input.jumpQueued = true; };
 // which Boss this act has (run.js BOSSES: the Clog's kind is 'hair')
 const bossKind = () => ({ vacuum: 'vacuum', shark: 'shark', encore: 'encore', tanglecrown: 'tanglecrown', underbell: 'underbell', stillclaw: 'stillclaw', farbell: 'farbell' })[G().run.stage.boss.kind] || 'clog';
 // the attacks the game has this act: each fighting Elite's, and the Boss's (calm and angry)

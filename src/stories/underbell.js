@@ -4,7 +4,7 @@ import { CONTENT } from '../content.js';
 import { sfx } from '../sfx.js';
 import * as THREE from 'three';
 import { LOOK } from '../look.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, holdJelly, ok, record, shownWarnings, startUnder, step, story, stub, tp, underFight, underHold, withDead } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, holdJelly, hop, ok, record, shownWarnings, startUnder, step, story, stub, swim, tp, underFight, underHold, withDead } from './kit.js';
 
 const SK = () => CONTENT.bosses.underbell.skills, r3 = (v) => +v.toFixed(3), { sin, cos, hypot, abs, max, min, PI } = Math;
 const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source === 'boss' && (!what || d.from === 'underbell-' + what));
@@ -54,12 +54,12 @@ ubStory('takes-it-all-back', 'Everything she lets out, she takes back: the water
   through(B, 60 * 8, () => { const d = hypot(P.x, P.z); far = max(far, d); quick = max(quick, abs(d - was) * 60); was = d; }); end = hypot(P.x, P.z); delete B.scatter;
   out.water = { from: 0.5, out: r3(far), home: r3(end), speed: r3(quick) };
   // the wave, out and home; hopped, and not
-  const ring = (hop) => { underHold(B, 0.6, 0.4); const y = P.y; log.length = 0; B.last = {}; B.go('toll'); let most = 0, ways = new Set(); through(B, 60 * 9, () => { const w = B.waves.find((q) => q.on); if (w) { most = max(most, w.r); ways.add(w.dir); P.y = y + (hop && abs(w.r - 0.6) < 0.12 ? 0.12 : 0); } }); return { hits: hits(log, 'toll').length, most: r3(most), ways: [...ways], left: B.waves.filter((q) => q.on).length }; };
+  const ring = (hop) => { underHold(B, 0.6, 0.4); const y = P.y; log.length = 0; B.last = {}; B.go('toll'); let most = 0, ways = new Set(); through(B, 60 * 9, () => { const on = B.waves.filter((q) => q.on); for (const w of on) { most = max(most, w.r); ways.add(w.dir); } P.y = y + (hop && on.some((w) => abs(w.r - 0.6) < 0.12) ? 0.15 : 0); }); return { hits: hits(log, 'toll').length, most: r3(most), ways: [...ways], left: B.waves.filter((q) => q.on).length }; };
   out.wave = ring(false); out.hopped = ring(true);
   // the seeds
   underHold(B, 0.05, 0); B.go('sting'); let most = 0, edge = 0, back = 0; through(B, 60 * 9, () => { most = max(most, B.seeds.length); const rs = B.seeds.map((s) => s.r); if (rs.length) { edge = max(edge, min(...rs)); if (B.seeds[0].home) back++; } }); step(60 * 2);
   out.seeds = { most, edge: r3(edge), back, left: B.seeds.length };
-  return ok(far > 0.62 && end < far - 0.12 && quick > 0.1 && quick < 0.2 && out.wave.hits === 2 && out.wave.most > 0.9 && out.wave.ways.length === 2 && !out.wave.left && out.hopped.hits === 0 && most === SK().sting.count && edge > 0.7 && back > 60 && !B.seeds.length, out);
+  return ok(far > 0.62 && end < far - 0.12 && quick > 0.1 && quick < 0.2 && out.wave.hits === 2 * SK().toll.times && out.wave.most > 0.9 && out.wave.ways.length === 2 && !out.wave.left && out.hopped.hits === 0 && most === SK().sting.count && edge > 0.7 && back > 60 && !B.seeds.length, out);
 });
 
 ubStory('a-living-root-holds', 'On a living root the water she breathes does not move the jelly; beside it, it does. The great root lives from the start, and each Elite whose moss was freed in the night gives back one more.', () => {
@@ -163,16 +163,84 @@ ubStory('whole-fight-at-any-frame-rate', 'Played from the first breath to the la
   return ok(!bad.length, { bad: bad.length, ...out });
 });
 
-ubStory('presses-the-jelly', 'She keeps coming: over the first breaths of each part, the times she lies open among them, she strikes at the jelly at least so many times a minute, a wave or a pale jelly once each way and a cloud of seeds once; and in the first two parts what goes out on a breath is over with it.', () => {
+ubStory('presses-the-jelly', 'She keeps coming: over the first breaths of each part, the times she lies open among them, she strikes at the jelly at least so many times a minute, a wave or a pale jelly once each way and a cloud of seeds once; and in the first two parts whatever she let go of in a combo is over by the time she lies open.', () => {
   // the first part is counted over more breaths: its attacks differ most in blows, and twenty still left it to the dice (30.4 to 35.5 a minute). Its limit is halfway from the slower pace she once had (29) to hers now (33)
-  const least = { 1: 31, 2: 84, 3: 84 }, out = {}, S = SK();
+  const least = { 1: 50, 2: 165, 3: 140 }, out = {}, S = SK();
   for (const part of [1, 2, 3]) {
     const B = underFight({ part }), { mark, wave, recall, go } = B, call = B.kept.call; let blows = 0, breaths = 0, left = 0; underHold(B, [0.62, 0.9, 0.5][part - 1], 0.4); B.heldOnce = false;
     B.mark = function (shape, x, z, o) { if (o.r !== S.toll.from) blows++; return mark.call(this, shape, x, z, o); }; B.wave = function (...a) { blows += 2; return wave.apply(this, a); }; B.recall = function (...a) { blows++; return recall.apply(this, a); }; B.kept.call = function (n, k) { blows += 2 * n; return call.call(this, n, k); };
-    B.go = function (s) { if (s !== 'limp') breaths++; if (part < 3) left += this.seeds.length + this.waves.filter((w) => w.on).length; return go.call(this, s); };
+    B.go = function (s) { if (s !== 'limp') breaths++; else if (part < 3) left += this.seeds.length + this.waves.filter((w) => w.on).length; return go.call(this, s); };
     B.goOn(); const n = step(60 * 400, () => breaths > (part === 1 ? 60 : 9)); out[part] = { blows: r3(blows / (n / 3600)), secs: r3(n / 60), left };
   }
   return ok([1, 2, 3].every((p) => out[p].blows >= least[p] && !out[p].left), out);
+});
+
+// what a jelly that knows each attack does, frame by frame: to a distance from her middle, and off a lane that has stopped turning
+export const KNOWS = (() => {
+  const to = (P, d, near = 0.012) => { const l = hypot(P.x, P.z) || 1, by = d - l; swim(...(abs(by) < near ? [0, 0] : [P.x / l * Math.sign(by), P.z / l * Math.sign(by)])); }, round = (P, s) => { const l = hypot(P.x, P.z) || 1; swim(P.z / l * s, -P.x / l * s); };
+  // hops each wave of hers as it comes in
+  const waves = (B, P) => { const d = hypot(P.x, P.z), T = B.skill('toll'), due = (w) => (d - w.r) * w.dir / (w.speed * (w.back ? T.faster : 1)); if (B.waves.some((w) => w.on && !w.hit && due(w) > 0 && due(w) < 0.25)) hop(); };
+  const all = {
+    // stands till a lane stops turning, then steps off it by the nearer side; once clear of it, minds the next. Hops the last one's drag home
+    fall: (B, P, S) => { const off = (F) => { const a = Math.atan2(P.x, P.z) - F.a; return Math.atan2(sin(a), cos(a)) * hypot(P.x, P.z); }, i = B.at_.findIndex((t, k) => t > B.st && t - B.st < S.lock && B.falls[k] && abs(off(B.falls[k])) < S.width / 2 + 0.06); if (i >= 0) round(P, off(B.falls[i]) < 0 ? -1 : 1); else swim(0, 0); if (B.wide && B.at_.at(-1) + S.rest - B.st < 0.15 && !B.hopped) { B.hopped = true; hop(); } },
+    // out of her middle, off her rim, and back, on the beat
+    drum: (B, P, S) => { const b = B.blows?.find((q) => q.at > B.st); if (b) to(P, S.split + (b.rim ? -0.045 : 0.045)); else swim(0, 0); },
+    // (sees the ring, and a quarter of a second later goes in)
+    close: (B, P, S) => { if (B.st > B.on - S.windup - S.early + 0.25) to(P, 0.3); else swim(0, 0); },
+    // swims with the gap it will be in next; stands for the long swing back and hops the arm that comes, holding the hop
+    spokes: (B, P, S) => {
+      const L = B.lurches?.find((l) => l.at + l.time > B.st); if (!L || !B.set) return swim(0, 0); const a = Math.atan2(P.x, P.z), off = (x) => Math.atan2(sin(x), cos(x)), long = abs(L.by) > 1, near = L.at - B.st;
+      const comes = B.set.map((s) => off(a - s.a - L.from) * Math.sign(L.by)).filter((x) => x > -0.12 && x < abs(L.by) + 0.12)[0];
+      if (long && near < 0.3) { swim(0, 0); if (comes !== undefined && near + L.time * (0.2 + 0.6 * comes / abs(L.by)) < 0.4 && !B.up) { B.up = B.st + 0.4; hop(); } if (B.st < B.up) G().input.keys.add('Space'); return; }
+      const gap = B.set.map((s) => off(s.a + L.from + L.by + PI / S.arms - a)).sort((p, q) => abs(p) - abs(q))[0]; if (abs(gap) > 0.2) round(P, Math.sign(gap)); else swim(0, 0);
+    },
+    drop: (B, P, S) => { if (B.st < B.on) to(P, 1.08); else to(P, 0.6); },
+    // away from each circle that has stopped, and after the last from the holes
+    reach: (B, P, S) => { const at = B.stabs?.map((s, i) => ({ s, left: B.on + i * S.next * B.Q - B.st })) ?? [], n = at.find((q) => q.left > 0 && q.left < S.lock)?.s; if (n) { const x = P.x - n.p.x, z = P.z - n.p.z, l = hypot(x, z); if (l > 0.02) swim(x, z); else round(P, 1); } else if (at.length && at.at(-1).left < 0) { const h = at.filter((q) => !q.s.gone).map((q) => q.s.p).sort((p, q) => hypot(P.x - p.x, P.z - p.z) - hypot(P.x - q.x, P.z - q.z))[0]; if (h && hypot(P.x - h.x, P.z - h.z) < S.burst + 0.06) swim(P.x - h.x, P.z - h.z); else swim(0, 0); } else swim(0, 0); },
+    // stands where the two waves meet, and hops them there
+    pulse: (B, P, S) => { const i = B.pairs?.findIndex((p) => p.at > B.st); if (i < 0) return swim(0, 0); to(P, S.meet[i]); const near = B.pairs[i].at - B.st; if (near < 0.45 && near > 0.3) hop(); },
+    toll: (B, P) => { swim(0, 0); waves(B, P); },
+  };
+  return { ...all, 'fall+toll': (B, P, S) => { all.fall(B, P, S); waves(B, P); } };
+})();
+ubStory('can-be-dodged', 'Fall, Drum, Toll, Close, Turn, Drop, Reach, Pulse and a Fall with a Toll over it can each be dodged by a jelly with +30% Move speed that knows them, with the real controls: it stands till a lane stops turning and steps off it, steps in and out on the beat of Drum, keeps to the gaps of Turn, stops short of every other stab, starts in from Close a quarter of a second after its ring shows, and hops each wave of Toll and where the two waves of Pulse meet. The same jelly swimming steadily round her is hit.', () => {
+  const out = {}, bad = [], SECS = 60 * 12;
+  for (const [key, knows] of Object.entries(KNOWS)) {
+    const [name, over] = key.split('+');
+    const part = ['spokes', 'drop', 'reach'].includes(name) ? 2 : name === 'pulse' ? 3 : 1, r = out[key] = {};
+    for (const how of ['knows', 'round']) {
+      let n = 0; const by = []; for (const a of [0.4, 2.7]) {
+        const B = underFight({ part }), { player } = G(), P = player.position, d = { drum: 0.45, close: 0.7, drop: 0.95, spokes: 0.7, reach: 0.8, pulse: 0.5, toll: 0.8 }[over || name] ?? 0.62; tp(sin(a) * d, B.floorAt(sin(a) * d, cos(a) * d) + 0.01, cos(a) * d); delete player.update; stub(player.cfg, 'walkSpeed', player.cfg.walkSpeed * 1.3); const log = record('damage_taken'); B.last = {}; B.hopped = false; B.go(name); if (over) { B.over = over; B.late = 0.3; }
+        step(SECS, () => { if (B.state === name) { if (how === 'knows') knows(B, P, B.skill(name)); else { const l = hypot(P.x, P.z) || 1, k = (d - l) * 2; swim(P.z / l + P.x / l * k, -P.x / l + P.z / l * k); } } else swim(0, 0); return B.state === 'wait' || B.state === 'limp'; });
+        const h = hits(log).map((x) => x.from.slice(10)); n += h.length; by.push(...h);
+      }
+      swim(0, 0); r[how] = n; if (n) r['by_' + how] = by.join(' ');
+    }
+    if (r.knows || !r.round) bad.push(key);
+  }
+  return ok(!bad.length, { bad, ...out });
+});
+
+ubStory('fights-in-combos-on-the-beat', "In each part she plays her combos in the order they are written, each attack running straight on into the next, and lies open after the last; every blow of Fall, Drum, Turn and Reach lands on a beat or half beat of the fight's own song, and Drum never lights her middle and her rim at once.", () => {
+  const out = {}, bad = [], { run } = G(), PARTS = Object.values(CONTENT.bosses.underbell.combos);
+  for (const part of [1, 2, 3]) {
+    const B = underFight({ part }); stub(run, 'song', null);      // (the beats counted in the fight's own time: a song another story left playing runs in real time)
+    const go = B.go, seen = [], want = PARTS[part - 1].flatMap((c) => c.map(([what]) => (what === 'kept' ? 'keep' : what)).concat(c.at(-1)[0] === 'limp' ? [] : ['limp'])); underHold(B, [0.62, 0.9, 0.5][part - 1], 0.4); B.go = function (s) { seen.push(s); return go.call(this, s); }; B.goOn();
+    let was = 0, off = 0, blows = 0, idle = 0, still = 0, lit = 0; const down = () => (B.state === 'fall' ? (B.falls || []).filter((F) => F?.down).length : B.state === 'drum' ? (B.blows || []).filter((b) => b.done).length : B.state === 'reach' ? (B.stabs || []).filter((s) => s.down).length : B.state === 'spokes' && B.lurches ? B.lurches.filter((l) => l.at <= B.st).length : 0);
+    step(60 * 90, () => { if (B.state === 'drum') lit = max(lit, B.blows?.filter((b) => b.m).length ?? 0); const n = B.st < 0.3 ? 0 : down(); if (n > was) { const by = abs(run.beat * 2 - Math.round(run.beat * 2)) / 2 * 60 / run.enemies.bpm; blows++; off = max(off, by); } was = n; still = B.open || B.warn.length || B.waves.some((w) => w.on) || B.seeds.length || B.kept.busy ? 0 : still + 1; idle = max(idle, still); return seen.length > want.length; });
+    const r = out[part] = { played: seen.slice(0, want.length).join(' '), blows, off: r3(off), idle: r3(idle / 60), lit, bpm: run.enemies.bpm }; if (lit > 1 || r.played !== want.join(' ') || off > 0.035 || part < 3 && !blows || idle > 60 * 1.8) bad.push(part);
+  }
+  return ok(!bad.length, { bad, ...out });
+});
+
+ubStory('a-stun-breaks-nothing', 'Stunned over and over while the jelly stands still, she goes on: her arms stay whole through Fall, Drum, Turn, Reach and Pulse. Chill slows an attack of hers by a tenth.', () => {
+  const bad = [], secs = {};
+  for (const [name, part] of [['fall', 1], ['drum', 1], ['spokes', 2], ['reach', 2], ['pulse', 3]]) {
+    const B = underFight({ part }), { enemies } = G(), id = enemies.list.find((e) => e.proxy === B).id; holdJelly(); B.go(name);
+    through(B, 60 * 12, () => { if (Math.floor(B.t) % 2 === 0) bus.emit('status_applied', { targetId: id, status: 'stun', duration: 1 }); if (!B.model.arms.every((A) => A.x.every(Number.isFinite))) bad.push(name); });
+  }
+  for (const cold of [false, true]) { const B = underFight(), { enemies } = G(), id = enemies.list.find((e) => e.proxy === B).id; holdJelly(); B.go('drum'); let n = 0; through(B, 60 * 12, () => { n++; if (cold) bus.emit('status_applied', { targetId: id, status: 'chill', duration: 1 }); }); secs[cold ? 'chilled' : 'plain'] = r3(n / 60); }
+  return ok(!bad.length && secs.chilled > secs.plain * 1.05, { bad: [...new Set(bad)], ...secs });
 });
 
 ubStory('starts-an-attack-once', 'However uneven the frames, each attack and change of hers starts once: with a second frame longer than the first she makes the same marks and sounds as with even ones.', () => {

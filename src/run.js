@@ -3599,8 +3599,9 @@ export class Run {
   // run's own count at the act's song's tempo
   keepTime(dt) {
     const b = this.song?.beat?.();
-    this.beat = Number.isFinite(b) ? b : (this.beat ?? 0) + dt * (this.bpm || 120) / 60;
-    this.enemies.beat = this.beat; this.enemies.bpm = this.bpm || 120;   // the song's beat for bugs with on-beat, and its tempo (a word's beats turned into seconds)
+    const bpm = (this.phase === 'boss' && TRACKS[this.stage.boss?.track]?.bpm) || this.bpm || 120;   // (a Boss's fight has its own song)
+    this.beat = Number.isFinite(b) ? b : (this.beat ?? 0) + dt * bpm / 60;
+    this.enemies.beat = this.beat; this.enemies.bpm = bpm;   // the song's beat for bugs with on-beat, and its tempo (a word's beats turned into seconds)
   }
 
   // What the soundtrack (music.js) should play: the act's own song while you explore (its stage's

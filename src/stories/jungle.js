@@ -160,7 +160,7 @@ story('jungle/moonlight-has-a-bearing', {
 story('jungle/moonlit-haze-follows-the-view', {
   about: 'Turning towards the moon brightens the air for the land and the bugs together. Turning back restores the same shade.',
   jungle: true,
-  setup() { fresh({ elites: false }); },
+  setup() { fresh({ elites: false }); step(1); },   // (a step: out of the Hollow, if the story before fought in it)
   play() {
     const J = jungle(), { uMoonDir, uHaze } = J.uniforms, fog = G().APT.scene.fog.color;
     const eye = new THREE.PerspectiveCamera(), moon = uMoonDir.value, saved = uHaze.value.clone(), old = fog.clone();
@@ -1512,7 +1512,7 @@ story('jungle/the-edge-is-a-wall', {
 story('jungle/the-edge-roots-grow', {
   about: "The roots over the edge come down off its lip into the ground, fork, and never reach far in over the ground you play on; near the jelly they are drawn finely, further off with under a third of the triangles and no gap between, those out of view aren't drawn at all, and nothing is put together again while it stays put.",
   jungle: true,
-  setup() { fresh({ bubbles: false }); },
+  setup() { fresh({ bubbles: false }); step(1); },   // (as above: out of the Hollow)
   play() {
     const J = jungle(), sides = rimRoots(J.land, rng(5), noise(rng(6))), all = sides.flat(), great = all.filter((r) => r.sides === 10), forks = all.filter((r) => r.sides === 6);
     const inward = Math.max(...all.flatMap((r) => r.P.map((p) => PLAY - Math.max(Math.abs(p.x), Math.abs(p.z)) + p.r))), sound = all.every((r) => r.P.every((p) => Number.isFinite(p.x + p.y + p.z) && p.r > 0));
