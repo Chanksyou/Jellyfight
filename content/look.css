@@ -1394,7 +1394,7 @@
   --shore-moon-hangs: 0.12;      --shore-moon-glow: #e6ebf2;     /* how high the moon is seen, and its face */
   --shore-air-low: #4a5d7a;      --shore-air-high: #121b36;      --shore-bog-air: #0f1a18;   /* the sky near the horizon, overhead, and over the bog it has come out of */
   --shore-dawn-a: #ffa45c;       --shore-dawn-b: #d9805c;        /* the line of dawn that comes up along the edge of the world as the shore wakes */
-  --shore-quiet: 0.25;           /* how far all the shore's scenery sinks into its haze, and how much thinner its blown salt is, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the tide, the thin salt and the lightning */
+  --shore-quiet: 0.22;           /* how far all the shore's scenery sinks into its haze, and how much thinner its blown salt is, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the tide, the thin salt and the lightning */
   --haze-shore: 0.2;             --haze-color-shore: #41526a;    --shore-mist: 0.5;  --shore-mist-color: #6f8098;  --shore-mist-wade: 0.24 0.74;
   --shore-grit: 6 0.9 1 1.3;   /* the scan of a real crust, on the salt close up: how many to a metre, how strong its light and dark, its slopes, and how far off it is gone (m) */
   --shore-salt-a: #4a515f;       --shore-salt-b: #a2a9b6;        --shore-salt-dust: #777273;   /* the salt: in its hollows, along its raised edges, and the dust blown over it */
@@ -1473,7 +1473,7 @@
   --coast-rose: #b0707f;         --coast-apricot: #e0a088;       --coast-belt: #80658a;        /* the dawn: over the light, in it, and the hem of the shadow across from it */
   --coast-air-cloud: 0.8;        --coast-air-morning: 0.9;       /* how much cloud; how bright the last star is */
   /* (its Elites' and its Boss's own values stand under their names at the end of the coast's block) */
-  --coast-quiet: 0.12;           /* how far all the strand's scenery sinks into its haze, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the long wave, the slipping sand and the sinking sand */
+  --coast-quiet: 0.14;           /* how far all the strand's scenery sinks into its haze, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the long wave, the slipping sand and the sinking sand */
   --haze-coast: 0.13;            --haze-color-coast: #4a5a82;    --coast-mist: 0.5;  --coast-mist-color: #7484a6;  --coast-mist-wade: 0.24 0.74;
   --coast-sand: #a2988c;         --coast-sand-low: #625d5c;      --coast-sand-dune: #b0a392;   /* the sand: where it is pale, in its hollows, and blown clean on the dunes */
   --coast-grit: 6 0.9 1 1.3;   /* the scans of real sand and rock close up: how many to a metre, how strong their light and dark, their slopes, and how far off they are gone (m) */

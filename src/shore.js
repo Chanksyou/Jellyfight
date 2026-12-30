@@ -21,7 +21,7 @@ import { ShoreLeaving } from './shore-leaving.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
 import { Wind } from './jungle-wind.js';
-import { jungleUniforms, wake as wakeMist } from './jungle-shader.js';
+import { jungleUniforms, lightOpenAir, wake as wakeMist } from './jungle-shader.js';
 import { Ripples } from './jungle-water.js';
 import { rimLine } from './jungle-rim.js';
 import { Meadow } from './jungle-plants.js';
@@ -101,6 +101,7 @@ export function buildShore(scene, seed) {
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
   const moonAt = moonOver(land, rng(seed + 12)), stain = stainOf(land), uniforms = Object.assign(jungleUniforms(weave), saltUniforms(land, stain), skyUniforms(land, rng(seed + 7), moonAt), { uLand: { value: hills.map }, uHush: { value: LOOK.num('shore-quiet', 0.25) } }), wind = new Wind(uniforms.uNoise.value);
   Object.assign(uniforms, wind.uniforms);
+  uniforms.uViewHaze = { value: uniforms.uHaze.value.clone() };
   uniforms.uMoonDir.value.copy(moonAt);
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
 
@@ -346,6 +347,7 @@ class Shore {
       this.stirWater(dt, P, step / dt, bugs);
       this.sower.update(dt, glow, W); W.update(dt);
     }
+    lightOpenAir(this, camera);
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);
     this.look(view); for (const p of this.parts) p.update?.(dt, view);
