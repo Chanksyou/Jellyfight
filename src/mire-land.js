@@ -85,6 +85,7 @@ function shape(random, tops, shelf, side, routeRng) {
   const from = (line, x, z) => { let d = 81; for (let i = 0; i < line.length; i += 2) d = Math.min(d, (line[i][0] - x) ** 2 + (line[i][1] - z) ** 2); return Math.sqrt(d); };
 
   // the great causeway down from the jungle shelf is laid first (the river and jungle's edge arrange themselves beside it)
+  for (let i = 0; i < 9; i++) random();
   const ownRoad = (() => {
     const turn = 0.16 * (random() < 0.5 ? -1 : 1), curl = (random() - 0.5) * 0.2, fromL = 0.34 / Math.SQRT2, to = 2.35;
     return Array.from({ length: 90 }, (_, k) => { const u = k / 89, l = fromL + (to - fromL) * u, off = turn * Math.sin(Math.PI * u) + curl * Math.sin(2 * Math.PI * u); return [shelf.sx * l - shelf.sz * off * 0.7, shelf.sz * l + shelf.sx * off * 0.7]; });

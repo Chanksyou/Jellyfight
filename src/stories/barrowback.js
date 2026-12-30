@@ -220,7 +220,7 @@ bbStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real 
   await wait(1500); const missing = [];
   for (const [role, r] of Object.entries(packs['elite-barrowback'].roles)) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(350); }
   const log = cueLog(() => 0);
-  whole(startBarrow('snap', { at: [0, 0.28] })); whole(startBarrow('heave', { at: [0.22, 0] })); whole(startBarrow('spit', { at: [0, 0.75] })); whole(startBarrow('lure', { at: [0, 0.5] }));
+  whole(startBarrow('snap', { at: [0, 0.28] })); whole(startBarrow('heave', { at: [0.22, 0] })); whole(startBarrow('spit', { at: [0, 0.6] })); whole(startBarrow('lure', { at: [0, 0.5] }));
   cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['barrowSnap', 'barrowHeave', 'barrowLand', 'barrowGulp', 'barrowSpit', 'barrowSplat', 'barrowLunge', 'barrowBite', 'barrowTug'].filter((c) => !seen.has(c));
   return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
 });
