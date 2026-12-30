@@ -72,4 +72,4 @@ Warnings duck combat and XP more than music. Movement and room details yield to 
 ## Experiments behind URL flags
 
 `?bubblesynth=1` plays the jelly's pop synthesized from its bubble's radius instead of its recorded take (a bug's pop is untouched); `?room=1` sends the jelly's hits and kills, recorded or synthesized, to one shared short room reverb, 18 dB under them.
-Both are `soundX` in `src/sfx.js`, off by default; a story switches one on for its own copy of `sfx.js`. See the row in [Where each kind of change lives](where-things-live.md).
+Both are `soundX` in `src/sfx.js`, off by default; a story switches one on for its own copy of `sfx.js`. See the section in [the map's sound file](map/sound.md).

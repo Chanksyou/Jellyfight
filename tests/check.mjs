@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import zlib from 'node:zlib';
 import { ROOT } from './lib.mjs';
 import { withPreload } from '../tools/preload.mjs';
-import { README, oneSentencePerLine } from '../tools/one-sentence.mjs';
+import { README, mapFiles, oneFactPerLine, oneSentencePerLine } from '../tools/one-sentence.mjs';
 import { BAKED_LAYOUT, ACT4_OWN, HIDDEN_SHELL } from '../src/layout-baked.js';
 import { ELITES4 } from '../src/stage4.js';
 
@@ -116,12 +116,13 @@ for (const f of fs.readdirSync(path.join(ROOT, 'assets')).filter((f) => /^(apart
   const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? files(path.join(d, e.name)).map((f) => `${e.name}/${f}`) : [e.name]);
   for (const f of files(AUDIO).filter((f) => /\.(mp3|ogg|wav|m4a|aac|flac|opus)$/.test(f))) if (!credits[f]?.from || !credits[f]?.licence) { bad++; console.log(`✗ assets/audio/${f} has no source and licence in assets/audio/credits.json`); }
 }
-// the map (docs/agents/where-things-live.md): every src/*.js file is named somewhere an agent looks
+// the map (docs/agents/map/): every src/*.js file is named somewhere an agent looks
 {
   const docs = path.join(ROOT, 'docs/agents');
-  const text = [fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8'), ...fs.readdirSync(docs).filter((f) => f.endsWith('.md')).map((f) => fs.readFileSync(path.join(docs, f), 'utf8'))].join('\n');
+  for (const f of mapFiles()) if (fs.readFileSync(f, 'utf8') !== oneFactPerLine(fs.readFileSync(f, 'utf8'))) { bad++; console.log(`✗ ${path.relative(ROOT, f)} has a line with more than one fact: run node tools/one-sentence.mjs`); }
+  const text = [fs.readFileSync(path.join(ROOT, 'CLAUDE.md'), 'utf8'), ...fs.readdirSync(docs).filter((f) => f.endsWith('.md')).map((f) => fs.readFileSync(path.join(docs, f), 'utf8')), ...mapFiles().map((f) => fs.readFileSync(f, 'utf8'))].join('\n');
   for (const f of fs.readdirSync(path.join(ROOT, 'src')).filter((f) => f.endsWith('.js'))) {
-    if (!text.includes(`src/${f}`) && !text.includes(`\`${f}\``)) { bad++; console.log(`✗ src/${f} is named nowhere in CLAUDE.md or docs/agents/: add it to docs/agents/where-things-live.md`); }
+    if (!text.includes(`src/${f}`) && !text.includes(`\`${f}\``)) { bad++; console.log(`✗ src/${f} is named nowhere in CLAUDE.md or docs/agents/: add it to its area in docs/agents/map/`); }
   }
 }
 if (bad) process.exit(1);

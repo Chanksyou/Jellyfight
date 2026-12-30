@@ -60,8 +60,8 @@ needs a concrete case). Then the game's own rules, which no test catches:
    shader programs, or allocation in a per-frame loop?
 5. **Look values** (rule 4). Colours, sizes or timings as literals in code
    instead of `content/look.css`?
-6. **The map.** Does a new file or system have its row in the agent docs
-   (`docs/agents/where-things-live.md`)?
+6. **The map.** Does a new file or system have its section in the agent docs
+   (`docs/agents/map/`)?
 7. **Act 4 = act 1.** An act 1 layout, plant or prop change without the same
    change in act 4?
 
