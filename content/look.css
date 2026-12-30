@@ -1327,19 +1327,19 @@
   --mire-sky-light: #8499a3;     --mire-under-light: #35352f;    /* an open sky: more light from above, less from the ground */
   --mire-night: 1;  --mire-mist-lit: 1 0;  --mire-jelly-light: 0.011;  --mire-jelly-soft: 0.01 0.25;  --mire-glow: 1;  --mire-leaf-through: 1;  --mire-leaf-wax: 1;  --grade-split-mire: 0.18;  --grade-grain-mire: 0.014;
   --grade-shadow-mire: #569687;  --grade-highlight-mire: #ffca88;  --dof-far-mire: 2.5;  --dof-far-ramp-mire: 1.5;  --dof-far-blur-mire: 0.8;   /* the open bog keeps its even light */
-  --grade-darks-mire: 0.045 0.32;  --grade-mids-mire: 1.6;  --grade-sat-mire: 1.1;  --mire-leaf-rich: 1.3 1;  --mire-foot-shade: 0.65;   /* its contrast, its plants' colours and the shade at their feet (the jungle's names, above) */
+  --grade-darks-mire: 0.05 0.36;  --grade-mids-mire: 1.75;  --grade-sat-mire: 1.12;  --mire-leaf-rich: 1.3 1;  --mire-foot-shade: 0.65;   /* its contrast, its plants' colours and the shade at their feet (the jungle's names, above) */
   --mire-moss-pile-light: 1.5;   --mire-mist-wade: 0.24 0.74;   /* nothing round the jelly may show as a circle: its moss as light as the ground, and the mist only thinned where it wades */
   --mire-moon: #f2e9cf;          --mire-moon-up: 0.36;           /* the moon stands low, behind the Underbell as seen from the start; how high its light comes from (rise over run) */
   --mire-moon-hangs: 0.11;       /* and how high it is seen */
   --mire-moon-glow: #dfe0be;     --mire-air-low: #44534c;       --mire-air-high: #0b1316;   /* the sky: round the moon, near the horizon, overhead */
   --mire-jungle-glow: #3fb39b;   /* the jungle's lights over the cliff it ends on */
   --mire-nectar: #e2a24c;        /* sap: what the plants that eat give back */
-  --haze-mire: 0.27;             --haze-color-mire: #2a3835;    --mire-mist: 0.5;  --mire-mist-color: #72837c;
-  --mire-moss-a: #22301f;        --mire-moss-b: #7f8a5c;        /* ash-grey moss, dark to light */
-  --mire-soil-a: #1c120b;        --mire-soil-b: #6e4a2c;        /* peat */
-  --mire-bark-a: #2a2019;        --mire-bark-b: #a48c6c;        /* drowned wood, bleached */
+  --haze-mire: 0.27;             --haze-color-mire: #2a3835;    --mire-mist: 0.34;  --mire-mist-color: #566159;   /* thin and dark enough that the pools under it stay tea-black */
+  --mire-moss-a: #1f2c1e;        --mire-moss-b: #71855c;        /* olive moss, dark to light: green enough to stay clear of the sour water's yellow (--mire-sour) */
+  --mire-soil-a: #1c120b;        --mire-soil-b: #744a2a;        /* peat */
+  --mire-bark-a: #33281e;        --mire-bark-b: #c4ad88;        /* drowned wood, bleached */
   --mire-rim-sap: 0.5;           --mire-rim-lichen: #a3a596;    --mire-rim-grain: 0.5;   /* the light down in the cracks of the bank's roots and the dead trees (0 none); the lichen on every root; how short the plates of their bark are (1 as in the jungle) */
-  --mire-litter-a: #46331f;      --mire-litter-b: #b48a4c;      --mire-litter-cup: #a08468;
+  --mire-litter-a: #4a2c16;      --mire-litter-b: #b07238;      --mire-litter-cup: #a08468;   /* russet, never red */
   --mire-river-shoal: #4a9288;   --mire-river-deep: #0a2428;    --mire-river-foam: #cddcd0;
   --mire-water-tea: #5a3a1c;     --mire-water-black: #070d0d;   /* the water: brown over the shallows, black under them */
   --mire-sour: #c9f227;          --mire-sour-deep: #46540f;     /* sour water: its rim and its marbling, and the body of it. Never on anything that is safe */
