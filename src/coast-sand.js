@@ -203,6 +203,9 @@ void main() {
   vec3 n = normalize(mix(rn, n0 - vec3(bump.x, 0.0, bump.y) * (1.0 - 0.75 * full), sand));
   gritOn(0.0, vAt, w3, sand * (1.0 - 0.6 * full), col, n);      // (its grains and crumbs: photo scans)
   // --- the light: the sky's, and what comes low from the side of the dawn
+  #ifndef RUN
+    col = underfoot(col, (1.0 - paint.a) * (1.0 - full), vAt, 1.0 - smoothstep(0.5, 0.9, n0.y), b.gb);
+  #endif
   float dark = paint.g; vec3 v = eye / far; col *= mix(1.0, mix(1.0, 0.31, wet), uSandLook.y * (1.0 - 0.4 * black)); col = mix(col, col * 1.55, pressed * wet * 0.8);
   vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.38 * dark) + uMoon * max(0.0, dot(n, uMoonDir) * 0.86 + 0.06) * (1.0 - 0.88 * dark) * (1.0 + 0.35 * uDawn);
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight * 1.25 / (dj + uJellySoft.x); L += uJellyColor * glow * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(dj + 1e-6), n))); L += ground.rgb * 2.2 * uEmit;

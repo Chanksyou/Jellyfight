@@ -256,7 +256,7 @@ void main() {
       up = mix(0.35 + 0.65 * position.y, 0.75 + 0.25 * position.y, mat); vOne = moss * mix(1.35, 1.8, young); vTwo = mix(moss * 2.1, uLeafB * 0.8, odd * (1.0 - young));
     } else {                     // on bare ground: grit, needles, and round leaves where it is damp
       float damp = smoothstep(0.25, 0.7, spot.r), green = step(k.x, damp * 0.6), needles = step(0.6, k.y);
-      s = k.z < mix(0.6, 0.25, packed) + 0.3 * damp ? mix(0.009, 0.0165, k.w) * mix(1.0, 0.85, green) : 0.0;
+      s = k.z < mix(0.6, 0.25, packed) + 0.3 * damp ? mix(0.011, 0.023, k.w) * mix(1.0, 0.85, green) : 0.0;
       p = (ahead * position.x + side * (position.y * 2.0 - 1.0)) * s + n * (0.0007 + 0.0025 * green);
       part = green > 0.5 ? vec4(128.0, 192.0, 128.0, 128.0) : vec4(0.0, 192.0 + 64.0 * needles, 128.0, 64.0);
       up = 0.8; vOne = green > 0.5 ? moss * 1.5 : needles > 0.5 ? mix(uLeafB, soil, 0.4) * 0.8 : soil * 1.6; vTwo = green > 0.5 ? moss * 2.4 : needles > 0.5 ? mix(uLeafB, soil, 0.4) : soil * vec3(1.9, 2.0, 2.1);
@@ -265,10 +265,10 @@ void main() {
     p *= size;
   } else if (kind < 1.5) {
     // fallen leaves: more under plants and at the foot of things, fewer where feet have been. Each lies along the ground, curled up at its ends
-    float drift = 0.3 + 0.75 * spot.b + 0.6 * paint.g + 0.4 * smoothstep(0.52, 0.68, broad), which = floor(k.x * 4.0), slim = which == 2.0 ? 0.5 : 1.0;
-    s = r.w < drift * (1.0 - 0.72 * packed) * (1.0 - 0.6 * steep) ? mix(0.0105, 0.02, k.y * k.y) : 0.0;
+    float drift = 0.42 + 0.88 * spot.b + 0.6 * paint.g + 0.4 * smoothstep(0.52, 0.68, broad), which = floor(k.x * 4.0), slim = which == 2.0 ? 0.5 : 1.0;
+    s = r.w < drift * (1.0 - 0.72 * packed) * (1.0 - 0.6 * steep) ? mix(0.013, 0.035, k.y * k.y) : 0.0;
     float curl = mix(0.15, 0.85, k.z), u = position.y, a = position.x, fold = mix(0.1, 0.55, k.w), e = u * 2.0 - 1.0;
-    p = (ahead * e + side * a * 0.52 * slim) * s * size + vec3(away.x, 0.0, away.y) * push * 0.012 * k.z;
+    p = (ahead * e + side * a * 0.52 * slim) * s * size + vec3(away.x, 0.0, away.y) * push * 0.025 * k.z;
     p.xz -= shadow * uMoonDir.xz * 0.0022;
     p.y = land(root + p.xz).x - L0.x + lift + (shadow > 0.5 ? 0.0005 : 0.0011 + s * size * (curl * e * e * (u > 0.5 ? 0.6 : 0.3) + fold * a * a * 0.45 + push * u * 0.5));
     face = normalize(n - (ahead * curl * e * (u > 0.5 ? 1.2 : 0.6) + side * a * fold) * 0.9);
@@ -284,7 +284,7 @@ void main() {
         s = mix(0.0035, 0.0065, k.y); ring = (u < 0.2 ? 0.25 : u < 0.4 ? 0.4 : u < 0.6 ? 1.0 : u < 0.8 ? 0.86 : 0.0) * (1.0 + 0.1 * sin(a * 2.0 + k.z * 6.0)); y = u < 0.2 ? -0.1 : u < 0.4 ? 0.35 : u < 0.6 ? 1.1 : u < 0.8 ? 1.02 : 0.5;
         p = (round3 * ring + n * y) * s; face = normalize(u < 0.7 ? round3 + n * 0.1 : n - round3 * 0.6); up = u < 0.7 ? u : 0.5 + 0.4 * ring; vOne = uCap * (u > 0.7 ? 1.25 : 0.7); vTwo = uCap * 1.6;
       } else if (k.x > 0.85 - 0.5 * bare) {      // a pebble
-        s = mix(0.003, 0.0075, k.y * k.y); ring = sin(3.1416 * u) * (1.0 + 0.18 * sin(a * 2.0 + k.z * 9.0)); y = -cos(3.1416 * u) * 0.62 + 0.25;
+        s = mix(0.003, 0.012, k.y * k.y); ring = sin(3.1416 * u) * (1.0 + 0.18 * sin(a * 2.0 + k.z * 9.0)); y = -cos(3.1416 * u) * 0.62 + 0.25;
         p = (ahead * cos(a) * ring * 1.3 + side * sin(a) * ring + n * y) * s; face = normalize(round3 * ring + n * (y - 0.2)); up = 0.5 + 0.5 * u; vOne = mix(soil * 1.5, vec3(dot(soil, vec3(0.4))) * vec3(1.35, 1.5, 1.6), k.z); vTwo = vOne * 1.5;
       } else if (k.x > 0.62) {                   // a husk on its side, ribbed
         s = mix(0.005, 0.008, k.y); ring = pow(sin(3.1416 * min(0.97, u + 0.02)), 0.7) * 0.42 * (1.0 + 0.12 * cos(a * 5.0));

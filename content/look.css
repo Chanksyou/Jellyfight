@@ -1170,6 +1170,11 @@
   --jungle-nectar: #d9a05e;      /* nectar: in the air, on the moss, in a Lacewing's body */
   --haze-jungle: 0.38;           --haze-color-jungle: #1a272c;   /* the far trees sink into this */
   --jungle-moon-haze: #315263;   /* the open canopy facing the moon */
+  /* What gathers underfoot, and the stone showing through the banks. */
+  --jungle-flake: #c09a55;  --jungle-ledge: #838465;
+  --mire-flake: #b6a563;    --mire-ledge: #8b805c;
+  --shore-flake: #d4e5ed;   --shore-ledge: #9b9caa;
+  --coast-flake: #ffdaaf;   --coast-ledge: #967465;
   --grade-split-jungle: 0.25;    --grade-shadow-jungle: #4f9fc0; --grade-highlight-jungle: #ffc08a;   /* a film's split tone: darks lean teal-blue, glows warm (0 = none; strong colours, the corruption and Warnings, keep their hue) */
   --grade-grain-jungle: 0.03;    /* fine moving film grain, of full white, to hide banding in the dark (0 = none; Medium and High) */
   --dof-far-jungle: 2.5;         --dof-far-ramp-jungle: 1.5;     --dof-far-blur-jungle: 0.8;   /* High (desktop): only what lies this many m past the jelly softens, fully this many m further, this much of the apartment's blur (sharp round every bug and Warning) */
