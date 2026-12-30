@@ -71,7 +71,7 @@ export function makeShore(seed, thin = true) {
   tiers[order[1]] = routeRng() < 0.68 ? 1 : 0;
   tiers[order[2]] = routeRng() < 0.72 ? 2 : 1;
   const band = (tier) => PAN + (tier === 0 ? 0.30 + 0.06 * routeRng() : tier === 1 ? 0.42 + 0.07 * routeRng() : 0.56 + 0.08 * routeRng());
-  const tops = raw.map((c, i) => ({ sx: c.sx, sz: c.sz, x: c.sx * 2.8, z: c.sz * 2.8, make: c.make, y: band(tiers[i]), tier: tiers[i], wide: c.wide, run: { steps: 1.6, towers: 0.95, mirror: 1.2 }[c.make], steps: { steps: 3, towers: 2, mirror: 3 }[c.make], lean: { steps: 0.3, towers: 0.12, mirror: -0.05 }[c.make], side: c.side }));
+  const tops = raw.map((c, i) => { const y = band(tiers[i]); return { sx: c.sx, sz: c.sz, x: c.sx * 2.8, z: c.sz * 2.8, make: c.make, y, tier: tiers[i], wide: c.wide, run: { steps: 1.6, towers: 0.95, mirror: 1.2 }[c.make], steps: Math.max(1, Math.round({ steps: 3, towers: 2, mirror: 3 }[c.make] * (y - PAN) / 0.56)), lean: { steps: 0.3, towers: 0.12, mirror: -0.05 }[c.make], side: c.side }; });      // (a low ground comes down in fewer steps, each as tall as a high one's: so its river still falls)
   const plates = platesOf(rng(seed * 53 + 7)), places = placesOf(rng(seed * 71 + 3), home, tops);
   const dips = thin ? rng(seed * 97 + 3) : null;    // (their own numbers, so the rest of the land is as it would be without them)
   let made, tries = 0;
@@ -175,6 +175,7 @@ function shape(random, tops, home, plates, places, own, routeRng) {
   const toLine = (line, x, z) => { let d = 81; for (let i = 0; i < line.length; i += 2) d = Math.min(d, (line[i][0] - x) ** 2 + (line[i][1] - z) ** 2); return Math.sqrt(d); };
 
   // the Elderbell's deep root home is laid first (salt slabs and channels arrange themselves beside it)
+  for (let i = 0; i < 9; i++) random();       // (what the Elite trails drew before they were routed: so the rest of each shore stays as it was)
   const ownRoad = (() => {
     const turn = 0.2 * (random() < 0.5 ? -1 : 1), curl = (random() - 0.5) * 0.4, from = 0.3 / Math.SQRT2, to = 2.35;
     return Array.from({ length: 90 }, (_, k) => { const u = k / 89, l = from + (to - from) * u, off = turn * Math.sin(Math.PI * u) + curl * Math.sin(2 * Math.PI * u); return [home.sx * l - home.sz * off * 0.7, home.sz * l + home.sx * off * 0.7]; });
@@ -326,7 +327,7 @@ function shape(random, tops, home, plates, places, own, routeRng) {
   const thins = [], many = own ? 7 + Math.floor(own() * 3) : 0;      // (from 12000 on, what is still missing may lie a little closer to the rest)
   for (let t = 0; t < 24000 && thins.length < many; t++) {
     const near = t < 12000 ? 0 : 0.1, x = (own() * 2 - 1) * PLAY, z = (own() * 2 - 1) * PLAY, r = 0.125 + 0.1 * (t < 2500 ? own() : 0.3 * own()), a1 = own() * TAU, a2 = own() * TAU, long = 0.08 + 0.12 * own();
-    if (Math.max(Math.abs(x), Math.abs(z)) > PLAY - r * 1.4 - 0.12 || terrace[cell(x, z)] > 0.1 + near * 2 || Math.hypot(home.sx * 2.78 - x, home.sz * 2.78 - z) < 1 + r || thins.some((p) => Math.hypot(p.x - x, p.z - z) < (t < 6000 ? 0.8 : 0.5)) || sinks.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * 1.4 + r + 0.16 - near) || Math.hypot(x, z) < 1.15 + r || tops.some((q) => Math.hypot(q.x - x, q.z - z) < (q.make === 'mirror' ? 1.05 : 0.6) + r * 1.4) || channels.some((c) => c.line.some((p, i) => !(i % 4) && Math.hypot(p.x - x, p.z - z) < r * 1.3 + p.half + 0.2 - near)) || toRoad(x, z) < r + 0.28 - near * 0.5
+    if (Math.max(Math.abs(x), Math.abs(z)) > PLAY - r * 1.4 - 0.12 || terrace[cell(x, z)] > 0.1 + near * 2 || Math.hypot(home.sx * 2.78 - x, home.sz * 2.78 - z) < 1 + r || thins.some((p) => Math.hypot(p.x - x, p.z - z) < (t < 6000 ? 0.8 : 0.5)) || sinks.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * 1.4 + r + 0.16 - near) || Math.hypot(x, z) < 1.15 + r || tops.some((q) => Math.hypot(q.x - x, q.z - z) < Math.max(0.92, (q.make === 'mirror' ? 1.05 : 0.6) + r * 1.4)) || channels.some((c) => c.line.some((p, i) => !(i % 4) && Math.hypot(p.x - x, p.z - z) < r * 1.3 + p.half + 0.2 - near)) || toRoad(x, z) < r + 0.28 - near * 0.5
       || springs.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r * 1.4) || soft[cell(x, z)] > 0.05 || heap && Math.hypot(heap.x - x, heap.z - z) < heap.r + r * 1.4 + 0.2) continue;
     // (the flattest spots first; the ground round each is then drawn level with its rim)
     let low = 9, high = -9; round(x, z, r + 0.2, (k) => { low = Math.min(low, H[k]); high = Math.max(high, H[k]); }); if (high - low > (t < 3000 ? 0.09 : t < 8000 ? 0.14 : 0.18)) continue;
@@ -372,7 +373,7 @@ function shape(random, tops, home, plates, places, own, routeRng) {
 
   // what is shut off on foot is worn open where that takes little. (What is left is for jumping: nothing here is taller than one, the roads lead
   // up to every top, and bugs climb anything)
-  const keep = Uint8Array.from(firm, (v, k) => (v || stand[k] || wet[k] ? 1 : 0));   // (nor is a basin's rim, a knoll, or a channel bed)
+  const keep = Uint8Array.from(firm, (v, k) => (v || stand[k] || wet[k] || near[k] ? 1 : 0));   // (nor is a basin's rim, a knoll, or a channel's bed with its banks: worn down on one side only, its falls would land crooked)
   openUp(H, keep, Uint8Array.from(terrace, (v, k) => ((v > 0.36 || stand[k]) && !firm[k] ? 1 : 0)), 16);
   within(H, 0.09);
   // (what was worn to open the way may have come down into a bed)
