@@ -333,20 +333,42 @@ story('sound/a-capped-hit-takes-over-its-oldest-voice', {
 });
 
 story('sound/steps-and-wingbeats-cut-nothing-off', {
-  about: 'The small sounds of moving about (an Elite\'s wingbeats, dust and steps, a swim stroke) yield: a third wingbeat over 2 is skipped and cuts neither, none takes a voice the jelly\'s attack is using, and with every everyday voice taken by them the jelly\'s hit is still heard, over one of theirs.',
+  about: 'The small sounds of moving about (an Elite\'s wingbeats and steps, a swim stroke) yield: a third wingbeat over 2 is skipped and cuts neither, and none takes a voice the jelly\'s attack is using. What matters is heard all the same with every everyday voice busy: the jelly\'s hit, over one of theirs, and a Boss\'s pod landing, its hurt and a dust patch laid, over the jelly\'s own.',
   setup() { setupFight(); },
   async play() {
     const S = await freshSfx();
     S.unlock();
-    const { ctx } = S.audio(), small = { soft: true, max: 2 };
+    const { ctx } = S.audio(), { sfx: X } = S, tentacle = () => { for (const r of ['tentacle-hit', 'tentacle-hit', 'tentacle-launch', 'tentacle-launch']) S.sample(r, { soft: true, max: 2 }); };
     try {
-      const loaded = (await S.loadPack('elite-gloamwing')) && (await S.loadPack('jelly-tentacle')), run = (roles) => { S.freeVoices(); const at = started.length; for (const r of roles) S.sample(r, small); return started.slice(at).map((t) => (t.stop === null ? 1 : 0)).join(''); };
-      const started = watchTakes(ctx);
-      const own = run(['gloam-flap', 'gloam-flap', 'gloam-flap']);
-      const others = run(['tentacle-hit', 'tentacle-hit', 'tentacle-launch', 'tentacle-launch', 'gloam-flap', 'gloam-dust', 'swim']);
-      const hit = run(['tentacle-launch', 'gloam-flap', 'gloam-flap', 'gloam-dust', 'tentacle-hit']);   // (the launch is the oldest, and stays)
-      return ok(loaded && own === '11' && others === '1111' && hit === '10111', { loaded, own, others, hit });
-    } finally { S.freeVoices(); await ctx.close(); }
+      const loaded = (await Promise.all(['elite-gloamwing', 'elite-wickmother', 'boss-tanglecrown', 'jelly-tentacle', 'world'].map((p) => S.loadPack(p)))).every(Boolean);
+      const run = async (...plays) => { S.freeVoices(); await wait(150); const at = started.length; for (const play of plays) { play(); clock += 1000; } return started.slice(at).map((t) => (t.stop === null ? 1 : 0)).join(''); };
+      const started = watchTakes(ctx); let clock = performance.now();
+      const flap = () => X.gloamFlap(), launch = () => S.sample('tentacle-launch', { soft: true, max: 2 }), hit = () => S.sample('tentacle-hit', { soft: true, max: 2 });
+      performance.now = () => clock;   // (past every repeat gap)
+      const own = await run(flap, flap, flap), others = await run(tentacle, flap, () => X.wickStep(), () => X.swim()), hits = await run(launch, flap, flap, () => X.wickStep(), hit);   // (the launch is the oldest, and stays)
+      const heard = {}; for (const cue of ['tanglePod', 'tangleHurt', 'gloamDust']) heard[cue] = await run(tentacle, () => X[cue]());
+      return ok(loaded && own === '11' && others === '1111' && hits === '10111' && Object.values(heard).every((h) => h === '01111'), { loaded, own, others, hits, ...heard });
+    } finally { delete performance.now; S.freeVoices(); await ctx.close(); }
+  },
+});
+
+story('sound/a-voice-on-its-way-out-is-not-turned-up-again', {
+  about: 'A fireball\'s flight that is fading after its hit, taken over by the next launch, goes on fading: it is not brought back to full first, which was a short burst.',
+  setup() { setupFight(); },
+  async play() {
+    const S = await freshSfx();
+    S.unlock();
+    const { ctx } = S.audio();
+    try {
+      const loaded = await S.loadPack('jelly-fire'), started = watchTakes(ctx), raised = [], { setValueAtTime } = AudioParam.prototype;
+      const fly = () => S.sample('fire-flight', { max: 3 }), stops = []; let clock = performance.now(); performance.now = () => (clock += 1000);   // (past every repeat gap)
+      for (let i = 0; i < 3; i++) stops.push(S.sfx.fireLaunch());
+      delete performance.now; await wait(150);
+      stops[0]?.(); const n = started.length; await wait(15);
+      stub(AudioParam.prototype, 'setValueAtTime', function (v, ...a) { if (v > 0) raised.push(v); return setValueAtTime.call(this, v, ...a); });
+      fly();
+      return ok(loaded && n === 3 && typeof stops[0] === 'function' && started.length === 4 && !raised.length, { loaded, n, after: started.length, raised });
+    } finally { delete performance.now; S.freeVoices(); await ctx.close(); }
   },
 });
 

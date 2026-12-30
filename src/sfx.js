@@ -25,6 +25,7 @@ const rng = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (se
 const live = {};                 // recorded takes sounding now, by role (sample's `max`)
 let taken = null;                // the take sample() last started ({ src, g, t, end }): fireLaunch makes its stop from it
 const CHIME_RATE = 0.886;   // the recorded clock bell's speed that puts its strongest partial (885 Hz) on the synthesized chime's second partial (392 Hz x 2): the recording is not a clean note, so this was measured, not heard
+const MOVING = { soft: true, max: 2, yields: true };   // an Elite's steps and wingbeats: they cut nothing off, and are left out when no voice is free (sample)
 const EVERYDAY = { soft: true, max: 2 };   // the sounds that come in swarms (blow, pop, hit, kill): at most 2 at once each, and never the last 2 ordinary voices
 // Source masters at 24 kHz stay at that rate in memory. Web Audio resamples on output.
 let nativeDecoder, standardDecoder;
@@ -121,9 +122,10 @@ function oldestVoice(role, tier) {
   }
   return pick;
 }
-// let a voice go early, fading out over EASE from `t` (when the sound taking its place starts)
+// let a voice go early, fading out over EASE from `t` (when the sound taking its place starts). One already on its way out (from `fades`) is left to finish that
 function release(v, t) {
   sounding.delete(v); live[v.role]--;
+  if (t >= v.fades) return;
   holdAt(v.g.gain, t); v.g.gain.setValueAtTime(v.level, t); v.g.gain.linearRampToValueAtTime(0, t + EASE);
   v.src.stop(t + EASE + 0.002);
 }
@@ -171,16 +173,16 @@ function where(pos) {
 // soft: an everyday sound that leaves the last 2 ordinary voices to the rarer ones; max: at most this many takes of the role at once.
 // again: false for the later part of one event (a chain's arcs), which takes the event's level instead of counting as a repeat.
 // A capped 'replace' sound that isn't urgent never goes silent: it takes over the oldest voice it may (oldestVoice), so the newest hit is heard.
-// All but the small sounds of moving about (soft, and not the jelly's attack: an Elite's steps, wingbeats and dust, a swim stroke, a room detail): those come
-// many a second, so they yield. They wait for a free voice, let what is sounding finish, and are the first to be taken over.
+// yields (with soft): the small sounds of moving about (MOVING: a step, a wingbeat, a swim stroke), many a second. They wait for a free voice, let what is
+// sounding finish, and are the first to be taken over. Never for a hit, an attack or its Warning: a skipped one is silent.
 // secs: the time it should fill: its speed bends to fit (0.85 to 1.2 times), and what still runs over fades out by then (use with steady).
 // Returns true when the caller should skip its synthesized sound: a 'replace' role that is loaded
 // unless an urgent cue needs synthesis because all voices are busy.
-export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false, soft = false, max = 0, steady = false, index = null, delay = 0, pan = 0, ticks = null, again = true, secs = 0 } = {}) {
+export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false, soft = false, yields = false, max = 0, steady = false, index = null, delay = 0, pan = 0, ticks = null, again = true, secs = 0 } = {}) {
   const r = ROLES[role];
   if (!r || !ready()) return false;
   if (ticks) return playTicks(r, ticks);
-  const skip = r.mode === 'replace', yields = soft && !urgent && /^(world|threats-|elite-|boss-)/.test(r.pack), tier = urgent ? 2 : yields ? -1 : soft ? 0 : 1, steal = skip && !urgent && !yields;
+  const skip = r.mode === 'replace', tier = urgent ? 2 : yields ? -1 : soft ? 0 : 1, steal = skip && !urgent && !yields;
   if (max && (live[role] ?? 0) >= max) { if (!steal) return skip; release(oldestVoice(role, tier), now() + delay); }
   if (sounding.size >= VOICES - (urgent ? 0 : URGENT) - (soft ? 2 : 0)) {
     const v = steal && oldestVoice(role, tier);
@@ -218,8 +220,8 @@ export function sample(role, { rate = 1, vol = 1, peakAt = null, urgent = false,
   }
   tail.connect(output);
   src.start(t, from, len);
-  taken = { src, g, t, end: t + len / speed };
-  const voice = { src, g, role, tier, level };
+  const voice = { src, g, role, tier, level, fades: over ? t + secs * 0.85 : Infinity };
+  taken = { src, g, t, end: t + len / speed, voice };
   live[role] = (live[role] ?? 0) + 1; sounding.add(voice);
   src.onended = () => { if (sounding.delete(voice)) live[role]--; src.disconnect(); g.disconnect(); if (tail !== g) tail.disconnect(); };
   cues?.push({ cue: role, frame: cueFrame(), recorded: true, pack: r.pack, take: list.indexOf(take) });
@@ -245,7 +247,7 @@ export function cueLog(frame) {
 // The fireball's flight take (sample's `stop`): a stop that fades it out over `fade` s, after a point-blank hit's short
 // ignition (at least 0.1 s of it); pause and reset cut it at once (immediate).
 const flights = new Set();      // the flight takes still sounding: stopFire cuts them all
-function flightStop({ src, g, t, end }) {
+function flightStop({ src, g, t, end, voice }) {
   for (const v of flights) if (v.end <= now()) flights.delete(v);
   let stopped = false;
   const stop = (immediate = false, fade = 0.045) => {
@@ -254,7 +256,7 @@ function flightStop({ src, g, t, end }) {
     const at = Math.max(t + (immediate ? 0 : Math.min(0.1, end - t)), now()), until = Math.min(end, at + fade + 0.005);
     if (until <= now()) return;
     holdAt(g.gain, Math.max(t, until - fade - 0.005));
-    g.gain.linearRampToValueAtTime(0, until - 0.005);
+    g.gain.linearRampToValueAtTime(0, until - 0.005); voice.fades = Math.max(t, until - fade - 0.005);
     try { src.stop(until); } catch {}
   };
   flights.add({ stop, end });
@@ -390,9 +392,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && ct
 export const canSoundOnSilent = () => !!navigator.audioSession;
 export function soundOnSilent(on) { try { if (navigator.audioSession) navigator.audioSession.type = on ? 'playback' : 'auto'; } catch {} }
 
-// the audio context and master volume, for the music (music.js); null until unlocked
 // times the sound fell behind and skipped since the page opened, and for how long in all (ms), where the browser counts them (Chrome): for the run log
 export const skips = () => { const s = ctx?.playbackStats; return Number.isFinite(s?.underrunEvents) ? { skips: s.underrunEvents, skipMs: Math.round(s.underrunDuration * 1000) } : {}; };
+
+// the audio context and master volume, for the music (music.js); null until unlocked
 export const audio = () => (ctx ? { ctx, master, music: musicBus || master } : null);
 
 // the whole sound eases to nothing over `sec` seconds (before an act's page reload)
@@ -757,12 +760,12 @@ export const sfx = {
   },
   roomDetail(vol = 1) {
     if (!ready()) return;
-    if (sample('room-detail', { soft: true, vol })) return;
+    if (sample('room-detail', { soft: true, yields: true, vol })) return;
     noise(480, 0.5, 0.4, 0.008 * vol);
   },
   swim() {
     if (!ready() || !gap('swim', 550)) return;
-    if (sample('swim', { soft: true })) return;
+    if (sample('swim', { soft: true, yields: true })) return;
     tone('sine', 170, 320, 0.11, 0.016);
   },
   dash() {
@@ -2856,7 +2859,7 @@ export const sfx = {
   craneStep(k = 1) {
     if (!ready() || !gap('craneStep', 90)) return; const j = jitter(0.12);
     quieter(Math.max(0.05, Math.min(1.2, k)), () => {
-      if (sample('crane-step', { soft: true, max: 2 })) return;
+      if (sample('crane-step', MOVING)) return;
       tone('triangle', 290 * j, 165 * j, 0.09, 0.15); tone('sine', 120 * j, 62, 0.12, 0.12); noise(900 * j, 1.4, 0.03, 0.08, 'bandpass');
       swell('noise', [2300 * j, 1000 * j], 0.17, 0.07, { delay: 0.015, peak: 0.2, q: 0.8 });
       tone('sine', 1150 * j, 1900 * j, 0.03, 0.022, 0.05 + Math.random() * 0.02);
@@ -3538,7 +3541,7 @@ export const sfx = {
   barrowStep(k = 1) {
     if (!ready() || !gap('barrowStep', 90)) return; const j = jitter(0.12);
     quieter(Math.max(0.05, Math.min(1.2, k)), () => {
-      if (sample('barrow-step', { soft: true, max: 2 })) return;
+      if (sample('barrow-step', MOVING)) return;
       tone('sine', 120 * j, 55, 0.12, 0.12); noise(1500 * j, 1.6, 0.08, 0.08, 'bandpass', 0, 700 * j);
       swell('noise', [2400 * j, 1200 * j], 0.12, 0.05, { delay: 0.02, peak: 0.2, q: 2 });
     });
@@ -3656,7 +3659,7 @@ export const sfx = {
   // one beat of its wings (k: how hard): a soft breath of air with a papery edge
   gloamFlap(k = 1) {
     if (!ready() || !gap('gloamFlap', 110)) return; const j = jitter(0.1);
-    quieter(Math.max(0.05, Math.min(1.2, k)), () => { if (sample('gloam-flap', { soft: true, max: 2 })) return; swell('noise', [420 * j, 900 * j, 380 * j], 0.17, 0.1, { peak: 0.4, q: 0.8 }); noise(3000 * j, 1.4, 0.05, 0.02, 'bandpass', 0.05); });
+    quieter(Math.max(0.05, Math.min(1.2, k)), () => { if (sample('gloam-flap', MOVING)) return; swell('noise', [420 * j, 900 * j, 380 * j], 0.17, 0.1, { peak: 0.4, q: 0.8 }); noise(3000 * j, 1.4, 0.05, 0.02, 'bandpass', 0.05); });
   },
   // its wings thrown wide: a long soft snap of cloth
   gloamOpen() {
@@ -3697,7 +3700,7 @@ export const sfx = {
   // its wings tearing along their edges
   gloamRip() { if (!ready() || !gap('gloamRip', 300)) return; if (sample('gloam-rip', { urgent: true })) return; const j = jitter(0.08), tear = tremolo(now(), now() + 0.6, 42, 0.9); tear.out.connect(sfxBus); swell('noise', [2200 * j, 4800 * j, 3000 * j], 0.6, 0.12, { peak: 0.3, q: 1.1, out: tear.out }); },
   // a dry scrabble: legs and wings on moss (k: how loud)
-  gloamTwitch(k = 1) { if (!ready() || !gap('gloamTwitch', 150)) return; quieter(k, () => { if (sample('gloam-twitch', { soft: true })) return; const j = jitter(0.1), wing = tremolo(now(), now() + 0.3, 24, 0.9); wing.out.connect(sfxBus); swell('noise', [1400 * j, 2600 * j, 1800 * j], 0.28, 0.07, { peak: 0.3, q: 1.3, out: wing.out }); }); },
+  gloamTwitch(k = 1) { if (!ready() || !gap('gloamTwitch', 150)) return; quieter(k, () => { if (sample('gloam-twitch', { soft: true, yields: true })) return; const j = jitter(0.1), wing = tremolo(now(), now() + 0.3, 24, 0.9); wing.out.connect(sfxBus); swell('noise', [1400 * j, 2600 * j, 1800 * j], 0.28, 0.07, { peak: 0.3, q: 1.3, out: wing.out }); }); },
   // hit: a small chirp and a puff off its fur
   gloamHurt() {
     if (!ready() || !gap('gloamHurt', 90)) return; const j = jitter(0.1), before = taken; if (sample('gloam-hurt', { soft: true, max: 1 })) return;
@@ -3733,7 +3736,7 @@ export const sfx = {
   lampStep(k = 1) {
     if (!ready() || !gap('lampStep', 90)) return; const j = jitter(0.12);
     quieter(Math.max(0.05, Math.min(1.2, k)), () => {
-      if (sample('lamp-step', { soft: true, max: 2 })) return;
+      if (sample('lamp-step', MOVING)) return;
       tone('sine', 130 * j, 60, 0.12, 0.14); tone('triangle', 320 * j, 170 * j, 0.07, 0.08);
       swell('noise', [3200 * j, 1800 * j], 0.14, 0.08, { peak: 0.1, q: 0.7 }); noise(5200 * j, 3, 0.012, 0.04, 'bandpass', 0.01);
     });
@@ -3881,7 +3884,7 @@ export const sfx = {
   loomStep(k = 1) {
     if (!ready() || !gap('loomStep', 60)) return; const j = jitter(0.15);
     quieter(Math.max(0.05, Math.min(1.2, k)), () => {
-      if (sample('loom-step', { soft: true, max: 2 })) return;
+      if (sample('loom-step', MOVING)) return;
       noise(4200 * j, 5, 0.01, 0.07, 'bandpass'); tone('triangle', 1400 * j, 700 * j, 0.025, 0.04);
       swell('noise', [3400 * j, 2200 * j], 0.07, 0.05, { peak: 0.1, q: 0.8 });
     });
@@ -4033,7 +4036,7 @@ export const sfx = {
   shellStep(k = 1) {
     if (!ready() || !gap('shellStep', 60)) return; const j = jitter(0.15);
     quieter(Math.max(0.05, Math.min(1.2, k)), () => {
-      if (sample('shell-step', { soft: true, max: 2 })) return;
+      if (sample('shell-step', MOVING)) return;
       tone('sine', 380 * j, 620 * j, 0.03, 0.045); noise(1500 * j, 2, 0.04, 0.03, 'bandpass', 0, 800 * j); tone('sine', 520 * j, 900 * j, 0.025, 0.03, 0.065);
     });
   },
@@ -4187,7 +4190,7 @@ export const sfx = {
   wickStep(k = 1) {
     if (!ready() || !gap('wickStep', 60)) return; const j = jitter(0.12);
     quieter(Math.max(0.05, Math.min(1.2, k)), () => {
-      if (sample('wick-step', { soft: true, max: 2 })) return;
+      if (sample('wick-step', MOVING)) return;
       tone('sine', 190 * j, 90, 0.07, 0.07); noise(1300 * j, 1.8, 0.06, 0.06, 'bandpass', 0, 700 * j); swell('noise', [2200 * j, 1300 * j], 0.09, 0.03, { delay: 0.02, peak: 0.2, q: 2 });
     });
   },
@@ -4322,13 +4325,13 @@ export const sfx = {
   wrackStep(k = 1) {
     if (!ready() || !gap('wrackStep', 60)) return; const j = jitter(0.12);
     quieter(Math.max(0.05, Math.min(1.2, k)), () => {
-      if (sample('wrack-step', { soft: true, max: 2 })) return;
+      if (sample('wrack-step', MOVING)) return;
       tone('sine', 200 * j, 90, 0.06, 0.06); noise(4200 * j, 3, 0.02, 0.05, 'bandpass', 0.008); noise(2600 * j, 1.2, 0.09, 0.04, 'bandpass', 0.01, 1500 * j);
     });
   },
   // one beat of its gallop: two paws down hard and the wet flung up
   wrackRun() {
-    if (!ready() || !gap('wrackRun', 80)) return; if (sample('wrack-run', { soft: true, max: 2 })) return; const j = jitter(0.1);
+    if (!ready() || !gap('wrackRun', 80)) return; if (sample('wrack-run', MOVING)) return; const j = jitter(0.1);
     tone('sine', 170 * j, 70, 0.09, 0.12); noise(2200 * j, 1, 0.14, 0.12, 'bandpass', 0, 1200 * j); noise(4600 * j, 2.5, 0.02, 0.07, 'bandpass', 0.05); noise(5200 * j, 0.8, 0.12, 0.04, 'highpass', 0.04);
   },
   // its reflection tears loose from under it: a wet suck into a crack like ice, then something thin and glassy bending away
@@ -4409,7 +4412,7 @@ export const sfx = {
   wrackChime(k = 1) {
     if (!ready() || !gap('wrackChime', 110)) return;
     quieter(Math.max(0.05, Math.min(1.2, k)), () => {
-      if (sample('wrack-chime', { soft: true, max: 1 })) return;
+      if (sample('wrack-chime', { soft: true, yields: true, max: 1 })) return;
       [2093, 2794, 3520].forEach((f, i) => tone('triangle', f * jitter(0.05), f * 0.98, 0.05, 0.022 - i * 0.004, i * 0.05 + Math.random() * 0.02));
     });
   },
@@ -4454,7 +4457,7 @@ export const sfx = {
   saltStep(k = 1) {
     if (!ready() || !gap('saltStep', 50)) return; const j = jitter(0.14);
     quieter(Math.max(0.05, Math.min(1.2, k)), () => {
-      if (sample('salt-step', { soft: true, max: 2 })) return;
+      if (sample('salt-step', MOVING)) return;
       noise(3600 * j, 2.2, 0.025, 0.17, 'bandpass'); tone('triangle', 1500 * j, 900 * j, 0.03, 0.09); noise(6200 * j, 1.2, 0.05, 0.035, 'bandpass', 0.012);
     });
   },
