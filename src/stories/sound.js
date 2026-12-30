@@ -746,6 +746,51 @@ story('sound/music-hits-reuse-their-noise-lanes', {
   },
 });
 
+// what is wired to what, from now on: `at(out)` gives every node whose sound reaches `out`, all of which Chrome works at, sounding or not; `slow` counts the oscillators under 1 Hz that turn a knob
+function wiring() {
+  const into = new Map(), { connect, disconnect } = AudioNode.prototype, W = { slow: 0, at(out, seen = new Set()) { for (const n of into.get(out) || []) if (!seen.has(n)) { seen.add(n); W.at(n, seen); } return seen; } };
+  stub(AudioNode.prototype, 'connect', function (to, ...a) { if (to instanceof AudioNode) into.set(to, (into.get(to) || new Set()).add(this)); else if (this instanceof GainNode && [...into.get(this) || []].some((o) => o instanceof OscillatorNode && o.frequency.value < 1)) W.slow++; return connect.call(this, to, ...a); });
+  stub(AudioNode.prototype, 'disconnect', function (...a) { for (const [to, from] of into) if (!a.length || a[0] === to) from.delete(this); return disconnect.apply(this, a); });
+  return W;
+}
+
+story('sound/the-musics-hall-and-echo-rest', {
+  about: 'The music\'s reverb and echo are plugged in while a song that is heard in them plays and till it has died away. Over a recording only the drums play: they never plug in the echo, and the reverb only for a crash and its tail. Left in, the two took more work than all the rest of the music, all the time, and a phone\'s sound broke up. The crash rings on as long as ever.',
+  setup() {},
+  async play() {
+    const { Music } = await import('../music.js'), W = wiring(), R = 16000;
+    const night = async (song, I, secs, then) => {
+      const c = new OfflineAudioContext(2, R * secs, R), m = new Music(c, c.destination), crash = m.crash.bind(m), rooms = [], hits = []; m.I = m.target = I; m.play(song, 0);
+      m.crash = (t, v) => { if (v > 0.0005) hits.push(t); return crash(t, v); };
+      const look = () => { m.schedule(c.currentTime + 0.2); const on = [...W.at(c.destination)]; rooms.push([c.currentTime, on.some((n) => n instanceof ConvolverNode), on.some((n) => n instanceof DelayNode)]); };
+      look(); for (let t = 0.25; t < secs; t += 0.25) c.suspend(t).then(() => { if (then && c.currentTime === 2) m.play(then, 0.5); look(); c.resume(); });
+      const d = (await c.startRendering()).getChannelData(0), loud = (from, to) => { let e = 0; const a = d.subarray(Math.floor(from * R), Math.floor(to * R)); for (const v of a) e += v * v; return Math.sqrt(e / a.length); };
+      return { rooms, hits, loud };
+    };
+    const soft = await night('kit124', 0.3, 6), hard = await night('kit124', 1, 20), song = await night('bloom', 0.8, 14, 'kit124');
+    const hall = (n) => n.rooms.filter((r) => r[1]).length / n.rooms.length, echo = (n) => n.rooms.filter((r) => r[2]).length;
+    const covered = hard.hits.length > 0 && hard.hits.every((t) => hard.rooms.every(([at, on]) => at < t || at > t + 3.4 || on));
+    const sung = song.rooms.every(([at, h, e]) => at > 9 || (h && e)), rests = !song.rooms.at(-1)[2];
+    return ok(hall(soft) === 0 && !echo(soft) && covered && hall(hard) < 0.5 && !echo(hard) && sung && rests, { soft: hall(soft), hard: hall(hard), echo: [echo(soft), echo(hard)], hits: hard.hits.length, covered, sung, rests });
+  },
+});
+
+story('sound/a-lands-bed-is-light-on-a-phone', {
+  about: 'The sound of each new land is little work for a phone: at most 100 parts plugged in out in the open and 200 with everything, for what can no longer be heard is unplugged, no slow oscillator turns a knob (four times the work of the noise it swells), and whatever glides is worked out in steps, not 48,000 times a second.',
+  setup() {},
+  async play() {
+    const { Ambience } = await import('../ambience.js'), W = wiring(), { setTargetAtTime } = AudioParam.prototype, got = {}, HERE = { x: 0, z: 0, rx: 1, rz: 0 }; let bus = null, act = '', t = 0; const dear = new Set();
+    stub(AudioParam.prototype, 'setTargetAtTime', function (...a) { if (this !== bus && this.automationRate !== 'k-rate') dear.add(act); return setTargetAtTime.apply(this, a); });
+    const hears = (all) => new Proxy({}, { get: (o, k) => (/[sS]ide$/.test(k) ? 0 : k === 'calm' ? 1 : k === 'gust' ? 0.3 : all) });
+    for (act of ['jungle', 'mire', 'shore', 'coast']) {
+      const c = new OfflineAudioContext(2, 128, 16000), A = new Ambience(c, c.destination); t = 0; Object.defineProperty(c, 'currentTime', { get: () => t }); bus = A.bus.gain; A.once = () => false;
+      const mean = (h, secs) => { let n = 0; for (let i = 0; i < secs * 10; i++) { t += 0.1; A.update(0.1, { act, off: false, boss: false, intensity: 0, paused: false, dawn: 0, hears: h }, HERE); n += W.at(A.bus).size; } return Math.round(n / secs / 10); };
+      mean(hears(1), 20); mean(hears(0), 10); got[act] = [mean(hears(0), 120), mean(hears(1), 120)];   // (parts plugged in, on average; first all that there is comes and goes again)
+    }
+    return ok(Object.values(got).every(([open, all]) => open <= 100 && all <= 200) && !W.slow && !dear.size, { got, slow: W.slow, dear: [...dear] });
+  },
+});
+
 // ---- acts 1 to 4: a recorded bed with the game's drums on its beat (song-track.js TRACKS, music.js `kit`)
 const BEDS = ['act1', 'act2', 'act3', 'act4'];
 

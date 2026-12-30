@@ -2081,7 +2081,7 @@ function pacingReadout() {
     + (lightSlots ? ` | lamps ${lightSlots.lit().length}/${lightSlots.lamps.length}` : '')
     + (last ? ` | last: ${last.why} ${last.scale}` : '');
 }
-window.pacing = { pacer, governor, lightSlots, field };
+window.pacing = { pacer, governor, lightSlots, field, skips };
 
 // The graphics chip resetting (iOS backgrounding, out of GPU memory): pause, rebuild, resume
 const gpu = recoverGpu({ renderer, scene, camera, gfx, prepare: () => { later.stop(); return prepareGraphics(nextTask); }, pause: () => { if (document.pointerLockElement) document.exitPointerLock(); pause(); } });

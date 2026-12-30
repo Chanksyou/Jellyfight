@@ -76,6 +76,7 @@ the new world's four Bosses the same way, `TRACKS['music-…']` (`boss-tanglecro
 `src/stillclaw-rise.js`,
 `src/farbell-tide.js`), stories `sound/<kind>-fights-over-its-own-recorded-loop`;
 the Boss Warning dip covers the music bus.
+The reverb and the echo (`rooms` in `src/music.js`) are plugged in only while something is heard in them, story `sound/the-musics-hall-and-echo-rest`.
 Stories `sound/act-drums-land-on-the-bed-beat`, `sound/acts-explore-over-recorded-beds`, `sound/each-boss-fights-over-its-own-recorded-loop` Under the death and win screens `musicState` keeps the act's bed hushed (`hush`, `--end-music-level`) and muffled (`muffle`);
 Music Off stays silent.
 Story `payoff/end-screens-keep-the-bed-very-quiet-and-muffled`
@@ -93,7 +94,8 @@ All synthesized, nothing downloads.
 It plays through the master (the Sound setting is its volume), steps back under bugs and a Boss, and is silent in the Encore's arena.
 Act 4 shares act 1's list;
 rain (act 1 only) is one more layer in `BEDS[1]`.
-Stories `sound/ambience-*`
+A sound costs a phone work for as long as it is plugged in, heard or not: a layer out of doors is `near` or `asNeeded` (put away and unplugged once out of hearing), a filter that is silent most of the time is `rarely`, and a slow swell is `byHand`, never an oscillator on a gain.
+Stories `sound/ambience-*`, `sound/a-lands-bed-is-light-on-a-phone`
 
 ## iPhone sound with the silent switch on (Settings > Sound on silent)
 
