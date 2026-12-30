@@ -74,8 +74,11 @@ story('shore/the-fry-slip-away-and-come-back', {
     stand(b.x + 0.7, b.z); step(30); const before = here(); let climbing = 0, apart = 0;
     walk(b.x, b.z, 40); for (let n = 0; n < 12; n++) { walk(b.x + 0.05 * Math.cos(n), b.z + 0.05 * Math.sin(n), 10); } const gone = own.length - here(), lower = own.every((f) => f.b === i || Q.basins[f.b].y < b.y);
     walk(b.x + 0.75, b.z + 0.2, 60); for (let n = 0; n < 200; n++) { step(6); const up = own.filter((f) => f.mode === 2).length; climbing = Math.max(climbing, up); apart += up > 0; if (here() === own.length) break; } const back = here();
-    walk(b.x + 0.4 * b.r, b.z, 40); step(60 * 24); const P = G().player.position, back2 = fry.filter((f) => f.b === i && !f.mode), beside = back2.filter((f) => Math.hypot(f.x - P.x, f.z - P.z) < 0.07).length;
-    return ok(before === own.length && gone === own.length && lower && back === own.length && apart > 3 && back2.length >= 2 && beside === 0, { shoal: own.length, before, gone, lower, back, climbing, apart, with: back2.length, beside });
+    let near = 0;
+    // how much of ten seconds they spend by a jelly that has kept still in their basin (one look would hang on where each is in its round); then the same in it made as small as the smallest
+    const beside = () => { walk(b.x + 0.4 * b.r, b.z, 40); step(60 * 24); const P = G().player.position; let by = 0, all = 0; for (let n = 0; n < 40; n++) { step(15); const now = fry.filter((f) => f.b === i && !f.mode); near = now.length; all += now.length; by += now.filter((f) => Math.hypot(f.x - P.x, f.z - P.z) < 0.07).length; } return r3(by / Math.max(1, all)); };
+    const wide = beside(), { r, edge } = b, less = Math.min(1, 0.144 / r); b.r *= less; b.edge = (a) => edge.call(b, a) * less; const small = beside(); b.r = r; b.edge = edge;
+    return ok(before === own.length && gone === own.length && lower && back === own.length && apart > 3 && near >= 2 && wide < 0.05 && small < 0.05, { shoal: own.length, before, gone, lower, back, climbing, apart, with: near, r: r3(r), wide, small });
   },
 });
 
