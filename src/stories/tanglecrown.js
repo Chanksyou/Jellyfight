@@ -1,13 +1,13 @@
 // Stories: the Tanglecrown (src/tanglecrown.js, src/tanglecrown-model.js), the test jungle's Boss, fought in its Hollow
 // (src/jungle-hollow.js), on jungle number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
-import { PLAYER } from '../events.js';
+import { PLAYER, bus } from '../events.js';
 import { CONTENT } from '../content.js';
 import { LOOK } from '../look.js';
 import { tapR } from '../jungle-hollow.js';
 import { HEAD, LIGHTS, SEG, girth } from '../tanglecrown-model.js';
 import { DEATHS_KEY, remember } from '../deaths.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, hop, ok, record, shownWarnings, startTangle, step, story, stub, swim, tangleFight, tangleHold, tp, uncoil } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, holdJelly, hop, ok, record, shownWarnings, startTangle, step, story, stub, swim, tangleFight, tangleHold, tp, uncoil } from './kit.js';
 
 const SK = () => CONTENT.bosses.tanglecrown.skills;
 const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source === 'boss' && (!what || d.from === 'tanglecrown-' + what));
@@ -217,6 +217,15 @@ tcStory('can-be-dodged', 'Every attack of its can be dodged by a jelly with +30%
     if (r.knows || !r.still) bad.push(name + (raw ? ' raw' : ''));
   }
   return ok(!bad.length, { bad, ...out });
+});
+
+tcStory('a-stun-breaks-nothing', 'Stunned over and over while the jelly stands still, it goes on: its body stays whole through a Strike, a Treefall, a Noose, a Charge and a Slam.', () => {
+  const bad = [], done = [];
+  for (const name of ['strike', 'fell', 'noose', 'charge', 'slam']) {
+    const B = tangleFight(), id = G().enemies.list.find((e) => e.proxy === B).id; startTangle(name, B); holdJelly();
+    step(60 * 14, () => { if (Math.floor(B.t) % 2 === 0) bus.emit('status_applied', { targetId: id, status: 'stun', duration: 1 }); if (![B.hd.x, B.hd.y, B.hd.z, B.ran?.x ?? 0].every(Number.isFinite)) bad.push(name); return B.state !== name; }); if (B.state !== name) done.push(name);
+  }
+  return ok(!bad.length && done.length === 5, { bad: [...new Set(bad)], done });
 });
 
 tcStory('fights-in-combos-on-the-beat', "It fights in the combos its content writes: an attack that isn't a combo's last runs straight on into the next, only the last leaves it open, and every bite, fall, squeeze and slam lands on a beat or half beat of the fight's own song.", () => {

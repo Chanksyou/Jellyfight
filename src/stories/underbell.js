@@ -221,16 +221,26 @@ ubStory('can-be-dodged', 'Fall, Drum, Toll, Close, Turn, Drop, Reach, Pulse and 
   return ok(!bad.length, { bad, ...out });
 });
 
-ubStory('fights-in-combos-on-the-beat', "In each part she plays her combos in the order they are written, each attack running straight on into the next, and lies open after the last; every blow of Fall, Drum, Turn and Reach lands on a beat or half beat of the fight's own song.", () => {
+ubStory('fights-in-combos-on-the-beat', "In each part she plays her combos in the order they are written, each attack running straight on into the next, and lies open after the last; every blow of Fall, Drum, Turn and Reach lands on a beat or half beat of the fight's own song, and Drum never lights her middle and her rim at once.", () => {
   const out = {}, bad = [], { run } = G(), PARTS = Object.values(CONTENT.bosses.underbell.combos);
   for (const part of [1, 2, 3]) {
     const B = underFight({ part }); stub(run, 'song', null);      // (the beats counted in the fight's own time: a song another story left playing runs in real time)
     const go = B.go, seen = [], want = PARTS[part - 1].flatMap((c) => c.map(([what]) => (what === 'kept' ? 'keep' : what)).concat(c.at(-1)[0] === 'limp' ? [] : ['limp'])); underHold(B, [0.62, 0.9, 0.5][part - 1], 0.4); B.go = function (s) { seen.push(s); return go.call(this, s); }; B.goOn();
-    let was = 0, off = 0, blows = 0, idle = 0, still = 0; const down = () => (B.state === 'fall' ? (B.falls || []).filter((F) => F?.down).length : B.state === 'drum' ? (B.blows || []).filter((b) => b.done).length : B.state === 'reach' ? (B.stabs || []).filter((s) => s.down).length : B.state === 'spokes' && B.lurches ? B.lurches.filter((l) => l.at <= B.st).length : 0);
-    step(60 * 90, () => { const n = B.st < 0.3 ? 0 : down(); if (n > was) { const by = abs(run.beat * 2 - Math.round(run.beat * 2)) / 2 * 60 / run.enemies.bpm; blows++; off = max(off, by); } was = n; still = B.open || B.warn.length || B.waves.some((w) => w.on) || B.seeds.length || B.kept.busy ? 0 : still + 1; idle = max(idle, still); return seen.length > want.length; });
-    const r = out[part] = { played: seen.slice(0, want.length).join(' '), blows, off: r3(off), idle: r3(idle / 60), bpm: run.enemies.bpm }; if (r.played !== want.join(' ') || off > 0.035 || part < 3 && !blows || idle > 60 * 1.8) bad.push(part);
+    let was = 0, off = 0, blows = 0, idle = 0, still = 0, lit = 0; const down = () => (B.state === 'fall' ? (B.falls || []).filter((F) => F?.down).length : B.state === 'drum' ? (B.blows || []).filter((b) => b.done).length : B.state === 'reach' ? (B.stabs || []).filter((s) => s.down).length : B.state === 'spokes' && B.lurches ? B.lurches.filter((l) => l.at <= B.st).length : 0);
+    step(60 * 90, () => { if (B.state === 'drum') lit = max(lit, B.blows?.filter((b) => b.m).length ?? 0); const n = B.st < 0.3 ? 0 : down(); if (n > was) { const by = abs(run.beat * 2 - Math.round(run.beat * 2)) / 2 * 60 / run.enemies.bpm; blows++; off = max(off, by); } was = n; still = B.open || B.warn.length || B.waves.some((w) => w.on) || B.seeds.length || B.kept.busy ? 0 : still + 1; idle = max(idle, still); return seen.length > want.length; });
+    const r = out[part] = { played: seen.slice(0, want.length).join(' '), blows, off: r3(off), idle: r3(idle / 60), lit, bpm: run.enemies.bpm }; if (lit > 1 || r.played !== want.join(' ') || off > 0.035 || part < 3 && !blows || idle > 60 * 1.8) bad.push(part);
   }
   return ok(!bad.length, { bad, ...out });
+});
+
+ubStory('a-stun-breaks-nothing', 'Stunned over and over while the jelly stands still, she goes on: her arms stay whole through Fall, Drum, Turn, Reach and Pulse. Chill slows an attack of hers by a tenth.', () => {
+  const bad = [], secs = {};
+  for (const [name, part] of [['fall', 1], ['drum', 1], ['spokes', 2], ['reach', 2], ['pulse', 3]]) {
+    const B = underFight({ part }), { enemies } = G(), id = enemies.list.find((e) => e.proxy === B).id; holdJelly(); B.go(name);
+    through(B, 60 * 12, () => { if (Math.floor(B.t) % 2 === 0) bus.emit('status_applied', { targetId: id, status: 'stun', duration: 1 }); if (!B.model.arms.every((A) => A.x.every(Number.isFinite))) bad.push(name); });
+  }
+  for (const cold of [false, true]) { const B = underFight(), { enemies } = G(), id = enemies.list.find((e) => e.proxy === B).id; holdJelly(); B.go('drum'); let n = 0; through(B, 60 * 12, () => { n++; if (cold) bus.emit('status_applied', { targetId: id, status: 'chill', duration: 1 }); }); secs[cold ? 'chilled' : 'plain'] = r3(n / 60); }
+  return ok(!bad.length && secs.chilled > secs.plain * 1.05, { bad: [...new Set(bad)], ...secs });
 });
 
 ubStory('starts-an-attack-once', 'However uneven the frames, each attack and change of hers starts once: with a second frame longer than the first she makes the same marks and sounds as with even ones.', () => {
