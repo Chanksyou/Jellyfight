@@ -38,7 +38,7 @@ export const SOFT_EDGE = { alphaToCoverage: true, blending: THREE.CustomBlending
 export const SKINS = { leaf: 0, blade: 1, cap: 2, moss: 3, stipe: 4, hide: 5, shell: 6, puff: 7 };   // (from stipe on: photo scans, jungle-textures.js scannedSkins)
 const bow = (a) => 1.75 * a - 0.45 * a * a;      // how a side vein curves up toward the tip
 function skinPicture() {
-  const n = 256, random = rng(41), f = noise(rng(78)), scans = scannedSkins() || [], d = new Uint8Array(n * n * 4 * (4 + scans.length)), clamp = (x) => Math.max(0, Math.min(1, x)), step = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+  const n = 256, random = rng(41), f = noise(rng(78)), { leaf, skins: scans } = scannedSkins() || { skins: [] }, d = new Uint8Array(n * n * 4 * (4 + scans.length)), clamp = (x) => Math.max(0, Math.min(1, x)), step = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
   // scattered points in nx x ny squares, tiling: [how far to the nearest, how much farther to the next, the nearest's number, and which way it lies (2)]
   const cells = (nx, ny) => {
     const P = Float32Array.from({ length: nx * ny * 3 }, random), out = new Float64Array(5), by = new Float64Array(27);
@@ -89,6 +89,7 @@ function skinPicture() {
     },
     ...scans,
   ];
+  if (leaf) draw[0] = leaf;
   const H = new Float32Array(n * n);
   draw.forEach((at, k) => {
     const o = k * n * n * 4;
@@ -110,7 +111,7 @@ export function jungleUniforms(weave) {
   return {
     uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uWake: { value: new THREE.Vector2(1e3, 1e3) }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.05), uJellySoft: { value: new THREE.Vector2(...LOOK.nums('jungle-jelly-soft', [0.014, 0.2])) },
     uWeave: { value: weave.texture }, uLand: { value: null }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uBank: { value: null }, uNoise: { value: noisePicture() }, uSkins: { value: skinPicture() },
-    uLies: { value: new THREE.Vector4(loadScans.has('land') ? LOOK.num('jungle-lie', 1) : 0, 1 / LOOK.num('jungle-lie-size', 0.5), LOOK.num('jungle-lie-dip', 0.45), LOOK.num('jungle-lie-relief', 0.8)) },
+    uLies: { value: new THREE.Vector4(loadScans.has('jungle') ? LOOK.num('jungle-lie', 1) : 0, 1 / LOOK.num('jungle-lie-size', 0.6), LOOK.num('jungle-lie-dip', 0.45), LOOK.num('jungle-lie-relief', 0.8)) },
     uSurface: { value: new THREE.Vector3(...LOOK.nums('jungle-surface', [0.68, 0.65, 0.45])) },
     uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#95a1aa'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
     uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uCorruptEdge: c('jungle-corrupt-edge', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
@@ -137,7 +138,7 @@ vec3 forestAir(vec3 ray) {
   return mix(uForestShade, uForestLight, glow * glow);
 }
 `;
-// How moss lies on real ground: in clumps, thin over the dips between them, dry and gold on top. It is the soil's photo scan read large (jungle-textures.js, picture 1), by the
+// How moss lies on real ground: in clumps, thin over the dips between them, dry and gold on top. It is a photo scan of a mossy forest floor (jungle-textures.js, picture 4), read by the
 // ground and by the pile of moss round the jelly alike, so that the one runs on into the other. Needs uDetail
 export const LIES = /* glsl */`
 uniform vec4 uLies;       // how much of it there is, repeats a metre, how high the dips reach, how strong its slopes are
@@ -206,6 +207,11 @@ uniform vec4 uSway;       // beside the jelly: how far it bows, how much leaf by
 uniform vec2 uRing;       // once let go: how fast it swings, and how far
 uniform float uBend, uTall, uPosed, uPetals, uNod;
 uniform vec2 uFar;        // how far off the first of its kind are gone, and the last (each at a distance of its own, by its number)
+#ifdef SCANNED
+  #define LEAF 1.0          // (how many times a leaf's picture is laid along it: the scan is all of one, the drawn one three of its veins)
+#else
+  #define LEAF 7.0 / 3.0
+#endif
 uniform vec2 uSkin;       // which skin its coloured parts have, and its pale ones (SKINS)
 centroid varying vec2 vUv2;
 centroid varying vec3 vTint, vBelow, vN, vV, vJ;
@@ -313,7 +319,7 @@ void main() {
   vLit = vec4(shade * char * (1.0 - 0.42 * inShade), canopy(at.xz) * shade * char * (1.0 - 0.9 * inShade), (position.xz + position.y * vec2(0.37, 0.61)) * 0.3 / uTall + seed * 3.0);
   vSkin.z = aMat.y > 0.5 ? uSkin.x : uSkin.y;
   // (a cap or a cushion is wrapped from above, let out where its sides fall away; their normals point inward as they are wound)
-  vSkin.xy = vSkin.z > 1.5 ? (position.xz - normalize(normal.xz + 1e-5) * (vSkin.z > 2.5 ? 0.006 * (1.0 - aUv.y) : 0.014 * aUv.y * aUv.y)) * (vSkin.z > 2.5 ? 75.0 : 26.0) + seed : aUv * vec2(1.0, vSkin.z > 0.5 ? 2.0 : 7.0 / 3.0);
+  vSkin.xy = vSkin.z > 1.5 ? (position.xz - normalize(normal.xz + 1e-5) * (vSkin.z > 2.5 ? 0.006 * (1.0 - aUv.y) : 0.014 * aUv.y * aUv.y)) * (vSkin.z > 2.5 ? 75.0 : 26.0) + seed : aUv * vec2(1.0, vSkin.z > 0.5 ? 2.0 : LEAF);
   if (vSkin.z > 3.5) vSkin.xy = vSkin.z > 6.5 ? (position.xz + normal.xz * 0.012 * (1.0 - abs(normal.y))) * 26.0 + seed : aUv;   // (a scan: laid on as its part says, or on a cap from above)
   vTint = mix(uPale, mix(uTintA, uTintB, fract(seed * 3.7)), aMat.y) * (0.78 + 0.44 * fract(seed * 7.3));
   if (uPosed < 0.5) vTint *= 0.86 + 0.28 * own;
@@ -447,6 +453,9 @@ void main() {
   float pale_ = leafy * max(uMark.x * smoothstep(freckle, freckle * 0.6, length(fract(dot_) - 0.5 - (fleck.xy - 0.5) * 0.4) + 0.12 * (mark.b - 0.5)) * step(0.3, fleck.y), uMark.y > 0.0 ? uMark.y * smoothstep(0.55, 0.3, across + 0.25 * skin.b) : -uMark.y * smoothstep(0.55, 0.8, across + 0.25 * mark.g));
   tint = mix(tint, tint * 0.6 + dot(tint, vec3(0.8)) * vec3(0.9, 1.0, 0.8), pale_);
   tint = mix(tint, vec3(0.16, 0.1, 0.05), 0.8 * bitten);
+  #ifdef SCANNED
+    tint *= mix(vec3(1.0), mix(vec3(0.72, 0.92, 1.0), vec3(1.3, 1.12, 0.78), skin.b), leafy * (1.0 - step(0.5, vSkin.z)));   // (a leaf is deeper between its veins, and yellower along them)
+  #endif
   vec3 col = tint * mix(1.0, 0.25 + 1.5 * skin.b, 0.5 + 0.5 * near) * (0.75 + 0.5 * mark.g);
   // its light, on the face seen and, through a leaf, from behind
   float d2 = dot(vJ, vJ), m = dot(n, uMoonDir), jn = dot(n, vJ) * inversesqrt(d2 + 1e-6), thin = leafy * uThrough;
@@ -487,7 +496,7 @@ export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4
   if (scan && loadScans.has('land')) skin = scan;
   return new THREE.ShaderMaterial({
     name: posed ? 'jungle animal' : 'jungle plant', vertexShader: LIVING_VERTEX, fragmentShader: LIVING_FRAGMENT, side: THREE.DoubleSide,
-    ...(cut && SOFT_EDGE), defines: { ...(shared.uForestWay && { FOREST: 1 }), ...(cut && { CUT: CUTS[cut] }), ...((stands ?? tall >= 0.06) && !hang && !posed && { STANDS: 1 }), ...(walks && { WALKS: 1 }) },
+    ...(cut && SOFT_EDGE), defines: { ...(loadScans.has('jungle') && { SCANNED: 1 }), ...(shared.uForestWay && { FOREST: 1 }), ...(cut && { CUT: CUTS[cut] }), ...((stands ?? tall >= 0.06) && !hang && !posed && { STANDS: 1 }), ...(walks && { WALKS: 1 }) },
     uniforms: { ...shared, uHaze: shared.uViewHaze || shared.uHaze, uTintA: c(tint[0]), uTintB: c(tint[1]), uPale: c(pale), uGlow: c(glow), uOpen: { value: new THREE.Vector4(...open) }, uVeins: { value: new THREE.Vector2(...veins) }, uBend: { value: bend }, uTall: { value: tall }, uFar: { value: new THREE.Vector2(1, 1) }, uSheen: { value: sheen }, uSkin: { value: new THREE.Vector2(...skin.map((k) => SKINS[k])) }, uPosed: { value: posed ? 1 : 0 }, uPairs: { value: pairs }, uPetals: { value: petals }, uMark: { value: new THREE.Vector4(spots, stripe, posed ? 0 : dew, Math.round(tall / 0.3 / 0.0065)) }, uSway: { value: new THREE.Vector4(...sway) }, uRing: { value: new THREE.Vector2(...ring) } },
   });
 }
@@ -517,7 +526,7 @@ uniform vec3 uMossA, uMossB, uSoilA, uSoilB, uBarkA, uBarkB;
 varying vec3 vAt, vN;
 varying float vBark;
 varying vec2 vGrain;
-uniform highp sampler2DArray uDetail;     // jungle-textures.js: slope, how light, how high; moss, soil, rock, bark
+uniform highp sampler2DArray uDetail;     // jungle-textures.js: slope, how light, how high; moss, soil, rock, bark, how moss lies
 uniform float uSink;      // how deep it looks (m)
 uniform vec4 uClose;      // the detail: how big its pictures are (repeats a metre), how strong its tone and its slopes, and how far off it is gone (m)
 float rough(vec2 p) { vec4 a = texture2D(uNoise, p * 1.7), b = texture2D(uNoise, p * 7.1); return a.g * 0.45 + b.g * 0.35 + b.b * 0.2; }
@@ -587,7 +596,7 @@ void main() {
   }
   // how it lies (LIES): from higher up than the sprigs can be told apart, this is what shows
   vec4 lie = vec4(0.0, 0.0, 0.5, 1.0); float lies = lieHere(n.y) * (1.0 - vBark) * (1.0 - smoothstep(uClose.w * 1.5, uClose.w * 3.0, far));
-  if (lies > 0.0) { lie = read(1.0, lieAt(vAt.xz, broad, drift), stepX.xz * uLies.y, stepY.xz * uLies.y); moss *= mix(vec3(1.0), lieTint(lie.b), lies); bump += vec3(lie.x, 0.0, lie.y) * lies * uLies.w; }
+  if (lies > 0.0) { lie = read(4.0, lieAt(vAt.xz, broad, drift), stepX.xz * uLies.y, stepY.xz * uLies.y); moss *= mix(vec3(1.0), lieTint(lie.b), lies); bump += vec3(lie.x, 0.0, lie.y) * lies * uLies.w; }
   float bare = clamp(0.5 * lies * dipAt(lie.a) + steep * 1.15 + worn + bar * 1.4 + 0.5 * smoothstep(0.6, 0.75, texture2D(uNoise, q * 0.9 + 0.3).g), 0.0, 1.0);
   bare = mix(bare, 1.0 - smoothstep(0.55, 0.9, n.y + 0.5 * (broad - 0.5)), vBark);
   soil = mix(soil, bark, vBark);

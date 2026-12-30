@@ -200,7 +200,7 @@ varying vec2 vAir;
 void main() {
   #include <logdepthbuf_fragment>
   // sprigs a few millimetres apart, in cushions; far off they blur into an even pile, so nothing glitters
-  vec2 sprig = texture2D(uSprigs, vPlace.xy * ${(1 / TILE).toFixed(3)} + 0.35 * vec2(1.0, -1.0) * vPlace.w * 0.12).rg; vec4 tuft = texture2D(uNoise, vPlace.xy * 2.7), lie = texture(uDetail, vec3(vLie.xy, 1.0));
+  vec2 sprig = texture2D(uSprigs, vPlace.xy * ${(1 / TILE).toFixed(3)} + 0.35 * vec2(1.0, -1.0) * vPlace.w * 0.12).rg; vec4 tuft = texture2D(uNoise, vPlace.xy * 2.7), lie = texture(uDetail, vec3(vLie.xy, 4.0));
   float up = vPlace.z * left(texture2D(uPaint, onMap(vPlace.xy)), tuft) * (0.5 + 0.9 * smoothstep(0.3, 0.7, tuft.g)) * (1.0 - 0.8 * vLie.z * dipAt(lie.a)), stands = up * (0.15 + 1.35 * sprig.r) - 0.03;
   float a = clamp((stands - vPlace.w) / max(fwidth(stands), 1e-4) + 0.5, 0.0, 1.0);
   if (a < 0.4) discard;

@@ -126,7 +126,7 @@ function pack(d, from, H, T, deep) {
 
 // Photo scans of real ground (assets/textures/*-scans.webp, made by tools/land-scans.py: a row each, how light on the left, how high on the right),
 // read before a land is grown: [how steep each is (land-scans.py prints it)]
-const SCANS = { land: [1.4, 4.91, 2.79], shore: [3.25], coast: [1.26, 7.53, 4.95] };      // (land: the soil, the rock and the bark of the jungle and the bog)
+const SCANS = { land: [1.4, 4.91, 2.79], shore: [3.25], coast: [1.26, 7.53, 4.95], jungle: [1.69, 1.23] };      // (land: the soil, the rock and the bark of the jungle and the bog; jungle: how its moss lies, and a leaf)
 const read = {};
 export async function loadScans(...lands) {
   await Promise.all(lands.map(async (land) => {
@@ -140,7 +140,7 @@ export async function loadScans(...lands) {
   }));
 }
 
-// The same scans as the skin of a plant and an animal close up (skinPicture in jungle-shader.js, in the order of SKINS from `stipe` on): each gives how high, how light and how veined
+// The same scans as the skin of a plant and an animal close up (skinPicture in jungle-shader.js, in the order of SKINS from `stipe` on; and `leaf`, the leaf's): each gives how high, how light and how veined
 // it is at x, y (0..1). A scan is read as a crop of itself; the shape of what it lies on (a shell's plates, a cap's cracks) is drawn. Null without the scans
 export function scannedSkins() {
   if (!read.land) return null;
@@ -148,7 +148,13 @@ export function scannedSkins() {
   // (px between: read soft, or a crop shows its pixels)
   const at = (P, x, y) => { x = x * n + 960; y = y * n + 960; const i = x | 0, j = y | 0, u = x - i, v = y - j, a = j % n * n, b = (j + 1) % n * n, c = i % n, d = (i + 1) % n; return (P[a + c] * (1 - u) + P[a + d] * u) * (1 - v) + (P[b + c] * (1 - u) + P[b + d] * u) * v; };
   const fold = (y) => 1 - Math.abs(1 - 2 * y);   // (there and back, so it joins up with itself)
-  return [
+  let leaf = null;
+  if (read.jungle) {   // half a leaf, from its midrib out and from its stalk to its tip: its veins stand up, pale, and the skin between them is blistered
+    const H = new Float32Array(n * n), T = new Float32Array(n * n); read.jungle[1][0](0, H, T); for (let k = 0; k < T.length; k++) T[k] = 2 * T[k] / (1 + T[k]);
+    const px = (P, x, y) => { x = Math.max(0, Math.min(n - 1.001, x * n - 0.5)); y = Math.max(0, Math.min(n - 1.001, y * n - 0.5)); const i = x | 0, j = y | 0, u = x - i, v = y - j, o = j * n + i; return (P[o] * (1 - u) + P[o + 1] * u) * (1 - v) + (P[o + n] * (1 - u) + P[o + n + 1] * u) * v; };
+    leaf = (x, y) => { const h = px(H, x, y), t = px(T, x, y); return [0.6 * h + 0.8 * t, 0.44 + 2.0 * (t - 0.5) + 0.2 * h, 0.75 * h]; };
+  }
+  return { leaf, skins: [
     // a mushroom's stalk: the bark's fibres, run up it
     (x, y) => { const u = 0.1 + y * 0.9, v = 0.05 + x * 0.42, h = at(bark.H, u, v); return [0.55 * h, 0.2 + 0.36 * h + 0.5 * (at(bark.T, u, v) - 0.5), 0]; },
     // a tortoise's hide: the gravel's round stones, as scales, with the bark's folds across them
@@ -172,14 +178,14 @@ export function scannedSkins() {
       const u = 0.03 + x * 0.66, v = 0.42 + fold(y) * 0.34, h = at(bark.H, u, v), g = at(soil.H, x * 0.6, fold(y) * 0.6), t = at(bark.T, u, v), crack = smooth(0.6, 0.26, h) * smooth(0.2, 0.5, 0.3 + 0.5 * at(rock.H, x * 0.3, fold(y) * 0.3));
       return [1.3 * (1 - crack) + 0.6 * h + 0.35 * g, Math.max(0.05, 0.2 + 1.3 * (t - 0.45) + 0.3 * (g - 0.35)) * (1 - crack) + 0.76 * crack, 0.4 * crack];
     },
-  ];
+  ] };
 }
 
 loadScans.wait = 5000;                                // ms: a stalled network must not hold the loading screen
 loadScans.has = (land) => !!read[land];      // (for stories)
 
-// moss, soil, rock, bark: the moss is drawn, the rest scanned. The ones drawn above stand in if the scans aren't there (?scans=0, or the file can't be had)
-export const landDetail = (scans = read.land) => layers([[moss, 3.2], ...(scans || [[soil, 3], [rock, 3], [bark, 3.2]])]);
+// moss, soil, rock, bark, and in the jungle how its moss lies (LIES in jungle-shader.js): the moss's sprigs are drawn, the rest scanned. The ones drawn above stand in if the scans aren't there (?scans=0, or the file can't be had)
+export const landDetail = (scans = read.land) => layers([[moss, 3.2], ...(scans || [[soil, 3], [rock, 3], [bark, 3.2]]), ...(scans && read.jungle ? [read.jungle[0]] : [])]);
 // the scans of the salt shore (salt) or the coast (sand, black rock, sandstone), for GRIT; without them, nothing: as light as it was, and flat
 const plain = [(_, H, T) => { H.fill(0.5); T.fill(1 / 3); }, 1];
 export const gritUniforms = (land, scans = read[land]) => ({ uGrit: { value: layers(scans || SCANS[land].map(() => plain)) }, uGritLook: { value: new THREE.Vector4(...LOOK.nums(`${land}-grit`, [6, 0.9, 1, 1.3])) } });

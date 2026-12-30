@@ -1181,7 +1181,7 @@
   --jungle-soil-a: #2a221e;      --jungle-soil-b: #786454;       /* the banks' bare soil */
   --jungle-bark-a: #2b211c;      --jungle-bark-b: #8a7058;       /* the Heartroots */
   --jungle-detail-size: 0.1;    --jungle-detail-tone: 0.95;     --jungle-detail-relief: 1.6;   --jungle-detail-deep: 0.007;   --jungle-detail-far: 1.1;   /* the ground, rock and bark close up: how big a picture lies on it (m), how strong its light and dark and its bumps are (0 none), how deep it looks (m), and how far off it is gone (m) */
-  --jungle-lie: 1;   --jungle-lie-size: 0.5;   --jungle-lie-dip: 0.45;   --jungle-lie-relief: 0.8;   /* how the moss lies, in clumps with bare ground in the dips, from a photo scan: how much of it there is (0 none), how big a picture is (m), how high the dips reach (0..1), how strong its slopes are */
+  --jungle-lie: 1;   --jungle-lie-size: 0.6;   --jungle-lie-dip: 0.45;   --jungle-lie-relief: 0.8;   /* how the moss lies, in clumps with bare ground in the dips, from a photo scan of a forest floor: how much of it there is (0 none), how big a picture is (m), how high the dips reach (0..1), how strong its slopes are */
   --jungle-moss-pile: 0.006;             /* how high the moss stands round the jelly (m; 0 none) */
   --jungle-moss-pile-light: 1;           /* how light that moss is: set so its patch is no darker than the ground it runs out into, or it shows as a disc */
   --jungle-litter-a: #4a3524;    --jungle-litter-b: #a5814c;     --jungle-litter-cup: #a87a55;   /* fallen leaves and husks, dark to pale, and the cup fungi (never red: that is the bugs') */
