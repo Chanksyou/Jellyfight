@@ -345,6 +345,8 @@ Its attacks and its voice (`RECORDED` in the same file) are recordings laid over
 the rest is synthesised only.
 The recordings are the `boss-farbell` pack in `tools/sounds.json`.
 How such a sound is layered: [Designing combat sounds](../combat-sound-design.md).
+`record` in `src/recorded.js` lays them, here and for the Holdfast, the Broodkeeper and the Nightmantle (packs `elite-holdfast`, `elite-broodkeeper`, `elite-nightmantle`;
+stories `coast/elite-…` in `src/stories/recorded.js`).
 Stories `coast/farbell-sound…` in `src/stories/farbell-sound.js` hold its levels, lengths and that no two Warnings are alike.
 Its last body, the standing water, is `src/farbell-sea.js`
 

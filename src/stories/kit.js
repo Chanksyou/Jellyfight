@@ -17,7 +17,7 @@ import { STAGES } from '../stages.js';
 import { hostile, TeleMaterial, VolumeMaterial } from '../vfx.js';
 import { juice } from '../juice.js';
 import { LOOK } from '../look.js';
-import { cueLog, freeVoices, sfx } from '../sfx.js';
+import { audio, cueLog, freeVoices, loadPack, setMuted, sfx, takeFrom, unlock, wantPacks } from '../sfx.js';
 import { ATTACKS as ELITE_ATTACKS } from '../elites.js';
 import { ATTACKS as VACUUM_ATTACKS } from '../vacuum.js';
 import { ATTACKS as CLOG_ATTACKS } from '../clog.js';
@@ -1299,3 +1299,13 @@ export const scannedGround = (land, material, many) => ({
     return ok(loadScans.has(land) && worn.depth === many && seen.every((q) => Math.abs(q.light - 127) < 8 && q.steep > 5), { came: loadScans.has(land), seen });
   },
 });
+
+// A story about a sound that has recordings laid over it (recorded.js) comes twice: as it is until its pack is in, and with it in (`-recorded`). `role`: one that the pack has.
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+export const until = async (is) => { for (let i = 0; i < 200 && !is(); i++) await wait(50); return is(); };
+export const letGo = async (...roles) => { setMuted(false); await Promise.race([wantPacks(), wait(3000)]); return until(() => !roles.some((r) => takeFrom(r))); };   // (let go of, in or still on its way, if a fight had asked for it; while sound is asleep no pack ever finishes, hence the race)
+export const fetchPacks = async (...packs) => { setMuted(false); unlock(); await until(() => audio()?.ctx.state === 'running'); return (await Promise.all(packs.map((p) => loadPack(p)))).every(Boolean); };
+export function bareAndRecorded(name, pack, role, def) {
+  story(name, { ...def, body: def.play, async play() { return await letGo(role) ? def.play() : ok(false, { bare: false }); } });
+  story(name + '-recorded', { ...def, body: def.play, about: 'With its recordings in: ' + def.about, async play() { return await fetchPacks(pack) ? def.play() : ok(false, { loaded: false }); } });
+}

@@ -2804,7 +2804,7 @@ export class Elites {
             jaw(c * 0.25);
           } else if (s < land) {
             const u = (s - wind) / Q.air;
-            if (!e.leapt) { e.leapt = true; sfx.wind(true); sfx.crocThump(0.5); this.fx.puff(surf.clone().setY(surf.y + 0.01), 0xdfe6ff, 0.05, 0.4); e.squash = 0.6; e.holder.rotation.y = Math.atan2(at.x - e.base.x, at.z - e.base.z); }   // the push off
+            if (!e.leapt) { e.leapt = true; sfx.crocLeap(); this.fx.puff(surf.clone().setY(surf.y + 0.01), 0xdfe6ff, 0.05, 0.4); e.squash = 0.6; e.holder.rotation.y = Math.atan2(at.x - e.base.x, at.z - e.base.z); }   // the push off
             e.holder.position.lerpVectors(e.pounceFrom, at, u);
             g.position.y = Math.sin(u * Math.PI) * Q.leap;
             g.rotation.x = -0.35 * Math.cos(u * Math.PI);                       // nose up going up, down coming down
@@ -2858,7 +2858,7 @@ export class Elites {
             g.position.y = Math.abs(Math.sin((s / 0.3) * Math.PI)) * 0.012;
             g.rotation.x = 0.22 * k;
             g.rotation.z = (stamp % 2 ? 1 : -1) * 0.05;
-            if (stamp !== e.stamped) { e.stamped = stamp; this.fx.puff(surf.clone().setY(surf.y + 0.01), 0xf0d0c0, 0.03, 0.35); sfx.crocThump(0.5); }
+            if (stamp !== e.stamped) { e.stamped = stamp; this.fx.puff(surf.clone().setY(surf.y + 0.01), 0xf0d0c0, 0.03, 0.35); sfx.bullStamp(); }
           } else if (L.along < L.len) {
             if (!L.rushed) {   // off it goes: the release
               L.rushed = true; e.clearTele();

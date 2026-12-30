@@ -5,7 +5,8 @@ Read it before making or changing the sound of a Boss's, an Elite's, a bug's or 
 How a recording gets into the game (packs, budgets, voices, licences) is in [Sound](sound.md); what the owner wants to hear is in the [sound playbook](../../.claude/skills/task-sound-music/SKILL.md).
 
 The numbers marked *ours* are starting points worked out for this game, not published ones: no studio publishes its mix in dB.
-The worked example is the Farbell: `RECORDED` in `src/farbell-sound.js`, its pack `boss-farbell` in `tools/sounds.json`.
+The worked examples: for sounds played by position, the Farbell (`RECORDED` in `src/farbell-sound.js`, laid by `record` in `src/recorded.js`, its pack `boss-farbell` in `tools/sounds.json`);
+for `src/sfx.js`'s own, the Bull (`bullRush`, its pack `elite-bull`).
 
 ## Why a sound feels flat
 
@@ -89,8 +90,9 @@ Same layers, other materials: wet, soft and round where enemies are dry and hard
 Nobody can hear a story, so measure, then give the owner clips.
 1. Draw today's sound and the new one offline, at the game's own levels, and compare: peak, the loudest 50 ms, share of energy above 400 Hz, where the peak comes, what is left at 400-700 ms.
 2. A better sound is not a louder one: the loudest 50 ms stays within about 1 dB of today's for a blow, or say so.
+   Compare it with the fight's music too (its average is about -28 dB at the game's levels): on Dec 30 most Elite attacks were 10 to 25 dB under it, and the owner chose to bring them up by 0.6 of that gap, 10 dB at most, leaving the heaviest as they were.
 3. Clips: the attacks one by one, before then after; and a stretch of the fight with its music, before and after. The clip with music is the one that counts.
-4. Both ways: with the pack in, and without it (`twice` in `src/stories/farbell-sound.js`).
+4. Both ways: with the pack in, and without it (`bareAndRecorded` in `src/stories/kit.js`).
 
 ## Where this comes from
 

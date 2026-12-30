@@ -1,5 +1,5 @@
 // The Morrowstrand's small sounds: what its crabs, birds and fish do, its hazards as they come, and the sand and the water under the jelly. (What is always there, the sea
-// and the wind, is the bed: ambience.js `COAST`, `ONCE.coast`.) All of it is worked out here; there are no recordings. It plays as the shore's does, and through the same player (shore-sound.js).
+// and the wind, is the bed: ambience.js `COAST`, `ONCE.coast`.) All of it is worked out here, and only the Elites' have recordings over it (at the end). It plays as the shore's does, and through the same player (shore-sound.js).
 //
 //   bus.emit('coast_sound', { kind, pos, size })   kind: a name in SOUNDS; pos: where; size: 0..1, how hard, how big. A name it does not know is ignored
 import { ambienceLevel, aside, plink, tone } from './ambience.js';
@@ -8,6 +8,7 @@ import { FARBELL } from './farbell-sound.js';
 import { audio, isMuted } from './sfx.js';
 import { hiss, knock, outlet, rnd, sound } from './shore-sound.js';
 import { HOLDFAST } from './holdfast-sound.js';
+import { record } from './recorded.js';
 
 // a whistle that slides through `path` (Hz) in `dur` s
 const pipe = (c, out, t, path, dur, k) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(path[0], t); path.slice(1).forEach((f, i) => o.frequency.exponentialRampToValueAtTime(f, t + dur * (i + 1) / (path.length - 1))); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + dur * 0.3); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02); };
@@ -105,7 +106,7 @@ Object.assign(SOUNDS, {
       // it wakes: one low breath that slides up, and sinks
       'mantle-wake': { level: 0.05, reach: 12, gap: 1, long: 1.7, takes: 3, own: true, play(c, out, t, n, hard, take) { voice(c, out, n, t, [[58, 117, 104, 49], [65, 104, 124, 55], [52, 87, 98, 46]][take], 1.65, 0.9, 0.95, 6, [0.4, 0.6]); voice(c, aside(c, out, 0.3), n, t + 0.04, [[87, 185, 156, 73], [98, 156, 196, 82], [78, 131, 156, 69]][take], 1.55, 0.3, 0.9, 5, [0.4, 0.6]); hiss(c, out, n, t, 300, 900, 0.7, 1.6, 0.25, 0.6); } },
       // down into the sand: it closes over, soft and heavy; and up out of it: the burst, and a wing's flat of air
-      'mantle-under': { level: 0.07, reach: 8, gap: 0.3, long: 0.6, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [112, 126, 100][take]; tone(c, out, t + 0.04, f, f * 0.4, 0.5, 0.7); hiss(c, out, n, t, 1000, 170, 0.6, 0.8, 0.9, 0.09, 'lowpass'); hiss(c, out, n, t + 0.03, 1900 + 250 * take, 520, 0.7, 0.75, 0.45, 0.12); grains(c, out, n, t + 0.15, 4 + 2 * take, 0.35, 0.25, -1); } },
+      'mantle-under': { level: 0.07, reach: 8, gap: 0.3, long: 1.2, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [112, 126, 100][take]; tone(c, out, t + 0.04, f, f * 0.4, 0.5, 0.7); hiss(c, out, n, t, 1000, 170, 0.6, 0.8, 0.9, 0.09, 'lowpass'); hiss(c, out, n, t + 0.03, 1900 + 250 * take, 520, 0.7, 0.75, 0.45, 0.12); grains(c, out, n, t + 0.15, 4 + 2 * take, 0.35, 0.25, -1); } },
       'mantle-out': { level: 0.085, reach: 9, gap: 0.3, long: 0.6, takes: 3, own: true, play(c, out, t, n, hard, take) { const w = t + [0.13, 0.17, 0.1][take]; hiss(c, out, n, t, 320, 900, 0.7, 0.5, 0.7, 0.06, 'lowpass'); hiss(c, out, n, t, 1500, 2700, 0.5, 0.65, 0.6, 0.04); tone(c, out, w, 150 - 14 * take, 58, 0.26, 0.7); hiss(c, out, n, w, 850, 260, 0.7, 0.24, 0.9, 0.008); grains(c, out, n, w, 7 + 2 * take, 0.4, 0.3, -1); } },
       // under the sand and coming: a weight that rises, and the sand tearing over it
       'mantle-runs': { level: 0.085, reach: 11, gap: 0.5, long: 1.05, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [52, 58, 47][take]; voice(c, out, n, t, [f, f * 1.2, f * 2], 1.03, 0.5, 0.5, 5, [0.93, 0.95]); hiss(c, out, n, t, 130, 620, 0.7, 1.04, 0.8, 0.97, 'lowpass'); hiss(c, out, n, t + 0.1, 800 + 120 * take, 2700, 0.7, 0.94, 0.5, 0.88); grains(c, out, n, t + 0.2, 16 + 4 * take, 0.78, 0.45, 1); } },
@@ -114,7 +115,7 @@ Object.assign(SOUNDS, {
       // a great shape of it goes down: it drains, lower and lower, and more of it
       'mantle-sinks': { level: 0.075, reach: 9, gap: 0.5, long: 0.95, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [150, 168, 136][take]; voice(c, out, n, t, [f, f * 0.8, f * 0.45], 0.93, 0.4, 0.7, 4, [0.9, 0.93]); hiss(c, out, n, t, 2600 + 300 * take, 560, 0.8, 0.94, 0.6, 0.84); hiss(c, out, n, t, 520, 150, 0.6, 0.94, 0.7, 0.86, 'lowpass'); grains(c, out, n, t + 0.05, 14 + 4 * take, 0.82, 0.35, 1); } },
       // both wings shut round it like a book: soft, thick, and all its weight
-      'mantle-folds': { level: 0.105, reach: 10, gap: 0.4, long: 0.6, takes: 3, own: true, play(c, out, t, n, hard, take) { const k = 0.7 + 0.3 * hard; [0, [0.014, 0.024, 0.008][take]].forEach((d, i) => { const to = aside(c, out, i ? 0.5 : -0.5); hiss(c, to, n, t + d, 2200, 240, 0.5, 0.4, 0.9 * k, 0.012, 'lowpass'); hiss(c, to, n, t + d, 760 + 120 * take, 380, 0.8, 0.28, 1.2 * k, 0.012); }); tone(c, out, t, [128, 142, 116][take], 40, 0.46, 0.8 * k); hiss(c, out, n, t + 0.02, 1700, 600, 0.6, 0.5, 0.45 * k, 0.05); } },
+      'mantle-folds': { level: 0.105, reach: 10, gap: 0.4, long: 1.2, takes: 3, own: true, play(c, out, t, n, hard, take) { const k = 0.7 + 0.3 * hard; [0, [0.014, 0.024, 0.008][take]].forEach((d, i) => { const to = aside(c, out, i ? 0.5 : -0.5); hiss(c, to, n, t + d, 2200, 240, 0.5, 0.4, 0.9 * k, 0.012, 'lowpass'); hiss(c, to, n, t + d, 760 + 120 * take, 380, 0.8, 0.28, 1.2 * k, 0.012); }); tone(c, out, t, [128, 142, 116][take], 40, 0.46, 0.8 * k); hiss(c, out, n, t + 0.02, 1700, 600, 0.6, 0.5, 0.45 * k, 0.05); } },
       // out of the dune and up: the burst, and the air drawn up after it
       'mantle-leaps': { level: 0.09, reach: 11, gap: 0.5, long: 0.8, takes: 3, own: true, play(c, out, t, n, hard, take) { tone(c, out, t, 66 + 6 * take, 148, 0.5, 0.6); hiss(c, out, n, t, 1300, 700, 0.5, 0.5, 0.8, 0.025, 'lowpass'); hiss(c, out, n, t + 0.04, 520, 1900 + 300 * take, 0.8, 0.75, 0.7, 0.24); grains(c, out, n, t + 0.08, 12 + 3 * take, 0.55, 0.35, -1); } },
       // the wind over it on the way down: more of it, and lower
@@ -231,6 +232,53 @@ Object.assign(SOUNDS, {
   // the first soldier's
   ...FARBELL,
 });
+
+// What is recorded of the Broodkeeper (the elite-broodkeeper pack) and the Nightmantle (elite-nightmantle), over what is worked out above: recorded.js says how to read it. What each does once it is well has none
+record(SOUNDS, {
+  'brood-stir': [0.4, ['keeper-growl', 0.48, { over: 0.5 }]],
+  'brood-call': [0.45, ['keeper-call', 0.75]],
+  'brood-tear': [0.35, ['keeper-call', 0.81], ['keeper-rustle', 0.58, { at: 0.02 }]],
+  'brood-roar': [0.35, ['keeper-roar', 1.1]],
+  'brood-hurt': [0.35, ['keeper-cry', 0.9]],
+  'brood-fall': [0.5, ['keeper-growl', 0.93], ['keeper-rustle', 0.56, { at: 0.5 }]],
+  'brood-hiss': [0.35, ['keeper-hiss', 1.7]],
+  'brood-draw': [0.8, ['keeper-breath', 1.9, { fill: [0.72, 0.72] }]],
+  'brood-sip': [0.8, ['keeper-breath', 1.8, { fill: [0.48, 0.48] }]],
+  'brood-snap': [0.3, ['keeper-snap', 1.6]],
+  'brood-breath': [0.8, ['keeper-breath', 2, { fill: [0.8, 0.8] }]],
+  'brood-blow': [0.3, ['keeper-blow', 1.5]],
+  'brood-gone': [0.4, ['keeper-rustle', 3], ['keeper-hiss', 1.5]],
+  'brood-rustle': [0.4, ['keeper-rustle', 0.51]],
+  'brood-glow': [0.6, ['keeper-creak', 4.8, { fill: [1.06, 1.06] }]],
+  'brood-lash': [0.3, ['keeper-lash', 1.6]],
+  'brood-coil': [0.4, ['keeper-creak', 6.2, { fill: [0.5, 0.5] }]],
+  'brood-crack': [0.3, ['keeper-crack', 1.6]],
+  'brood-creak': [0.35, ['keeper-creak', 5.3, { fill: [0.96, 0.96] }]],
+  'brood-swoop': [0.35, ['keeper-swoop', 1.3]],
+  'brood-spines': [0.3, ['keeper-spines', 1.8]],
+  'brood-quill': [0.45, ['keeper-quill', 0.68]],
+  'mantle-wake': [0.45, ['night-voice', 1.5]],
+  'mantle-under': [0.35, ['night-pour', 2.8], ['night-wing', 0.69]],
+  'mantle-out': [0.35, ['night-burst', 1.8]],
+  'mantle-runs': [0.8, ['night-slide', 2.3, { fill: [1.03, 1.03] }]],
+  'mantle-cuts': [0.35, ['night-burst', 1.7], ['night-lash', 0.8, { most: 30, side: 0.6 }]],
+  'mantle-sinks': [0.8, ['night-slide', 2.4, { fill: [0.94, 0.94] }]],
+  'mantle-folds': [0.3, ['night-fold', 1.6], ['night-pour', 0.5, { at: 0.05, side: 0.5 }]],
+  'mantle-leaps': [0.35, ['night-burst', 1.8], ['night-wing', 1.4, { at: 0.1 }]],
+  'mantle-falls': [0.8, ['night-fall', 2.6, { fill: [0.94, 0.94] }]],
+  'mantle-lands': [0.3, ['night-land', 1.8], ['night-pour', 0.9, { at: 0.08, most: 40, side: 0.6 }]],
+  'mantle-drains': [0.4, ['night-drain', 1.4]],
+  'mantle-bites': [0.35, ['night-jaw', 2.4]],
+  'mantle-tail': [0.8, ['night-wing', 3.2, { fill: [0.62, 0.62] }]],
+  'mantle-lash': [0.3, ['night-lash', 2.4]],
+  'mantle-hurt': [0.35, ['night-cry', 1.5]],
+  'mantle-torn': [0.45, ['night-voice', 2.3]],
+  'mantle-dawns': [0.8, ['night-dawn', 2.5, { fill: [1.1, 1.1] }]],
+  'mantle-daybreak': [0.35, ['night-voice', 3.7], ['night-burst', 2.6]],
+  'mantle-snap': [0.3, ['night-jaw', 1.7]],
+  'mantle-buried': [0.4, ['night-pour', 0.98], ['night-land', 0.38]],
+  'mantle-beat': [0.4, ['night-wing', 0.34]],
+}, ['brood-coil']);
 
 // (the Broodkeeper's) the notes of the wind in the Comb, and a voice like a reed under water: `path` (Hz) over `dur` s, thin at the top, with a shake in it
 const SONG = [349.2, 698.5, 784, 932.3, 1046.5, 1174.7, 1396.9];
