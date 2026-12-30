@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1380 reworks the Underbell's and the Tanglecrown's attacks. Both now fight in set combos: each attack runs straight into the next, blows land on the beat of their music, every other one goes for where you are heading, and only the last of a combo leaves them open to hit. Warnings are shorter. The Underbell drums her arms on her middle and her rim by turns (Drum), sends two waves through each other in her last part (Pulse), and turns in lurches on the beat. The Tanglecrown circles you and bites in across the ring (Noose), and its slam sends out a second shock. Both hit as hard as before, but far more often if you don't dodge, and several attacks now commit too late for a jelly at its starting speed to walk out of: Move speed helps.
+
 v1379 gives the jelly's body momentum: it tips back and stretches as it takes off, lurches on and rocks back as it stops, and in a turn its bell keeps leaning the old way while its rim and tentacles swing round after it. Its speed, steering and hit area are unchanged; Reduce effects keeps the swings small.
 
 v1378 makes the new world's level-up and Treasure screens far lighter to draw: the land behind the choices is one picture instead of a stack of see-through ones, and the game stands still from the first frame of the screen. They look the same.
