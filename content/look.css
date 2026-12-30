@@ -1137,7 +1137,7 @@
   --jungle-under-light: #36383d; /* and what comes back up from the ground */
   --jungle-moon: #fff9e6;        /* the patches of moonlight that drift with the wind: near white, so brown earth and green leaves keep their own colours in it */
   --jungle-moon-from: -0.78 0.38 -0.5;   /* low raking moon so hills, Heartroots and stones carve real shadows */
-  --jungle-jelly-light: 0.035;           /* how far the jelly lights the leaves and moss round it (0.011 before the night darkened) */
+  --jungle-jelly-light: 0.056;           /* how far the jelly lights the leaves and moss round it (0.011 before the night darkened) */
   --jungle-jelly-soft: 0.014 0.2;        /* how soft that light is right under the jelly (bigger: no burnt-out spot), and how far it reaches round onto flat ground (0 to 1) */
   --jungle-night: 0.3;                   /* how much of the sky's light reaches the floor: low, so the jelly and what glows make pools of light (1 = the old, even look) */
   --jungle-mist-lit: 0.28 0.5;           /* the mist's own colour, and how much it takes of the light glowing beneath it (1 0 = plain grey mist) */
@@ -1157,21 +1157,21 @@
   --jungle-rain-light: 1;                /* how bright its drops and their rings are */
   --jungle-rain-nod: 0.01;               /* how far a leaf nods, slowly, while it rains (m; 0 = no nod) */
   --jungle-pulse: #63cdb9;       /* a pulse running along the Weave */
-  --jungle-corrupt: #ff1a0c;     /* the corruption in the jungle's bugs, and in the ground and plants they pass */
-  --jungle-corrupt-edge: #ff2814; /* and where it burns out: the rim of a bug, the fringe of each crack */
-  --jungle-corrupt-streaks: 1.7; --jungle-corrupt-wide: 0.04;   /* the streaks torn across a bug's own colours: how bright, and how wide against its body (how they lie: CORRUPT_LOOK in src/enemies.js) */
-  --jungle-corrupt-rim: 1.15;     /* the corruption's light round its outline, strongest where a streak runs off it. Much more and the whole bug turns that colour */
+  --jungle-corrupt: #ff1408;     /* the corruption in the jungle's bugs, and in the ground and plants they pass */
+  --jungle-corrupt-edge: #ff1c0e; /* and where it burns out: the rim of a bug, the fringe of each crack */
+  --jungle-corrupt-streaks: 1.35; --jungle-corrupt-wide: 0.05;   /* the streaks torn across a bug's own colours: how bright, and how wide against its body (how they lie: CORRUPT_LOOK in src/enemies.js) */
+  --jungle-corrupt-rim: 1;     /* the corruption's light round its outline, strongest where a streak runs off it. Much more and the whole bug turns that colour */
   --jungle-corrupt-size: 1.25;   /* how big the bugs are here against the apartment's: what is drawn and what can be hit alike */
   --jungle-corrupt-body: 0.92;   /* its own colours between the streaks (under 1 = darker) */
-  --jungle-corrupt-halo: 0.2;    /* the haze of light round each bug */
+  --jungle-corrupt-halo: 0.15;    /* the haze of light round each bug */
   --jungle-corrupt-shadow: 0.2;  --jungle-corrupt-shadow-size: 1.5;   /* the red in the shadow under each bug (0 = a plain shadow), and its size against the bug */
   --jungle-corrupt-trail: 0.02 0.6;   /* what a bug sickens where it walks: how far past its body (m), and how badly (0 to 1) */
-  --jungle-corrupt-ground: 0.7;   /* the red in the ground and plants round it (0 none) */
+  --jungle-corrupt-ground: 0.55;   /* the red in the ground and plants round it (0 none) */
   --jungle-nectar: #d9a05e;      /* nectar: in the air, on the moss, in a Lacewing's body */
   --haze-jungle: 0.32;           --haze-color-jungle: #1a272c;   /* the far trees sink into this */
   --jungle-moon-haze: #315263;   /* the open canopy facing the moon */
   --grade-split-jungle: 0.08;    --grade-shadow-jungle: #4f9fc0; --grade-highlight-jungle: #ffc08a;   /* a film's split tone: darks lean teal-blue, glows warm (0 = none; strong colours, the corruption and Warnings, keep their hue) */
-  --grade-darks-jungle: 0.045 0.32;  --grade-mids-jungle: 1.8;  --grade-sat-jungle: 1.1;   /* contrast, on every tier: how far up the darks reach (0-1) and how much of the darkest is kept, how much brighter the middle is, and how strong colour is (Medium and High) */
+  --grade-darks-jungle: 0.045 0.4;  --grade-mids-jungle: 1.8;  --grade-sat-jungle: 1.1;   /* contrast, on every tier: how far up the darks reach (0-1) and how much of the darkest is kept, how much brighter the middle is, and how strong colour is (Medium and High) */
   --grade-grain-jungle: 0.03;    /* fine moving film grain, of full white, to hide banding in the dark (0 = none; Medium and High) */
   --dof-far-jungle: 2.5;         --dof-far-ramp-jungle: 1.5;     --dof-far-blur-jungle: 0.8;   /* High (desktop): only what lies this many m past the jelly softens, fully this many m further, this much of the apartment's blur (sharp round every bug and Warning) */
   --jungle-mist: 0.62;           --jungle-mist-color: #6d8791;   /* the mist lying in the hollows */
@@ -1327,7 +1327,7 @@
   --mire-sky-light: #8499a3;     --mire-under-light: #35352f;    /* an open sky: more light from above, less from the ground */
   --mire-night: 1;  --mire-mist-lit: 1 0;  --mire-jelly-light: 0.011;  --mire-jelly-soft: 0.01 0.25;  --mire-glow: 1;  --mire-leaf-through: 1;  --mire-leaf-wax: 1;  --grade-split-mire: 0.18;  --grade-grain-mire: 0.014;
   --grade-shadow-mire: #569687;  --grade-highlight-mire: #ffca88;  --dof-far-mire: 2.5;  --dof-far-ramp-mire: 1.5;  --dof-far-blur-mire: 0.8;   /* the open bog keeps its even light */
-  --grade-darks-mire: 0.05 0.36;  --grade-mids-mire: 1.75;  --grade-sat-mire: 1.12;  --mire-leaf-rich: 1.3 1;  --mire-foot-shade: 0.65;   /* its contrast, its plants' colours and the shade at their feet (the jungle's names, above) */
+  --grade-darks-mire: 0.05 0.5;  --grade-mids-mire: 1.75;  --grade-sat-mire: 1.12;  --mire-leaf-rich: 1.3 1;  --mire-foot-shade: 0.5;   /* its contrast, its plants' colours and the shade at their feet (the jungle's names, above) */
   --mire-moss-pile-light: 1.5;   --mire-mist-wade: 0.24 0.74;   /* nothing round the jelly may show as a circle: its moss as light as the ground, and the mist only thinned where it wades */
   --mire-moon: #f2e9cf;          --mire-moon-up: 0.36;           /* the moon stands low, behind the Underbell as seen from the start; how high its light comes from (rise over run) */
   --mire-moon-hangs: 0.11;       /* and how high it is seen */
@@ -1401,8 +1401,8 @@
   --shore-moon-hangs: 0.12;      --shore-moon-glow: #e6ebf2;     /* how high the moon is seen, and its face */
   --shore-air-low: #4a5d7a;      --shore-air-high: #121b36;      --shore-bog-air: #0f1a18;   /* the sky near the horizon, overhead, and over the bog it has come out of */
   --shore-dawn-a: #ffa45c;       --shore-dawn-b: #d9805c;        /* the line of dawn that comes up along the edge of the world as the shore wakes */
-  --shore-quiet: 0.06;           /* how far all the shore's scenery sinks into its haze, and how much thinner its blown salt is, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the tide, the thin salt and the lightning */
-  --haze-shore: 0.16;            --haze-color-shore: #31456a;    --shore-mist: 0.28;  --shore-mist-color: #5a7096;  --shore-mist-wade: 0.24 0.74;
+  --shore-quiet: 0.15;           /* how far all the shore's scenery sinks into its haze, and how much thinner its blown salt is, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the tide, the thin salt and the lightning */
+  --haze-shore: 0.16;            --haze-color-shore: #31456a;    --shore-mist: 0.32;  --shore-mist-color: #64799a;  --shore-mist-wade: 0.24 0.74;
   --shore-grit: 6 0.9 1 1.3;   /* the scan of a real crust, on the salt close up: how many to a metre, how strong its light and dark, its slopes, and how far off it is gone (m) */
   --shore-salt-a: #2b405c;       --shore-salt-b: #b2a798;        --shore-salt-dust: #777273;   /* the salt: in its hollows, along its raised edges, and the dust blown over it */
   --shore-crack: #0b0e18;        --shore-peat: #241d17;          --shore-moss: #5e6e5a;        /* down in a crack; and what the bog has left on it */
@@ -1411,7 +1411,7 @@
   --shore-film: 0.85;             --shore-glint: 1.25;             /* how much of a mirror the water standing on woken plates is; how much the crystals glint (0 none) */
   --shore-brine: #102244;        --shore-rim: #aab6c6;         /* the pools asleep, and the salt along their edge (awake each has the colour of what lies on its bed) */
   --shore-mineral-gold: #b59a62;  --shore-mineral-clay: #a6846d;  --shore-mineral-copper: #5c9c90;  --shore-mineral-violet: #8179a8;  --shore-mineral-bone: #b8ad9a;  --shore-mineral-moss: #7f8f5c;  --shore-mineral-deep: #5a78a0;  --shore-mineral: 2.7;   /* what is in the salt: only the hue counts, not how light it is; and how strong all of them are (0 none) */
-  --shore-river-shoal: #457f88;  --shore-river-deep: #0a1c38;    --shore-river-foam: #9fb4ba;  --shore-river-alive: #62f0e0;  --shore-river-caustics: 0.3;   /* the last: how much its small quick things show (glints, flecks, drops, the light on its bed); the water stays quieter than the bugs */
+  --shore-river-shoal: #3a7480;  --shore-river-deep: #07152c;    --shore-river-foam: #9fb4ba;  --shore-river-alive: #62f0e0;  --shore-river-caustics: 0.3;   /* the last: how much its small quick things show (glints, flecks, drops, the light on its bed); the water stays quieter than the bugs */
   --shore-corrupt: #e0288c;      --shore-corrupt-edge: #e8409c;  --shore-corrupt-streaks: 1.15;  --shore-corrupt-body: 0.5;  --shore-corrupt-size: 1;  --shore-corrupt-halo: 0.1;  --shore-corrupt-grit: 0.8;   /* the corruption here: a pinkish magenta, and grainy (grit: 0 smooth .. 1), as if rubbed on in salt */
   --shore-mark-look: 1.5 0.009 2 0.5;   /* that corruption on the shore's own Elites (src/shore-mark.js): how bright, how wide a streak (m), how fine its grain (more is finer), how bright the outline */
   --shore-actor-sky: #b4c4de;    --shore-actor-under: #3e4452;   --shore-actor-fill: 1.5;  --shore-actor-moon: #dfe8f6;  --shore-actor-key: 1.7;
