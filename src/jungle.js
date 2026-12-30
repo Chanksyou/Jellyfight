@@ -370,6 +370,8 @@ class Jungle {
   constructor(parts) {
     Object.assign(this, parts);
     const { root, uniforms, spots, random, land, weave } = this, { at } = land;
+    this.shadeHaze = uniforms.uHaze.value.clone();
+    this.moonHaze = lit('jungle-moon-haze', '#315263');
     this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), PLANTS, () => ({ kinds: RICH_PLANTS, spots: this.wild(RICH_PLANTS) }));
     const each = (name, f) => { const s = spots[name]; for (let i = 0; i < s.length; i += 8) f({ x: s[i], y: s[i + 1], z: s[i + 2], size: s[i + 3], ready: 0, full: 0 }); };
 
@@ -541,11 +543,22 @@ class Jungle {
     }
   }
 
+  // One colour for the whole view keeps the river, leaves, far trees and actors together.
+  // Project the view onto the moon's bearing. Looking straight down fades to neutral.
+  lightHaze(camera) {
+    const { uHaze, uMoonDir } = this.uniforms, m = uMoonDir.value, e = camera.matrixWorld.elements;
+    const facing = -(e[8] * m.x + e[10] * m.z) / Math.max(0.35, Math.hypot(e[8], e[10]) * Math.hypot(m.x, m.z));
+    const glow = this.hollow.on ? 0 : 0.5 + 0.5 * facing;
+    uHaze.value.lerpColors(this.shadeHaze, this.moonHaze, glow * glow);
+    this.scene.fog?.color.copy(uHaze.value);
+  }
+
   // Once a frame, after the camera has moved. bugs: the enemies' list; elites: those of this run still standing; color: the jelly's glow; glow: fx.glow; drawn: the triangles of the last frame
   update(dt, { player, bugs, elites, camera, color, low, high = false, slow = false, renderer, glow, drawn = 0 }) {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt; if (dt > 0) this.grab?.update();
     U.uT.value = this.t; this.wind.set(this.t); U.uJ.value.copy(P); wake(U, P, dt); U.uJellyColor.value.copy(color);
+    this.lightHaze(camera);
     if (this.hollow.on) {                  // in the Tanglecrown's Hollow: nothing of the jungle is drawn, so nothing of it moves
       if (this.hollow.has(P.x, P.z)) { this.hollow.update(dt, renderer); if (dt > 0) this.embers(bugs, P, glow, this.hollow.halo); return; }
       this.hollow.leave(); this.last.copy(P); this.reset(P);   // (a new run: back in the jungle)

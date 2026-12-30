@@ -106,8 +106,19 @@ export function shadePicture(land, moon, q, n) {
     const x = (i + 0.5) * CELL / 2 - HALF, z = (j + 0.5) * CELL / 2 - HALF, y = at(x, z); let over = -1;
     for (let s = 0.03; s < 1.1; s *= 1.28) { const h = (at(x + dx * s, z + dz * s) - y - up * s) / (0.012 + 0.05 * s); if (h > over) over = h; }
     const round = (at(x + 0.06, z) + at(x - 0.06, z) + at(x, z + 0.06) + at(x, z - 0.06)) / 4 - y;
-    d.data[o + 1] = 255 * Math.min(1, 0.85 * smooth(-0.6, 0.8, over) + smooth(0.004, 0.05, round) * 0.4); d.data[o + 3] = 255;
+    d.data[o + 1] = 255 * 0.76 * smooth(-0.6, 0.8, over);
+    d.data[o + 2] = 255 * smooth(0.004, 0.05, round) * 0.4; d.data[o + 3] = 255;
   }
+  // Feather only the cast shadow before adding contact shade. Use spare channels
+  // for the horizontal pass and the hollows, then leave just green for the paint map.
+  const a = d.data;
+  function feather(k, step, i) {
+    const left = k - (i ? step : 0), right = k + (i < m - 1 ? step : 0);
+    return (a[i > 1 ? left - step : left] + 4 * a[left] + 6 * a[k] + 4 * a[right] + a[i < m - 2 ? right + step : right]) / 16;
+  }
+  for (let j = 0, k = 0; j < m; j++) for (let i = 0; i < m; i++, k += 4) a[k] = feather(k + 1, 4, i);
+  for (let j = 0, k = 0; j < m; j++) for (let i = 0; i < m; i++, k += 4) a[k + 1] = a[k + 2] + feather(k, 4 * m, j);
+  for (let k = 0; k < a.length; k += 4) a[k] = a[k + 2] = 0;
   const c = document.createElement('canvas'); c.width = c.height = m; c.getContext('2d').putImageData(d, 0, 0);
   q.imageSmoothingEnabled = true; q.drawImage(c, 0, 0, n, n);
 }
