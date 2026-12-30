@@ -227,7 +227,7 @@ export class Leaderboard {
         ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ...entry, id: this.id }) }
         : { cache: 'no-store' });
       const data = await r.json();
-      if (!r.ok || !Array.isArray(data.top)) return { error: ['slow', 'taken'].includes(data.why) ? data.why : 'offline' };
+      if (!r.ok || !Array.isArray(data.top)) return { error: ['slow', 'taken', 'unplayed'].includes(data.why) ? data.why : 'offline' };
       if (entry && data.mine?.name) {
         if (this.mine) this.mine.name = data.mine.name;
         try { localStorage.setItem('jellyrun.name', data.mine.name); } catch {}

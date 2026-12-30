@@ -56,10 +56,13 @@ for (const [name, P] of Object.entries(packs)) {
   for (const [role, r] of Object.entries(P.roles)) {
     const h = document.createElement('h3'), about = document.createElement('small'), cue = () => game.sfx[r.cue[0]](...r.cue.slice(1));
     h.textContent = role;
+    if (P.player) { about.textContent = `played by ${P.player} · vol ${r.vol}`; sec.append(h, about); }
+    else {
     about.textContent = `sfx.${r.cue[0]}(${r.cue.slice(1).map((a) => JSON.stringify(a)).join(', ')}) · vol ${r.vol} · ${r.mode === 'replace' ? 'plays instead of the synthesized sound' : 'plays on top of the synthesized sound'}`;
     sec.append(h, about,
       button('In game', async () => { await audioCtx(); await game.loadPack(name); cue(); }, 'big'),
       button('Synthesized', async () => { await audioCtx(); synthWhen(ctx.currentTime + 0.02); synth.sfx[r.cue[0]](...r.cue.slice(1)); }));
+    }
     const takes = document.createElement('small');
     r.takes.forEach((t, i) => {
       const b = button(`Take ${i + 1}`, async () => {

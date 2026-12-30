@@ -429,8 +429,9 @@ export function compileLevelups(nodes, file = 'content/levelups.kdl') {
     const where = `${file}:${n.line}`;
     if (n.name === 'xp') {
       if (out.xp) throw new Error(`${where}: two xp blocks`);
-      needProps(n, ['base', 'growth', 'steady-from', 'step'], where, 'xp');
-      out.xp = { base: n.props.base, growth: n.props.growth, steadyFrom: n.props['steady-from'], step: n.props.step, first: n.props.first ?? null };
+      needProps(n, ['growth'], where, 'xp');
+      if (!n.args.length || n.args.some((x) => !(x > 0))) throw new Error(`${where}: xp needs the XP of the first level-ups, each over 0 (xp 3 9 16 growth=)`);
+      out.xp = { first: [...n.args], growth: n.props.growth };
     } else if (n.name === 'rarities') {
       if (out.rarities) throw new Error(`${where}: two rarities blocks`);
       needProps(n, ['common', 'rare', 'epic'], where, 'rarities');
@@ -444,7 +445,7 @@ export function compileLevelups(nodes, file = 'content/levelups.kdl') {
       out.cards[id] = { amounts: [n.props.common, n.props.rare, n.props.epic], weight: n.props.weight ?? 1, notFor: notFor(n.props['not-for'], where, id) };
     } else throw new Error(`${where}: expected "xp", "rarities" or "card", got "${n.name}"`);
   }
-  if (!out.xp) throw new Error(`${file}: no xp block (base=, growth=, steady-from= and step=)`);
+  if (!out.xp) throw new Error(`${file}: no xp block (the first level-ups' XP, then growth=)`);
   if (!out.rarities) throw new Error(`${file}: no rarities block (common= rare= epic=)`);
   for (const s of CARD_STATS) if (!out.cards[s]) throw new Error(`${file}: no card called "${s}"`);
   return out;

@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
+import { Clock } from '../systems.js';
 import { STAGES, nav } from '../stages.js';
 import { serverStamp, reloadIfStale, reloadAfterFailure } from '../fresh.js';
 import { FramePacer, FrameGovernor } from '../pacing.js';
@@ -89,7 +90,7 @@ story('engine/field-numbers-tell-our-work-from-the-browser', {
   },
 });
 story('engine/field-numbers-name-the-long-frames', {
-  about: 'The frame numbers leave out an act\'s cold first frames and the first interval after a menu, count frames over 50 and 100 ms, and keep the 5 longest as [ms, act second, script ms, cause], where the script is the frame drawn at the interval\'s start and the cause what happened in the last few frames. An act of 4 minutes or more also tells the slow share of its first and its last two minutes. In the game, a menu, a jump, a vent, a kill, an Elite waking and a chest each name themselves.',
+  about: 'The frame numbers leave out an act\'s cold first frames and the first interval after a menu, count frames over 50 and 100 ms, and keep the 5 longest as [ms, act second, script ms, cause], where the script is the frame drawn at the interval\'s start and the cause what happened in the last few frames. An act of 4 minutes or more also tells the slow share of its first and its last two minutes. In the game, a menu, a jump, a vent, a kill, an Elite waking and a chest each name themselves. A frame whose time comes before the last one\'s takes no time: the game never runs backwards.',
   setup: () => fresh({ elites: false, lash: false }),
   play() {
     const f = new FieldPerf(), run60 = (n, sec) => { for (let i = 0; i < n; i++) { f.sample(16.7, 16.7, 1, sec); f.work(5); } };
@@ -130,7 +131,8 @@ story('engine/field-numbers-name-the-long-frames', {
     bus.emit('moment', 'elite'); seen.elite = cause();
     bus.emit('moment', 'chest'); seen.chest = cause();
     const wired = Object.entries(seen).every(([name, i]) => CAUSES[i] === name);
-    return ok(cold && named && counts && heat && skipped && wired, { cold, named, counts, heat, skipped, wired, seen, short, long });
+    const forward = new Clock().tick(performance.now() - 1e5) === 0;
+    return ok(cold && named && counts && heat && skipped && wired && forward, { forward, cold, named, counts, heat, skipped, wired, seen, short, long });
   },
 });
 story('engine/visit-moves-forward', {
@@ -551,7 +553,7 @@ story('dev/free-roam-is-quiet', {
   },
 });
 story('dev/panel-has-every-tool', {
-  about: 'The Dev panel is one sheet in four groups: Play (New world, Fight boss, 1 on 1, Free roam, Act 4 preview), Tune (Test kit, Tuner), Build (Layout) and Check (Diagnostics, and AO, Bloom and Lamps as On/Off switches). Every tool is a tap away and does what it did in the old row: the pickers and tools open, the switches change the drawing, and the last group used is remembered.',
+  about: 'The Dev panel is one sheet in four groups: Play (New world, Fight boss, 1 on 1, Free roam, Act 4 preview), Tune (Test kit, Tuner), Build (Layout) and Check (Diagnostics, Phone bench, Hide a score, and AO, Bloom and Lamps as On/Off switches). Every tool is a tap away and does what it did in the old row: the pickers and tools open, the switches change the drawing, and the last group used is remembered.',
   setup() { fresh({ elites: false }); try { localStorage.removeItem('jellyrun.dev-group'); } catch {} },
   play() {
     const { run } = G(), over = document.querySelector('#g-over'), sheet = over.querySelector('.menu-dev'), $ = (s) => sheet.querySelector(s);
@@ -561,7 +563,7 @@ story('dev/panel-has-every-tool', {
     const opened = !sheet.hidden;
     const groups = {};
     for (const id of ['play', 'tune', 'build', 'check']) { tab(id).click(); groups[id] = [...pane(id).querySelectorAll('[data-act]')].map((b) => b.dataset.act).join() + (visible(id) ? '' : '!hidden'); }
-    const grouped = JSON.stringify(groups) === JSON.stringify({ play: 'world,boss,duel,roam,arena4', tune: 'kit,tuner', build: 'layout', check: 'diag,bench' });
+    const grouped = JSON.stringify(groups) === JSON.stringify({ play: 'world,boss,duel,roam,arena4', tune: 'kit,tuner', build: 'layout', check: 'diag,bench,hide' });
     const remembered = localStorage.getItem('jellyrun.dev-group') === 'check';
     // the boss and 1 on 1 pickers open and offer their fights
     const pick = (act) => { over.hidden = false; $(`[data-act="${act}"]`).click(); const names = [...document.querySelectorAll('.btns button')].map((b) => b.textContent); const hid = over.hidden; [...document.querySelectorAll('.btns button')].find((b) => b.textContent === 'Back')?.click(); return { names: names.length, hid, back: !over.hidden }; };
@@ -614,7 +616,7 @@ story('menu/dev-tools-locked', {
     try { sessionStorage.removeItem('jellyrun.dev'); } catch {}
     G().run.start();
     const afterLock = G().run.dev;
-    return ok(!restart && graphics.join() === 'low,medium,high' && hiddenAtFirst && asks && oldPassFails && sheetOpened && tools.join() === 'world,boss,duel,roam,arena4,kit,tuner,layout,diag,bench'
+    return ok(!restart && graphics.join() === 'low,medium,high' && hiddenAtFirst && asks && oldPassFails && sheetOpened && tools.join() === 'world,boss,duel,roam,arena4,kit,tuner,layout,diag,bench,hide'
       && asked.every((u) => u.endsWith('api/dev')) && !devBefore && devRun && nextRunDev && !afterLock && notInPage,
       { restart, graphics, hiddenAtFirst, asks, oldPassFails, tools, sheetOpened, asked, devBefore, devRun, nextRunDev, afterLock });
   },
@@ -2254,6 +2256,18 @@ story('engine/fine-grain-never-flips-the-lamps', {
   },
 });
 
+story('engine/a-frame-never-runs-time-backward', {
+  about: 'A frame stamped earlier than the last one (a clock set back) takes no time at all: a negative one ran every timer backward, and a Poison beat then waited 40 s.',
+  setup() {},
+  async play() {
+    const { Clock } = await import('../systems.js'), c = new Clock(), { stop, slowT, scale } = juice;
+    juice.stop = juice.slowT = 0;
+    try {
+      const t = c.last, back = c.tick(t - 56000), next = c.tick(t - 55990), long = c.tick(t);
+      return ok(back === 0 && Math.abs(next - 0.01) < 1e-6 && long === c.maxDt, { back, next, long });
+    } finally { Object.assign(juice, { stop, slowT, scale }); }
+  },
+});
 story('engine/instances-upload-only-when-changed', {
   about: "A group of instanced things that holds still sends nothing to the graphics card from one frame to the next. Move one, and its new place is in the buffer and flagged for upload the same frame, so it is drawn there.",
   setup() {},

@@ -11,7 +11,7 @@ import { loadBakedLight } from './baked-light.js';
 import { loadSkylineAtlas } from './skyline.js';
 import { IS_TOUCH, canGoFull, goFull } from './touch.js';
 import { placeCard } from './place-card.js';
-import { loadLook } from './look.js';
+import { LOOK, loadLook, newWorldLook } from './look.js';
 import { loadContent } from './content.js';
 import { currentAct, currentStage, keptRun, peekAction, useStage } from './stages.js';
 import { STAMP, serverStamp, reloadIfStale, reloadAfterFailure } from './fresh.js';
@@ -193,6 +193,7 @@ try {
   // a test world in place of act 1's apartment, the jungle (jungle.js), the bog after it (mire.js), the shore after that (shore.js) or the coast at the end (coast.js): grown here, with next to nothing to download, and its own lights
   const {mire,shore,coast}=EXPERIMENTS, seed=coast||shore||mire||EXPERIMENTS.jungle;
   await loadLook();
+  LOOK.vars = newWorldLook(LOOK.vars);
   await loading.step(0.1, coast ? 'Coming down to the sea…' : shore ? 'Walking out over the salt…' : mire ? 'Following the river down…' : 'Growing the jungle…', 0.3, 3);
   await Promise.all([coast ? (await import('./coast.js')).loadCoast() : shore ? (await import('./shore.js')).loadShore() : null,
     EXPERIMENTS.scans !== 0 && (await import('./jungle-textures.js')).loadScans(...(coast ? ['coast'] : shore ? ['shore'] : mire ? ['land'] : ['land', 'jungle']))]);   // (photo scans of its ground)

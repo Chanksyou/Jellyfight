@@ -243,7 +243,7 @@ story('treasures/mark-on-hit', {
   play() { const e = G().enemies.list[0]; step(120, () => e.markT > 0); return ok(e.markT > 0 && !!e.note, { markT: +e.markT.toFixed(2) }); },
 });
 story('treasures/marks-and-stomps-reach-elites', {
-  about: 'Sticky Note\'s mark and Cotton Ball\'s shockwave work on Elites and the Boss too: a marked one takes 25% more for 3 s and then no more, with the skull over it all that time (a Boss has it beside its Health bar), and a landing hits one on the ground.',
+  about: 'Sticky Note\'s mark and Cotton Ball\'s shockwave work on Elites and the Boss too: a marked one takes 25% more for 3 s and then no more, with the skull over it all that time (a Boss has it beside its name), and a landing hits one on the ground.',
   setup() { setupFight({ lash: false, bubbles: false }); give('stickyNote', 'cottonBall'); },
   play() {
     step(1);
@@ -260,6 +260,27 @@ story('treasures/marks-and-stomps-reach-elites', {
       const stomp = dmgBy(log, 'shockwave').filter((d) => d.targetId === e.id).length;
       return ok(marked === 12.5 && after === 10 && stomp === 1 && skull && gone && bar && barGone, { skull, gone, bar, barGone, marked, after, stomp });
     } finally { e.dead = true; enemies.list.splice(enemies.list.indexOf(e), 1); enemies.byId.delete(e.id); }
+  },
+});
+story('treasures/a-boss-mark-clears-the-treasures', {
+  phone: true,
+  about: 'On a phone a Marked Boss\'s skull stands just right of its name, touching neither the name, the Health bar, the map (40 px clear of it, for a notch or wider letters) nor any of 12 Treasures, the longest name with its shield line too; and the name doesn\'t move for it.',
+  setup() { setupFight({ lash: false, bubbles: false }); give(...TREASURES.filter((t) => t.rarity !== 'legendary').slice(0, 12).map((t) => t.id)); },
+  play() {
+    const { run } = G(), $ = (s) => document.querySelector('#hud ' + s), box = (n) => n.getBoundingClientRect(), out = {};
+    const apart = (a, b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+    step(2);
+    const face = $('.boss .mark'), items = [...document.querySelectorAll('#hud .items span')];
+    try {
+      for (const [key, more] of [['name', { name: 'The Vacuum' }], ['long', { name: 'The Great White One', shielded: true, shieldText: 'BENEATH THE QUILT' }]]) {
+        bus.emit('boss_health', { hp: 50, maxHp: 100, ...more });
+        const text = document.createRange(); text.selectNodeContents($('.boss .nm'));
+        bus.emit('boss_marked', { on: false }); const was = box(text).left;
+        bus.emit('boss_marked', { on: true, face: '' }); const m = box(face), n = box(text);
+        out[key] = { size: m.width, still: Math.abs(n.left - was) < 0.5, beside: m.left - n.right, map: box($('.map')).left - m.right, name: apart(m, n), bar: apart(m, box($('.boss .bar'))), over: items.filter((i) => !apart(m, box(i))).length };
+      }
+    } finally { bus.emit('boss_marked', { on: false }); run.hud.setBoss(null); }
+    return ok(items.length === 12 && Object.values(out).every((o) => o.size >= 20 && o.still && o.beside >= 0 && o.beside < 12 && o.map >= 40 && o.name && o.bar && !o.over), { items: items.length, ...out });
   },
 });
 story('treasures/range-cost-is-a-share-of-what-you-have', {

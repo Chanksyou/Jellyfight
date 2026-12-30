@@ -6,7 +6,8 @@ import { SPECIES, OPTIONS, DEFAULT_LOOK, PRINTS, buildCharacter } from '../chara
 import { LOOK } from '../look.js';
 import { juice } from '../juice.js';
 import { WILD_EYES, WILD_TENTACLES, WILD_ARMS } from '../wild.js';
-import { ok, story } from './kit.js';
+import { blastHits } from '../vfx.js';
+import { fresh, ok, story } from './kit.js';
 
 const ACC = '#ff00ff', idle = { speed: 0, walkSpeed: 1, grounded: true, vy: 0 };
 const build = (look) => { const c = buildCharacter({ accent: ACC, ...look }, 1); c.update(1 / 60, idle); c.root.updateMatrixWorld(true); return c; };
@@ -213,6 +214,21 @@ for (const phone of [true, false]) story(`${phone ? 'phone/' : 'look/'}jelly-dra
     const box = new THREE.Box3().setFromObject(root), tall = box.max.y - box.min.y;
     const hit = G.player.cfg.radius, same = Math.abs(hit - 0.0306 * LOOK.num('jelly-scale', 1)) < 1e-9;
     return ok(want > 1 && Math.abs(root.scale.x - want) < 1e-6 && Math.abs(drawn - want) < 1e-6 && tall > 0 && same, { scale: root.scale.x, drawn, tall, hit });
+  },
+});
+
+// (the apartment's own size and view: the two above, camera/ and phone/)
+for (const world of ['jungle', 'mire', 'shore', 'coast']) story(`${world}/the-jelly-is-as-big-as-it-looks`, {
+  about: 'In the new world the view is further back and flatter, and the jelly is really as big as it is drawn (--new-world-* in look.css): a Blast that stops just short of an apartment-sized jelly hits it, one that stops short of what you see does not, and from level ground you see at least 0.95 m ahead on a phone.',
+  [world]: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { player, tpc } = window, C = player.cfg, k = LOOK.num('jelly-scale', 1), P = player.position, from = (d) => new THREE.Vector3(P.x + d, P.y + 0.05, P.z);
+    const small = { radius: 0.0306, height: 0.08925 }, r = 0.1, near = from(r + 0.035), far = from(r + C.radius + 0.002);
+    const hits = [blastHits(near, r, P, small), blastHits(near, r, P, C), blastHits(far, r, P, C)];
+    const view = tpc.distance === LOOK.num('camera-distance-phone', 0) && tpc.cfg.pitch === LOOK.num('camera-tilt', 0);
+    const d = tpc.distance, tilt = tpc.cfg.pitch, ahead = (d * Math.sin(tilt) + tpc.cfg.height) / Math.tan(tilt - tpc.cfg.fov * Math.PI / 360) - d * Math.cos(tilt);   // where the top of the screen meets level ground
+    return ok(k > 1.2 && Math.abs(C.radius - 0.0306 * k) < 1e-9 && player.avatar.root.scale.x === 1 && hits.join() === 'false,true,false' && view && ahead > 0.95, { k, radius: C.radius, drawn: player.avatar.root.scale.x, hits, view, ahead });
   },
 });
 

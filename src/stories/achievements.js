@@ -305,7 +305,7 @@ story('achievements/large-jelly-portraits', portraits);
 phone('achievement-leaderboard-portraits', portraits);
 
 story('achievements/shared-client-handles-offline-and-rate-limit', {
-  about: 'The achievement API uses the existing player ID, remains independent of score eligibility, and reports rate limits or offline hosts.',
+  about: 'The achievement API uses the existing player ID, remains independent of score eligibility, and reports rate limits, offline hosts, or a player with no finished act yet, who is told to finish one.',
   setup() { fresh({ elites: false }); },
   async play() {
     const B = Object.create(Leaderboard.prototype); B.id = 'player-one'; B.ready = Promise.resolve();
@@ -316,7 +316,11 @@ story('achievements/shared-client-handles-offline-and-rate-limit', {
     const slow = await B.achievementBoard({ achievements: ['perfect-boss'] });
     stub(window, 'fetch', async () => { throw new Error('offline'); });
     const offline = await B.achievementBoard();
-    return ok(result.posted && payload.id === B.id && slow.error === 'slow' && offline.error === 'offline');
+    stub(window, 'fetch', async () => new Response(JSON.stringify({ why: 'unplayed' }), { status: 422 }));
+    const { run, menus } = G(); stub(run, 'board', B);
+    await run.showAchievementBoard(() => {}, { name: 'Jelly', achievements: ['perfect-boss'] });
+    const told = /Finish an act first/.test(menus.modal.textContent);
+    return ok(result.posted && payload.id === B.id && slow.error === 'slow' && offline.error === 'offline' && told, { told });
   },
 });
 

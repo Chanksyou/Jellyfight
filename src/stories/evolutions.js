@@ -211,9 +211,11 @@ story('dev/balance-editor', {
     const mugDmg0 = CONTENT.elites.mug.skills.coffee.dmg;
     field('elite', 'mug', 'coffee dmg').set(5); applyBalance(run);
     const mugDmg1 = CONTENT.elites.mug.skills.coffee.dmg;
-    const xp0 = xpToNext(2);
+    const xp0 = xpToNext(8);
     field('levelup', 'xp', 'growth').set(2); applyBalance(run);
-    const xp1 = xpToNext(2);
+    const xp1 = xpToNext(8), first0 = xpToNext(1);
+    field('levelup', 'xp', 'level 1 to 2').set(6); applyBalance(run);
+    const first1 = xpToNext(1);
     const card0 = CONTENT.levelups.cards.bubbleDamage.amounts[1];
     field('levelup', 'bubbleDamage', 'rare').set(40); applyBalance(run);
     const card1 = CONTENT.levelups.cards.bubbleDamage.amounts[1];
@@ -227,10 +229,10 @@ story('dev/balance-editor', {
     const fr3 = S().fireRate;
     const bossDmg2 = CONTENT.bosses.vacuum.skills.charge.dmg;
     const restored = !isRemoved('elite', 'mug') && !isRemoved('card', 'health')
-      && CONTENT.elites.mug.skills.coffee.dmg === 3 && xpToNext(2) === xp0 && CONTENT.levelups.cards.bubbleDamage.amounts[1] === card0;
+      && CONTENT.elites.mug.skills.coffee.dmg === 3 && xpToNext(8) === xp0 && xpToNext(1) === first0 && CONTENT.levelups.cards.bubbleDamage.amounts[1] === card0;
     return ok(rows > 100 && described && hp0 === 20 && second.hp === 12 && first.hp === 20 && fr2 > fr1 && Math.abs(fr3 - fr1) < 1e-9 && third.hp === 20 && bossDmg0 === 4 && bossDmg1 === 9 && bossDmg2 === 4
-      && mugDmg0 === 3 && mugDmg1 === 5 && xp0 === 5 && xp1 === 8 && card0 === 18 && card1 === 40 && mugRemoved && !healthOffered && restored,
-      { rows, described, hp0, second: second.hp, first: first.hp, fr1, fr2, fr3, third: third.hp, bossDmg0, bossDmg1, bossDmg2, mugDmg0, mugDmg1, xp0, xp1, card0, card1, mugRemoved, healthOffered, restored });
+      && mugDmg0 === 3 && mugDmg1 === 5 && xp0 === 80 && xp1 === 140 && first0 === 3 && first1 === 6 && card0 === 18 && card1 === 40 && mugRemoved && !healthOffered && restored,
+      { rows, described, hp0, second: second.hp, first: first.hp, fr1, fr2, fr3, third: third.hp, bossDmg0, bossDmg1, bossDmg2, mugDmg0, mugDmg1, xp0, xp1, first0, first1, card0, card1, mugRemoved, healthOffered, restored });
   },
 });
 story('dev/balance-editor-groups', {

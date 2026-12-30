@@ -341,7 +341,10 @@ Covers: the sea leaving, its duel, the others getting up, the bell of water, eac
 `src/farbell-sound.js` (`FARBELL`, put into `SOUNDS` in `src/coast-sound.js`: one entry for each `farbell-…` name.
 `size` is seconds for `farbell-ribs` and `farbell-undertow`, which arms for `farbell-lash`, whose side for `farbell-chooses`)
 
-All of it is synthesised.
+Its attacks and its voice (`RECORDED` in the same file) are recordings laid over the synthesised sound, which stays under them at about a third;
+the rest is synthesised only.
+The recordings are the `boss-farbell` pack in `tools/sounds.json`.
+How such a sound is layered: [Designing combat sounds](../combat-sound-design.md).
 Stories `coast/farbell-sound…` in `src/stories/farbell-sound.js` hold its levels, lengths and that no two Warnings are alike.
 Its last body, the standing water, is `src/farbell-sea.js`
 
