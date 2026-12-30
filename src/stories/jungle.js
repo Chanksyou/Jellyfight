@@ -23,7 +23,7 @@ import { STAGE2 } from '../stage2.js';
 import { STAGE3 } from '../stage3.js';
 import { STAGE4 } from '../stage4.js';
 import { FEET } from '../jungle-animals.js';
-import { SHARED, closeUp, wake } from '../jungle-shader.js';
+import { SHARED, SKINS, closeUp, wake } from '../jungle-shader.js';
 import { gritUniforms, landDetail, loadScans } from '../jungle-textures.js';
 import { PLANTS, RICH, RICH_PLANTS } from '../jungle-plants.js';
 import { COMPANY } from '../jungle-company.js';
@@ -81,6 +81,32 @@ story('jungle/grade-is-its-own', {
       const got = { ...drawnGrade(), cool: GRADE.shadow.b > GRADE.shadow.r, warm: GRADE.highlight.r > GRADE.highlight.b };
       return ok(got.split > 0 && got.grain > 0 && got.grain <= 0.04 && got.moves && got.cool && got.warm && !got.dof && got.far >= 2.5, got);
     } finally { gfx.setQuality(was); await gfx.ready; }
+  },
+});
+
+story('jungle/deep-darks-on-every-tier', {
+  about: 'The jungle\'s contrast is in the tone mapping every quality level draws with: dark greys come out darker, middle greys brighter, white stays white, and no two change places (--grade-darks-jungle, --grade-mids-jungle).',
+  jungle: true, readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const R = G().APT.renderer, was = R.getRenderTarget(), target = new THREE.WebGLRenderTarget(5, 1);
+    const scene = new THREE.Scene(), plane = new THREE.PlaneGeometry(2, 2), pixels = new Uint8Array(20), greys = [0.01, 0.03, 0.1, 0.3, 50];
+    // three's own tone curve for a grey, stored as its square root so that the darks fill more than a step or two of a byte
+    const plain = greys.map((v) => { const x = v / 0.6; return 255 * Math.sqrt(Math.min(1, (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.432951) + 0.238081))); });
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { greys: { value: greys }, toneMappingExposure: { value: 1 } },
+      vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `#include <common>
+        uniform float greys[5];
+        #include <tonemapping_pars_fragment>
+        void main() { gl_FragColor = vec4(sqrt(ACESFilmicToneMapping(vec3(greys[int(gl_FragCoord.x)]))), 1.0); }`,
+    });
+    scene.add(new THREE.Mesh(plane, mat));
+    try {
+      R.setRenderTarget(target); R.render(scene, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); R.readRenderTargetPixels(target, 0, 0, 5, 1, pixels);
+      const got = greys.map((_, i) => pixels[i * 4 + 1]);
+      return ok(got.every((n, i) => !i || n > got[i - 1]) && got[0] < plain[0] * 0.9 && got[1] < plain[1] && got[3] > plain[3] * 1.05 && got[4] >= 253, { got, plain: plain.map(Math.round) });
+    } finally { R.setRenderTarget(was); target.dispose(); mat.dispose(); plane.dispose(); }
   },
 });
 
@@ -909,7 +935,7 @@ story('jungle/play-leaves-a-kept-run-alone', {
 });
 
 story('jungle/scans-take-the-drawn-ground\'s-place', {
-  about: 'The jungle\'s soil, rock and bark are photo scans: the same size of texture as the drawn ones they took the place of, as light on the whole, their slopes about as steep, and the moss still the drawn one. ?scans=0 shows the drawn ones.',
+  about: 'The jungle\'s soil, rock and bark are photo scans: the same size of texture as the drawn ones they took the place of, as light on the whole, their slopes about as steep, and the moss\'s sprigs still the drawn ones; one more picture, of how the moss lies, comes after them. ?scans=0 shows the drawn ones.',
   jungle: true,
   setup() { fresh(); },
   async play() {
@@ -919,8 +945,47 @@ story('jungle/scans-take-the-drawn-ground\'s-place', {
       let same = true, light = 0, a = 0, b = 0; for (let k = q * one; k < (q + 1) * one; k += 4) { if (drawn.data[k] !== scan.data[k]) same = false; light += scan.data[k + 2]; a += (drawn.data[k + 1] - 128) ** 2; b += (scan.data[k + 1] - 128) ** 2; }
       return { same, light: Math.round(light * 4 / one), steep: +Math.sqrt(b / a).toFixed(2) };
     });
-    const fits = scan.width === drawn.width && scan.data.length === drawn.data.length, good = seen[0].same && seen.slice(1).every((s) => !s.same && Math.abs(s.light - 127) < 8 && s.steep > 0.5 && s.steep < 2);
+    const fits = scan.width === drawn.width && scan.data.length === one * 5 && drawn.data.length === one * 4, good = seen[0].same && seen.slice(1).every((s) => !s.same && Math.abs(s.light - 127) < 8 && s.steep > 0.5 && s.steep < 2);
     return ok(asked[0] === null && asked[1] === 0 && fits && good && worn.data.every((v, k) => v === scan.data[k]), { asked, fits, seen });
+  },
+});
+
+story('jungle/a-scanned-skin-costs-no-shape', {
+  about: 'The Puffcap and the Mossback wear photo-scanned skins: a cracked cap and a barky stalk, a plated shell and a scaly hide. They have as many triangles as before and share one picture with every other plant, in which each scanned skin, and the scanned leaf every plant with leaves wears, is about as light as the drawn ones and has slopes of its own; and no other plant or animal wears theirs.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const J = jungle(), one = (list, name) => list.find((k) => k.name === name), kinds = J.meadow.kinds, herds = J.animals.herds, worn = (k) => { const v = k.mesh.material.uniforms.uSkin.value; return [v.x, v.y]; };
+    const cap = one(kinds, 'puffcap'), beast = one(herds, 'mossback'), P = cap.mesh.material.uniforms.uSkins.value, { data, width, height, depth } = P.image, size = width * height * 4;
+    const skins = Array.from({ length: depth }, (_, q) => { let light = 0, slope = 0; for (let k = q * size; k < (q + 1) * size; k += 4) { light += data[k + 2]; slope += Math.abs(data[k] - 127.5) + Math.abs(data[k + 1] - 127.5); } return [Math.round(light * 4 / size), Math.round(slope * 4 / size)]; });
+    const shared = beast.mesh.material.uniforms.uSkins.value === P, plain = [...kinds, ...herds].filter((k) => k !== cap && k !== beast).every((k) => worn(k).every((v) => v <= SKINS.moss));
+    const triangles = [cap.shapes[0].index.count / 3, beast.triangles];
+    return ok(depth === 8 && shared && plain && String(worn(cap)) === String([SKINS.puff, SKINS.stipe]) && String(worn(beast)) === String([SKINS.shell, SKINS.hide]) && triangles[0] <= 350 && triangles[1] <= 268 && [skins[0], ...skins.slice(4)].every(([l, s]) => l > 85 && l < 150 && s > 4) && loadScans.has('jungle'),
+      { depth, shared, plain, worn: [worn(cap), worn(beast)], triangles, skins });
+  },
+});
+
+story('jungle/the-moss-lies-in-clumps', {
+  about: 'The jungle\'s moss lies in clumps with bare earth in the dips between them, read from a photo scan of a forest floor: from the play camera it changes a good part of the picture, is as light on the whole as without it, and adds no draw and no triangle. The ground and the moss round the jelly read the same picture.',
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false }); const J = jungle(), p = J.land.river[Math.floor(J.land.river.length * 0.4)]; stand(p.x, p.z + 0.35); step(55); },
+  play() {
+    const { gfx, APT } = G(), gl = APT.renderer.getContext(), J = jungle(), lies = J.uniforms.uLies.value, was = lies.x, { grain } = GRADE, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    const moss = J.floor.moss.material.uniforms, one = moss.uLies.value === lies && moss.uDetail.value === closeUp();
+    const shot = () => {
+      gfx.render();
+      const pixels = new Uint8Array(w * h * 4), { calls, triangles } = APT.renderer.info.render;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      return { pixels, calls, triangles };
+    };
+    try {
+      GRADE.grain = 0;
+      const on = shot(); lies.x = 0; const off = shot();
+      let other = 0, a = 0, b = 0;
+      for (let i = 1; i < on.pixels.length; i += 4) { a += on.pixels[i]; b += off.pixels[i]; if (Math.abs(on.pixels[i] - off.pixels[i]) > 3) other++; }
+      const seen = +(other / (w * h)).toFixed(3), light = +(a / b).toFixed(3);
+      return ok(was === 1 && one && seen > 0.05 && light > 0.85 && light < 1.15 && on.calls === off.calls && on.triangles === off.triangles, { was, one, seen, light, draws: [on.calls, off.calls], triangles: [on.triangles, off.triangles] });
+    } finally { lies.x = was; GRADE.grain = grain; }
   },
 });
 

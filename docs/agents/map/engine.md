@@ -39,7 +39,8 @@ Shadows: `--jelly-shadow*`, `--bug-shadow*`, `--elite-shadow*`, `--shadow-*` (`S
 each shape is its model seen from above, drawn at load into `src/shadow-shapes.js`'s picture;
 a bending body lists `shadowLinks` next to its builder;
 the shader reads the baked light grid (`GRID_GLSL`) and act 4's sun line to lean, stretch and darken each one, the far half only, so the darkest part stays under the creature;
-stories `engine/*shadow*`, `night4/shadows-*` in `src/stories/shadow-light.js`)
+stories `engine/*shadow*`, `night4/shadows-*` in `src/stories/shadow-light.js`) A land's contrast (`--grade-darks-<land>`, `--grade-mids-<land>`) is written into three's tone mapping by `gradeContrast` in `src/graphics.js`, so Low, which has no output pass, draws it too;
+the rest of the grade is Medium's and High's.
 
 ## Frame-rate cap, pixel ratio range, lamps lit at once on phones
 
