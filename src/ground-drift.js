@@ -34,20 +34,41 @@ export function weatherGround(place, land, seed, root, uniforms, q) {
   mask.width = mask.height = n;
   const ink = mask.getContext('2d'), { at } = land;
   uniforms.uFlake = { value: lit(place + '-flake', '#b69264') };
-  const pos = [], tone = [];
+  const pos = [], tone = [], pale = place === 'shore' || place === 'coast';
+  const pieces = rng(seed + 2631);
+  let shards = 0;
   function point(p) { pos.push(p[0], p[1], p[2]); tone.push(p[3]); }
+  // Low fan shells and split salt plates share the rock batch. Negative tone
+  // selects the lighter material. Bury the lip, leaving just the ridged crown.
+  function flake(x, z, a, r) {
+    const shell = place === 'coast', c = Math.cos(a), s = Math.sin(a);
+    function corner(u, w, lift, tint) {
+      const X = x + r * (u * c - w * s), Z = z + r * (u * s + w * c);
+      return [X, at(X, Z) + r * lift, Z, -tint];
+    }
+    const top = corner(shell ? -0.64 : -0.18, 0, shell ? 0.27 : 0.2, 1.6);
+    const n = shell ? 8 : 5, edge = [];
+    for (let i = 0; i < n; i++) {
+      const b = i * turn / n, u = Math.cos(b);
+      edge.push(corner(u, Math.sin(b) * (shell ? 0.74 + u * 0.4 : 0.65), i % 2 ? -0.07 : 0.06, i % 2 ? 0.44 : 1.3));
+    }
+    for (let i = 0; i < n; i++) {
+      point(top); point(edge[(i + 1) % n]); point(edge[i]);
+    }
+    shards += n;
+  }
   function ledge(x, z, a, r) {
     const c = Math.cos(a), s = Math.sin(a), y = at(x, z), v = 0.76 + 0.68 * random();
     // Follow the contour along the bank. Bury the skirt at each corner so
     // even a sloping bank cannot leave a daylight gap under a shard.
     const rim = [], foot = [], sides = 5 + Math.floor(random() * 3), h = Math.min(0.029, r * 0.34);
     for (let i = 0; i < sides; i++) {
-      const b = (i + 0.35 * random()) * turn / sides, u = r * Math.cos(b) * (0.62 + 0.56 * random()), w = r * Math.sin(b) * 0.59;
+      const b = (i + 0.35 * random()) * turn / sides, u = r * Math.cos(b) * (0.62 + 0.56 * random()), w = r * Math.sin(b) * 0.37;
       const X = x + u * c - w * s, Z = z + u * s + w * c, floor = at(X, Z);
-      rim.push([X, Math.min(floor + h * 1.25, y + h * (random() * 0.9 - 0.4)), Z, v * (0.55 + 0.62 * random())]);
-      const flare = 0.45 + 0.27 * Math.sin(3 * b);
+      rim.push([X, floor + h * (random() * 0.79 - 0.16), Z, v * (0.55 + 0.62 * random())]);
+      const flare = 0.31 + 0.23 * Math.sin(3 * b);
       const X0 = X + (X - x) * flare, Z0 = Z + (Z - z) * flare;
-      foot.push([X0, Math.min(floor, at(X0, Z0)) - r * 0.18, Z0, 0.22 * v]);
+      foot.push([X0, at(X0, Z0) - 0.004, Z0, 0.22 * v]);
     }
     const peak = [x, y + h, z, v * 1.28];
     for (let i = 0; i < sides; i++) {
@@ -62,11 +83,18 @@ export function weatherGround(place, land, seed, root, uniforms, q) {
     const dx = at(x + 0.06, z) - at(x - 0.06, z), dz = at(x, z + 0.06) - at(x, z - 0.06);
     const slope = Math.hypot(dx, dz) / 0.12, a = Math.atan2(dx, -dz) + random() * 0.48 - 0.24;
     const c = Math.cos(a), s = Math.sin(a);
-    if (slope > 0.62 && pos.length / 9 < 3600) {
+    if (slope > 0.62 && pos.length / 9 - shards < (pale ? 1710 : 3600)) {
       const size = (0.061 + 0.074 * random()) / Math.max(1, Math.min(1.9, slope * 1.1));
       for (let j = -1; j <= 1; j++) {
         const u = j * size * (0.85 + random() * 0.55), w = size * random() * 0.65;
         ledge(x + c * u - s * w, z + s * u + c * w, a + random() * 0.6 - 0.3, size * (j ? 0.35 + 0.52 * random() : 1));
+      }
+    }
+    if (pale && slope < 0.38 && shards < 1830 && pieces() < 0.29) {
+      const n = 2 + Math.floor(pieces() * 3);
+      for (let j = 0; j < n; j++) {
+        const d = pieces() * 0.24 - 0.12;
+        flake(x + c * d, z + s * d, pieces() * turn, 0.017 + 0.031 * pieces());
       }
     }
     if (slope > 1.3) continue;
@@ -74,7 +102,7 @@ export function weatherGround(place, land, seed, root, uniforms, q) {
     for (let j = 0; j < count; j++) {
       const u = (random() - random()) * 0.24, w = (random() - random()) * 0.11;
       const b = a + (random() - random()) * 2.8, X = x + c * u - s * w, Z = z + s * u + c * w;
-      const small = random() < 0.55, width = (small ? 0.019 + 0.037 * random() : 0.056 + 0.067 * random()) * scale * big;
+      const small = random() < 0.55, width = (pale && !small ? 1.25 : 1) * (small ? 0.019 + 0.037 * random() : 0.056 + 0.067 * random()) * scale * big;
       ink.setTransform(Math.cos(b), Math.sin(b), -Math.sin(b), Math.cos(b), (X + HALF) * scale, (Z + HALF) * scale);
       ink.globalAlpha = 0.72 + random() * 0.28;
       ink.drawImage(small ? chip : bits, -width / 2, -width / 2, width, width);
@@ -97,7 +125,7 @@ export function weatherGround(place, land, seed, root, uniforms, q) {
         vec3 j = uJ + vec3(0.0, 0.07, 0.0) - position;
         vec3 light = mix(uUnder, uSky, normal.y * 0.5 + 0.5) * uNight + uMoon * max(dot(normal, uMoonDir), 0.0) * (1.0 - shade);
         light += uJellyColor * uJellyLight / (dot(j, j) + uJellySoft.x) * (0.25 + 0.75 * max(dot(normal, normalize(j)), 0.0));
-        vLight = uStone * aTone * (light + 2.0 * uEmit * texture2D(uGlowMap, uv0).rgb);
+        vLight = (aTone < 0.0 ? uFlake : uStone) * abs(aTone) * (light + 2.0 * uEmit * texture2D(uGlowMap, uv0).rgb);
         vAt = position;
         vec4 mv = viewMatrix * vec4(position, 1.0);
         vFog = hazeAt(-mv.z);
@@ -111,7 +139,7 @@ export function weatherGround(place, land, seed, root, uniforms, q) {
       void main() {
         #include <logdepthbuf_fragment>
         // Cross the grain on two planes so a steep face never stretches it into streaks.
-        vec4 grit = texture2D(uNoise, vAt.xz * 4.2 + vAt.y * vec2(2.3, 0.5));
+        vec4 grit = texture2D(uNoise, vAt.xz * 4.2 + vAt.y * vec2(3.1, -4.2));
         vec4 grain = texture2D(uNoise, vec2(vAt.x - vAt.z + vAt.y * 0.4, vAt.y + 0.28 * (vAt.x + vAt.z)) * 9.0);
         grit = mix(grit, grain, 0.45);
         float layer = fract(dot(vAt, vec3(1.8, 22.0, -2.3)) + grit.g * 0.85);
