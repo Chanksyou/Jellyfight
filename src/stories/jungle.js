@@ -525,7 +525,7 @@ story('jungle/siltlings-carry-the-rivers-gifts-home', {
     tp(calm[0], J.land.at(...calm) + 0.01, calm[1]); a.wait = 0; a.hide = 0; step(60 * 20, () => { watch(); return a.does === 'pick'; });
     // the jelly beside it, then on it
     const n = [a.x - H.x, a.z - H.z], l = Math.hypot(...n) || 1, x = a.x + n[0] / l * 0.17, z = a.z + n[1] / l * 0.17;
-    W.clear(); a.hide = 0; tp(x, J.land.at(x, z) + 0.01, z); a.bold = 0; step(60, () => { watch(); reared = Math.max(reared, a.nose); }); const stays = a.does !== 'in' && a.does !== 'home' && a.hide <= 0;
+    W.clear(); a.hide = 0; tp(x, J.land.at(x, z) + 0.01, z); J.last.copy(G().player.position); a.bold = 0;   /* (it swam there: put down over 0.6 m off is a new run, and the animals start over) */ step(60, () => { watch(); reared = Math.max(reared, a.nose); }); const stays = a.does !== 'in' && a.does !== 'home' && a.hide <= 0;
     tp(a.x + n[0] / l * 0.05, J.land.at(a.x, a.z) + 0.01, a.z + n[1] / l * 0.05); step(60 * 4, () => { watch(); return a.does === 'in'; });
     return ok(herd.list.length >= 4 && hauled >= 1 && trip > 6 && off > 0.05 && wet < 0.06 && glow > 0.2 && jump < 0.008 && popped < 0.0195 && ['up', 'out', 'pick', 'home', 'down'].every((d) => does.has(d)) && reared > 0.3 && stays && a.does === 'in',
       { many: herd.list.length, hauled, trip, off, wet, glow, jump, popped, does: [...does], reared, stays, then: a.does });
