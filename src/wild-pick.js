@@ -94,7 +94,7 @@ ${['jungle', 'mire', 'shore', 'coast'].map((id) => `${at(id)} { ${['strand', 'ro
 .jf-modal:not(:has(> :is(.wild-pod, .wild-level))) ~ :is(.wp, .wp-fx) { display: none; }
 .wp-fx { position: fixed; inset: 0; z-index: 31; overflow: hidden; pointer-events: none; }
 .wp > *, .wp-fx > * { position: absolute; }
-.wp > .pc-scene { animation: wp-come 1.1s var(--ui-ease-settle) backwards; }
+:is(#loading, .wp) > .pc-scene { animation: wp-come 1.1s var(--ui-ease-settle) backwards; }
 @media (max-height: 520px) { .wp { --sky: .5; } }
 .wp-dark { inset: 0; background: radial-gradient(75% 85% at 64% 52%, color-mix(in srgb, var(--wp-deep) 74%, transparent), color-mix(in srgb, var(--wp-deep) 42%, transparent) 60%, transparent), radial-gradient(95% 95% at 50% 50%, transparent 45%, #000b 100%); }
 .wp-halo { left: 0; top: 0; width: min(40vw, 92vh); aspect-ratio: 1; translate: calc(18vw - 50%) calc(46vh - 50%); border-radius: 50%; --lo: .5; --hi: .95; animation: pc-breathe 5.5s ease-in-out infinite;
@@ -119,13 +119,14 @@ ${['jungle', 'mire', 'shore', 'coast'].map((id) => `${at(id)} { ${['strand', 'ro
 .wp.leave, .wp-fx.leave { opacity: 0; transition: opacity .34s .28s ease-in; }
 :is(#loading, .wp).leave .pc-layer { transform: scale(var(--dive)); transition: transform .64s cubic-bezier(.4, 0, .8, .6); }
 .wp.leave .wp-spray { transform: scale(1.7); opacity: 0; transition: transform .6s cubic-bezier(.4, 0, .8, .6), opacity .3s .26s; }
-.jf-modal.wp-leave { opacity: 0; transition: opacity .24s .36s ease-in; }
-.jf-modal.wp-leave :is(h2, .sub, .ui-btn) { opacity: 0; transition: opacity .2s; }
+.jf-modal.wp-leave:has(> :is(.wild-pod, .wild-level)) { opacity: 0; transition: opacity .24s .36s ease-in; }
+/* (only while it is still the pick in there: another screen may take the modal before the outro is over) */
+.jf-modal.wp-leave > :is(.wild-pod, .wild-level) :is(h2, .sub, .ui-btn) { opacity: 0; transition: opacity .2s; }
 @keyframes wp-in { from { opacity: 0; } }
 @keyframes wp-come { from { transform: scale(1.14); } }
 @keyframes wp-grow { from { translate: -22% -22%; opacity: 0; } }
 @keyframes wp-sway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.8deg); } }
-.wp.still :is(.pc-scene, .wp-spray > img, .wp-halo) { animation: none; }
+:is(#loading, .wp).still :is(.pc-scene, .wp-spray > img, .wp-halo) { animation: none; }
 :is(#loading, .wp).still.leave :is(.pc-layer, .wp-spray) { transform: none; }
 @media (orientation: portrait) { .wp-halo { width: 52vh; translate: calc(50vw - 50%) calc(14vh - 50%); } .wp-dark { background: radial-gradient(95% 70% at 50% 64%, color-mix(in srgb, var(--wp-deep) 80%, transparent), transparent), radial-gradient(95% 95% at 50% 50%, transparent 45%, #000b 100%); } }
 
@@ -170,6 +171,8 @@ ${['jungle', 'mire', 'shore', 'coast'].map((id) => `${at(id)} { ${['strand', 'ro
 @media (max-height: 520px) { .jf-modal .wild-pod .ui-card-icon { margin: 0 0 4px; } }
 .jf-modal .wild-pod .ui-card-icon::before { inset: -20%; }
 .jf-modal .wild-pod .ui-card-icon::after { inset: -46%; }
+/* a Focus card keeps its rainbow edge, in the same shape as the rest */
+.jf-modal .wild-level .jf-pick .jf-focus { border-radius: 60px 20px 20px 60px; }
 /* four rows and the Reroll on a phone */
 @media (max-height: 520px) {
   .jf-modal .wild-level:has(.ui-card:nth-child(4)) { padding-block: 4px; }
