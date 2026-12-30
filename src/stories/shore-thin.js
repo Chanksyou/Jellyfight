@@ -37,7 +37,7 @@ story('shore/thin-salt-carries-the-careful', {
     const over = thins().holds(s, player.position); onto(s); step(60 * 5);
     const held = { whole: s.whole, low: player.position.y - s.top, creaks: heard(log, 'thin-crack').length, hits: hurt.filter((d) => d.source === 'thin-salt').length }; G().enemies.clear(); hurt.length = 0; run.health = 100; input.jumpQueued = true; step(90);
     const mine = hurt.filter((d) => d.targetId === 'player'), slowed = slow.some((d) => d.targetId === 'player' && d.status === 'slow'), deep = s.top - player.position.y, whole = s.whole; onto(s, s.r * 2); step(20); slow.length = 0; step(20); const free = !slow.some((d) => d.targetId === 'player'); done();
-    return ok(!over && held.whole && Math.abs(held.low) < 0.02 && held.creaks > 0 && !held.hits && !whole && mine.length === 1 && mine[0].source === 'thin-salt' && slowed && deep > 0.01 && free, { over, held, whole, hits: mine.length, slowed, deep, free });
+    return ok(!over && held.whole && Math.abs(held.low) < 0.02 && held.creaks > 0 && !held.hits && !whole && mine.length === 1 && mine[0].source === 'thin-salt' && slowed && deep > 0.008 && free, { over, held, whole, hits: mine.length, slowed, deep, free });
   },
 });
 

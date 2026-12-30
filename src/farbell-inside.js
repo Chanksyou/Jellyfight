@@ -92,7 +92,7 @@ export const INSIDE = {
   // one of them (its arm is taken only a little into it: those of the blow before may still be down): up, back, held; and down along the middle of its mark (which is `spokes`', and does the hitting)
   pound(q) {
     const { T } = q, t = q.t, up = T * 0.4, a = q.arm ||= t > T * 0.3 ? this.arm(q.x, q.z, q.long) : null; if (!a) return; if (t < up) { a.swell = a.heat = smooth(0, up, t); return; } a.heat = t < T ? smooth(up, T, t) : max(0, 1 - 3 * (t - T)); if (this.passes(q, up)) this.through(a, 0.6);
-    if (t < T - 0.15) { a.quick = 22; a.stir = 0.12; a.pose(q.yaw, PI / 2 - 0.15, PI / 2 + 0.5, PI / 2 - 0.5, 0.3); return; } a.quick = 44; a.stir = 0.01; a.hook = 0.3; a.pose(q.yaw, 0.32, -0.12, -0.14);
+    if (t < T - 0.15) { a.quick = 22; a.stir = 0.12; a.pose(q.yaw, PI / 2 - 0.15, PI / 2 + 0.5, PI / 2 - 0.5, 0.3); return; } a.quick = 44; a.stir = 0.01; a.hook = 0.3; a.pose(q.yaw, 0.32, -0.12, -0.14); if (this.passes(q, T - 0.15)) this.say('fall', q, 0.15);
     if (this.passes(q, T)) { const x = q.x + sin(q.yaw) * q.reach * 0.7, z = q.z + cos(q.yaw) * q.reach * 0.7; this.say('slam', { x, z }, 0.8); this.arms.pool(x, z, 0.08, null, 1); this.coast.ripples?.push(x, z, 0.08, 1.2); this.arms.splash(_b.set(x, this.y0 + 0.02, z), juice.calm ? 3 : 9, 0.006, 0.7); } if (t > T + 0.3) { this.letGo(a); q.over = true; }
   },
   // the roof lets go of a drop, over where the jelly is going

@@ -10,6 +10,7 @@
 //   - shut in between an Elite and a wall for STUCK seconds, it is let through until it's clear
 // Which one the jelly is touching this frame, and where, is `touched` and `where`: a corrupted one hurts (`bump` in elites.js).
 import { Vector3 } from 'three';
+import { drawScale } from './character.js';
 
 const EASE = 0.6;       // m/s
 const HURRY = 0.1;      // s: how long shut in until it would be eased out twice as fast
@@ -58,7 +59,7 @@ export class Solid {
 
   // Once a frame, after the jelly has moved and the Elites have. `free`: nothing is solid to it just now (it dashes through, or a vent carries it)
   touch(dt, player, cfg, free) {
-    const P = player.position, { out, was, slide } = this, r = cfg.radius, tall = cfg.height * 1.2;      // (it is drawn a fifth taller than it is)
+    const P = player.position, { out, was, slide } = this, r = cfg.radius, tall = cfg.height * drawScale();      // (as tall as it is drawn)
     let mx = P.x - was.x, my = P.y - was.y, mz = P.z - was.z; if (hypot(mx, my, mz) > 0.25) mx = my = mz = 0;      // (put somewhere else)
     const step = player.grounded ? cfg.stepHeight : 0; slide.t = max(0, slide.t - dt);
     if (player.grounded || free || !this.n || this.through || player.velocity.y > 0.1) slide.t = 0;      // (or it has jumped off)

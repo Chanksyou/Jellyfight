@@ -3521,7 +3521,7 @@ export class Run {
       } });
     }
     buttons.push(backButton);
-    const note = data.error === 'taken' ? 'That name is already in use. Choose another.' : data.error === 'slow' ? 'Please wait a moment before sharing again.' : data.error ? 'The shared achievement board is unavailable. Your earned achievements are safe in this browser.'
+    const note = data.error === 'taken' ? 'That name is already in use. Choose another.' : data.error === 'slow' ? 'Please wait a moment before sharing again.' : data.error === 'unplayed' ? 'Finish an act first, then share your achievements.' : data.error ? 'The shared achievement board is unavailable. Your earned achievements are safe in this browser.'
       : `${entry ? 'Achievements shared. ' : ''}${data.top.length ? 'Most unique achievements earned across winning runs. Equal totals share a rank.' : 'No players yet. Earn an achievement and share it to enter.'}`;
     this.ui.message('Achievement Top 5', note, rows, buttons, 'jf-book jf-board jf-achievement-board');
   }

@@ -26,8 +26,7 @@ const HINTS = {
   contact: 'damage when it bumps into you', levels: 'how many levels it has (1–5): its text needs a number for each',
   aggro: 'how close (m) you get before it wakes', touch: 'the Health touching its body costs, once a second', angry: 'the Health fraction under which it turns angry',
   recover: 'rest between attacks runs down this many × as fast', tempo: 'each attack plays this many × as fast',
-  base: 'XP for the first level-up', growth: 'each level-up needs this many × the XP of the last, up to the steady level',
-  'steady-from': 'from this level on, the step replaces the growth', step: 'XP more each level costs than the last, from the steady level on',
+  growth: 'after the listed level-ups, each needs this many × the XP of the last',
   weight: 'how likely it is offered (1 = as likely as any; 0 = never)',
   windup: 'warning time (s)', time: 'how long it runs (s)', speed: 'm/s', rest: 'rest afterwards (s)',
   every: 'seconds between goes', slow: 'seconds you stay slowed', at: 'the Health fraction that trips it',
@@ -98,7 +97,7 @@ export function balanceGroups() {
     kind, id: n.args[0], ...extra(compiled?.[i]), file, icon: compiled?.[i]?.icon || n.props.icon || (kind === 'boss' ? '👹' : kind === 'elite' ? '👺' : '🐞'), name: n.props.name || n.args[0], desc: compiled?.[i]?.text || n.props.text || '',
     fields: entryFields(`${file} · ${n.props.name || n.args[0]}`, n, registry),
   }));
-  const lu = CONTENT.nodes.levelups;
+  const lu = CONTENT.nodes.levelups, XP = lu.find((n) => n.name === 'xp');
   groups = [
     ...build(CONTENT.nodes.enemies, null, 'bug', 'content/enemies.kdl', ENEMY_WORDS),
     // Treasures by rarity; the evolutions are Legendary Treasures now
@@ -115,7 +114,7 @@ export function balanceGroups() {
     ...build(CONTENT.nodes.bosses, null, 'boss', 'content/bosses.kdl', null),
     { kind: 'elite', id: 'pace', file: 'content/elites.kdl', icon: '⏱️', name: 'Elite pace', desc: 'How fast every elite fights: its rest between attacks runs down recover× as fast, and each attack plays tempo× as fast.', fields: entryFields('content/elites.kdl · Elite pace', CONTENT.nodes.elites.find((n) => n.name === 'pace'), null) },
     ...build(CONTENT.nodes.elites.filter((n) => n.name === 'elite'), null, 'elite', 'content/elites.kdl', null).map((g) => ({ ...g, removeKey: `elite:${g.id}` })),
-    { kind: 'levelup', id: 'xp', file: 'content/levelups.kdl', icon: '⭐', name: 'XP curve', desc: 'XP to level up: base × growth^(level − 1) up to the steady level, then a steady step more each level.', fields: entryFields('content/levelups.kdl · XP curve', lu.find((n) => n.name === 'xp'), null) },
+    { kind: 'levelup', id: 'xp', file: 'content/levelups.kdl', icon: '⭐', name: 'XP curve', desc: 'XP to level up: the first level-ups one by one, then each needs growth × the last.', fields: [...XP.args.map((_, i) => leaf('content/levelups.kdl · XP curve', `level ${i + 1} to ${i + 2}`, XP.args, i, 'XP this level-up needs')), ...entryFields('content/levelups.kdl · XP curve', XP, null)] },
     { kind: 'levelup', id: 'rarities', file: 'content/levelups.kdl', icon: '🎲', name: 'Card rarities', desc: 'How often each level-up card rarity rolls, before Luck.', fields: entryFields('content/levelups.kdl · Card rarities', lu.find((n) => n.name === 'rarities'), null) },
     ...lu.filter((n) => n.name === 'card').map((n) => ({
       kind: 'levelup', id: n.args[0], file: 'content/levelups.kdl', icon: STAT_INFO[n.args[0]]?.icon || '🃏', name: STAT_INFO[n.args[0]]?.name || n.args[0],

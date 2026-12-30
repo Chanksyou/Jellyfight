@@ -474,7 +474,7 @@ story('jungle/the-river-has-real-banks', {
 });
 
 story('jungle/mossback-at-a-drop', {
-  about: "A Mossback turns away from a drop even with level ground beyond it. A foot over the brink cannot pull the shell down the wall.",
+  about: "A Mossback turns away from a drop even with level ground beyond it. A foot over the brink cannot pull the shell down the wall, and is drawn in onto the ground under the shell, not into the air over it.",
   jungle: true,
   setup() { fresh({ bubbles: false }); },
   play() {
@@ -493,6 +493,12 @@ story('jungle/mossback-at-a-drop', {
     A.tread(a, 1 / 60);
     const reach = Math.max(...[1, 5, 9, 13].map(i => Math.abs(a.walk[i])));
     const y = a.y;
+    // Under the shell there is a step before the drop. The foot drawn in from the drop stands on the step, or right under the shell where that is too low as well.
+    const step = [-0.02, 0.02, -0.25].map(high => {
+      A.land.at = (x, z) => z > 0.015 ? -0.25 : z > 0.003 ? high : 0;
+      Object.assign(a, { z: 0, yaw: 0, stands: false, pose: 1 }); A.tread(a, 1 / 60);
+      return Math.max(...a.feet.map(f => Math.abs(f.y - A.land.at(f.x, f.z))), ...a.feet.map(f => Math.abs(f.y) - 0.035));
+    });
     // A diagonal hillside is still walkable. Leave each planted foot on the ground.
     A.land.at = (x, z) => 0.46 * (x + z);
     Object.assign(a, { z: 0, tz: 0.2, tx: 0, yaw: 0, turn: 0, go: 0.022, wait: 10, stands: false });
@@ -501,7 +507,7 @@ story('jungle/mossback-at-a-drop', {
       A.mossback(a, 1 / 60, { x: 1, z: 1 });
       for (const f of a.feet) if (!f.up) gap = Math.max(gap, Math.abs(f.y - A.land.at(f.x, f.z)));
     }
-    return ok(nearest < -0.025 && turn > 1 && reach < 0.04 && Math.abs(y) < 0.01 && gap < 0.0005 && a.z > 0.08, { nearest, turn, reach, y, gap, z: a.z });
+    return ok(nearest < -0.025 && turn > 1 && reach < 0.04 && Math.abs(y) < 0.01 && Math.max(...step) < 0.0005 && gap < 0.0005 && a.z > 0.08, { nearest, turn, reach, y, step, gap, z: a.z });
   },
 });
 
@@ -518,7 +524,8 @@ story('jungle/small-walkers-plant-their-feet', {
     step(90);
     step(60 * 8, () => {
       herd.forEach((a, n) => {
-        if (a.pose < 0.99 || a.young < 1 || Math.hypot(a.x, a.z - 0.9) > 1.9 || drawn(a) < 0) { was[n] = null; return; }
+        if (a.pose < 0.999 || a.young < 1 ||   // (all the way up: a leg still 1% drawn in is drawn 0.1 to 0.4 mm off its footprint)
+          Math.hypot(a.x, a.z - 0.9) > 1.9 || drawn(a) < 0) { was[n] = null; return; }
         const now = a.feet.map((f, i) => ({ at: foot(a, i), up: f.up })), b = was[n];
         down = Math.min(down, now.filter((f) => !f.up).length);
         now.forEach((f, i) => {

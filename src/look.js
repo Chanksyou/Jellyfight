@@ -48,6 +48,9 @@ export function parseLook(css) {
   return vars;
 }
 
+// The new world's own value of a setting: there --new-world-camera-tilt stands in for --camera-tilt (boot.js)
+export const newWorldLook = (vars) => ({ ...vars, ...Object.fromEntries(Object.entries(vars).filter(([k]) => k.startsWith('new-world-')).map(([k, v]) => [k.slice(10), v])) });
+
 // A game file's address as this page names it: a deployed page's import map names each by its contents (tools/stamp.mjs)
 export const fileUrl = (file) => import.meta.resolve?.('../' + file) ?? new URL('../' + file, import.meta.url).href;
 

@@ -73,7 +73,7 @@ export const ATTACKS = {
   slap(q) {
     const { arm: a, T, S } = q, t = q.t, up = T * 0.36; if (!q.w && t < T) q.w = this.mark('strip', q.x, q.z, { width: S.width, len: q.reach, height: 0.12, yaw: q.yaw, wash: S.wash }); q.w?.set(t / T);
     if (t < up) { a.swell = a.heat = smooth(0, up, t); return; } a.heat = t < T ? smooth(up, T, t) : max(0, 1 - 3 * (t - T)); if (this.passes(q, up)) this.through(a);
-    if (t < T - 0.15) { a.quick = 22; a.stir = 0.12; a.pose(q.yaw, UP - 0.35, UP + 0.6, UP - 0.7, 0.35); return; } a.quick = 44; a.stir = 0.01; a.hook = 0.3; a.pose(q.yaw, 0.32, -0.12, -0.14); if (this.passes(q, T - 0.15)) this.say('swing', a.at, 0.8);
+    if (t < T - 0.15) { a.quick = 22; a.stir = 0.12; a.pose(q.yaw, UP - 0.35, UP + 0.6, UP - 0.7, 0.35); return; } a.quick = 44; a.stir = 0.01; a.hook = 0.3; a.pose(q.yaw, 0.32, -0.12, -0.14); if (this.passes(q, T - 0.15)) this.say('fall', a.at, 0.15);
     if (this.passes(q, T)) {
       const dx = sin(q.yaw), dz = cos(q.yaw); q.w = this.unmark(q.w); this.say('slam', { x: q.x + dx * q.reach * 0.6, z: q.z + dz * q.reach * 0.6 }, 1); this.shake('slam', 0.36); for (const k of [0.4, 0.9]) { const x = q.x + dx * q.reach * k, z = q.z + dz * q.reach * k; this.arms.pool(x, z, 0.09, null, 1.1); this.coast.ripples?.push(x, z, 0.09, 1.4); this.arms.splash(_c.set(x, this.y0 + 0.02, z), few(18), 0.006, 0.8); } this.coast.weave?.pulse(q.x + dx * 0.5, q.z + dz * 0.5, 0.8);
       if (laneHits(_a.set(q.x, this.y0, q.z), _b.set(dx, 0, dz), q.reach, S.width, 0.12, this.P, this.body)) { const P = this.P, on = (P.x - q.x) * dz - (P.z - q.z) * dx > 0 ? 1 : -1; this.lands(q, P.x - (dz * on + dx * 0.4) * 0.2, P.z - (-dx * on + dz * 0.4) * 0.2, 0.12); }

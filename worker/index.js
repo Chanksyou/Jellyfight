@@ -5,7 +5,7 @@
 //   GET  /api/scores?tab=champions|all|<jelly>&me=<id>   this season's board (`board`): { season, tab, top: [...], mine: {..., place} | null }
 //                              champions: the best row of each jelly type (mine null); all: each player's best row of any
 //                              type, top 10; a jelly type: that type's top 10. No tab = all. Ties: the earlier run first
-//                              (the same list holds Deep End runs, kept in `deep_board` and read through the `world_board` view; a Deep End row carries its depth)
+//                              (the same list holds Deep End runs, kept in `deep_board` and read through the `open_board` view; a Deep End row carries its depth)
 //                              every row says which world it was made in (`world`, src/score.js WORLD_NAMES), taken from the run's log, never from the post
 //   GET  /api/scores?season=N&tab=champions|all   a past season (N below the current one), read-only: its Champions, or the top 3 of All;
 //                              any other tab reads as all; mine is null
@@ -37,6 +37,7 @@
 //                              replaced stays in prev; the save is never read as proof of anything)
 //   POST /api/dev              { pass }: { open } — the dev tools' password, checked against the
 //                              DEV_PASSWORD secret (set it with `npx wrangler secret put DEV_PASSWORD`)
+//                              { pass, hide: { name, score, on } }: take that player's score off the board (on: false puts it back): { open, changed }
 //
 // A player is a random id the game keeps in localStorage (leaderboard.js), so anyone can post,
 // signed in anywhere or not. Scores come from the player's browser, so they can be faked: this
@@ -96,15 +97,20 @@ const SCHEMA = [
     score INTEGER NOT NULL, level INTEGER, kills INTEGER, time INTEGER, won INTEGER, acts INTEGER, clean INTEGER, build TEXT, at INTEGER NOT NULL, ip TEXT,
     depth INTEGER NOT NULL, pressures TEXT, world TEXT, PRIMARY KEY (season, id, jelly))`,
   'CREATE INDEX IF NOT EXISTS deep_board_by_score ON deep_board (season, jelly, score DESC)',
+  // scores the owner took off the board (hideScore): the row stays where it is and only the view leaves it out, so it can be shown again
+  'CREATE TABLE IF NOT EXISTS hidden_scores (season INTEGER NOT NULL, id TEXT NOT NULL, jelly TEXT NOT NULL, score INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (season, id, jelly, score))',
   'CREATE TABLE IF NOT EXISTS cloud_saves (slot TEXT PRIMARY KEY, rev INTEGER NOT NULL, save TEXT NOT NULL, prev TEXT, player_id TEXT, at INTEGER NOT NULL)',
 ];
 // What the leaderboard reads: both tables as one, each player's best run per season and jelly type, whichever world it was made in
 // (a Deep End row carries its depth, a plain one has none). Made after the `world` columns, which older databases gain below.
-// (`all_board`, the same without `world`, stays in the live database for a Worker from before it.)
-const BOARD_VIEW = `CREATE VIEW IF NOT EXISTS world_board AS SELECT season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, depth, COALESCE(world, 'apartment') AS world
+// A score the owner has hidden (Dev tools, Hide a score) is left out. (`all_board` and `world_board`, the views before this
+// one, stay in the live database for a Worker from before it.)
+const HIDDEN = (t) => `EXISTS (SELECT 1 FROM hidden_scores h WHERE h.season = ${t}.season AND h.id = ${t}.id AND h.jelly = ${t}.jelly AND h.score = ${t}.score)`;
+const BOARD_VIEW = `CREATE VIEW IF NOT EXISTS open_board AS SELECT season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, depth, COALESCE(world, 'apartment') AS world
     FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY season, id, jelly ORDER BY score DESC, at ASC) AS n
       FROM (SELECT season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, NULL AS depth, world FROM board
-            UNION ALL SELECT season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, depth, world FROM deep_board)) WHERE n = 1`;
+            UNION ALL SELECT season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at, depth, world FROM deep_board) AS r
+      WHERE NOT ${HIDDEN('r')}) WHERE n = 1`;
 let ready = null;
 const setUp = (db) => (ready ||= (async () => {
   await db.batch(SCHEMA.map((s) => db.prepare(s)));
@@ -134,6 +140,7 @@ const setUp = (db) => (ready ||= (async () => {
   }
   await db.prepare(BOARD_VIEW).run();
   await migrateNames(db);
+  await rekeyNames(db);
   // rate-limit stamps older than a day (every wait is 30 s or less): the table stays small
   await db.prepare('DELETE FROM posts WHERE at < ?').bind(Date.now() - 86400000).run();
 })().catch((e) => { ready = null; throw e; }));
@@ -142,10 +149,16 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
 });
 
-// a name as the board shows it: printable, trimmed, at most 20 characters
-const cleanName = (s) => String(s ?? '').normalize('NFKC').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20).trim() || 'Guest';
+// a name as the board shows it: printable, trimmed, at most 20 characters; nothing invisible, but for the joiners inside an emoji
+const cleanName = (s) => String(s ?? '').normalize('NFKC').replace(/[\u0000-\u001f\u007f<>]/g, '')
+  .replace(/(?![\u200d\ufe0f])\p{Default_Ignorable_Code_Point}/gu, '').replace(/(?<![\p{Extended_Pictographic}\p{Emoji_Modifier}]\ufe0f?)[\u200d\ufe0f]/gu, '')
+  .replace(/[\s\u2800]+/g, ' ').trim().slice(0, 20).trim() || 'Guest';
 
-const nameKey = name => cleanName(name).toLowerCase();
+// Two names that look the same are the same name: one key for letters drawn alike in either case
+// shortcut: the Cyrillic and Greek letters that pass for Latin ones, and 0 / 1 / I / l; add others if they turn up on the board
+const [FROM, TO] = ['авеѕіјкмнорстухүһԁԛԝӏ' + 'αβεζηικμνορτυχ' + 'ıɡɑ' + '01i|', 'abesijkmhopctyxyhdqwl' + 'abezhikmnoptyx' + 'iga' + 'olll'].map((s) => [...s]);
+const ALIKE = new Map(FROM.map((c, i) => [c, TO[i] === 'i' ? 'l' : TO[i]]));
+export const nameKey = name => [...cleanName(name).toLowerCase().replace(/\p{Default_Ignorable_Code_Point}/gu, '')].map((c) => ALIKE.get(c) ?? c).join('');
 const claimName = (db, id, name, at) => db.prepare(`INSERT INTO player_names (id, name, name_key, at) VALUES (?, ?, ?, ?)
   ON CONFLICT(id) DO UPDATE SET name = excluded.name, name_key = excluded.name_key,
     at = CASE WHEN player_names.name_key = excluded.name_key THEN player_names.at ELSE excluded.at END`)
@@ -159,7 +172,7 @@ async function nameFor(db, id, asked) {
   if (had) return had.name;
   const used = new Set((await db.prepare("SELECT name_key FROM player_names WHERE name_key LIKE 'guest%'").all()).results.map(r => r.name_key));
   let n = 1;
-  while (used.has(n === 1 ? 'guest' : 'guest ' + n)) n++;
+  while (used.has(nameKey(n === 1 ? 'Guest' : 'Guest ' + n))) n++;
   return n === 1 ? 'Guest' : 'Guest ' + n;
 }
 const nameConflict = e => /UNIQUE constraint failed: player_names.name_key/i.test(String(e));
@@ -196,6 +209,13 @@ async function migrateNames(db) {
   await db.batch(updates);
 }
 
+// Names claimed before nameKey told lookalikes apart get their new key; of two that now share one, the later keeps its old key.
+// Every cold start looks (one small read), since an older Worker still serving during a deploy can write an old key.
+async function rekeyNames(db) {
+  const old = (await db.prepare('SELECT id, name, name_key FROM player_names ORDER BY at, id').all()).results.filter((r) => nameKey(r.name) !== r.name_key);
+  if (old.length) await db.batch(old.map((r) => db.prepare('UPDATE OR IGNORE player_names SET name_key = ? WHERE id = ? AND name = ?').bind(nameKey(r.name), r.id, r.name)));
+}
+
 // a look as the board carries it: only the descriptor's own keys (character.js
 // DEFAULT_LOOK), short string values and finite numbers, stored as JSON text
 const LOOK_KEYS = ['name', 'body', 'finish', 'color', 'accent', 'pattern', 'arms', 'tentacles', 'eyes', 'eyeColor', 'mouth', 'top', 'topColor', 'size'];
@@ -230,7 +250,7 @@ const shape = r => { if (!r) return r; const o = { ...withLook(r), won: !!r.won 
 // its highest score, the earlier run on a tie. A place is how many rows beat yours, plus one.
 const TABS = ['champions', 'all'];
 const best = (per) => `SELECT ${ROW} FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY ${per} ORDER BY score DESC, at ASC) AS n
-  FROM world_board WHERE season = ?) WHERE n = 1`;
+  FROM open_board WHERE season = ?) WHERE n = 1`;
 const placed = (rows) => `SELECT r.*, (SELECT COUNT(*) FROM (${rows}) b WHERE b.score > r.score OR (b.score = r.score AND b.at < r.at)) + 1 AS place
   FROM (${rows}) r WHERE r.id = ?`;
 export const tabOf = (v) => TABS.includes(v) ? v : v ? jellyOf(v) : 'all';
@@ -240,7 +260,7 @@ export async function top(db, me, tab = 'all', season = SEASON, now = SEASON) {
   me = me && ID.test(me) ? me : '';
   const past = season !== now;
   if (past && tab !== 'champions') tab = 'all';
-  const rows = tab === 'champions' ? best('jelly') : tab === 'all' ? best('id') : `SELECT ${ROW} FROM world_board WHERE season = ? AND jelly = ?`;
+  const rows = tab === 'champions' ? best('jelly') : tab === 'all' ? best('id') : `SELECT ${ROW} FROM open_board WHERE season = ? AND jelly = ?`;
   const args = tab === 'champions' || tab === 'all' ? [season] : [season, tab];
   const [list, mine] = await db.batch([
     db.prepare(`${rows} ORDER BY score DESC, at ASC LIMIT ${tab === 'champions' ? 16 : past ? 3 : 10}`).bind(...args),
@@ -259,8 +279,14 @@ export const jellyOf = (v) => String(v ?? '').replace(/[^a-z]/g, '').slice(0, 16
 const MIN_ACT_TIME = 250;                // seconds: acts 1-3 hold the boss back for 260 s
 const MIN_NIGHT_4 = 170;                 // seconds: act 4's stage door opens after its 180 s night, so its arena is reached no sooner
 const MAX_COPIES = 5;                    // no treasure stacks past 5 (content/treasures.kdl)
+// content/jellies.kdl's jelly types (tests check these match)
+export const JELLIES = ['normal', 'fire', 'lightning', 'ice', 'poison', 'wind', 'glitter', 'summoner', 'prism', 'plunder', 'tentacle'];
+// A run can't have been played for longer than the server saw it last, from its first act's first row (`at`) to its last act's
+// newest (`updated_at`). The slack is for that first row: the game holds it back 30 s (src/run-log.js START_HOLD), and a lost signal just then
+// delays it up to 100 s.
+const CLOCK_SLACK = 120;                 // seconds: the real runs of Nov 19 to Dec 30 2026 were at most 25 s over
 const MAX_UPGRADES = 4;                  // a jelly type's Attack upgrades: one at the start of a run (#360), then one after each of acts 1-3's bosses
-const MIN_BOSS_SECONDS = 10;             // no boss falls faster than this (generous: the quickest real fights take a minute)
+const MIN_BOSS_SECONDS = 5;              // no boss falls faster than this (the quickest real fights, by Dec 30 2026: 7.4 s in act 1, 9.2 s in act 3)
 // content/waves.kdl `spawning rate … grow=…`: bugs a second from the waves (tests check these match). Bugs out in an
 // act can't pass BUGS_OUT_ROOM times the waves over the whole act's time: Nests, splits, Elite summons and
 // more-bugs Treasures all fit inside (the most kills ever logged in one act, Nov 2026: 654 in 550 s; this allows about 4,740)
@@ -316,11 +342,14 @@ export function checkRun(acts, score, jelly = 'normal', season = SEASON, depth =
   if (!Number.isInteger(depth) || depth < 0 || !(depth ? paysAt(depth).some((k) => Math.round(last.score * k) === score) : last.score === score)) return 'unverified';
   // this season's run, logged from act 1, each act's facts believable, and its score is what they add up to
   if (season !== SEASON || acts[0].act !== 1 || acts.some((a) => !actFacts(a)) || runFacts(acts).score !== last.score) return 'unverified';
+  if (!((last.updated_at - acts[0].at) / 1000 + CLOCK_SLACK >= acts.reduce((n, a) => n + a.time, 0))) return 'unverified';
+  if (!JELLIES.includes(jellyOf(jelly))) return 'unverified';
   const { pressures: set, world } = detailsOf(acts[0]);
   if (!worldOf(world)) return 'unverified';
   for (const a of acts) {
     const d = detailsOf(a);
     if (d.world !== world) return 'unverified';   // one world the whole run
+    if (d.easy) return 'unverified';   // an Easy run's score is never posted (src/easy.js)
     if (jellyOf(d.jelly) !== jellyOf(jelly)) return 'unverified';   // one jelly type the whole run
     // the Deep End: the same Pressures every act, adding up to the Depth posted (a Depth 0 run logs none)
     if ((d.depth ?? 0) !== depth || !sameSet(d.pressures, set) || depthOfSet(d.pressures) !== depth) return 'unverified';
@@ -336,19 +365,32 @@ export function checkRun(acts, score, jelly = 'normal', season = SEASON, depth =
   return null;
 }
 
+const changes = (r) => r?.meta?.changes ?? r?.changes ?? 0;
+// A rate limit in one statement, so requests sent at the same moment can't all pass: true when `key` last passed `wait` ms ago or more
+const take = async (db, key, now, wait) => changes(await db.prepare('INSERT INTO posts (key, at) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at WHERE posts.at <= ?')
+  .bind(key, now, now - wait).run()) > 0;
+
 // The dev tools' password lives in the Worker's DEV_PASSWORD secret, never in the game's files
 async function devUnlock(request, env) {
   let b;
   try { b = await request.json(); } catch { return json({ open: false }, 400); }
   const now = Date.now(), db = env.DB;
   const ip = await hashIp(request.headers.get('cf-connecting-ip') || 'unknown', env.IP_SALT || 'jelly-fight');
-  const key = 'dev:ip:' + ip;
-  const recent = await db.prepare('SELECT at FROM posts WHERE key = ?').bind(key).first();
-  if (recent && now - recent.at < DEV_TRY_MS) return json({ open: false, why: 'slow' }, 429);
-  await db.prepare('INSERT INTO posts (key, at) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at').bind(key, now).run();
+  if (!await take(db, 'dev:ip:' + ip, now, DEV_TRY_MS)) return json({ open: false, why: 'slow' }, 429);
   const want = typeof env.DEV_PASSWORD === 'string' ? env.DEV_PASSWORD.trim() : '', pass = typeof b?.pass === 'string' ? b.pass.trim() : '';
   if (!want) return json({ open: false, why: 'unset' });   // the Worker can't see a DEV_PASSWORD: say so instead of "wrong"
-  return json({ open: await same(pass, want) });
+  const open = await same(pass, want);
+  return json(open && b.hide ? { open, changed: await hideScore(db, b.hide, now) } : { open });
+}
+// Takes one player's score off the board, or (on: false) puts it back: how many rows that changed. Another run of theirs still posts,
+// and takes the hidden row's place for good.
+async function hideScore(db, { name, score, on }, now) {
+  const who = await db.prepare('SELECT id FROM player_names WHERE name_key = ?').bind(nameKey(name)).first(), n = int(score, 0, 1e6);
+  if (!who) return 0;
+  return changes(await (on === false ? db.prepare(`DELETE FROM hidden_scores WHERE id = ? AND score = ? AND EXISTS (SELECT 1 FROM (SELECT season, id, jelly, score FROM board UNION SELECT season, id, jelly, score FROM deep_board) b
+        WHERE b.season = hidden_scores.season AND b.id = hidden_scores.id AND b.jelly = hidden_scores.jelly AND b.score = hidden_scores.score)`).bind(who.id, n)
+    : db.prepare(`INSERT INTO hidden_scores (season, id, jelly, score, at) SELECT season, id, jelly, score, ? FROM (SELECT season, id, jelly, score FROM board UNION SELECT season, id, jelly, score FROM deep_board)
+        WHERE id = ? AND score = ? ON CONFLICT DO UPDATE SET at = excluded.at`).bind(now, who.id, n)).run());
 }
 const DEV_TRY_MS = 3000;   // one password try per address every 3 s
 async function same(a, b) {   // compares digests, so the time taken says nothing about the password
@@ -362,7 +404,7 @@ async function post(request, env) {
   try { b = await request.json(); } catch { return json({ posted: false, why: 'bad' }, 400); }
   if (!ID.test(b?.id || '')) return json({ posted: false, why: 'bad' }, 400);
   if (!ID.test(b.run || '')) return json({ posted: false, why: 'unverified' }, 422);
-  const depth = int(b.depth, 0, 99), table = depth ? 'deep_board' : 'board';   // a Deep End run is kept in its own table; the leaderboard reads both (world_board)
+  const depth = int(b.depth, 0, 99), table = depth ? 'deep_board' : 'board';   // a Deep End run is kept in its own table; the leaderboard reads both (open_board)
   const score = int(b.score, 0, depth ? Math.round(MAX_SCORE * DEPTH_MAX_BONUS) : MAX_SCORE);
   const now = Date.now();
   const ip = await hashIp(request.headers.get('cf-connecting-ip') || 'unknown', env.IP_SALT || 'jelly-fight');
@@ -374,12 +416,13 @@ async function post(request, env) {
     if (r.key.startsWith('ip:') && now - r.at < PER_IP_MS) return json({ posted: false, why: 'slow' }, 429);
   }
   // the score must be the end of a run this player logged act by act, and that run must look playable
-  const acts = (await db.prepare('SELECT act, outcome, finalized, score, time, level, treasures, details, boss_left FROM run_summaries WHERE player_id = ? AND run_id = ? ORDER BY act')
+  const acts = (await db.prepare('SELECT act, at, updated_at, outcome, finalized, score, time, level, kills, body, treasures, details, boss_left FROM run_summaries WHERE player_id = ? AND run_id = ? ORDER BY act')
     .bind(b.id, b.run).all()).results;
   const check = checkRun(acts, score, b.jelly, b.season ?? null, depth);
   if (check) return json({ posted: false, why: check }, check === 'pending' ? 409 : 422);
-  const jelly = jellyOf(b.jelly), run = runFacts(acts);
-  const was = await db.prepare(`SELECT score FROM world_board WHERE season = ? AND id = ? AND jelly = ?`).bind(SEASON, b.id, jelly).first();
+  const jelly = jellyOf(b.jelly), run = runFacts(acts), last = acts.at(-1);   // what the row says of the run comes from its log, not the post
+  const was = await db.prepare(`SELECT score FROM open_board WHERE season = ? AND id = ? AND jelly = ?`).bind(SEASON, b.id, jelly).first();
+  if (await db.prepare('SELECT 1 FROM hidden_scores WHERE season = ? AND id = ? AND jelly = ? AND score = ?').bind(SEASON, b.id, jelly, score).first()) return json({ posted: false, why: 'unverified' }, 422);
   const stamp = db.prepare('INSERT INTO posts (key, at) VALUES (?, ?), (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at')
     .bind('id:' + b.id, now, 'ip:' + ip, now);
   if (was && was.score >= score) { await stamp.run(); return json({ posted: false, why: 'lower' }); }
@@ -391,9 +434,9 @@ async function post(request, env) {
                 ON CONFLICT(season, id, jelly) DO UPDATE SET name = excluded.name, body = excluded.body, look = excluded.look, score = excluded.score,
                   level = excluded.level, kills = excluded.kills, time = excluded.time, won = excluded.won, acts = excluded.acts, clean = excluded.clean,
                   build = excluded.build, at = excluded.at, ip = excluded.ip, world = excluded.world${depth ? ', depth = excluded.depth, pressures = excluded.pressures' : ''}
-                WHERE excluded.score > ${table}.score`)
-      .bind(SEASON, b.id, jelly, name, String(b.body || 'nettle').slice(0, 16), cleanLook(b.look), score, int(b.level, 1, 999),
-        int(b.kills, 0, 100000), int(b.time, 0, 100000), acts.at(-1).outcome === 'won' ? 1 : 0, run.acts, run.clean, String(b.build || '').slice(0, 12), now, ip, run.world,
+                WHERE excluded.score > ${table}.score OR ${HIDDEN(table)}`)
+      .bind(SEASON, b.id, jelly, name, last.body || 'nettle', cleanLook(b.look), score, last.level,
+        last.kills, last.time, last.outcome === 'won' ? 1 : 0, run.acts, run.clean, String(b.build || '').slice(0, 12), now, ip, run.world,
         ...(depth ? [depth, JSON.stringify(detailsOf(acts[0]).pressures)] : [])),
     ...syncName(db, b.id, name),
     stamp,
@@ -441,6 +484,8 @@ async function postAchievements(request, env) {
   const keys = ['achievements:id:' + b.id, 'achievements:ip:' + ip];
   const recent = await db.prepare('SELECT key, at FROM posts WHERE key IN (?, ?)').bind(...keys).all();
   if (recent.results.some(r => now - r.at < (r.key === keys[0] ? PER_ID_MS : PER_IP_MS))) return json({ posted: false, why: 'slow' }, 429);
+  // Achievements (and the name they claim) are for players: someone with a finished act in the run log that the server's own clock saw take a minute
+  if (!(await db.prepare('SELECT 1 FROM run_summaries WHERE player_id = ? AND finalized = 1 AND updated_at - at >= 60000 LIMIT 1').bind(b.id).first())) return json({ posted: false, why: 'unplayed' }, 422);
   const name = await nameFor(db, b.id, b.name);
   try { await db.batch([
     claimName(db, b.id, name, now),
@@ -479,8 +524,8 @@ async function postFeedback(request, env) {
 const PERF_IP_MS = 30000, PERF_MAX = 8192;
 // Cloud saves: a row per restore code (its hash), written only with the revision last read, so a
 // device that hasn't merged the newest backup can't replace it. Reads are limited per address (codes
-// hold 80 random bits; at one guess per address every 2 s none is found), writes per code.
-const CLOUD_READ_MS = 2000, CLOUD_WRITE_MS = 5000, CLOUD_KEYS = 300;
+// hold 80 random bits; at one guess per address every 2 s none is found), writes per code, and new codes per address.
+const CLOUD_READ_MS = 2000, CLOUD_WRITE_MS = 5000, CLOUD_NEW_MS = 60000, CLOUD_KEYS = 300;
 const slotOf = async (code) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('jelly-run-cloud:' + code)))]
   .map((b) => b.toString(16).padStart(2, '0')).join('');
 const cleanSave = (save) => {
@@ -490,7 +535,6 @@ const cleanSave = (save) => {
   const n = Object.keys(out).length;
   return n && n <= CLOUD_KEYS && JSON.stringify(out).length <= MAX_SAVE ? out : null;
 };
-const changes = (r) => r?.meta?.changes ?? r?.changes ?? 0;
 // The browser remembers its restore code in a cookie only the server reads, so a wipe of what scripts can write
 // (Safari deletes it after 7 days without a visit; a cookie the server sets is not capped) leaves a way back:
 // a read with no code ({ remembered: true }) answers from the cookie. The cookie never moves to a different code
@@ -537,6 +581,8 @@ async function cloud(request, env) {
   const key = 'cloud:slot:' + slot;
   const recent = await db.prepare('SELECT at FROM posts WHERE key = ?').bind(key).first();
   if (recent && now - recent.at < CLOUD_WRITE_MS) return json({ why: 'slow' }, 429);
+  // (a refused first backup goes with the page's next one)
+  if (rev === 0 && !await take(db, 'cloud:new:' + await hashIp(request.headers.get('cf-connecting-ip') || 'unknown', env.IP_SALT || 'jelly-fight'), now, CLOUD_NEW_MS)) return json({ why: 'slow' }, 429);
   const player = /^[a-z0-9-]{8,48}$/.test(save['jellyrun.player'] || '') ? save['jellyrun.player'] : null;
   const text = JSON.stringify(save);
   const wrote = await (rev === 0
@@ -710,6 +756,7 @@ const details = (d, outcome) => !d || typeof d !== 'object' || Array.isArray(d) 
   ...omitNull({ from: word(d.from) || null, thumbs: thumbsOf(d.thumbs) }),   // the link tag the player arrived by (src/source.js)
   ...omitNull({ season: d.season == null ? null : int(d.season, 0, 1e6) }),   // src/score.js SEASON; an older client sends none
   ...omitNull({ world: d.world == null ? null : word(d.world) }),   // src/score.js WORLD_NAMES; an apartment run sends none, so its row is as before (checkRun refuses one we don't know)
+  ...omitNull({ easy: d.easy === true || null }),   // an Easy run (checkRun refuses its score); any other run's row is as before
   ...omitNull(deepOf(d)),   // a Deep End run's Depth and Pressures; a Depth 0 run sends none, so its row is as before
   jelly: jellyOf(d.jelly), upgrades: wordList(d.upgrades), elitesBeaten: int(d.elitesBeaten, 0, 1000), elites: events(d.elites, 32),
   treasuresObtained: int(d.treasuresObtained, 0, 10000), pickups: events(d.pickups, 128, true),
@@ -731,7 +778,9 @@ async function postRun(request, env) {
 }
 
 // A bounded batch amortizes the existing two rate-limit writes over up to eight pending acts.
-// Checkpoints update one row; an acknowledged final result is never replaced by an unfinished one.
+// Checkpoints update one row; an acknowledged final result is never replaced by an unfinished one, and a run
+// that died stays dead. (A cleared act's row may still change: the run goes on from it, and a page dropped during the
+// last Boss's ending comes back to that fight.)
 async function postSummaries(b, request, env) {
   if (!ID.test(b.id || '') || !Array.isArray(b.rows) || !b.rows.length || b.rows.length > 8 || b.rows.some(r =>
     !r || !ID.test(r.run || '') || !Number.isInteger(r.act) || r.act < 1 || r.act > 4
@@ -752,7 +801,8 @@ async function postSummaries(b, request, env) {
         body = excluded.body, treasures = excluded.treasures, evolutions = excluded.evolutions, health_lost = excluded.health_lost,
         boss_left = excluded.boss_left, device = excluded.device, details = COALESCE(excluded.details, run_summaries.details)
       WHERE excluded.finalized > run_summaries.finalized
-         OR (excluded.finalized = run_summaries.finalized AND excluded.revision > run_summaries.revision)`)
+         OR (excluded.finalized = run_summaries.finalized AND excluded.revision > run_summaries.revision
+           AND (run_summaries.finalized = 0 OR run_summaries.outcome IN (excluded.outcome, 'next-act', 'won')))`)
       .bind(b.id, r.run, r.act, now, now, r.revision, OUTCOMES.includes(r.outcome) ? 1 : 0, String(r.build || '').slice(0, 12),
         r.outcome, int(r.score, 0, MAX_SCORE), int(r.time, 0, 100000), int(r.level, 1, 999), int(r.kills, 0, 100000),
         word(r.body).slice(0, 16), pairs(r.treasures), words(r.evolutions), amounts(r.lost), r.bossLeft == null ? null : int(r.bossLeft, 0, 100),

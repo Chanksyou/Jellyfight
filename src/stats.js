@@ -204,14 +204,11 @@ export function threeOfAKind(cards, now = {}, rng = Math.random, base = BASE_STA
   return out;
 }
 
-// XP needed to go from `level` to the next one, from content/levelups.kdl: base x growth^(level-1)
-// up to `steady-from` (4, 5, 7, 10, 13, 18, 24), then each level costs `step` more than the last
-// (54, 84, 114…)
+// XP needed to go from `level` to the next one, from content/levelups.kdl: the listed first level-ups
+// (3, 9, 16, 26, 38, 53, 70), then each costs `growth` x the last (80, 91, 104…)
 export const xpToNext = (level) => {
-  const { base, growth, steadyFrom, step, first } = CONTENT.levelups.xp;
-  if (level === 1 && first != null) return first;
-  const to = Math.min(level, steadyFrom);
-  return Math.round(base * growth ** (to - 1)) + step * Math.max(0, level - steadyFrom);
+  const { first, growth } = CONTENT.levelups.xp, n = first.length;
+  return level <= n ? first[level - 1] : Math.round(first[n - 1] * growth ** (level - n));
 };
 
 // Up to n different treasures from pool: each slot rolls a rarity (with luck) among the rarities

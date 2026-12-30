@@ -61,6 +61,8 @@ the Settings rows and when it backs up in `src/main.js`;
 `POST api/cloud` and the `cloud_saves` table in `worker/index.js`
 
 No accounts: a random 16-character code (80 bits) is the key, and the Worker keeps only its SHA-256.
+An address can start one new backup a minute (`CLOUD_NEW_MS`);
+one refused goes with the page's next backup.
 Writes carry the revision last read, so a device that hasn't merged the newest backup gets 409 and merges it first.
 Merging never drops progress (lists join, counts keep the higher, the best run wins whole, Pearls keep the most earned less everything bought);
 plain choices take one side.
@@ -79,7 +81,7 @@ stories `ui/cloud-save`, `ui/cloud-save-survives-a-wipe`
 the rest by `awardAchievements` at a full four-boss win);
 the print for each is a `PRINTS` entry in `src/character.js`;
 the list screen is `ui.achievements`;
-the Worker accepts any id in `ACHIEVEMENTS`
+the Worker accepts any id in `ACHIEVEMENTS`, from a player whose run log holds a finished act of a minute or more (`unplayed` until then)
 
 A new Achievement is one entry plus one print (name, its id, a 32-unit path).
 Stories `achievements/exact-requirements`, `achievements/early-ones-are-earned-mid-run`, `achievements/section`
@@ -170,7 +172,7 @@ Brush-Off's guard (shell, "Blocked") is `guard`/`blocked` in `src/enemies.js`, c
 damage over time passes a guard (`feedback.tick` or `feedback.dot`);
 a steady sting (`feedback.soft`: auras, orbits, ribbons) strips it like any hit, without the clink.
 Where Tridents show outside the sheet: `trident()`/`tridentRise()` in `src/deep-end.js` (tile pip and Spotlight best in `src/pick-screen.js`, Trophies' grid `run.showTridents`/`ui.tridents`, the pause line in `src/pause-summary.js`).
-Deep End runs on the one leaderboard: kept in `deep_board`, read with the plain rows through the `world_board` view (best row per player and type), and `checkRun`'s Depth check (Pressure costs `PRESSURES`, tested against the .kdl) in `worker/index.js`;
+Deep End runs on the one leaderboard: kept in `deep_board`, read with the plain rows through the `open_board` view (best row per player and type, less any in `hidden_scores`), and `checkRun`'s Depth check (Pressure costs `PRESSURES`, tested against the .kdl) in `worker/index.js`;
 a row's Depth tag in `lines()` of `src/leaderboard.js`;
 stories `board/deep-*`, `depth/roster-tridents`, `depth/trophies-tridents`, `depth/pause-shows-depth`.
 Bad Night (Phase 5): a Boss's `bad-night { … }` block in `content/bosses.kdl` (checked by `badNightOf` in `src/content.js`: only raises, never a windup, lock, tell, Warning or tracking time), the word `bad-night`, applied with `withBadNight` at the boss start in `src/run.js`;
@@ -186,9 +188,13 @@ Covers: (Champions, All, a tab per jelly type, the Season chip, Submit score)
 the Worker's `board` table and `api/scores` in `worker/index.js`;
 the season and the worlds in `src/score.js` (`SEASON`, `WORLD_NAMES`)
 
-Rows are kept per season, player and jelly type, and the Worker checks each posted score against the run's logged acts.
+Rows are kept per season, player and jelly type, and the Worker checks each posted score against the run's logged acts (`checkRun`).
+A name is taken when it looks like another player's: `nameKey` in `worker/index.js` folds lookalike letters and drops invisible ones.
+A new jelly type goes in the Worker's `JELLIES` too (`tests/achievement-board.test.mjs` fails until it does).
 Both worlds share the board: the better run takes the row, and the row says which world it was made in (`world`, read from the run log's `details.world`;
 none is the apartment).
+The owner takes a score off the board, or puts it back, in Dev tools > Check > Hide a score (`src/dev-panel.js`, `hideScore` in the Worker;
+story `dev/hide-a-score`).
 Past seasons (a button on the board, `Run.showPast`) shows each finished season's Champions and top 3 of All, read-only.
 Ending a season is bumping `SEASON`, only when the owner asks ([seasons](../seasons.md)).
 Stories `board/*` (`src/stories/board.js`) and the `leaderboard-*` screens in `src/stories/ui.js`
