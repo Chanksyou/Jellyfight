@@ -57,7 +57,7 @@ for (const at of ['jungle', 'mire', 'shore', 'coast']) {
   story(`${at}/a-beaten-elites-treasure-can-be-reached`, { about: 'What a beaten Elite leaves lies beside its body, not in it, and not right at your feet, where it would open at once: swim at it and you have it within four seconds, while the Elite is still coming round. The second one of a Goodie Bag too.', [at]: true, setup() { fresh({ bubbles: false, lash: false }); }, play() {
     const out = {}, { run, player } = G(), P = player.position; let fine = true;
     for (const e of [...run.elites.list]) {
-      for (const [side, bag] of [[0, 0], [2, 0], [4, 0], [6, 0], [1, 1]]) {
+      for (const [side, bag] of [[0, 0], [2, 0], [2.05, 0], [4, 0], [6, 0], [1, 1]]) {
         fresh({ bubbles: false, lash: false }); const o = run.elites.list.find((q) => q.kind === e.kind); run.mods.eliteBonus = bag ? { every: 1 } : null;
         for (let q = 0; q < 8 && !o.dead; q++) { put(o, (side + q) * PI / 4, 0.4); step(90, () => { o.cool = 1e9; return o.awake; }); step(6); if (player.grounded) o.damage(1e6); }      // (not from the edge of its ground, sliding off)
         step(1); const T = run.roomTreasures.filter((t) => t.active), t = T[bag] || T[0]; if (!t) { fine = false; out[e.kind] = 'none'; continue; }
@@ -68,6 +68,16 @@ for (const at of ['jungle', 'mire', 'shore', 'coast']) {
     return ok(fine, { out });
   } });
 }
+
+for (const at of ['jungle', 'mire', 'shore', 'coast']) story(`${at}/no-treasure-lands-inside-a-rock`, { about: 'Nowhere on this land does a spot inside the rock count as open for a Treasure, however tall the rock; most of its flat ground does.', [at]: true, setup() { fresh({ bubbles: false, lash: false }); }, play() {
+  const { run, player } = G(), W = run.world, v = player.position.clone(), up = v.clone().set(0, 1, 0), spots = [], sides = new Map(W.colliders.map((m) => [m.material, m.material.side]));
+  for (let x = -4.5; x <= 4.5; x += 0.12) for (let z = -4.5; z <= 4.5; z += 0.12) { const y = land().at(x, z), o = run.openSpot([x, y, z]); spots.push({ x, y: o.ok ? o.y : y, z, open: o.ok }); }
+  for (const m of sides.keys()) m.side = 2;      // both sides of every face: inside a rock, the first one overhead is its top
+  for (const s of spots) s.in = W.castAll(v.set(s.x, s.y + 0.01, s.z), up, 3)?.normal.y > 0;
+  for (const [m, side] of sides) m.side = side;
+  const inside = spots.filter((s) => s.in), buried = inside.filter((s) => s.open), open = spots.filter((s) => s.open).length;
+  return ok(inside.length > 20 && open > 1000 && !buried.length, { inside: inside.length, open, buried: buried.length, first: buried.slice(0, 4).map((s) => [r3(s.x), r3(s.y), r3(s.z)]) });
+} });
 
 // one Elite here with a plain ball for a body, where `at` says, so its own moves are out of it
 function ball(at, r = 0.06) { const e = G().run.elites.list[0]; put(e, 0, 0.4); step(30, () => { e.cool = 1e9; }); const P = G().player.position; stub(e.brain.model, 'solid', (S) => { const b = at(P); if (b) S.at(b.x, b.y, b.z, r); }); return { e, P }; }

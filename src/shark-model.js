@@ -82,7 +82,7 @@ function tint(geometry, color) {
 }
 
 // A stuffed fin: rounded outline, two convex fabric panels meeting at the perimeter.
-// The fat pillow profile and its UVs are the plush pass (docs/agents/where-things-live.md, the Shark).
+// The fat pillow profile and its UVs are the plush pass (docs/agents/map/apartment.md, the Shark).
 function fin(points, normal, thickness) {
   thickness *= 1.4;
   const edge = new THREE.CatmullRomCurve3(points.map(p => V(...p)), true, 'centripetal');

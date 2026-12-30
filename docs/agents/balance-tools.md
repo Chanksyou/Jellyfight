@@ -18,9 +18,9 @@ node tests/compare-balance.mjs .wrangler/lemon-before.jsonl .wrangler/lemon-afte
 
 The scripts pair each seed/style/scenario with its control.
 A treasure with `needs=` has its prerequisite in the control, so it is compared with the prerequisite alone.
-The matchup tool reads Epic card values directly from `content/levelups.kdl`, skips cards not offered, and tests base and maximum copies/levels of treasures.
+The matchup tool reads Epic card values directly from `content/levelups.kdl`, skips cards not offered, and tests the first and top levels of treasures.
 Items already present at that level in a requested base build are reported as skipped.
-Build entries use treasure ids (`goldRing`), copy counts (`lemon@3`) or evolutions (`evo:lionsMane`); prerequisites are added automatically and invalid ids/counts fail.
+Build entries use treasure ids (`redEnvelope`), levels (`lemon@3`) or evolutions (`evo:lionsMane`); prerequisites are added automatically and invalid ids/counts fail.
 Explicit comparisons whose builds are identical are rejected.
 
 ```powershell
@@ -48,7 +48,7 @@ The moving bots avoid nearby ordinary projectiles and jump when blocked.
 They seek active treasure chests when not engaging a nearby enemy.
 They do not solve navigation through furniture, learn boss mechanics, model phone controls or reproduce human reaction times.
 Playstyle-specific level-up priorities and a separate seeded tie-breaker replace always taking the first card.
-`--prefer=health,goldRing,upsideDown` overrides those priorities when the named stat/treasure/evolution is actually offered; it never manufactures rewards.
+`--prefer=health,redEnvelope,upsideDown` overrides those priorities when the named stat/treasure/evolution is actually offered; it never manufactures rewards.
 Random treasure/evolution ties remain random rather than claiming to know the best build.
 
 ## Full campaigns and build additions
@@ -70,7 +70,7 @@ It opens the next act with the carry produced by the game's own act-complete but
 ## Targeted synergies
 
 ```powershell
-node tests/clear.mjs --seeds=10,11 --styles=ranged --type=poison --synergy=goldRing+stickyNote > .wrangler/poison-mark.jsonl
+node tests/clear.mjs --seeds=10,11 --styles=ranged --type=poison --synergy=redEnvelope+stickyNote > .wrangler/poison-mark.jsonl
 node tests/balance.mjs --seeds=10,11 --styles=close --type=ice --synergy=lemon+evo:lionsMane
 ```
 
@@ -85,7 +85,7 @@ Use fresh confirmation seeds before making tuning decisions.
 - Player Health loss is the actual post-shield debit, capped at remaining Health; shields and healing are separate totals.
 - Dodge, invulnerability and polyp immunity do not count as Health lost.
 - Lethal-hit saves and rebirths remain enabled; immediate and delayed revival restoration are recorded separately from ordinary healing.
-- Campaign reports include act outcomes, chosen/offered rewards, owned copies, evolutions, level, XP, kills, distance moved and time rooted.
+- Campaign reports include act outcomes, chosen/offered rewards, Treasure levels, evolutions, level, XP, kills, distance moved and time rooted.
 - Summary estimates include count, mean, standard deviation and standard error; campaign completion rates include a 95% Wilson interval.
 - Paired clear-time estimates include only pairs where both builds cleared; inspect all outcome counts to avoid selecting only the successes.
 

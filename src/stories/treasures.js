@@ -124,7 +124,7 @@ story('treasures/chest-rolls-have-no-minimum-rarity', {
   },
 });
 story('treasures/pick-screen-order-and-rarity', {
-  about: 'The treasure pick screen (UI.choose): the kit card: the big icon, the rarity written out above the name, then the text, and a delta badge in the corner when the treasure grows (Lv 1 → Lv 2, ×1 → ×2). The whole card wears its rarity: an Epic card washes and glows harder than a Common one, a Legendary gets the animated sheen. Picking pulses the won card while the other two burn away, and the modal closes a beat later.',
+  about: 'The treasure pick screen (UI.choose): the kit card: the big icon, the rarity written out above the name, then the text, and a delta badge in the corner when the treasure grows (Lv 1 → Lv 2). The whole card wears its rarity: an Epic card washes and glows harder than a Common one, a Legendary gets the animated sheen. Picking pulses the won card while the other two burn away, and the modal closes a beat later.',
   setup() { setupFight({ lash: false }); },
   async play() {
     const { run } = G(), ui = run.ui;
@@ -132,7 +132,7 @@ story('treasures/pick-screen-order-and-rarity', {
     ui.choose('✨ A treasure!', 'Pick one to keep.', [
       { icon: '🧲', name: 'Plain Magnet', text: 'Pulls XP in.', tier: { name: 'Common', color: '#cfd6e0' } },
       { icon: '🔮', name: 'Deep Orb', text: 'Does something epic.', tier: { name: 'Epic', color: '#c77bff' }, delta: 'Lv 1 → Lv 2' },
-      { icon: '👑', name: 'Old Crown', text: 'Rule changer.', tier: { name: 'Legendary', color: '#ffe9a0' }, delta: '×1 → ×2' },
+      { icon: '👑', name: 'Old Crown', text: 'Rule changer.', tier: { name: 'Legendary', color: '#ffe9a0' }, delta: 'Lv 2 → Lv 3' },
     ], (c) => { picked = c; });
     const cards = [...ui.modal.querySelectorAll('.jf-card')];
     const inOrder = cards.every((el) => {
@@ -149,7 +149,7 @@ story('treasures/pick-screen-order-and-rarity', {
     step(45);   // the outro runs on the game's clock: ~0.64 s of steps closes the modal
     const closed = ui.modal.hidden;
     ui.close();
-    return ok(cards.length === 3 && inOrder && tints.join() === '18%,36%,48%' && deltas.join() === ',Lv 1 → Lv 2,×1 → ×2'
+    return ok(cards.length === 3 && inOrder && tints.join() === '18%,36%,48%' && deltas.join() === ',Lv 1 → Lv 2,Lv 2 → Lv 3'
       && sheen.join() === 'false,false,true' && sheenAnim.includes('jfSheen') && outro.join() === 'burn,won,burn' && resolvedAtOnce && closed,
       { tints, deltas, sheen, sheenAnim, outro, resolvedAtOnce, closed });
   },
@@ -214,7 +214,7 @@ story('treasures/levels', {
     stub(run.ui, 'choose', (title, sub, list) => { cards.push(list.map((t) => `${t.name} | ${t.text} | ${t.delta || ''}`).join()); });
     const all = TREASURES_ALL();
     for (let k = 0; k < 3; k++) {
-      all.forEach((t) => { if (t.id !== 'fairyLights') while (run.owned.count(t.id) < t.stack) run.owned.add(t.id); });
+      all.forEach((t) => { if (t.id !== 'fairyLights') while (run.owned.count(t.id) < t.levels.length) run.owned.add(t.id); });
       run.pickTreasure(undefined, undefined, 'elite');   // Fairy Lights is Epic: an Elite's chest
       run.owned.add('fairyLights'); step(2); bulbs.push(run.mods.orbit?.count);
     }
@@ -238,12 +238,43 @@ story('pickups/big-xp-drops', {
   },
 });
 story('treasures/mark-on-hit', {
-  about: 'mark-on-hit (Sticky Note): bugs you hit are marked and take 30% more damage.',
+  about: 'mark-on-hit (Sticky Note): bugs you hit are marked and take 25% more damage.',
   setup() { setupFight({ lash: false }); give('stickyNote'); roachAt(0, -0.15); },
   play() { const e = G().enemies.list[0]; step(120, () => e.markT > 0); return ok(e.markT > 0 && !!e.note, { markT: +e.markT.toFixed(2) }); },
 });
+story('treasures/marks-and-stomps-reach-elites', {
+  about: 'Sticky Note\'s mark and Cotton Ball\'s shockwave work on Elites and the Boss too: a marked one takes 25% more for 3 s and then no more, with the skull over it all that time (a Boss has it beside its Health bar), and a landing hits one on the ground.',
+  setup() { setupFight({ lash: false, bubbles: false }); give('stickyNote', 'cottonBall'); },
+  play() {
+    step(1);
+    const { run, enemies, player } = G(), log = record('damage_taken');
+    const obj = { position: player.position.clone().add(V(0.08, 0, 0)), r: 0.03, dead: false, hp: 1000, maxHp: 1000, damage(a) { this.hp -= a; } }, e = enemies.addProxy(obj);
+    const hit = () => { const was = obj.hp; bus.emit('damage_taken', { targetId: e.id, amount: 10, source: 'story' }); return +(was - obj.hp).toFixed(6); };
+    try {
+      bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: 3, more: 0.25 });
+      const marked = hit(); step(60); const skull = !!e.note?.parent; step(60 * 2 + 5); const after = hit(), gone = !e.note;
+      e.boss = true; const face = document.querySelector('#hud .boss .mark'), before = face.hidden;
+      bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: 1, more: 0.25 }); step(2);
+      const bar = before && !face.hidden && /url/.test(face.style.backgroundImage) && !e.note; step(65); const barGone = face.hidden; e.boss = false;
+      run.shockwave(player.position, 0.2, 5, '#ffffff');
+      const stomp = dmgBy(log, 'shockwave').filter((d) => d.targetId === e.id).length;
+      return ok(marked === 12.5 && after === 10 && stomp === 1 && skull && gone && bar && barGone, { skull, gone, bar, barGone, marked, after, stomp });
+    } finally { e.dead = true; enemies.list.splice(enemies.list.indexOf(e), 1); enemies.byId.delete(e.id); }
+  },
+});
+story('treasures/range-cost-is-a-share-of-what-you-have', {
+  about: 'Hot Chili\'s -30% Range comes off your Range as it is, after every gain: two Straws and a Chili give 1.8 x 0.7, and three Chilis leave 0.7 x 0.7 x 0.7, never 0.',
+  setup() { setupFight({ lash: false, bubbles: false }); },
+  play() {
+    const { run } = G(), base = run.S.range, now = () => run.S.range / base;
+    give('chili'); const one = now();
+    give('straw', 'straw'); const straws = now();
+    run.owned.clear(); give('chili', 'chili', 'chili'); const three = now();
+    return ok(Math.abs(one - 0.7) < 1e-9 && Math.abs(straws - 1.8 * 0.7) < 1e-9 && Math.abs(three - 0.343) < 1e-9, { one, straws, three });
+  },
+});
 story('treasures/mark-on-hit-levels', {
-  about: 'mark-on-hit more= (Sticky Note level 3): marked bugs take 40% more damage, and a hit on one lands 1.4x.',
+  about: 'mark-on-hit more= (Sticky Note level 3): marked enemies take 45% more damage, and a hit on one lands 1.45x.',
   setup() { setupFight({ lash: false }); give('stickyNote', 'stickyNote', 'stickyNote'); roachAt(0, -0.15); },
   play() {
     const e = G().enemies.list[0];
@@ -251,15 +282,15 @@ story('treasures/mark-on-hit-levels', {
     const hp = e.hp;
     bus.emit('damage_taken', { targetId: e.id, amount: 10, source: 'test' });
     const landed = +(hp - e.hp).toFixed(3);
-    return ok(e.markT > 0 && landed === 14, { markT: +e.markT.toFixed(2), landed });
+    return ok(e.markT > 0 && landed === 14.5, { markT: +e.markT.toFixed(2), landed });
   },
 });
 story('treasures/crit', {
-  about: 'crit (Nail Clipper, 12%): now and then a hit does double damage, well under half of them.',
+  about: 'crit (Nail Clipper, 10%): now and then a hit does double damage, well under half of them.',
   setup() { setupFight({ lash: false }); give('nailClipper'); roachAt(0, -0.15); },
   play() {
     const log = record('damage_taken'), pop = G().run.stats.bubbleDamage, e = G().enemies.list[0], home = e.pos.clone();
-    // held in range: a crit's bigger shove (knockFor) would push it out. A minute (~100 hits): at 12% none crit 1 time in 350,000 (20 s, ~34 hits: 1 in 77)
+    // held in range: a crit's bigger shove (knockFor) would push it out. A minute (~100 hits): at 10% none crit 1 time in 38,000
     step(60 * 60, () => { e.pos.copy(home); });
     const hits = dmgBy(log, 'bubble'), crits = hits.filter((d) => Math.abs(d.amount - pop * 2) < 1e-6).length;
     return ok(hits.length > 60 && crits > 0 && crits < hits.length * 0.5, { hits: hits.length, crits });
@@ -325,7 +356,7 @@ story('treasures/toy-mouse-every-5-s', {
   },
 });
 story('treasures/pin-on-crit', {
-  about: 'pin-on-crit (Thumbtack, with a Nail Clipper\'s crits): a critical hit pins the bug in place for 0.8 s; it stops dead and doesn\'t walk while pinned (bubble hits can still nudge it).',
+  about: 'pin-on-crit (Thumbtack, with a Nail Clipper\'s crits): a critical hit pins the bug in place for 1 s; it stops dead and doesn\'t walk while pinned (bubble hits can still nudge it).',
   setup() { setupFight({ lash: false }); give('nailClipper', 'thumbtack'); roachAt(0, -0.15, { hp: 9999 }); },
   play() {
     const { enemies } = G(), e = enemies.list[0], log = record('status_applied');
@@ -337,9 +368,9 @@ story('treasures/pin-on-crit', {
     G().run.bubbles.timer = -1e6;
     step(15);
     const at = e.pos.clone();
-    step(30);                                                       // 0.25 s to 0.75 s into the 0.8 s pin
+    step(30);                                                       // 0.25 s to 0.75 s into the 1 s pin
     const moved = e.pos.distanceTo(at);
-    return ok(pin?.duration === 0.8 && moved < 0.002, { pin: pin?.duration, moved: +moved.toFixed(4) });
+    return ok(pin?.duration === 1 && moved < 0.002, { pin: pin?.duration, moved: +moved.toFixed(4) });
   },
 });
 story('treasures/zap-on-pop', {
@@ -358,7 +389,7 @@ story('treasures/zap-on-pop', {
   },
 });
 story('treasures/extra-jumps', {
-  about: 'extra-jumps (Pen Spring): no mid-air jump without it; each copy adds one, up to a quadruple jump with 3.',
+  about: 'extra-jumps (Pen Spring): no mid-air jump without it; each level adds one, up to a quadruple jump with 3.',
   setup() { setupFight({ bubbles: false, lash: false }); },
   play() {
     const { run, player } = G();
@@ -401,7 +432,7 @@ story('treasures/landing-shockwave-ground-only', {
   },
 });
 story('treasures/squeak-when-hit', {
-  about: 'squeak-when-hit (Rubber Duck): when you get hit, nearby bugs are knocked back, Stunned and hit for 1.8x Attack damage (dmg= times your power).',
+  about: 'squeak-when-hit (Rubber Duck): when you get hit, bugs close by are Stunned and hit for 200% Attack damage (dmg= is times your power), and are not shoved.',
   setup() { setupFight({ hurt: true, bubbles: false, lash: false }); give('rubberDuck'); roachAt(0.05, 0); },
   play() {
     const e = G().enemies.list[0], d0 = e.pos.distanceTo(G().player.position), log = record('damage_taken');
@@ -409,7 +440,7 @@ story('treasures/squeak-when-hit', {
     bus.emit('damage_taken', { targetId: PLAYER, amount: 1, source: 'story' });
     const d1 = e.pos.distanceTo(G().player.position);
     const hit = dmgBy(log, 'squeak');
-    return ok(hit.length === 1 && Math.abs(hit[0].amount - G().run.power) < 1e-6 && e.stunT > 0 && d1 > d0 + 0.03, { pushed: +(d1 - d0).toFixed(3), stun: e.stunT, hit: hit.map((h) => h.amount), power: G().run.power });
+    return ok(hit.length === 1 && Math.abs(hit[0].amount / G().run.S.bubbleDamage - 2) < 0.001 && e.stunT > 0 && Math.abs(d1 - d0) < 0.005, { pushed: +(d1 - d0).toFixed(3), stun: e.stunT, hit: hit.map((h) => h.amount), power: G().run.power });
   },
 });
 story('treasures/squeak-reach-counts-height', {
@@ -545,13 +576,13 @@ story('treasures/card-rarity', {
     return ok(G().run.mods.cardRarity === 1 && common === 0, { common });
   },
 });
-story('treasures/stacking', {
-  about: 'Stacking: a treasure without levels (Lemon Slice, stack=5) adds up per copy and stops being offered at its cap; a rule-changer (Thumbtack, stack=1) is never offered twice; with no stack= a treasure without levels stacks to 3.',
+story('treasures/levels-stop-at-the-top', {
+  about: 'Lemon Slice (levels=5) adds up level by level and stops being offered at its top one; a rule-changer (Thumbtack) has one level and is never offered twice, and one level is what a Treasure has without levels=.',
   setup() { setupFight(); give('lemon', 'lemon', 'lemon', 'lemon', 'thumbtack'); },
   play() {
     const { run } = G(), b = run.stats.bubbleDamage;
     const four = run.S.bubbleDamage;
-    const byDefault = compileTreasures(parse('treasure "x" name="X" icon="x" text="x" {\n    pierce 3\n}', 't.kdl'), 't.kdl')[0].stack;
+    const byDefault = compileTreasures(parse('treasure "x" name="X" icon="x" text="x" {\n    pierce 3\n}', 't.kdl'), 't.kdl')[0].levels.length;
     let offered = [];
     stub(run.ui, 'choose', (title, sub, choices) => { offered = choices.map((c) => c.id); });
     const seen = new Set();
@@ -560,7 +591,7 @@ story('treasures/stacking', {
     give('lemon');
     seen.clear();
     for (let i = 0; i < 200; i++) { run.pickTreasure(); offered.forEach((id) => seen.add(id)); }
-    return ok(four === b + 8 && run.S.bubbleDamage === b + 10 && run.owned.count('lemon') === 5 && lemonOffered && !seen.has('lemon') && !seen.has('thumbtack') && byDefault === 3,
+    return ok(four === b + 8 && run.S.bubbleDamage === b + 10 && run.owned.count('lemon') === 5 && lemonOffered && !seen.has('lemon') && !seen.has('thumbtack') && byDefault === 1,
       { four, five: run.S.bubbleDamage, lemonOffered, afterFull: seen.has('lemon'), tack: seen.has('thumbtack'), byDefault });
   },
 });
@@ -709,33 +740,19 @@ story('treasures/while-unhurt-waits-out-damage-over-time', {
     return ok(Object.values(out).every((o) => o.before && !o.during && !o.early && o.after), out);
   },
 });
-story('treasures/dodge-slip', {
-  about: 'dodge-slip (Odd Sock): a bug whose hit you dodge is Stunned for 0.5 s; one you didn\'t dodge isn\'t.',
-  setup() { setupFight({ hurt: true, bubbles: false, lash: false }); give('sock'); roachAt(0.05, 0); },
-  play() {
-    const { run } = G(), e = G().enemies.list[0], real = Math.random;
-    Math.random = () => 0.001; run.iFrames = 0; run.hit(1, e.id); Math.random = real;
-    const slipped = e.stunT > 0; e.stunT = 0;
-    Math.random = () => 0.999; run.iFrames = 0; run.hit(1, e.id); Math.random = real;
-    return ok(slipped && !(e.stunT > 0), { slipped, after: e.stunT });
-  },
-});
 story('treasures/dodge-cap', {
-  about: 'Odd Socks raise the most Dodge you can have from 60% to 80% (dodge-cap), and their Dodge follows the Dodge rules, as the level-up cards do: each copy closes 13/80 of the gap to that cap (13, 23.9, 33%...), so five Socks stay under it; with Dodge cards on top it stops at 80, and without a Sock it still stops at 60.',
+  about: 'Each level of Odd Sock gives +8% Dodge and raises the most Dodge you can have by 5% (dodge-cap): 8, 16, 24 and 32% with a top of 65, 70, 75 and 80%. With Dodge cards on top it stops at that top, and without a Sock at 60%.',
   setup() { setupFight({ lash: false }); },
   play() {
-    const { run } = G(), got = [];
-    run.stats.dodge = 500; const plain = run.S.dodge; run.stats.dodge = 0;   // no Sock yet: the usual 60 cap
-    if (plain !== 60) return ok(false, { plain });
-    for (let i = 0; i < 5; i++) { give('sock'); got.push(+run.S.dodge.toFixed(2)); }
-    const shrinking = got.every((v, i) => i === 0 || v - got[i - 1] < (i === 1 ? 13 : got[i - 1] - (got[i - 2] ?? 0)));
-    const cap = run.S.dodgeCap;
-    run.stats.dodge = 40; const both = run.S.dodge;
-    return ok(got[0] === 13 && Math.abs(got[1] - 23.8875) < 0.01 && got[4] < 80 && shrinking && cap === 80 && both === 80, { got, cap, both });
+    const { run } = G(), got = [], caps = [];
+    run.stats.dodge = 500; const plain = run.S.dodge; run.stats.dodge = 0;   // no Sock yet: the usual 60
+    for (let i = 0; i < 4; i++) { give('sock'); got.push(+run.S.dodge.toFixed(6)); caps.push(run.S.dodgeCap); }
+    run.stats.dodge = 60; const both = run.S.dodge;
+    return ok(plain === 60 && got.join() === '8,16,24,32' && caps.join() === '65,70,75,80' && both === 80, { plain, got, caps, both });
   },
 });
 story('treasures/pick-shows-stats-now-and-after', {
-  about: 'A Treasure pick card for a treasure that changes a stat says it: "Dodge 13% → 23.9%" (Odd Sock with one already owned), now and after one more copy; a treasure that changes no stat adds no such line.',
+  about: 'A Treasure pick card for a treasure that changes a stat says it: "Dodge 8% → 16%" (Odd Sock with one already owned), now and after one more level; a treasure that changes no stat adds no such line.',
   setup() { setupFight({ lash: false }); give('sock'); },
   play() {
     const { run } = G(), ui = run.ui;
@@ -744,7 +761,7 @@ story('treasures/pick-shows-stats-now-and-after', {
     run.offer('Test', '', [{ ...sock, tier: { name: 'Common' }, changes: c }, { ...plain, tier: { name: 'Common' }, changes: none }]);
     const lines = [...ui.modal.querySelectorAll('.jf-card')].map((el) => el.querySelector('.jf-now')?.textContent || '');
     ui.close(); restore();
-    return ok(c.length === 1 && c[0].stat === 'dodge' && Math.abs(c[0].from - 13) < 1e-6 && Math.abs(c[0].to - 23.8875) < 1e-6 && lines[0] === '🍃 Dodge 13% → 23.9%' && !lines[1], { c, lines, plain: plain.id });
+    return ok(c.length === 1 && c[0].stat === 'dodge' && Math.abs(c[0].from - 8) < 1e-6 && Math.abs(c[0].to - 16) < 1e-6 && lines[0] === '🍃 Dodge 8% → 16%' && !lines[1], { c, lines, plain: plain.id });
   },
 });
 story('treasures/rear-shot', {
@@ -809,7 +826,7 @@ function withWords(src) {
   return () => { delete run.mods; };
 }
 story('treasures/grow-on-kills', {
-  about: 'grow-on-kills (Bandage): every 18 bugs you clear, +1 max health for good (and it refills), up to +15 a copy; with another cap (+0.2% Attack damage a bug, up to +100%) it stops at the cap.',
+  about: 'grow-on-kills (Bandage): every 18 bugs you clear, +1 max health for good (and it refills), up to +15 at level 1; with another cap (+0.2% Attack damage a bug, up to +100%) it stops at the cap.',
   setup() { setupFight({ bubbles: false, lash: false }); give('bandage'); },
   play() {
     const { run } = G(), max0 = run.S.health;
@@ -829,7 +846,7 @@ story('treasures/grow-on-kills', {
   },
 });
 story('treasures/pause-lists-what-you-carry', {
-  about: 'Pausing shows every treasure you carry on a shelf, and its card says what it does, its copies or level, and for the ones that grow during the run what they have given so far and how near the next step is.',
+  about: 'Pausing shows every treasure you carry on a shelf, and its card says what it does, its level, and for the ones that grow during the run what they have given so far and how near the next step is.',
   setup() { setupFight({ bubbles: false, lash: false }); give('trophy', 'lemon', 'lemon', 'bobbyPin', 'bobbyPin', 'paperclipChain'); },
   async play() {
     const { run } = G(), overlay = document.getElementById('g-over');
@@ -843,7 +860,7 @@ story('treasures/pause-lists-what-you-carry', {
     overlay.hidden = true;
     return ok(shown && run.level === 1
       && trophy.includes('Little Trophy') && trophy.includes('+0.25 / +5 Attack damage') && !trophy.includes('So far:')
-      && lemon.includes('×2') && lemon.includes('+2 Attack damage')
+      && lemon.includes('Level 2') && lemon.includes('+4 Attack damage')
       && pin.includes('Level 2') && pin.includes('pierce up to 8') && !pin.includes('pierce up to 4') && !pin.includes('Next level')
       && clip.includes('Now: +0 Tentacle damage, from 0 Levels gained') && clip.includes('at Level 2'),
     { shown, trophy, lemon, pin, clip });
@@ -884,10 +901,13 @@ story('treasures/crumb-on-kill', {
   },
 });
 story('treasures/leave-on-kill', {
-  about: 'leave-on-kill (Dustpan, Leftover Meatball): a cleared bug sometimes leaves a dust bunny or a meatball that stays put. Close by it doesn\'t drift to you; swim onto it to pick it up. A dust bunny gives a stack of +15% Fire rate for 5 s; a meatball +3 Health and +20% Move speed for 3 s. One not picked up is gone after its time.',
+  about: 'leave-on-kill (Dustpan, Leftover Meatball): a cleared bug sometimes leaves a dust bunny, and every 10th one a meatball (not the 9th), that stays put. Close by it doesn\'t drift to you; swim onto it to pick it up. A dust bunny gives a stack of +15% Fire rate for 5 s; a meatball +3 Health and +20% Move speed for 3 s. One not picked up is gone after its time.',
   setup() { setupFight({ bubbles: false, lash: false }); give('dustpan', 'meatball'); },
   play() {
-    const { run, player } = G(), real = Math.random, fire0 = run.S.fireRate, move0 = run.S.moveSpeed;
+    const { run, player } = G(), real = Math.random, meatball = run.mods.leaves.find((L) => L.every).event, fire0 = run.S.fireRate, move0 = run.S.moveSpeed;
+    Math.random = () => 0.999; run.growCount[meatball] = 8;
+    bus.emit('enemy_killed', { type: 'roach', pos: near(0.6, 0.6, 0.02), floor: player.position.y, r: 0.02, xp: 1 });
+    const ninth = run.left.meatball?.list.length || 0;
     Math.random = () => 0.001;
     bus.emit('enemy_killed', { type: 'roach', pos: near(0.06, 0, 0.02), floor: player.position.y, r: 0.02, xp: 1 });
     Math.random = real;
@@ -899,12 +919,12 @@ story('treasures/leave-on-kill', {
     player.position.x = meat.pos.x; player.position.z = meat.pos.z; step(20);
     const picked = !run.left.dust.list.length && !run.left.meatball.list.length;
     const buffed = run.S.fireRate > fire0 * 1.149 && run.S.moveSpeed > move0 * 1.19 && Math.abs(run.health - 13) < 0.05;
-    Math.random = () => 0.001;
+    Math.random = () => 0.001; run.growCount[meatball] = 9;
     bus.emit('enemy_killed', { type: 'roach', pos: near(0.3, 0.3, 0.02), floor: player.position.y, r: 0.02, xp: 1 });
     Math.random = real;
     step(60 * 8.5);
     const gone = !run.left.dust.list.length && !run.left.meatball.list.length;
-    return ok(waits && picked && buffed && gone, { waits, picked, buffed, health: run.health, fire: run.S.fireRate / fire0, gone });
+    return ok(ninth === 0 && waits && picked && buffed && gone, { ninth, waits, picked, buffed, health: run.health, fire: run.S.fireRate / fire0, gone });
   },
 });
 story('treasures/heal-on-hit', {
@@ -934,15 +954,14 @@ story('treasures/card-choices', {
   },
 });
 story('treasures/bug-speed', {
-  about: 'bug-speed (Snail Shell): bugs crawl 20% slower; 6 copies stop at 0.4x speed, and a Chill still slows them further.',
+  about: 'bug-speed (Snail Shell): bugs crawl 20% slower; more than that stops at 0.4x speed, and a Chill still slows them further.',
   setup() { setupFight({ bubbles: false, lash: false }); steadyBugs(); },
   play() {
     const run1 = (chill) => { G().enemies.clear(); const e = spawn('roach', near(0.6, 0), { hp: 9999 }); if (chill) bus.emit('status_applied', { targetId: e.id, status: 'chill', duration: 9 }); const d0 = e.pos.distanceTo(G().player.position); step(40); return d0 - e.pos.distanceTo(G().player.position); };
     const plain = run1();
     give('snailShell');
     const slow = run1();
-    give(...Array(5).fill('snailShell'));
-    const { bugSpeed } = G().run.mods, floor = run1(), chilled = run1(true);
+    const undo = withWords('bug-speed 0.3'), { bugSpeed } = G().run.mods, floor = run1(), chilled = run1(true); undo();
     return ok(slow / plain > 0.75 && slow / plain < 0.93 && bugSpeed === 0.4 && floor / plain > 0.33 && floor / plain < 0.48 && chilled / floor < 0.7,
       { plain: +plain.toFixed(3), slow: +slow.toFixed(3), ratio: +(slow / plain).toFixed(2), bugSpeed, floor: +(floor / plain).toFixed(2), chilled: +(chilled / floor).toFixed(2) });
   },
@@ -999,7 +1018,7 @@ story('treasures/brick', {
   setup() { setupFight({ bubbles: false, lash: false }); give('legoBrick'); },
   play() {
     const { gadgets } = G().run;
-    step(60 * 3, () => gadgets.bricks.length > 0);
+    step(60 * 4, () => gadgets.bricks[0]?.landed);
     const log = record('damage_taken');
     const b = gadgets.bricks[0];
     if (b) {
@@ -1030,18 +1049,18 @@ story('treasures/brick-falls', {
   },
 });
 story('treasures/brick-hurts-boss', {
-  about: 'brick (Lego Brick): a boss that steps on a brick takes its hit (and the burst); an Elite does not.',
+  about: 'brick (Lego Brick): a boss that steps on a brick takes its hit, and so does an Elite in the burst: 600% Attack damage each.',
   setup() { setupFight({ bubbles: false, lash: false }); give('legoBrick'); },
   play() {
     const { gadgets } = G().run, { enemies } = G();
-    step(60 * 3, () => gadgets.bricks.length > 0);
+    step(60 * 4, () => gadgets.bricks.length > 0);
     step(60, () => gadgets.bricks[0]?.landed);
-    const b = gadgets.bricks[0];
+    const b = gadgets.bricks[0], hit = G().run.S.bubbleDamage * 6;
     const mk = (dx) => ({ position: b.m.position.clone().add(V(dx, 0, 0)), r: 0.02, dead: false, hp: 100, maxHp: 100, damage(a) { this.hp -= a; if (this.hp <= 0) this.dead = true; } });
     const boss = mk(0), elite = mk(0.01), bo = enemies.addProxy(boss), el = enemies.addProxy(elite); bo.boss = true;
     step(5);
     for (const x of [el, bo]) { x.dead = true; enemies.list.splice(enemies.list.indexOf(x), 1); enemies.byId.delete(x.id); }
-    return ok(boss.hp < 100 && elite.hp === 100, { boss: boss.hp, elite: elite.hp });
+    return ok([boss, elite].every((x) => Math.abs(100 - x.hp - hit) < 0.01), { hit, boss: boss.hp, elite: elite.hp });
   },
 });
 story('treasures/brick-hurts-vacuum', {
@@ -1084,7 +1103,7 @@ story('treasures/upgrades-show-current-effect-once', {
     const { run } = G(), ui = run.ui;
     const count = run.owned.count.bind(run.owned);
     stub(run.owned, 'count', (id) => id === 'bobbyPin' ? count(id) : 99);
-    stub(run, 'twin', () => false);   // (99 of every Treasure includes Twin Cherries, whose extra copy isn't what this story looks at)
+    stub(run, 'twin', () => false);   // (99 of every Treasure includes Twin Cherries, whose extra level isn't what this story looks at)
     run.chestsOpened = 0;
     run.pickTreasure();
     const cards = [...ui.modal.querySelectorAll('.jf-card')], card = cards[0];
@@ -1103,16 +1122,17 @@ story('treasures/tuned-level-effects', {
   setup() { setupFight({ bubbles: false, lash: false }); },
   play() {
     const got = [], want = [
-      [1.2, .25, .15, 4, 1.5, .26, 2, .05, .1, 2, .3],
-      [3.33, .28, .18, 4, 2, .3, 3, .07, .12, 3, .35],
-      [5, .3, .22, 3, 2.5, .34, 4, .09, .14, 4, .4],
+      [2, .25, 2, 4, 1.5, .26, 3, .05, .1, 4, .25],
+      [3, .28, 3, 3, 2, .3, 4.5, .07, .12, 5, .35],
+      [4, .3, 4, 2.5, 2.5, .34, 5.5, .09, .14, 6, .45],
     ];
     for (let i = 0; i < 3; i++) {
       give('cottonBall', 'rubberDuck', 'whale', 'guitarPick', 'bathBomb', 'stickyNote');
       const M = G().run.mods, duck = M.squeaks[0], rings = M.timed.flatMap((t) => t.effects), chord = rings.find((e) => e.kind === 'ring' && e.look === 'chord'), bomb = rings.find((e) => e.kind === 'geyser');
-      got.push([M.landingShockwave.dmg, duck.radius, duck.push, duck.cooldown, M.landHeal.health, chord.radius, chord.dmg, chord.push, bomb.radius, bomb.dmg, M.hits.bubbles.markMore]);
+      const of = (e) => e.dmg * 1.8;   // power is 1.8 x Attack damage
+      got.push([of(M.landingShockwave), duck.radius, of(duck), duck.cooldown, M.landHeal.health, chord.radius, of(chord), chord.push, bomb.radius, of(bomb), M.hits.bubbles.markMore]);
     }
-    return ok(got.every((row, i) => row.every((v, j) => Math.abs(v - want[i][j]) < 1e-9)), { got, want });
+    return ok(got.every((row, i) => row.every((v, j) => Math.abs(v - want[i][j]) < 1e-3)), { got, want });
   },
 });
 
@@ -1203,42 +1223,42 @@ story('treasures/fresh-damage', {
   },
 });
 story('treasures/hit-less', {
-  about: 'hit-less (Thimble): a hit takes 1 less Health, never under 0.5, and a hit already under 0.5 is left as it is; 4 copies take 4 less, but never leave under 25% of the hit.',
+  about: 'hit-less (Thimble): a hit takes 1 less Health, never under 0.5, and a hit already under 0.5 is left as it is; level 2 takes 2 less, but never leaves under 25% of the hit.',
   setup() { setupFight({ hurt: true }); give('thimble'); },
   play() {
     const { run } = G(), took = (n) => { run.iFrames = 0; const h = run.health; bus.emit('damage_taken', { targetId: PLAYER, amount: n, source: 'story' }); return +(h - run.health).toFixed(6); };
     const big = took(4), small = took(1), tiny = took(0.3);
-    give('thimble', 'thimble', 'thimble');
-    const four = [took(4), took(8), took(1)];
-    return ok(big === 3 && small === 0.5 && tiny === 0.3 && four.join() === '1,4,0.5', { big, small, tiny, four });
+    give('thimble');
+    const two = [took(4), took(8), took(2.4), took(1)];
+    return ok(big === 3 && small === 0.5 && tiny === 0.3 && two.join() === '2,6,0.6,0.5', { big, small, tiny, two });
   },
 });
 story('treasures/boss-levels', {
-  about: 'boss-levels (Fish Food): when an act\'s boss falls, 2 Treasures that can still level up each go up one; one at its top level, or without levels, does not.',
-  setup() { setupFight({ lash: false, bubbles: false }); give('fishFood'); give('rubberDuck'); give('whale'); give('whale'); give('whale'); give('lemon'); },
+  about: 'boss-levels (Fish Food): when an act\'s boss falls, 2 Treasures (4 at level 2) that can still level up each go up one; one at its top level does not.',
+  setup() { setupFight({ lash: false, bubbles: false }); give('fishFood', 'fishFood'); give('rubberDuck'); give('whale'); give('whale'); give('whale'); give('thumbtack'); },
   play() {
     const { run } = G();
     run.feedTreasures(run.mods.bossLevels);
-    const duck = run.owned.count('rubberDuck'), whale = run.owned.count('whale'), lemon = run.owned.count('lemon');
-    return ok(run.mods.bossLevels === 2 && duck === 2 && whale === 3 && lemon === 1, { duck, whale, lemon });
+    const duck = run.owned.count('rubberDuck'), whale = run.owned.count('whale'), tack = run.owned.count('thumbtack');
+    return ok(run.mods.bossLevels === 4 && duck === 2 && whale === 3 && tack === 1, { duck, whale, tack });
   },
 });
-story('treasures/free-levels-never-copy', {
-  about: 'Bell\'s Favour (boss-levels) and Trade only level up: with nothing left to level, a Boss kill and a Trade give no copy of a Treasure without levels, stackable or not, and Fish Food (needs-levels) is not offered. A real Boss kill says which went up after the "is beaten!" stamp, and the level goes on to the next act.',
+story('treasures/free-levels-stop-at-the-top', {
+  about: 'Bell\'s Favour (boss-levels) and Trade only level up: with nothing left to level, a Boss kill and a Trade change nothing, and Fish Food (needs-levels) is not offered. A real Boss kill says which went up after the "is beaten!" stamp, and the level goes on to the next act.',
   setup() { setupFight({ lash: false, bubbles: false }); },
   play() {
     const T = (id) => TREASURES.find((t) => t.id === id), out = {}, { run, hud } = G(), top = (id) => Array(T(id).levels.length).fill(id);
     const counts = () => [...run.owned].map((id) => id + run.owned.count(id)).join();
     out.bare = run.takeable(T('fishFood'));
-    give('fishFood', 'coin', 'feather', 'lemon', ...top('whale'));
+    give(...top('fishFood'), ...top('coin'), 'feather', ...top('whale'));
     const was = counts(); run.feedTreasures(run.mods.bossLevels); run.trade(2);
     out.same = counts() === was; out.none = run.tradeable().length; out.full = run.takeable(T('fishFood'));
-    give('rubberDuck'); out.offered = run.takeable(T('fishFood'));
+    run.owned.clear(); give(...top('whale')); out.full ||= run.takeable(T('fishFood')); give('rubberDuck'); out.offered = run.takeable(T('fishFood'));
     run.trade(2); out.traded = run.owned.count('rubberDuck');
     // a real Boss kill: the stamp first, then the line, and the level carried into the next act
     setupFight({ lash: false, bubbles: false });
     const said = [], waits = [], carry = run.carry;
-    give('fishFood', 'coin', 'rubberDuck');
+    give(...top('fishFood'), ...top('coin'), 'rubberDuck');
     stub(run, 'dev', true); stub(hud, 'toast', (text) => said.push(text)); stub(run, 'later', (fn, ms) => waits.push([ms, fn]));
     stub(run, 'boss', { center: () => near(0.4, 0.4), dispose() {}, hp: 0, maxHp: 1 });
     run.onBossDead({ impact: false });
@@ -1251,7 +1271,7 @@ story('treasures/free-levels-never-copy', {
     } finally { run.carry = carry; }
     const k = out.kill;
     return ok(!out.bare && out.same && out.none === 0 && !out.full && out.offered && out.traded === 2
-      && /is beaten!$/.test(k.first) && k.last === `Fish Food: ${T('rubberDuck').name} levels up!` && k.duck === 2 && k.coins === 1 && k.carried === 2, out);
+      && /is beaten!$/.test(k.first) && k.last === `Fish Food: ${T('rubberDuck').name} levels up!` && k.duck === 2 && k.coins === T('coin').levels.length && k.carried === 2, out);
   },
 });
 story('treasures/needs-next-act', {
@@ -1270,12 +1290,12 @@ story('treasures/needs-next-act', {
         const chest = IDS.filter((id) => ids.has(id)); ids.clear();
         run.dealTreasures('', '', 'room', undefined, false, 0, [...IDS, 'lemon']);
         const owed = IDS.filter((id) => ids.has(id)); ids.clear();
-        give('fishFood'); const trade = run.tradeable().filter((t) => IDS.includes(t.id)).map((t) => t.id);   // (it has no levels: Trade never adds one)
+        give('fishFood'); run.trade(20); const trade = [run.owned.count('fishFood') > TREASURES.find((t) => t.id === 'fishFood').levels.length];
         for (let i = 0; i < 20; i++) run.pickLegendary('', '');
         out[name] = { chest, owed, trade, boss: ids.size > 0 };
       }
     } finally { delete run.wild; }
-    const all = (o) => o.chest.length === 2 && o.owed.length === 2 && !o.trade.length && o.boss, none = (o) => !o.chest.length && !o.owed.length && !o.trade.length && o.boss;
+    const all = (o) => o.chest.length === 2 && o.owed.length === 2 && !o.trade[0] && o.boss, none = (o) => !o.chest.length && !o.owed.length && !o.trade[0] && o.boss;
     return ok(IDS.join() === 'fishFood,storeCoupon' && all(out['act 3']) && none(out['act 4']) && all(out['new world 3']) && none(out['new world 4']), out);
   },
 });
@@ -1316,7 +1336,7 @@ story('treasures/bounty', {
   },
 });
 story('treasures/bounty-stops-at-its-cap', {
-  about: 'bounty cap=5 (Chore List): a copy stops paying at +5 Attack damage, and then no bug is marked; a second copy pays its own +5 only, so two give +10 in all.',
+  about: 'bounty cap=5 (Chore List): level 1 stops paying at +5 Attack damage, and then no bug is marked; level 2 pays 0.5 a time, up to +10 in all.',
   setup() { setupFight({ lash: false, bubbles: false }); give('choreList'); },
   play() {
     const { run } = G(), g = run.gadgets, dmg0 = run.S.bubbleDamage, grew = () => +(run.S.bubbleDamage - dmg0).toFixed(6);
@@ -1330,12 +1350,12 @@ story('treasures/bounty-stops-at-its-cap', {
     give('choreList'); step(1);
     const marksAgain = marks(), second = pay(1);
     pay(40);
-    return ok(nearly === 4.75 && marksYet && full === 5 && !marksFull && over === 0 && line === '+5 / +5 Attack damage (max)' && marksAgain && second === 0.25 && grew() === 10,
+    return ok(nearly === 4.75 && marksYet && full === 5 && !marksFull && over === 0 && line === '+5 / +5 Attack damage (max)' && marksAgain && second === 0.5 && grew() === 10,
       { nearly, marksYet, full, marksFull, over, line, marksAgain, second, both: grew() });
   },
 });
 story('treasures/spare-change-stops-at-its-cap', {
-  about: 'per most=15 (Spare Change): +3 Luck per Treasure opened, up to +45 a copy, and the pause menu shows the capped number with no next step.',
+  about: 'per most=15 (Spare Change): +3 Luck per Treasure opened, up to +45 a level, and the pause menu shows the capped number with no next step.',
   setup() { setupFight({ lash: false, bubbles: false }); G().run.chestsOpened = 0; give('spareChange'); },
   play() {
     const { run } = G(), at = (n) => { run.chestsOpened = n; return run.S.luck; }, luck0 = at(0);
@@ -1428,7 +1448,7 @@ story('treasures/on-attack', {
   },
 });
 story('treasures/heal-on-crit', {
-  about: 'heal-on-crit (Juice Box): each Crit gives back +1 Health with 1 copy, and 2 Health with 5 copies (+0.25 per extra copy).',
+  about: 'heal-on-crit (Juice Box): each Crit gives back +1 Health at level 1, and 1.75 at level 4 (+0.25 a level).',
   setup() { setupFight({ lash: false }); give('juiceBox'); G().run.stats.bubbles = 1; roachAt(0, -0.12); },
   play() {
     const { run, enemies } = G(), e = enemies.list[0], home = e.pos.clone(), log = record('damage_taken'), real = Math.random;
@@ -1439,13 +1459,13 @@ story('treasures/heal-on-crit', {
       run.health = 10;
       step(120, () => { e.pos.copy(home); return dmgBy(log, 'bubble').length > 0; });
       h1 = run.health;
-      for (let i = 0; i < 4; i++) give('juiceBox');
+      for (let i = 0; i < 3; i++) give('juiceBox');
       run.health = 10;
       const n1 = dmgBy(log, 'bubble').length;
       step(120, () => { e.pos.copy(home); return dmgBy(log, 'bubble').length > n1; });
       h2 = run.health;
     } finally { Math.random = real; }
-    return ok(Math.abs(h1 - 11) < 1e-6 && Math.abs(h2 - 12) < 1e-6, { h1, h2 });
+    return ok(Math.abs(h1 - 11) < 1e-6 && Math.abs(h2 - 11.75) < 1e-6, { h1, h2 });
   },
 });
 story('treasures/xp-fraction-carries', {
@@ -1480,7 +1500,7 @@ story('treasures/run-log-healing', {
   },
 });
 story('treasures/crit-damage', {
-  about: 'crit-damage (Laser Pointer): offered with no other Crit source, it gives 10% Crit chance of its own and +100% Crit damage (3x, not 2x); Nail Clipper\'s 12% adds to it.',
+  about: 'crit-damage (Laser Pointer): offered with no other Crit source, it gives 10% Crit chance of its own and +100% Crit damage (3x, not 2x); Nail Clipper\'s 10% adds to it.',
   setup() { setupFight({ lash: false }); G().run.stats.bubbles = 1; roachAt(0, -0.12); },
   play() {
     const { run, enemies } = G(), e = enemies.list[0], home = e.pos.clone(), LP = CONTENT.treasures.find((t) => t.id === 'laserPointer');
@@ -1496,7 +1516,7 @@ story('treasures/crit-damage', {
     } finally { Math.random = real; }
     give('nailClipper');
     const both = +run.mods.hits.bubbles.crit?.chance.toFixed(4);
-    return ok(alone && chance === 0.1 && both === 0.22 && !!hit?.feedback?.crit && Math.abs(hit.amount - pop * 3) < 1e-6, { alone, chance, both, crit: hit?.feedback?.crit, amount: hit?.amount, want: pop * 3 });
+    return ok(alone && chance === 0.1 && both === 0.2 && !!hit?.feedback?.crit && Math.abs(hit.amount - pop * 3) < 1e-6, { alone, chance, both, crit: hit?.feedback?.crit, amount: hit?.amount, want: pop * 3 });
   },
 });
 story('treasures/regen-mult', {
@@ -1520,7 +1540,7 @@ story('treasures/regen-mult', {
   },
 });
 story('treasures/espresso-cup-and-lucky-seven', {
-  about: 'Espresso Cup (stack-buff "crit" with extra-stacks) caps at +45% Fire rate (3 stacks) at 1 copy and +75% (5 stacks) at 2 copies; Lucky Seven (an Epic, one of a kind) raises all 6 stats.',
+  about: 'Espresso Cup (stack-buff "crit" with extra-stacks) caps at +45% Fire rate (3 stacks) at level 1 and +75% (5 stacks) at level 2; Lucky Seven (an Epic, one of a kind) raises all 6 stats.',
   setup() { setupFight({ lash: false, bubbles: false }); },
   play() {
     const { run } = G(), base = run.stats.fireRate, rate = () => run.S.fireRate / base;
@@ -1540,12 +1560,12 @@ story('treasures/espresso-cup-and-lucky-seven', {
       && Math.abs(after.moveSpeed - before.moveSpeed * 1.07) < 1e-6
       && Math.abs(after.dodge - 6) < 1e-6
       && Math.abs(after.range - before.range * 1.07) < 1e-6
-      && Math.abs(after.crit - 0.07) < 1e-6 && r2.stackCap(CONTENT.treasures.find((t) => t.id === 'luckySeven')) === 1;
+      && Math.abs(after.crit - 0.07) < 1e-6 && CONTENT.treasures.find((t) => t.id === 'luckySeven').levels.length === 1;
     return ok(Math.abs(oneCopy - 1.45) < 1e-6 && Math.abs(twoCopies - 1.75) < 1e-6 && sevenOk, { oneCopy, twoCopies, before, after });
   },
 });
 story('treasures/close-damage', {
-  about: 'close-damage (Reading Glasses): hits on bugs within 14 cm deal +30% damage per copy; bugs farther away take normal damage.',
+  about: 'close-damage (Reading Glasses): hits on bugs within 14 cm deal +30% damage per level; bugs farther away take normal damage.',
   setup() {
     setupFight({ lash: false, bubbles: false });
     give('readingGlasses');
@@ -1565,7 +1585,7 @@ story('treasures/close-damage', {
   },
 });
 story('treasures/bleed-on-hit', {
-  about: 'bleed-on-hit (Letter Opener): bubble hits on Normal jelly apply Bleed stacks capped at 5 (never 6), dealing ~2.4x Attack damage per stack over 5 s.',
+  about: 'bleed-on-hit (Letter Opener): bubble hits on Normal jelly apply Bleed stacks capped at 5 (never 6), dealing 100% Attack damage a second per stack for 5 s; the chance is 1 in 10, 8, 6 and 4 by level.',
   setup() { setupFight({ lash: false }); give('letterOpener'); G().run.stats.bubbles = 1; roachAt(0, -0.12); },
   play() {
     const { run, enemies } = G(), e = enemies.list[0], home = e.pos.clone(), pop = run.S.bubbleDamage;
@@ -1589,9 +1609,9 @@ story('treasures/bleed-on-hit', {
       }
       capped = enemies.statuses.bleeding(e);
     } finally { Math.random = real; }
-    const expected = 2.4 * pop;
+    const expected = 5 * pop, odds = CONTENT.treasures.find((t) => t.id === 'letterOpener').levelText.map((t) => t.match(/1 in (\d+)/)[1]).join();
     return ok(
-      firstStacks === 1
+      firstStacks === 1 && odds === '10,8,6,4'
       && afterExpire === 0
       && bleedTotal >= expected * 0.9 && bleedTotal <= expected * 1.05
       && stackHistory.join(',') === '1,2,3,4,5,5'
@@ -1601,7 +1621,7 @@ story('treasures/bleed-on-hit', {
   },
 });
 story('treasures/far-damage', {
-  about: 'far-damage (Toy Telescope): hits on enemies more than 20 cm away deal +40% damage per copy, up to 3 copies; closer ones take normal damage.',
+  about: 'far-damage (Toy Telescope): hits on enemies more than 20 cm away deal +40% damage per level, up to 3 levels; closer ones take normal damage.',
   setup() {
     setupFight({ lash: false, bubbles: false });
     give('telescope');
@@ -1618,7 +1638,7 @@ story('treasures/far-damage', {
     step(1);
     const far3 = hit(farBug), near3 = hit(nearBug);
     const T = CONTENT.treasures.find((t) => t.id === 'telescope');
-    return ok(far1 === 14 && near1 === 10 && far3 === 22 && near3 === 10 && T.stack === 3 && T.rarity === 'common', { far1, near1, far3, near3, stack: T.stack });
+    return ok(far1 === 14 && near1 === 10 && far3 === 22 && near3 === 10 && T.levels.length === 3 && T.rarity === 'common', { far1, near1, far3, near3, levels: T.levels.length });
   },
 });
 story('treasures/first-treasure-bonus', {
@@ -1670,7 +1690,7 @@ story('treasures/first-treasure-bonus', {
   },
 });
 story('treasures/elite-jump', {
-  about: 'elite-jump and stack-buff "elite-kill" (Gold Medal): defeating an Elite grants +35% Move speed, +35% Fire rate (+70% at 2 copies) and +1 mid-air jump (still +1 at 2 copies) for 30 s, then all three expire.',
+  about: 'elite-jump and stack-buff "elite-kill" (Gold Medal): defeating an Elite grants +35% Move speed, +35% Fire rate (+70% at level 2) and +1 mid-air jump (still +1 at level 2) for 30 s, then all three expire.',
   setup() { setupFight({ lash: false, bubbles: false }); give('goldMedal'); },
   play() {
     const { run } = G(), baseSpeed = run.S.moveSpeed, baseRate = run.S.fireRate;
@@ -1691,42 +1711,35 @@ story('treasures/elite-jump', {
   },
 });
 story('treasures/still-heal', {
-  about: 'still-heal (Damp Sponge): standing still for 1 s opens a floor zone healing 5% max Health/s (+2.5% per extra copy), and Pot Lid skips offering it.',
+  about: 'still-heal (Damp Sponge): standing still for 2 s opens a floor zone healing 1 Health a second (2 at level 2), whatever your max Health, and Pot Lid skips offering it.',
   setup() { setupFight({ lash: false, bubbles: false }); give('dampSponge'); },
   play() {
-    const { run } = G(), maxHp = run.S.health, half = maxHp * 0.5;
+    const { run } = G(), half = run.S.health * 0.5;
     run.health = half;
-    step(30);   // 0.5 s standing still: below wait=1 s
-    const earlyVisible = run.gadgets.healZone.visible, earlyHp = run.health;
-    step(90);   // 1.5 s more (total 2.0 s -> 1.0 s active healing)
-    const activeVisible = run.gadgets.healZone.visible, healed1 = run.health - half;
+    step(90);   // 1.5 s standing still: not yet
+    const early = run.gadgets.healZone.visible || run.health !== half;
+    step(90);   // 3 s in all: 1 s of healing
+    const open = run.gadgets.healZone.visible, healed1 = run.health - half;
     give('dampSponge');
     run.health = half;
-    step(60);   // 1.0 s more at 2 copies (7.5% max Health/s)
+    step(60);
     const healed2 = run.health - half;
     give('potLid');
-    const sponge = CONTENT.treasures.find((t) => t.id === 'dampSponge');
-    const skippedByPotLid = !run.takeable(sponge);
-    const want1 = maxHp * 0.05, want2 = maxHp * 0.075;
-    return ok(
-      !earlyVisible && Math.abs(earlyHp - half) < 1e-6
-      && activeVisible
-      && Math.abs(healed1 - want1) < want1 * 0.12
-      && Math.abs(healed2 - want2) < want2 * 0.12
-      && skippedByPotLid,
-      { earlyVisible, earlyHp, activeVisible, healed1: +healed1.toFixed(4), want1: +want1.toFixed(4), healed2: +healed2.toFixed(4), want2: +want2.toFixed(4), skippedByPotLid },
-    );
+    const skipped = !run.takeable(CONTENT.treasures.find((t) => t.id === 'dampSponge'));
+    return ok(!early && open && Math.abs(healed1 - 1) < 0.1 && Math.abs(healed2 - 2) < 0.1 && skipped, { early, open, healed1, healed2, skipped });
   },
 });
 story('treasures/bomb-on-hit', {
-  about: 'bomb-on-hit (Pop Rocks): bubble hit sticks a bomb to the bug that detonates after 1.5 s for 1.8x Attack damage to target and nearby bugs; 2 copies raise chance from 0.05 to 0.10.',
+  about: 'bomb-on-hit (Pop Rocks): bubble hit sticks a bomb to the bug that detonates after 1.5 s for 300% Attack damage to target and bugs close by; the 20th hit sticks it, not the 19th (if that hit kills, the next enemy hit gets it), and level 2 needs 15.',
   setup() { setupFight({ lash: false }); give('popRocks'); G().run.stats.bubbles = 1; roachAt(0, -0.12); roachAt(0.05, -0.12); },
   play() {
     const { run, enemies } = G(), [e0, e1] = enemies.list, pop = run.S.bubbleDamage;
     const h0 = e0.pos.clone(), h1 = e1.pos.clone();
     const p0 = near(0, -1.2), p1 = near(0.05, -1.2);
     e0.hp = e0.maxHp = 1000; e1.hp = e1.maxHp = 1000;
-    const chance1 = run.mods.bombOnHit?.chance;
+    const every1 = run.mods.bombOnHit.every; run.growCount.bomb = every1 - 2;   // the next hit is the 19th
+    bus.emit('damage_taken', { targetId: e0.id, amount: 1, source: 'bubble' });
+    const nineteenth = run.gadgets.stickyBombs.length;
     const log = record('damage_taken'), real = Math.random;
     let attached = 0, afterCount = -1;
     try {
@@ -1739,29 +1752,34 @@ story('treasures/bomb-on-hit', {
     } finally { Math.random = real; }
     const bombHits = dmgBy(log, 'bomb-treasure');
     const hitIds = new Set(bombHits.map((d) => d.targetId));
-    const expected = 1.8 * pop;
+    const expected = 3 * pop;
     const dmgOk = bombHits.length >= 2 && bombHits.every((d) => Math.abs(d.amount - expected) < 1e-6);
+    // the 20th hit kills: the bomb waits for the next enemy hit
+    e1.hp = 1; run.growCount.bomb = every1 - 1;
+    bus.emit('damage_taken', { targetId: e1.id, amount: 5, source: 'bubble' });
+    const none = e1.dead && run.gadgets.stickyBombs.length === 0;
+    bus.emit('damage_taken', { targetId: e0.id, amount: 1, source: 'bubble' });
+    const waited = none && run.gadgets.stickyBombs.length === 1;
     give('popRocks');
-    const chance2 = run.mods.bombOnHit?.chance;
+    const every2 = run.mods.bombOnHit.every;
     return ok(
-      Math.abs(chance1 - 0.05) < 1e-6
-      && Math.abs(chance2 - 0.1) < 1e-6
-      && attached >= 1
+      every1 === 20 && every2 === 15 && nineteenth === 0
+      && attached === 1
       && afterCount === 0
       && hitIds.has(e0.id) && hitIds.has(e1.id)
-      && dmgOk,
-      { chance1, chance2, attached, afterCount, bombHits: bombHits.length, expected: +expected.toFixed(4) },
+      && dmgOk && waited,
+      { waited, every1, every2, nineteenth, attached, afterCount, bombHits: bombHits.length, expected: +expected.toFixed(4) },
     );
   },
 });
 story('treasures/missile-on-hit', {
-  about: 'missile-on-hit (Toy Rocket): bubble hit launches a homing rocket that steers to the bug and deals 2.5x Attack damage; 2 copies keep chance 0.1 and raise damage to 5.0x.',
+  about: 'missile-on-hit (Toy Rocket): bubble hit launches a homing rocket that steers to the bug and deals 250% Attack damage; every 10th hit fires one, every 8th at level 2.',
   setup() { setupFight({ lash: false }); give('toyRocket'); G().run.stats.bubbles = 1; roachAt(0, -0.14); },
   play() {
     const { run, enemies } = G(), e = enemies.list[0], pop = run.S.bubbleDamage;
     const home = e.pos.clone(), park = near(0.16, -0.38);
     e.hp = e.maxHp = 1000;
-    const chance1 = run.mods.missileOnHit?.chance, dmg1 = run.mods.missileOnHit?.dmg;
+    const every1 = run.mods.missileOnHit.every; run.growCount.missile = every1 - 1;   // the next hit is the 10th
     const log = record('damage_taken'), real = Math.random;
     let spawned = 0, afterCount = -1;
     try {
@@ -1775,16 +1793,15 @@ story('treasures/missile-on-hit', {
     const hits = dmgBy(log, 'missile-treasure');
     const expected = 2.5 * pop;
     give('toyRocket');
-    const chance2 = run.mods.missileOnHit?.chance, dmg2 = run.mods.missileOnHit?.dmg;
+    const every2 = run.mods.missileOnHit.every;
     return ok(
-      Math.abs(chance1 - 0.1) < 1e-6 && Math.abs(dmg1 - 2.5) < 1e-6
-      && Math.abs(chance2 - 0.1) < 1e-6 && Math.abs(dmg2 - 5.0) < 1e-6
+      every1 === 10 && every2 === 8
       && spawned >= 1
       && afterCount === 0
       && hits.length >= 1
       && hits[0].targetId === e.id
       && Math.abs(hits[0].amount - expected) < 1e-6,
-      { chance1, dmg1, chance2, dmg2, spawned, afterCount, hits: hits.length, amount: hits[0]?.amount, expected: +expected.toFixed(4) },
+      { every1, every2, spawned, afterCount, hits: hits.length, amount: hits[0]?.amount, expected: +expected.toFixed(4) },
     );
   },
 });

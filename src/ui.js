@@ -5,6 +5,7 @@ import { esc } from './leaderboard.js';
 import { sfx } from './sfx.js';
 import { art, icon, rewardFrame } from './icons.js';
 import { Spin } from './spin-screen.js';
+import { WildPick, PICK_CSS } from './wild-pick.js';
 import { flipFromRects } from './ui-juice.js';
 
 // How hard a pick card wears its rarity (treasure-pick-screen plan, step 2): the whole
@@ -44,25 +45,15 @@ export const dealDelays = (tiers, beat = 0) => {
 };
 
 const CSS = `
-/* New World rewards. Keep the illustration off the controls on landscape phones. */
+/* New World rewards: where things stand. How they look, and the land behind them: wild-pick.js. */
 .jf-modal:has(> :is(.wild-pod,.wild-level)) {
-  background: radial-gradient(ellipse at 28% 30%, #123539, #030d10 62%);
   grid-template-columns: min(31vw, 480px) minmax(0, 1fr);
   overflow: hidden;
   grid-template-rows: minmax(0, 1fr);
 }
-.jf-modal:has(> .wild-pod) {
-  background:
-    radial-gradient(ellipse 44% 62% at 22% 48%, #0b4149a8, transparent 96%),
-    radial-gradient(ellipse 55% 70% at 77% 34%, #30265b91, transparent 96%),
-    linear-gradient(155deg, #061622, #060d20 56%, #030916);
-}
 .jf-modal:has(> :is(.wild-pod,.wild-level))::before {
   content: ''; width: 100%; height: 100%; min-height: 0;
-  background: url("./assets/ui/wild-bloom.webp") left 0 / 200% auto no-repeat;
-  mask-image: radial-gradient(ellipse 66% 69%, black 40%, transparent 78%);
 }
-.jf-modal:has(> .wild-pod)::before { background-position-x: right; }
 .jf-modal > :is(.wild-pod,.wild-level) { --accent: #9debe8; min-width: 0; max-height: 100%; overflow-x: hidden; overflow-y: auto; box-sizing: border-box; padding: 12px 0; }
 .jf-modal > .wild-pod { --accent: #dfdcff; }
 .jf-modal .wild-pod .jf-pick .ui-card-name { color: #e7f6ff; }
@@ -159,7 +150,6 @@ const CSS = `
   .jf-modal .jf-spin.wild-level .sp-foot { height: 22px; min-height: 0; }
   .jf-modal .jf-spin.wild-level .sp-luck .bar { display: none; }
   .jf-modal .jf-spin.wild-level .sp-luck .sp-odd { justify-content: center; }
-  .jf-modal > div.wild-level h2 { font: 400 clamp(22px,4.3vmin,44px)/1.12 Georgia,serif; color: var(--accent); }
   .jf-modal :is(.wild-level,.wild-pod) .jf-pick { padding: 18px clamp(20px,2vw,38px); }
   .jf-modal :is(.wild-level,.wild-pod) .ui-card-name { font-size: clamp(20px,1.55vw,30px); }
   .jf-modal :is(.wild-level,.wild-pod) .sub { margin-bottom: 12px; font-size: clamp(17px,1.2vw,22px); }
@@ -185,7 +175,6 @@ const CSS = `
   body:not(.calm) .wild-pod .sp-reel { animation: podRise var(--ui-slow) var(--ui-ease-arrive) backwards; }
 }
 @media (max-height: 520px) {
-  .jf-modal:has(> :is(.wild-pod,.wild-level))::before { background-position-y: 0; mask-image: radial-gradient(ellipse 67% 62% at 50% 40%,black 38%,transparent 80%); }
   .jf-modal .wild-level .jf-pick { padding-inline: 14px; }
   .jf-modal .wild-level .ui-card { padding: 4px 10px; gap: 0 10px; }
   .jf-modal .wild-pod .ui-card { padding: 8px 6px; gap: 3px; border-radius: 34px 34px 5px 5px; }
@@ -246,6 +235,7 @@ const CSS = `
 .jf-pick:has(.ui-card:focus-visible) .ui-card:not(:focus-visible) { transform: scale(.975); opacity: .76; }
 .jf-cards .ui-card:focus-visible .jf-card-glint { opacity: .65; }
 .jf-cards .ui-card-icon { width: 54px; height: 54px; font-size: 44px; }
+.jf-cards .ui-card b { white-space: nowrap; }   /* "10 s" stays on one line */
 .jf-cards .ui-card-name b { color: var(--ui-mint); font-weight: inherit; }
 .jf-cards .ui-card-body { color: var(--ui-ink); }
 .jf-card.ui-enter { animation-fill-mode: backwards; animation-delay: var(--d, 0ms); }
@@ -575,7 +565,7 @@ const bare = (t) => t.replace(/^[\p{Extended_Pictographic}\uFE0F\s]+/u, '');
 export class UI {
   constructor(parent) {
     const style = document.createElement('style');
-    style.textContent = CSS;
+    style.textContent = CSS + (wildBody() ? PICK_CSS : '');
     parent.appendChild(style);
     this.modal = document.createElement('div');
     this.modal.className = 'jf-modal';
@@ -596,6 +586,8 @@ export class UI {
     this._spin = null;
     this._arm = 0;         // seconds the fresh cards ignore taps after a spin hands over
     parent.appendChild(this.modal);
+    this.scene = wildBody() ? new WildPick(this.modal) : null;   // the land behind the new world's picks
+    if (this.scene) setTimeout(WildPick.ready, 4000);   // (after the start, which has enough to fetch)
     this.pop = document.createElement('div');
     this.pop.className = 'ui-toast jf-pop';
     this.pop.hidden = true;
@@ -631,6 +623,7 @@ export class UI {
     this._gen++;
     this.modal.hidden = true;
     this.modal.innerHTML = '';
+    this.scene?.close();
     this.keyHandler = null;
     this.modal.classList.remove('jf-evolution');
   }
@@ -690,6 +683,7 @@ export class UI {
       play(tok('--ui-fast', 120));
     };
     this.modal.hidden = false;
+    this.scene?.open('level');
     if (spins && spin.first) play(0);
     else render(calm() ? 0 : BEAT);
     this.modal.onclick = (e) => {
@@ -706,25 +700,26 @@ export class UI {
 
   // choices: [{ icon, name, text, tier?, delta? }] — the pick screen's order (plan step 1):
   // name, the big icon, the rarity written out, what it does, and a delta line when the
-  // treasure grows (Lv 1 → Lv 2, ×1 → ×2)
+  // treasure grows (Lv 1 → Lv 2)
   // slot(choice) -> { to: DOMRect, done?() } | null: where the won card's icon lands in the HUD (measured once, as it's picked), else the toast's spot
   // spin: { kind, rollOne, odds, luck } (run.pickTreasure): the reward spin plays before the cards
   // onSkip: a Skip button under the cards (Legendary and Attack upgrade picks, any Treasure pick with Price Tag); skipText: its words
   // actions: more buttons under the cards (run.treasureActions: Re-spin, Trade, Gamble), [{ id, label, key, disabled, run(done) }];
   // run(done) either deals a new pick (a Re-spin) or ends this one with done(i): the outro, i the won card (-1 none, 'all' every one)
   choose(title, sub, choices, onPick, slot = null, spin = null, onSkip = null, actions = null, skipText = null) {
-    const gen = ++this._gen;
+    const gen = ++this._gen, pod = wildBody() && (spin?.kind === 'treasure' || choices.some((c) => !c.upgrade && !c.evolution));
     this.dropSpin();
     this._arm = 0;
     const render = (fromRects = null) => {
       const at = dealDelays(choices.map((c) => c.tier?.name));
-      this.modal.innerHTML = `<div${wildBody() && (spin?.kind === 'treasure' || choices.some((c) => !c.upgrade && !c.evolution)) ? ' class="wild-pod"' : ''}><h2 class="ui-pop">${title}</h2><p class="sub">${sub}</p>
+      this.modal.innerHTML = `<div${pod ? ' class="wild-pod"' : ''}><h2 class="ui-pop">${title}</h2><p class="sub">${sub}</p>
         <div class="jf-cards jf-pick">${choices.map((c, i) => tierCard({ i, tier: c.tier, icon: rewardArt(c), frame: rewardFrame(c), name: esc(c.name), body: hi(c.text) + changeLines(c.changes), d: at[i],
           badges: `${c.fresh ? '<span class="jf-new">New!</span>' : ''}${c.delta ? `<span class="ui-card-count">${esc(c.delta)}</span>` : ''}` })).join('')}</div>${actions?.length ? `<div class="btns jf-pick-actions jf-btn-in">${actions.map((a) => `<button type="button" class="ui-btn" data-act="${a.id}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)} <span class="jf-key">[${a.key}]</span></button>`).join('')}</div>` : ''}${onSkip ? `<p class="jf-skip jf-btn-in"><button type="button" class="ui-btn" data-skip>${esc(skipText || 'Skip')}</button></p>` : ''}</div>`;
       if (fromRects) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
       this.dealSound(at, choices.map((c) => c.tier?.name));
     };
     this.modal.hidden = false;
+    if (pod) this.scene.open('pod');
     if (spin && this.spinOn) this.spin({ ...spin, title: bare(title), offer: choices, done: render, cell: (t) => ({ icon: rewardArt(t), name: esc(t.name) }) });
     else render();
     let out = false;
@@ -760,7 +755,7 @@ export class UI {
   spin(o) {
     const done = (fromRects) => { this._spin = null; this._arm = 0.25; o.done(fromRects); };
     this._spinGen = this._gen;
-    try { this._spin = new Spin(this.modal, { wild: wildBody(), calm: calm(), ...o, done }); } catch (e) { console.error(e); done(); }
+    try { this._spin = new Spin(this.modal, { wild: wildBody(), scene: this.scene, calm: calm(), ...o, done }); } catch (e) { console.error(e); done(); }
   }
 
   // A whoosh per card as it's dealt (`at`: when each is, ms), then a chord as big as the rarest card's rarity
@@ -775,6 +770,7 @@ export class UI {
   outro(gen, i, to, done) {
     const cards = [...this.modal.querySelectorAll('.jf-card')];
     cards.forEach((el, j) => el.classList.add(j === i || i === 'all' ? 'jf-won' : 'jf-burn'));
+    this.scene?.leave(cards[i]?.querySelector('.ui-card-icon').getBoundingClientRect(), cards[i]?.dataset.rarity);
     this.flyIcon(cards[i], to, done);
     sfx.pick();
     if (cards.length > 1 && i !== 'all') sfx.burn();
@@ -1060,10 +1056,10 @@ export class UI {
   // what's typed into the dialog's named inputs: { name: value }
   values() { return Object.fromEntries([...this.modal.querySelectorAll('input[name], textarea[name]')].map((i) => [i.name, i.value])); }
 
-  // twin: Twin Cherries gave one more copy (the pop names it)
+  // twin: Twin Cherries gave one more level (the pop names it)
   treasure(t, count = 1, twin = false) {
-    const amount = t.levels?.length > 1 ? `Level ${count}` : t.stack > 1 ? `×${count}` : '';
-    this.pop.innerHTML = `<span class="ic${rewardFrame(t)}">${rewardArt(t)}</span><div><b>${t.name}</b>${amount ? `<span>${amount}</span>` : ''}${twin ? `<span class="jf-twin">${art('treasures', 'twinCherries', '🍒', true)} Twin Cherries: one more!</span>` : ''}</div>`;
+    const amount = t.levels?.length > 1 ? `Level ${count}` : '';
+    this.pop.innerHTML = `<span class="ic${rewardFrame(t)}">${rewardArt(t)}</span><div><b>${t.name}</b>${amount ? `<span>${amount}</span>` : ''}${twin ? `<span class="jf-twin">${art('treasures', 'twinCherries', '🍒', true)} Twin Cherries: 1 more level!</span>` : ''}</div>`;
     this.pop.classList.remove('ui-pop'); void this.pop.offsetWidth; this.pop.classList.add('ui-pop');   // (replays the pop for a second pick)
     this.pop.hidden = false;
     clearTimeout(this._popT);

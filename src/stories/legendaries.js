@@ -70,13 +70,13 @@ story('types/boss-gives-legendary-then-upgrade', {
 });
 
 story('types/former-evolutions-stack', {
-  about: 'With jelly types on a run can hold several former evolutions: their tricks all work, their costs add up in full (Cinder\'s -20% Range and Moon Jelly\'s -30% make -50%; Lion\'s Mane\'s +60% Health and Mirage\'s -15% make +45%), each adds its piece, and one already taken is never offered again.',
+  about: 'With jelly types on a run can hold several former evolutions: their tricks all work, their costs all count (Cinder\'s -20% Range and then Moon Jelly\'s -30% of what is left make -44%; Lion\'s Mane\'s +60% Health and Mirage\'s -15% make +45%), each adds its piece, and one already taken is never offered again.',
   setup() { fresh({ types: 'normal' }); },
   play() {
     const { run } = G();
     evolveAll('cinder', 'moonJelly', 'lionsMane', 'mirage');
     const S = run.S, M = run.mods;
-    const range = Math.abs(S.range - BASE_STATS.range * 0.5) < 1e-9, health = Math.abs(S.health - BASE_STATS.health * 1.45) < 1e-9;
+    const range = Math.abs(S.range - BASE_STATS.range * 0.8 * 0.7) < 1e-9, health = Math.abs(S.health - BASE_STATS.health * 1.45) < 1e-9;
     const tricks = !!M.fireTrail && M.timed.some((t) => t.owner === 'moonJelly') && !!M.decoy && !!M.touch;
     const pieces = ['flaming-feet', 'moon-ring', 'mane', 'mirage-rim'].every((k) => M.adorn.includes(k));
     const full = run.health === S.health;   // each metamorphosis refills Health, as it always has
