@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1369 rebuilds the sound of the Farbell's attacks and voice from real recordings: its arms crack through the floor and slap down wet, water falls after each blow, its roar is a great animal's, and the Toll is a real bell. A falling arm is now heard on its way down, before it lands.
+
 v1368 the leaderboard no longer refuses a run whose Boss fell in under 10 seconds; a name that only looks like another player's counts as taken, and sharing achievements takes one finished act; a run played with no connection and sent afterwards can't be posted; the Dev tools can take a score off the leaderboard and put it back.
 
 v1367 stands a Mossback's foot on the ground under its shell when it draws it in from a ledge; it could hang or sink by up to 2 cm. Glass fry keep to the far side of a small basin while a jelly sits still in it, instead of circling into it. Their two stories measure steadily, so they no longer fail by luck.
