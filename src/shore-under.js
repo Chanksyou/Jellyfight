@@ -340,12 +340,12 @@ class Motes {
     let go = this.state === 'come' ? 0.24 + 0.2 * smooth(0.4, 1, d) + 0.6 * fast : this.state === 'leave' ? 0.34 : this.state === 'gather' ? 0.13 : clamp(0.12 + fast * 1.15 - 1.6 * (ahead - 0.5) * smooth(0, 0.2, fast), 0.05, 1.2);
     if ((this.flees -= dt) > 0) go = 0.95; if ((this.hold -= dt) > 0) go *= 0.12 + 0.5 * smooth(0.1, 0.4, fast); if (this.stop >= 0) go = Math.min(go, Math.max(0, this.stop - this.head) * 2.5); this.go += (go - this.go) * ease(dt, 6); this.head += this.go * dt; this.spread += ((this.state === 'gather' ? 0.42 : this.state === 'leave' ? 1.25 : 1 - 0.35 * smooth(0.1, 0.35, fast)) - this.spread) * ease(dt, 0.9);
     // --- each light
-    let left = 0; const swell = this.swell, low = this.first <= this.last ? this.leg(this.first).s : 0, p = this.p, pan = view.shore.rise?.pan;
+    let left = 0, low = this.first <= this.last ? this.leg(this.first).s : 0; const swell = this.swell, p = this.p, pan = view.shore.rise?.pan;
     for (let i = 0; i < this.many; i++) {
       const m = this.all[i]; let want;
       if (m.pour > 0 && (m.wait -= dt) < 0) { m.pour -= dt; want = m.way * 0.85 * smooth(0, 0.7, m.pour); m.v += (want - m.v) * ease(dt, 11); if (m.way > 0 && m.s > this.head) this.head = m.s; m.pour = Math.max(0, m.pour); }
       else { want = clamp(this.go * (this.head > m.back ? 0.8 : 1) + (this.head - m.back * this.spread - m.s) * (2.2 + 2.6 * m.own), -0.05, 1.25) + (this.state === 'gather' ? 0.014 * Math.sin(this.t * (0.8 + m.own) + m.own * 40) : 0); m.v += (want - m.v) * ease(dt, 4 + 4 * m.own); }
-      m.s = Math.max(low - 1, m.s + m.v * dt); while (m.s > this.end - 0.001 || this.head > this.end - 0.001) this.next(view);
+      m.s = Math.max(low - 1, m.s + m.v * dt); while (m.s > this.end - 0.001 || this.head > this.end - 0.001) { this.next(view); low = this.leg(this.first).s; }      // (a crack more may push the oldest out of mind)
       // (left behind where the way is no longer known, it goes out where it is; and shows again once it has caught up)
       if (m.s < low && low > 0) m.lost = true; else if (m.show < 0.01) m.lost = false;
       this.place(Math.max(low, m.s), m.side, p); const o = 0.0028 * Math.sin(this.t * (2 + 2 * m.own) + m.own * 50), qx = p.x + p.w * o, qz = p.z - p.u * o, u = ease(dt, 26); if (m.show < 0.01) { m.x = qx; m.z = qz; m.y = p.y; m.a = Math.atan2(p.u, p.w); } else if (!m.lost) { m.x += (qx - m.x) * u; m.z += (qz - m.z) * u; m.y += (p.y - m.y) * u; m.a += turn(m.a, Math.atan2(p.u * Math.sign(m.v || 1), p.w * Math.sign(m.v || 1))) * ease(dt, 10); }
