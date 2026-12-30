@@ -42,9 +42,12 @@ export function weatherGround(place, land, seed, root, uniforms, q) {
   // selects the lighter material. Bury the lip, leaving just the ridged crown.
   function flake(x, z, a, r) {
     const shell = place === 'coast', c = Math.cos(a), s = Math.sin(a);
+    // Small waterlogged shells sit lower and darker on the tidal flats.
+    const wet = shell && at(x, z) < 0.05;
+    if (wet) r *= 0.7;
     function corner(u, w, lift, tint) {
       const X = x + r * (u * c - w * s), Z = z + r * (u * s + w * c);
-      return [X, at(X, Z) + r * lift, Z, -tint];
+      return [X, at(X, Z) + r * lift, Z, -tint * (wet ? 0.43 : 1)];
     }
     const top = corner(shell ? -0.64 : -0.18, 0, shell ? 0.27 : 0.2, 1.6);
     const n = shell ? 8 : 5, edge = [];
