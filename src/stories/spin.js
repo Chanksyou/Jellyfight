@@ -299,7 +299,7 @@ story('spin/wild-scene', {
     for (const calm of [false, true]) for (const kind of ['level', 'pod']) {
       document.body.classList.toggle('calm', calm);
       if (kind === 'level') openLevelUp(); else run.pickTreasure();
-      const el = scene(), sp = spinning(), growth = el?.querySelectorAll('.wp-spray').length === 3 && !!el.querySelector('.pc-scene'), behind = el && +getComputedStyle(el).zIndex < +getComputedStyle(menus.modal).zIndex && getComputedStyle(el).pointerEvents === 'none';
+      const el = scene(), sp = spinning(), corners = [...(el?.querySelectorAll('.wp-spray') || [])].map((x) => x.getBoundingClientRect()), growth = corners.length === 3 && corners.every((c) => c.left < innerWidth - c.width / 2 && c.right > c.width / 2) && !!el.querySelector('.pc-scene'), behind = el && +getComputedStyle(el).zIndex < +getComputedStyle(menus.modal).zIndex && getComputedStyle(el).pointerEvents === 'none';
       const flying = lights('wp-orb');
       step(400, () => sp.reels.every((r) => r.landed));
       const burst = lights('wp-ring');

@@ -101,7 +101,7 @@ ${['jungle', 'mire', 'shore', 'coast'].map((id) => `${at(id)} { ${['strand', 'ro
   background: radial-gradient(circle, color-mix(in srgb, #59cfe8 42%, transparent), color-mix(in srgb, #59cfe8 13%, transparent) 36%, transparent 68%); }
 .wp[data-kind="pod"] .wp-halo { background: radial-gradient(circle, color-mix(in srgb, #ffab4a 44%, transparent), color-mix(in srgb, #ffab4a 13%, transparent) 36%, transparent 68%); }
 /* growth from the corners, each swaying at its own pace; it grows in from outside the screen */
-.wp-spray { width: var(--w); transform-origin: 100% 100%; }
+.wp-spray { width: var(--w); }
 .wp-spray > img { display: block; width: 100%; height: auto; transform-origin: 0 0; animation: wp-grow 1.1s var(--ui-ease-settle) backwards, wp-sway 9s ease-in-out infinite alternate; }
 .wp-a { --w: min(40vw, 76vh); left: -4vw; top: -5vh; }
 .wp-b { --w: min(34vw, 62vh); right: -3vw; top: -6vh; scale: -1 1; }
@@ -118,7 +118,9 @@ ${['jungle', 'mire', 'shore', 'coast'].map((id) => `${at(id)} { ${['strand', 'ro
 /* taken: the growth draws back, the land rushes past and melts into play (the modal's outro is .64 s: ui.js) */
 .wp.leave, .wp-fx.leave { opacity: 0; transition: opacity .34s .28s ease-in; }
 :is(#loading, .wp).leave .pc-layer { transform: scale(var(--dive)); transition: transform .64s cubic-bezier(.4, 0, .8, .6); }
-.wp.leave .wp-spray { transform: scale(1.7); opacity: 0; transition: transform .6s cubic-bezier(.4, 0, .8, .6), opacity .3s .26s; }
+.wp.leave .wp-spray { translate: -45% -45%; opacity: 0; transition: translate .6s cubic-bezier(.4, 0, .8, .6), opacity .3s .26s; }
+.wp.leave .wp-b { translate: 45% -45%; }
+.wp.leave .wp-c { translate: 45% 45%; }
 .jf-modal.wp-leave:has(> :is(.wild-pod, .wild-level)) { opacity: 0; transition: opacity .24s .36s ease-in; }
 /* (only while it is still the pick in there: another screen may take the modal before the outro is over) */
 .jf-modal.wp-leave > :is(.wild-pod, .wild-level) :is(h2, .sub, .ui-btn) { opacity: 0; transition: opacity .2s; }
@@ -127,7 +129,8 @@ ${['jungle', 'mire', 'shore', 'coast'].map((id) => `${at(id)} { ${['strand', 'ro
 @keyframes wp-grow { from { translate: -22% -22%; opacity: 0; } }
 @keyframes wp-sway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.8deg); } }
 :is(#loading, .wp).still :is(.pc-scene, .wp-spray > img, .wp-halo) { animation: none; }
-:is(#loading, .wp).still.leave :is(.pc-layer, .wp-spray) { transform: none; }
+:is(#loading, .wp).still.leave .pc-layer { transform: none; }
+.wp.still.leave .wp-spray { translate: none; }
 @media (orientation: portrait) { .wp-halo { width: 52vh; translate: calc(50vw - 50%) calc(14vh - 50%); } .wp-dark { background: radial-gradient(95% 70% at 50% 64%, color-mix(in srgb, var(--wp-deep) 80%, transparent), transparent), radial-gradient(95% 95% at 50% 50%, transparent 45%, #000b 100%); } }
 
 /* --- the picks themselves, over that scene --- */
@@ -168,7 +171,10 @@ ${['jungle', 'mire', 'shore', 'coast'].map((id) => `${at(id)} { ${['strand', 'ro
 .jf-modal .wild-level .ui-card { padding-left: 22px; column-gap: clamp(20px, 2.2vw, 30px); }
 /* a pod's icon hangs clear of the words */
 .jf-modal .wild-pod .ui-card-icon { margin-top: 8px; margin-bottom: 8px; }
-@media (max-height: 520px) { .jf-modal .wild-pod .ui-card-icon { margin: 0 0 4px; } }
+@media (max-height: 520px) {
+  .jf-modal .wild-pod .ui-card-icon { margin: 0 0 4px; }
+  .jf-modal .wild-pod .jf-pick .ui-card:not(.jf-focus) { box-shadow: inset 0 1px 0 #ffffff2e, inset 0 0 34px color-mix(in srgb, var(--rarity) 16%, transparent); }   /* (a shadow would be cut at the edge of the scrolling column) */
+}
 .jf-modal .wild-pod .ui-card-icon::before { inset: -20%; }
 .jf-modal .wild-pod .ui-card-icon::after { inset: -46%; }
 /* a Focus card keeps its rainbow edge, in the same shape as the rest */
