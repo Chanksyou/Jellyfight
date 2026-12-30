@@ -1377,7 +1377,7 @@
   /* --- the Paleshore (?shore=1, src/shore.js), the salt after the bog. As above: a `--shore-…` value stands in for the `--jungle-…` one of the
      same name there, and the rest are its own. Salt stays a night-time grey-blue: a white floor would swallow the jelly and every shot --- */
   --shore-sky-light: #8b95a8;    --shore-under-light: #353a46;   /* what falls from the open sky, and what comes back up off the salt */
-  --shore-night: 0.78;  --shore-mist-lit: 1 0;  --shore-jelly-light: 0.02;  --shore-jelly-soft: 0.012 0.3;  --shore-glow: 1;  --shore-leaf-through: 1;  --shore-leaf-wax: 1;  --grade-split-shore: 0.32;  --grade-grain-shore: 0.012;
+  --shore-night: 0.78;  --shore-mist-lit: 1 0;  --shore-jelly-light: 0.02;  --shore-jelly-soft: 0.012 0.3;  --shore-glow: 1;  --shore-leaf-through: 1;  --shore-leaf-wax: 1;  --grade-split-shore: 0.32;  --grade-grain-shore: 0.008;
   --grade-shadow-shore: #6989ce;  --grade-highlight-shore: #94eeeb;  --dof-far-shore: 2.5;  --dof-far-ramp-shore: 1.5;  --dof-far-blur-shore: 0.8;
   --shore-moon: #e6e2d8;         --shore-moon-up: 0.42;          /* the moon's light on the ground, and how high it comes from (rise over run) */
   --shore-moon-hangs: 0.12;      --shore-moon-glow: #e6ebf2;     /* how high the moon is seen, and its face */
@@ -1455,7 +1455,7 @@
   /* --- the Morrowstrand (?coast=1, src/coast.js), sand and the open sea before sunrise. As above: a `--coast-…` value stands in for the `--jungle-…` one of the
      same name there, and the rest are its own. The sand stays a dusk grey: a bright beach would swallow the jelly and every shot --- */
   --coast-sky-light: #8492b8;    --coast-under-light: #3a3c4c;   /* what falls from the open sky, and what comes back up off the sand */
-  --coast-night: 0.8;  --coast-mist-lit: 1 0;  --coast-jelly-light: 0.02;  --coast-jelly-soft: 0.012 0.3;  --coast-glow: 1;  --coast-leaf-through: 1.4;  --coast-leaf-wax: 1;  --grade-split-coast: 0.38;  --grade-grain-coast: 0.014;
+  --coast-night: 0.8;  --coast-mist-lit: 1 0;  --coast-jelly-light: 0.02;  --coast-jelly-soft: 0.012 0.3;  --coast-glow: 1;  --coast-leaf-through: 1.4;  --coast-leaf-wax: 1;  --grade-split-coast: 0.38;  --grade-grain-coast: 0.008;
   --grade-shadow-coast: #8379ba;  --grade-highlight-coast: #ffb67c;  --dof-far-coast: 3;  --dof-far-ramp-coast: 2;  --dof-far-blur-coast: 0.7;
   --coast-moon: #d8a898;         --coast-light-up: 0.34;         /* the light before the sun on the ground, and how high it comes from (rise over run) */
   --coast-air-low: #56668f;      --coast-air-high: #101838;      --coast-air-shade: #2d3b61;   /* the sky near the horizon, overhead, and in the earth's shadow across from the dawn */

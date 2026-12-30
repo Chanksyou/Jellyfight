@@ -1,5 +1,6 @@
 // Stories: the test jungle (src/jungle.js), played on jungle number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
+import { shadePicture } from '../shore-salt.js';
 import { fallsOf } from '../jungle-falls.js';
 import { Banks } from '../jungle-bank.js';
 import * as THREE from 'three';
@@ -8,7 +9,7 @@ import { PLAYER, bus } from '../events.js';
 import { stageBugs } from '../run.js';
 import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
-import { FOOTING, HALF, cliffs, cut, lost, makeLand, noise, rng, PLAY } from '../jungle-land.js';
+import { FOOTING, HALF, N, cliffs, cut, lost, makeLand, noise, rng, PLAY } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
 import { rimRoots } from '../jungle-rim.js';
 import { buildJungle } from '../jungle.js';
@@ -1564,8 +1565,31 @@ story('jungle/night-has-pools-of-light', {
   },
 });
 
+story('jungle/a-cliff-feathers-the-moonlight', {
+  about: 'A raised shelf stops a shaft. Its cast shadow tapers across the ground without bleeding into trails or soil.',
+  jungle: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const B = jungle().beams, m = jungle().uniforms.uMoonDir.value;
+    // A half-metre step across the moon's path, with a straight side to measure.
+    const shelf = (x, z) => x * m.x + z * m.z > 0.45 ? 0.5 : 0;
+    const land = B.land;
+    let reach;
+    try { B.land = { at: shelf }; reach = B.clearLength(0, 0, 0); } finally { B.land = land; }
+    const canvas = document.createElement('canvas'), n = 2 * N;
+    canvas.width = canvas.height = n;
+    const q = canvas.getContext('2d');
+    shadePicture({ at: (x, z) => x > 0 && z > 0 ? 0.5 : 0 }, V(1, 0.5, 0), q, n);
+    const strip = q.getImageData(n / 2 - 15, n / 2 - 5, 1, 10).data, shade = [];
+    for (let i = 0; i < strip.length; i += 4) shade.push(strip[i + 1]);
+    const clean = strip.every((v, i) => i % 2 || !v);
+    return ok(reach > 0.35 && reach < 0.55 && clean && shade[0] === 0 && shade[9] > 150 &&
+      shade.slice(1).every((v, i) => v >= shade[i] && v - shade[i] < 90), { reach, shade, clean });
+  },
+});
+
 story('jungle/moon-beams-fall-on-moonlit-ground', {
-  about: 'One or two broad, faint shafts of moonlight slant down to the brightest moonlit patches near the jelly, none on dim ground, well apart, and go up out of view before they thin out. Low has none, and all of them, dust and all, cost one draw.',
+  about: 'One or two broad, faint shafts of moonlight slant down to the brightest moonlit patches near the jelly, none on dim ground, well apart, and thin out before a hillside can cut them off. Low has none, and all of them, dust and all, cost one draw.',
   jungle: true,
   setup() { fresh({ bubbles: false }); stand(0.6, 0.9); },
   play() {
@@ -1574,13 +1598,17 @@ story('jungle/moon-beams-fall-on-moonlit-ground', {
     const on = B.slots.filter((s) => s.want && s.k > 0.5), lit = on.map((s) => +B.canopy(s.x, s.z).toFixed(2));
     let all = 0, n = 0; for (let x = -1; x <= 1; x += 0.1) for (let z = -1; z <= 1; z += 0.1) { all += B.canopy(P.x + x, P.z + z); n++; }
     const near = on.every((s) => Math.hypot(s.x - P.x, s.z - P.z) < 2.6 && s.y > J.land.at(s.x, s.z) - 0.01);
-    const U = B.mesh.material.uniforms, ends = on.map((s) => { const q = V(s.x, s.y, s.z).addScaledVector(J.uniforms.uMoonDir.value, U.uLong.value * 0.7).project(APT.camera); return Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && Math.abs(q.z) < 1; }),   // (whether where it thins out is in view)
+    const U = B.mesh.material.uniforms, ends = on.map((s) => {
+      const reach = U.uReach.value[B.slots.indexOf(s)], d = J.uniforms.uMoonDir.value;
+      for (let t = 0.1; t < reach - 0.001; t += 0.05) if (J.land.at(s.x + d.x * t, s.z + d.z * t) >= s.y + d.y * t) return true;
+      return reach < 0.44;
+    }),
       apart = on.length < 2 ? 9 : +Math.hypot(on[0].x - on[1].x, on[0].z - on[1].z).toFixed(2);
     gfx.render(); const drawn = gfx.frameInfo.calls; B.mesh.visible = false; gfx.render(); const more = drawn - gfx.frameInfo.calls;
     const was = gfx.quality; let low;
     try { gfx.quality = 'low'; step(1); low = B.mesh.visible; } finally { gfx.quality = was; }
     step(1);
-    return ok(on.length >= 1 && on.length <= 2 && !ends.some(Boolean) && apart > 1 && U.uWidth.value > 0.2 && lit.every((c) => c > 0.65 && c > all / n) && lit.reduce((a, c) => a + c, 0) / lit.length > all / n + 0.2 && near && more === 1 && B.mesh.visible && !low , { beams: on.length, lit, ground: +(all / n).toFixed(2), near, ends, apart, more, low });
+    return ok(on.length >= 1 && on.length <= 2 && U.uLand === J.uniforms.uLand && !ends.some(Boolean) && apart > 1 && U.uWidth.value > 0.2 && lit.every((c) => c > 0.65 && c > all / n) && lit.reduce((a, c) => a + c, 0) / lit.length > all / n + 0.2 && near && more === 1 && B.mesh.visible && !low , { beams: on.length, lit, ground: +(all / n).toFixed(2), near, ends, apart, more, low });
   },
 });
 
