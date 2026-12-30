@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1359 brings the new world's level-up and Treasure picks to life: the land you stand in moves behind them, its own growth reaches in from the corners, each choice grows from a root or hangs from a branch with its icon in a bloom, light flies from the jelly or the pod to every reel as it lands, rarer finds burst brighter, and the choice you take blooms as the land rushes past you back into play.
+
 v1358 keeps Treasures out of the rock in the Sourmere, the Paleshore and the Morrowstrand: beside the tall columns of the Broodkeeper's ground a beaten Elite's could land inside one, where the jelly could not reach it. The check that a spot is open looked down from 30 cm up, which was inside a taller rock; it now looks from above the tallest.
 
 v1357 stops sounds being cut off in the middle, worst in the new world's second act. An Elite's wingbeats and steps used to cut each other and your own hits short, several times a second; now they wait their turn, and any sound that does make way fades out gently. The bog's background sound asks about half as much of a phone, the jungle's and the apartment's ask less too, and sounds made of several voices are cleared away as soon as they end, so a long fight has less to fall behind on. The run log now notes if a device's sound ever fell behind.
