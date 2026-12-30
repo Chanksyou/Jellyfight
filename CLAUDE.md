@@ -29,68 +29,58 @@ security, accessibility, and the project's required checks. End work reports wit
 what was skipped or not checked and any material risk. Follow a different mode
 when the owner requests it.
 
-## Working with Claude Code, Antigravity and Codex
+## The workflow
 
-These are the shared project instructions for every agent, from any company; `AGENTS.md` is the
-front door that directs them here. Keep project rules in this file so the agents follow
-the same workflow; the owner's taste lives in the playbooks and `docs/taste/`. Shared skills live in `.claude/skills/`; each one an agent other
-than Claude should find also gets a short entry in `.agents/skills/` pointing at it.
+Every change by every agent (Claude Code, Codex, Antigravity) takes these seven steps in order.
+**Each step ends in a gate: don't start the next step until it is true.** These are the shared project instructions;
+`AGENTS.md` is the front door, the owner's taste lives in the playbooks and `docs/taste/`. Shared skills live in
+`.claude/skills/`; each one an agent other than Claude should find also gets a short entry in `.agents/skills/` pointing at it.
 
-1. Check `git status` and the current branch before editing. Preserve unfinished
-   work. For a new task, fetch origin and create a descriptive feature branch from
-   the latest `origin/main` on a clean checkout. For a handoff, continue the named
-   branch instead of starting over. **The branch prefix says who wrote it:**
-   `claude/` for Claude Code, `ag/` for Antigravity, `codex/` for Codex; any other tool uses its own name.
-2. Use one agent to implement and another to review code changes (Cross-review
-   below says which pull requests need it). If both edit concurrently,
-   use separate worktrees and branches. Never switch branches or edit the same
-   working folder while another agent is working there.
-3. Preview gameplay changes locally, run the checks in rule 2, and make focused
-   commits. Hand off the branch name, commit, change summary, checks and results,
-   and any unfinished work; chat history is not shared between tools. The pull
-   request template (`.github/pull_request_template.md`) holds that hand-off.
-4. Push the feature branch and open a pull request. **The owner's standing approval:**
-   merge a pull request the owner asked for once the required `Game checks` pass (and
-   the Review gate too, once it is required); no further yes is needed, except for what
-   [waits for the owner](docs/taste/shared.md#what-merges-and-what-waits). A local push
-   to `main` still needs the owner's word. Merging into `main` deploys the game to Cloudflare.
-5. For a release containing code changes, run the full story suite on the final
-   integration before deployment. A local push to `main` requires a clean,
-   committed checkout and a full passing run on that exact commit, including any
-   merge commit. GitHub merges do not run local hooks: record the required checks
-   in the pull request and complete them before merging. Then update local `main`.
-   The required GitHub `Game checks` result requires guards, the balance smoke check and all ten story
-   shards to pass on the PR integration. Wait for it to pass; do not bypass it.
-   Shards never record a local full-suite pass. Stories reset to a fixed
-   seed per name; use `node tests/run.mjs --seed=N` to replay other rolls and keep
-   failure screenshots/logs from the Actions artifact. The default seed's clean
-   full run is what records `tests/.last-green` for the local push hook.
+**First pick the lane**, the lowest row that fits. Claude threads and subagents always run on Opus 5.6 (`claude-opus-5-6`); only the effort changes.
 
-**Claude threads and subagents run on Opus 5.6** (`claude-opus-5-6`); only the effort changes: low for
-number-only tunes, medium for standard work, high for bug fixes, Elites and Bosses.
+| Lane | What | Effort | Before you build | Before it merges |
+|---|---|---|---|---|
+| **Tune** | Numbers only, `look.css`, a layout, docs | low (docs agents read: medium) | Nothing | Green Game checks |
+| **Change** | Anything else that isn't below | medium | Nothing | Scorecard, cross-review, green Game checks |
+| **Fix** | Something is broken | high | A story that fails because of it | The same |
+| **New** | A new act, Boss, Elite or system, or a redesigned screen | high for a Boss or Elite, else medium | A short concept and the owner's go | The same, and the owner's first look at a Boss, Elite or act |
 
-**Red main comes first.** Before starting work, list open GitHub issues labelled `main-red`
-(`.github/workflows/main-red.yml` opens one when Game checks or Number the build fails on main,
-and closes it when that workflow next passes). While one is open, fix it first and merge nothing
-else. If it is a flake, say so on the issue and re-run the failed jobs.
+1. **Start.** Look at `git status`, the open `main-red` issues and the open pull requests. Keep unfinished work; for a handoff,
+   continue the named branch. Otherwise branch from the latest `origin/main`; **the prefix says who wrote it:** `claude/`, `ag/` (Antigravity),
+   `codex/`, any other tool its own name. Never work in a folder or on a branch another agent is using: take a separate worktree.
+   *Gate: main isn't red (else [fix it first](#when-something-goes-wrong)), and no open pull request already does this work (else continue that one).*
+2. **Read** the playbook AGENTS.md names, the two taste files, then only the map sections a search for the request's words finds.
+   Open longer guides at the part you are changing. *Gate: you can write the request, your reading of it and its lane in one line.*
+3. **Build** the smallest complete change, with its story and, for a game change, its `changes/` note. *Gate: the story passes, and fails without the change.*
+4. **Look** at it in real play and fill in the playbook's scorecard. Fix every fail now, all in one round. *Gate: no row fails; what you couldn't check says so.*
+5. **Check:** commit, then `node tools/ready.mjs`. It finds conflicts, a missing note, open pull requests on the same files, and
+   plays the guards and the stories nearest your change, in a few minutes. *Gate: it prints `Ready`.*
+6. **Push once** and open the pull request with the template filled in, the `Ready` line included. Wait for its events; don't poll.
+   Read all the feedback, fix it in one round, run step 5 again, push once. *Gate: `Game checks` pass, and the lane's review.*
+7. **Land it.** Whoever opened a pull request merges it: green and left open is unfinished work. If you must stop, write in the pull request what is
+   left and who has it. *Gate: merged, and the owner told in a few lines: what changed in play, the Preview link, what wasn't checked.*
 
-**When Game checks fail on your pull request**, read the failing job's log and replay the
-failing story (`node tests/run.mjs <name>`, with `--seed=N` if the log names one) before
-pushing again. After a second failure that isn't a runner flake, raise effort to high;
-if that fails too, take the log and what you tried to the owner. Wait for checks through
-the pull request's events rather than a timer: a green run takes about 12 minutes.
+**The owner's standing approval:** merge a pull request the owner asked for once the required `Game checks` pass (and
+the Review gate too, once it is required); no further yes is needed, except for what
+[waits for the owner](docs/taste/shared.md#what-merges-and-what-waits). Merging into `main` deploys the game to Cloudflare.
+A local push to `main` still needs the owner's word, a clean checkout and a full passing run on that exact commit.
 
-**Keep the queue moving.** The account (GitHub Pro) runs 40 check jobs at once and every Game checks run is 13,
-so three runs fill it and the rest wait. Each push to a pull request cancels its run and
-queues a fresh one, so run the stories you touched locally and push once a round is done, not
-after every fix. When the `conflict` label or the Conflict watch comment arrives
-(`.github/workflows/conflict-watch.yml`), merge `origin/main` and push at once: GitHub runs
-no checks on a conflicted pull request. Every pull request gets a Cloudflare comment with a
-**Preview** link to the game built from that branch; put it in your reply so the owner can
-play the change before it merges.
+### When something goes wrong
 
-Enable the existing pre-push hook in each fresh clone with
-`git config --local core.hooksPath .githooks`. See README for test dependencies.
+- **Red main comes first.** `.github/workflows/main-red.yml` opens a `main-red` issue when Game checks or Number the build fails on main,
+  and closes it when that workflow next passes. While one is open, fix it and merge nothing else. If it is a flake, say so on the issue and re-run the failed jobs.
+- **Game checks fail on your pull request:** read the failing lines of that job's log, replay the story (`node tests/run.mjs <name>`, with `--seed=N` if the
+  log names one) and fix the cause. After a second failure that isn't a runner flake, raise effort to high; after a third, stop and take the log and what you tried to the owner.
+- **The `conflict` label or the Conflict watch comment** (`.github/workflows/conflict-watch.yml`): merge `origin/main` and push at once. GitHub runs no checks on a conflicted pull request.
+- **Don't push while checks run** unless you know they will fail: each push cancels the run and starts its 13 jobs again. The account runs 40 at once, so three runs fill it.
+
+### What the checks are
+
+Game checks need the guards, the balance smoke check and all ten story shards to pass on the pull request merged with main; a green run takes about 15 minutes. Don't bypass them.
+GitHub merges don't run local hooks. Shards never record a local full-suite pass; the default seed's clean full run records `tests/.last-green` for the
+pre-push hook. Stories reset to a fixed seed per name; `--seed=N` replays other rolls, and failure screenshots and logs are in the run's artifact.
+Every pull request gets a Cloudflare comment with a **Preview** link to the game built from that branch.
+Enable the pre-push hook in each fresh clone with `git config --local core.hooksPath .githooks`. See README for test dependencies.
 
 ## Where each kind of change lives
 
@@ -126,14 +116,9 @@ stages `src/stage1.js` to `src/stage4.js`.
 2. **Prove it with a story.** `src/stories/<area>.js` hold named situations in the real game (shared
    helpers in `src/stories/kit.js`; `src/stories.js` loads the areas in order); each
    `play()` steps the game and asserts what should happen. Add or update a story for every
-   behaviour you change. While you work, run just the stories for what you're touching. Before
-   you push `main`:
-   - **A code change** (anything in `src/`, `index.html`, `vendor/`, `tests/`): run them all. Every
-     push to `main` goes live, and a change in one place (loading, the frame loop) breaks stories
-     far from it.
-   - **Only `content/` or docs**: run the stories for what you changed plus the guards
-     (`node tests/run.mjs content/` and `node tests/run.mjs vocabulary/`); a `look.css` number or
-     a README edit needs nothing.
+   behaviour you change. While you work, run just the stories for what you're touching;
+   `node tools/ready.mjs` picks the nearest ones before a push, and Game checks play them all,
+   because a change in one place (loading, the frame loop) breaks stories far from it.
 
    ```
    cd tests && npm install && npx playwright install chromium   # once
@@ -190,10 +175,8 @@ stages `src/stage1.js` to `src/stage4.js`.
    moves it into `CHANGELOG.md` and `src/versions.js` and commits that to main, so parallel pull requests never
    collide on a number. Documentation-only changes need no note. `README.md` keeps one sentence per line
    (renders the same; edits to different sentences then never conflict): `node tools/one-sentence.mjs`
-   rewraps it, and `node tests/check.mjs` fails until it's wrapped. Run the stories (rule 2), commit to a feature branch, push the branch,
-   and open a pull request. Follow the release approval and final verification
-   steps above before merging into `main`. Republish the artifact only as part of
-   an explicitly requested release (`docs/agents/publishing.md`).
+   rewraps it, and `node tests/check.mjs` fails until it's wrapped. Then take [the workflow](#the-workflow)'s last three steps.
+   Republish the artifact only as part of an explicitly requested release (`docs/agents/publishing.md`).
 
 ## Next (the same pattern, not done yet)
 
