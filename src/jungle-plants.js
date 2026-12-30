@@ -228,7 +228,7 @@ export const PLANTS = {
   },
   // Bandsedge: broad blades with a pale band, that hold the edges of the trails together
   bandsedge: {
-    many: 900, size: [0.45, 1.1], tall: 0.06, far: [2.7, 3.8], shade: 0.03, gap: 0.03, clump: 0.16, tilt: 0.3, sway: [0.8, 0.7, 0.15, 0], ring: [7.5, 0.4],
+    whole: true, many: 900, size: [0.45, 1.1], tall: 0.06, far: [2.7, 3.8], shade: 0.03, gap: 0.03, clump: 0.16, tilt: 0.3, sway: [0.8, 0.7, 0.15, 0], ring: [7.5, 0.4],
     stripe: 0.85, tint: ['#4d6f4e', '#6a7a44'], glow: '#c9e29a', open: [0.15, 0.7, 0, 0.5], veins: [0.45, 0.25], sheen: 0.7,
     where: (S) => (1 - 0.9 * S.worn) * (0.25 + 0.9 * smooth(0.05, 0.3, S.trail) * smooth(0.95, 0.5, S.trail)) * (S.slope < 1.1 ? 1 : 0.3),
     shape: (S, r) => ring(S, 4, r, (yaw, i) => leaf(S, { yaw, len: 0.06 + 0.012 * (i % 3) + r() * 0.014, wid: 0.0042, rise: [1.0 + (i % 3) * 0.35, 1.3 + (i % 3) * 0.3], droop: [0.7, 0.55], fold: [0.5, 0.3], nu: 5, nv: 2, twist: 0.35, aside: 0.22, base: 0.002, outline: (u) => (0.75 + 0.6 * u) * (1 - u ** 2.4) }), 0.5),
@@ -308,7 +308,7 @@ export const PLANTS = {
   // Rillrush, on the gravel the river laid down: thin stems with their feet in the water. They hold the bar together, and the
   // Siltlings live behind them (jungle-animals.js)
   rillrush: {
-    many: 560, size: [0.45, 1.05], tall: 0.08, far: [2.3, 3.4], shade: 0.015, wades: true, clump: 0.11, tilt: 0.12, sway: [0.6, 0.9, 0, 0], ring: [12, 0.3],
+    whole: true, many: 560, size: [0.45, 1.05], tall: 0.08, far: [2.3, 3.4], shade: 0.015, wades: true, clump: 0.11, tilt: 0.12, sway: [0.6, 0.9, 0, 0], ring: [12, 0.3],
     tint: ['#6f8a4c', '#4f7f6a'], pale: '#b98a55', glow: '#9fe8c0', skin: ['blade', 'blade'], open: [0, 0.8, 0, 0.6], veins: [0.35, 0.2], sheen: 0.7,
     where: (S) => 2.4 * S.bar,
     shape: (S, r) => ring(S, 5, r, (yaw, i) => {

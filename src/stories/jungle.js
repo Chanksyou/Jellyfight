@@ -1227,11 +1227,12 @@ story('jungle/nothing-pops-up', {
 });
 
 story('jungle/far-plants-are-pictures', {
-  about: 'The plants a way off are flat pictures, all of them one draw, and those near are their own shapes: every plant in view is one or the other (both only while the one comes in over the other), and with the camera low, far over the land, the plants take under 70% of the triangles. On High on a computer every plant keeps its shape.',
+  about: 'The plants a way off are flat pictures, all of them one draw, and those near are their own shapes: every plant in view is one or the other (both only while the one comes in over the other), and with the camera low, far over the land, the plants take under 70% of the triangles. Leaving out the plants beside the view changes no part of the picture. On High on a computer every plant keeps its shape.',
   jungle: true, readback: true,
   setup() { fresh({ bubbles: false }); },
   play() {
-    const { APT, tpc } = G(), { pitch } = tpc, J = jungle(), M = J.meadow, P = M.pictures, U = J.uniforms, C = APT.camera, R = APT.renderer, at = new THREE.Vector3(), seen = [], bad = { near: 0, far: 0, lost: 0, extra: 0 };
+    const { APT, tpc } = G(), { pitch } = tpc, J = jungle(), M = J.meadow, P = M.pictures, U = J.uniforms, C = APT.camera, R = APT.renderer, at = new THREE.Vector3(), seen = [], bad = { near: 0, far: 0, lost: 0, extra: 0 }; let edge = 0;
+    const gl = R.getContext(), shot = () => { G().gfx.render(); const px = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
     const list = (data, n, kind) => Array.from({ length: n }, (_, i) => { const a = data.array.subarray(i * 8, i * 8 + 8), K = kind(a); return { K, id: K.name + a[0] + a[1] + a[2], past: K.picture ? at.set(a[0], a[1], a[2]).distanceTo(C.position) - P.from(K, a[7]) : 0 }; });
     const was = [U.uNight.value, U.uEmit.value, U.uHazeK.value]; P.draw(R); const kept = was.every((v, i) => v === [U.uNight.value, U.uEmit.value, U.uHazeK.value][i]);
     const blank = P.kinds.filter((K, i) => { const t = P.table[i * 3 + 2]; return !(t.x > 0.2 && t.z - t.y > 0.2 && t.z - t.y < 1); }).map((K) => K.name);   // (what is drawn on each, and the empty edge cut off it)
@@ -1243,10 +1244,13 @@ story('jungle/far-plants-are-pictures', {
       bad.near += on.flat.filter((p) => p.past < -0.1).length; bad.far += on.shapes.filter((p) => p.past > 0.35).length;
       bad.lost += [...before].filter((id) => !ids.has(id)).length; bad.extra += [...ids].filter((id) => !before.has(id)).length + (all.flat.length || all.draws ? 1 : 0);
       seen.push([on.flat.length, on.shapes.length, +(on.triangles / all.triangles).toFixed(2)]);
+      // what is left out beside the view was not in the picture: the same frame with nothing left out is no different
+      const cut = shot(), wide = M.kinds.map((K) => K.wide); M.kinds.forEach((K) => { K.wide = Infinity; }); look(true); const whole = shot(); M.kinds.forEach((K, i) => { K.wide = wide[i]; });
+      let off = 0; for (let i = 0; i < cut.length; i += 4) if (Math.abs(cut[i] - whole[i]) + Math.abs(cut[i + 1] - whole[i + 1]) + Math.abs(cut[i + 2] - whole[i + 2]) > 24) off++; edge = Math.max(edge, off);
     }
     tpc.pitch = pitch; const saved = seen.reduce((n, [, , k]) => n + k, 0) / seen.length;
     M.rich = true; look(true); const high = P.n; M.rich = false; look(true);   // (not `enrich`: what High grows is made once a page, and jungle/high-on-a-computer-grows-more is there to see that)
-    return ok(kept && !blank.length && Object.values(bad).every((n) => n === 0) && seen.every(([n]) => n > 50) && saved < 0.7 && high === 0, { seen, saved, bad, blank, kept, high });
+    return ok(kept && !blank.length && Object.values(bad).every((n) => n === 0) && seen.every(([n]) => n > 50) && saved < 0.7 && high === 0 && edge < 12, { seen, saved, edge, bad, blank, kept, high });
   },
 });
 
