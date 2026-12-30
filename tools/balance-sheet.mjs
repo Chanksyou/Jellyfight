@@ -286,19 +286,19 @@ function sheetA2() {
   const flags = [];
   if (gained[3] < gained[0] / 4) flags.push({ text: `Levels run out: ${gained.map((v) => r(v)).join(', ')} level-ups in acts 1 to 4. Each level costs ${r((LV.xp.growth - 1) * 100)}% more than the last, and each act's XP grows less than that.`,
     knob: { at: at('src/stats.js', /export const xpToNext/), change: `each level costs a steady ${r(sA)} XP more than the last, in place of x${LV.xp.growth}`, does: `level-ups per act become ${perAct[2][1].map((v) => r(v)).join(', ')}, ending at the same level` } });
-  // XP Treasures: levels over a whole run, taken at the start of act 1 (all copies)
+  // XP Treasures: levels over a whole run, taken at the start of act 1 (all levels)
   const runXp = (mult = 1, more = 1, from = 0) => nights.reduce((s, N, i) => s + (i >= from ? night(ACTS[i], mult, more).xp : N.xp), 0);
   const houseplant = (from = 0) => { const w = read('content/treasures.kdl').match(/treasure "houseplant"[\s\S]*?every (\d+) \{\s*xp (\d+)/); return ACTS.slice(from).reduce((s, A) => s + Math.floor(A.night / +w[1]) * +w[2], 0); };
   const xpRows = [
-    ['coin', 'Lucky Penny', 'one copy', levelAt(runXp(1.25)) - ends[3], levelAt(runXp(1.25, 1, 1)) - ends[3]],
-    ['sugar', 'Spilled Sugar', 'one copy', levelAt(runXp(1.15, 1.25)) - ends[3], levelAt(runXp(1.15, 1.25, 1)) - ends[3]],
+    ['coin', 'Lucky Penny', 'level 1', levelAt(runXp(1.25)) - ends[3], levelAt(runXp(1.25, 1, 1)) - ends[3]],
+    ['sugar', 'Spilled Sugar', 'level 1', levelAt(runXp(1.15, 1.25)) - ends[3], levelAt(runXp(1.15, 1.25, 1)) - ends[3]],
     ['houseplant', 'Houseplant', 'level 1', levelAt(total + houseplant()) - ends[3], levelAt(total + houseplant(1)) - ends[3]],
   ];
   const coin = xpRows[0];
   if (coin[3] < 1) {
     let m = 1.25; while (levelAt(runXp(m, 1, 1)) - ends[3] < 1 && m < 3) m += 0.05;
     flags.push({ text: `A Lucky Penny is worth ${r(coin[3], 2)} of a level over a whole run (${r(coin[4], 2)} from act 2): less than one level-up card, for the most picked Treasure in the run log.`,
-      knob: { at: kdl('content/treasures.kdl', 'treasure', 'coin'), change: `xp-mult 1.25 → ${r(m, 2)}`, does: 'one copy taken at the start of act 2 is worth a whole level' } });
+      knob: { at: kdl('content/treasures.kdl', 'treasure', 'coin'), change: `xp-mult 1.25 → ${r(m, 2)}`, does: 'level 1 taken at the start of act 2 is worth a whole level' } });
   }
   // XP per 100 Health of bug, with each act's toughness and xpMult
   const bugRows = ACTS.flatMap((A) => Object.keys(night(A).per).map((id) => { const E = CONTENT.enemies[id]; return [`${E.name} (${A.n})`, 100 * Math.round(E.xp * A.xpMult) / (E.hp * A.toughness), id, A]; }));
@@ -401,7 +401,7 @@ offered = chance a card is among the 3 (weights, no repeats); three of a kind = 
 }
 
 // ------------------------------------------------------------------ A4: the multiplier lines
-// Which line each effect word joins (docs/agents/balance-model.md), and how much one copy adds to it
+// Which line each effect word joins (docs/agents/balance-model.md), and how much one level adds to it
 const LINES = [
   { key: 'damage', name: 'Attack damage', words: { stat: (n) => (n.args[0] === 'bubble-damage' ? (n.props.percent ? n.args[1] / 100 : n.args[1] / BASE_STATS.bubbleDamage) : 0) } },
   { key: 'rate', name: 'Fire rate', words: { stat: (n) => (n.args[0] === 'fire-rate' && n.props.percent ? n.args[1] / 100 : 0) } },
@@ -417,12 +417,12 @@ const MAIN = { stat: (w) => [w.args[1], (v) => `stat "${w.args[0]}" ${v}${w.prop
   'status-damage': (w, p) => (p['per-stack'] ? [p['per-stack'], (v) => `status-damage per-stack=${v}`] : [p.more, (v) => `status-damage more=${v}`]), 'burn-ramp': (w, p) => [p.most, (v) => `burn-ramp most=${v}`],
   while: (w) => [w.args[2], (v) => `while "${w.args[0]}" "${w.args[1]}" ${v}`], 'fresh-damage': (w) => [w.args[0], (v) => `fresh-damage ${v}`], 'shield-full-damage': (w) => [w.args[0], (v) => `shield-full-damage ${v}`],
   'focus-ramp': (w, p) => [p.most, (v) => `focus-ramp most=${v}`], 'elite-damage': (w) => [w.args[0], (v) => `elite-damage ${v}`], spotlight: (w, p) => [p.more, (v) => `spotlight more=${v}`] };
-// one item (a treasure, upgrade or evolution) on each line: one copy, and all its copies or its top level
+// one item (a treasure, upgrade or evolution) on each line: its first level, and its top level
 export function linesOf(item, node, n = null) {
-  const top = item.levels?.length > 1 ? item.levels.length : item.stack ?? 1;
+  const top = item.levels?.length ?? 1, levelled = node.children.some((c) => c.name === 'level');   // levels written out; without them each level is the first one's words again
   const kids = (lv) => (lv > 1 ? node.children.find((c) => c.name === 'level' && c.args[0] === lv)?.children ?? [] : node.children.filter((c) => c.name !== 'level'));
   const sum = (words) => Object.fromEntries(LINES.map((L) => [L.key, words.reduce((s, w) => { const f = L.words[w.name]; return f ? s + f(w, { ...TREASURE_WORDS[w.name]?.props, ...w.props }) : s; }, 0)]));
-  const one = sum(kids(1)), levelled = item.levels?.length > 1;
+  const one = sum(kids(1));
   const all = levelled ? sum(kids(n ?? top)) : Object.fromEntries(Object.entries(one).map(([k, v]) => [k, v * (n ?? top)]));
   return { one, all, top, levelled, grows: kids(1).some((w) => GROWS.includes(w.name)) };
 }
@@ -445,7 +445,7 @@ function sheetA4() {
   const flags = [];
   const lineRows = LINES.map((line) => {
     const its = items.filter((x) => x.line === line.key && x.all > 0);
-    // the most one build holds: every Treasure at full stack, the best 3 evolutions (a Boss pick each)
+    // the most one build holds: every Treasure at its top level, the best 3 evolutions (a Boss pick each)
     // and the best 3 Attack upgrades of one type (a run takes one at the start and after Bosses 1 to 3)
     const best = (list, n) => list.map((x) => x.all).sort((a, b) => b - a).slice(0, n).reduce((s, v) => s + v, 0);
     const tre = best(its.filter((x) => x.kind === 'treasure'), Infinity), evo = best(its.filter((x) => x.kind === 'evolution'), 3);
@@ -453,10 +453,10 @@ function sheetA4() {
     return { line, its, max: tre + evo + up };
   });
   for (const { line, its } of lineRows) {
-    // a Common past a Rare card's worth with one copy; an Attack upgrade past 2.5x its budget (about +40%, the balance plan)
+    // a Common past a Rare card's worth at level 1; an Attack upgrade past 2.5x its budget (about +40%, the balance plan)
     for (const x of its.filter((y) => (y.rarity === 'common' && y.one >= LV.cards.fireRate.amounts[1] / 100 * 1.5) || (y.kind === 'upgrade' && y.one >= 1))) {
       const want = x.kind === 'upgrade' ? 0.4 : 0.15, [v, write] = x.main;
-      flags.push({ text: `${x.name}${x.kind === 'upgrade' ? ` (${a(name(x.jelly))} Attack upgrade)` : ', a Common,'} adds ${pct(x.one)} to the ${line.name} line${x.top > 1 ? ` with one copy, ${pct(x.all)} at ${x.top} ${x.levelled ? 'levels' : 'copies'}` : ''}${['status', 'conditional', 'mark'].includes(line.key) ? ' while it holds' : ''}.`,
+      flags.push({ text: `${x.name}${x.kind === 'upgrade' ? ` (${a(name(x.jelly))} Attack upgrade)` : ', a Common,'} adds ${pct(x.one)} to the ${line.name} line${x.top > 1 ? ` at level 1, ${pct(x.all)} at level ${x.top}` : ''}${['status', 'conditional', 'mark'].includes(line.key) ? ' while it holds' : ''}.`,
         knob: { at: x.at, change: `${write(v)} → ${write(+(v * want / x.one).toPrecision(2))}`, does: `about ${pct(want)}, the ${x.kind === 'upgrade' ? 'Attack upgrade' : 'Common'} budget` } });
     }
     const free = its.filter((x) => x.kind !== 'upgrade');
@@ -477,7 +477,7 @@ the paper ceiling, not a typical run. Growing items (per, grow-on-kills, bounty)
     tables: [{ head: ['Line', 'Sources', 'One build\'s most', 'x at most'], rows: lineRows.map(({ line, its, max }) => [line.name + (line.key === 'mark' ? ' (bugs only)' : line.key === 'elite' ? ' (Elites and Bosses only)' : ''), its.length, pct(max), `x${r(1 + max, 2)}`]) }],
     charts: [bars('Most each line reaches in one build (x)', lineRows.map(({ line, max }) => [line.name, 1 + max]), { fmt: (v) => 'x' + r(v, 2), ref: 1 })],
     flags,
-    notes: [`Every line at its most multiplies to x${r(product('elite'))} on a bug and x${r(product('mark'))} on an Elite or Boss, on paper: every Treasure at full stack, 3 evolutions and 3 Attack upgrades. A typical build needs the run log's pickups by act (the run log additions) to price.`],
+    notes: [`Every line at its most multiplies to x${r(product('elite'))} on a bug and x${r(product('mark'))} on an Elite or Boss, on paper: every Treasure at its top level, 3 evolutions and 3 Attack upgrades. A typical build needs the run log's pickups by act (the run log additions) to price.`],
   };
 }
 // ------------------------------------------------------------------ A5: staying alive
@@ -575,9 +575,10 @@ export function withMods(type, S0, m, gap = Infinity) {
     if (b.stat === 'bubbleDamage' && b.percent) dmgPct += stacks * b.amount;
     else S[b.stat] += stacks * (b.percent ? base[b.stat] * b.amount / 100 : b.amount);
   }
+  for (const k in m.stats.times) S[k] *= m.stats.times[k];
   if (dmgPct) S.bubbleDamage = Math.max(0, S.bubbleDamage * (1 + dmgPct / 100));
   S.bubbles = Math.max(1, Math.min(MAX_BUBBLES, Math.round(S.bubbles)));
-  const cap = S.dodgeCap = Math.max(MAX_DODGE, m.dodgeCap);
+  const cap = S.dodgeCap = MAX_DODGE + m.dodgeCap;
   let left = 1;
   for (const d of m.stats.dodge) left *= 1 - Math.min(1, d / cap);
   S.dodge = Math.min(cap, Math.max(0, S.dodge) + cap * (1 - left));
@@ -616,12 +617,12 @@ const total = (w) => w.off + w.def;
 // the cost side: only the stat parts that take something away
 export function costOf(type, M, spec) {
   const S0 = refStats(type, M.level), m = modsOf(type, spec), neg = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.min(0, v)]));
-  const mn = { stats: { add: neg(m.stats.add), pct: neg(m.stats.pct), dodge: [] }, whiles: [], buffs: [], dodgeCap: 0, shield: { fromHealth: false }, noRegen: false, damageTaken: Math.max(1, m.damageTaken) };
-  const A0 = withMods(type, S0, { ...mn, stats: { add: {}, pct: {}, dodge: [] }, damageTaken: 1 }), A1 = withMods(type, S0, mn);
+  const mn = { stats: { add: neg(m.stats.add), pct: neg(m.stats.pct), times: m.stats.times, dodge: [] }, whiles: [], buffs: [], dodgeCap: 0, shield: { fromHealth: false }, noRegen: false, damageTaken: Math.max(1, m.damageTaken) };
+  const A0 = withMods(type, S0, { ...mn, stats: { add: {}, pct: {}, times: {}, dodge: [] }, damageTaken: 1 }), A1 = withMods(type, S0, mn);
   const def = (S) => defence(S, M.A, 'careful', S.taken);
   return 100 * (offence(type, A1) / offence(type, A0) - 1) + 100 * (def(A1) / def(A0) - 1);
 }
-// the lines a pick carries outside the stats, at n copies (or level n): crit, marks, status bonus, and a conditional that isn't a `while` (those are in the stats)
+// the lines a pick carries outside the stats, at level n: crit, marks, status bonus, and a conditional that isn't a `while` (those are in the stats)
 export function fxOf(item, node, n = 1) {
   const L = linesOf(item, node, n).all, hasWhile = (item.vocabulary || []).includes('while');
   return ['crit', 'mark', 'status', ...(hasWhile ? [] : ['conditional'])].reduce((p, k) => p * (1 + (L[k] || 0)), 1);
@@ -715,9 +716,9 @@ Odds are ${6000} seeded rolls per cell, so each is good to about a point of chan
 
 // ------------------------------------------------------------------ B2: stat Treasures
 // Treasures that only move stats, add a Crit or a mark, or condition a stat. Priced on every jelly type that can be offered them.
-const STATLIKE = new Set(['stat', 'damage-taken', 'dodge-cap', 'dodge-slip', 'stack-buff', 'while', 'crit', 'mark-on-hit', 'fresh-damage', 'shield-full-damage', 'shot-speed', 'elite-damage']);
+const STATLIKE = new Set(['stat', 'damage-taken', 'dodge-cap', 'stack-buff', 'while', 'crit', 'mark-on-hit', 'fresh-damage', 'shield-full-damage', 'shot-speed', 'elite-damage']);
 export const statTreasures = () => LIVE(CONTENT.treasures).filter((t) => t.vocabulary.every((w) => STATLIKE.has(w)));
-// one pick of a Treasure at a moment: n copies (or level n), on one type
+// one pick of a Treasure at a moment: level n, on one type
 export function treasureWorth(t, type, M, n = 1, gapAt = -1) {
   const node = nodeOf('treasures', t.id);
   return worth(type, M, { t: { [t.id]: n } }, { fx: fxOf(t, node, n), gap: gapOf(gapAt) });
@@ -728,29 +729,29 @@ function sheetB2() {
   const moments = [MOMENTS[0], MOMENT_VAC, MOMENT_ENC];
   for (const t of items) {
     const node = nodeOf('treasures', t.id), types = TYPES.filter((x) => forType(t, x)), one = moments.map((M, i) => total(treasureWorth(t, 'normal', M, 1, gapAt[i])));
-    const full = total(treasureWorth(t, 'normal', MOMENT_VAC, t.stack, 0)), spread = types.map((x) => total(treasureWorth(t, x, MOMENT_VAC, 1, 0)));
+    const full = total(treasureWorth(t, 'normal', MOMENT_VAC, t.levels.length, 0)), spread = types.map((x) => total(treasureWorth(t, x, MOMENT_VAC, 1, 0)));
     const eliteOnly = t.vocabulary.length === 1 && t.vocabulary[0] === 'elite-damage';
     const budget = PICK[t.rarity], left = unpricedOf(t);
-    rows.push([t.name, rarityName(t.rarity), t.stack, ...one.map((v) => r(v)), r(full), `${r(Math.min(...spread))} to ${r(Math.max(...spread))}`, r(budget), left.length ? left.join(', ') : eliteOnly ? 'Elites and Bosses only' : '']);
+    rows.push([t.name, rarityName(t.rarity), t.levels.length, ...one.map((v) => r(v)), r(full), `${r(Math.min(...spread))} to ${r(Math.max(...spread))}`, r(budget), left.length ? left.join(', ') : eliteOnly ? 'Elites and Bosses only' : '']);
     chartRows.push([t.name, one[1], t.rarity === 'common' ? '' : t.rarity === 'rare' ? 'b' : 'c']);
     if (eliteOnly || !(one[1] > 0)) continue;
     const v = one[1], want = budget, T = turn(node), whens = [...new Set(treasureWorth(t, 'normal', MOMENT_VAC, 1, 0).m.whiles.map((c) => c.when))], holds = whens.length ? ` It counts as holding ${whens.map((x) => `${pct(ASSUME.while[x] ?? 0.3).slice(1)} (${x})`).join(', ')} of a fight.` : '';
-    if (T && (v > 1.5 * want || v < 0.5 * want)) flags.push({ text: `${t.name}, ${a(rarityName(t.rarity))}, is worth ${r(v)} points a copy at the Vacuum door on a Normal jelly (${r(Math.min(...spread))} to ${r(Math.max(...spread))} across the types it is offered to), against a ${rarityName(t.rarity)} budget of ${budget}.${left.length ? ` (Not priced: ${left.join(', ')}.)` : ''}${holds}`,
+    if (T && (v > 1.5 * want || v < 0.5 * want)) flags.push({ text: `${t.name}, ${a(rarityName(t.rarity))}, is worth ${r(v)} points at level 1 at the Vacuum door on a Normal jelly (${r(Math.min(...spread))} to ${r(Math.max(...spread))} across the types it is offered to), against a ${rarityName(t.rarity)} budget of ${budget}.${left.length ? ` (Not priced: ${left.join(', ')}.)` : ''}${holds}`,
       knob: { at: `content/treasures.kdl:${T.line}`, ...scaled(T, want, v) } });
   }
   return {
     id: 'B2', title: 'Stat Treasures',
     lede: `The ${items.length} Treasures that move stats, add a Crit or a mark, or condition a stat, each priced against its rarity's budget. Range, Move speed and jump stay unpriced.`,
-    numbers: items.map((t) => [`${t.name} (${t.rarity}, x${t.stack})`, t.text, kdl('content/treasures.kdl', 'treasure', t.id)]).concat([['Budgets per copy', Object.entries(PICK).map(([k, v]) => `${k} ${v}`).join(', '), 'docs/agents/balance-model.md'], ['A `while` holds for this share of a fight', Object.entries(ASSUME.while).map(([k, v]) => `${k} ${v}`).join(', '), 'tools/balance-sheet.mjs ASSUME']]),
+    numbers: items.map((t) => [`${t.name} (${t.rarity}, ${t.levels.length} levels)`, t.text, kdl('content/treasures.kdl', 'treasure', t.id)]).concat([['Budgets per level', Object.entries(PICK).map(([k, v]) => `${k} ${v}`).join(', '), 'docs/agents/balance-model.md'], ['A `while` holds for this share of a fight', Object.entries(ASSUME.while).map(([k, v]) => `${k} ${v}`).join(', '), 'tools/balance-sheet.mjs ASSUME']]),
     model: `points = 100 x (Offence after / before - 1) + 100 x (Defence after / before - 1), on the reference jelly at the moment
 the stats come from the game's own compileMods, applied as Run.S does; a while condition holds for the share of a fight in ASSUME.while;
 a level-up buff (Coffee Bean) lasts its seconds out of the act's gap between level-ups; Crit, marks and status bonuses count as in A4 (always on)
 Elite damage works on Elites and Bosses only, so it is listed but not flagged. A drawback (Shot Glass's x1.25 hits, Hot Chili's -30% Range) is priced when it is a stat;
 Range itself is not, so Hot Chili's cost shows only through its Attack damage and Fire rate.`,
-    tables: [{ head: ['Treasure', 'Rarity', 'Copies', 'One copy at the Start', 'At the Vacuum door', 'At the Encore door', 'Full stack, Vacuum door', 'Vacuum door, across its types', 'Budget a copy', 'Not priced'], rows }],
-    charts: [bars('One copy at the Vacuum door, points (Common blue, Rare green, Epic orange)', chartRows, { fmt: (v) => r(v), ref: PICK.common })],
+    tables: [{ head: ['Treasure', 'Rarity', 'Levels', 'Level 1 at the Start', 'At the Vacuum door', 'At the Encore door', 'Top level, Vacuum door', 'Vacuum door, across its types', 'Budget a level', 'Not priced'], rows }],
+    charts: [bars('Level 1 at the Vacuum door, points (Common blue, Rare green, Epic orange)', chartRows, { fmt: (v) => r(v), ref: PICK.common })],
     flags,
-    notes: [`A Common at full stack should be about ${STACK_COMMON} points; the full-stack column is the check.`, 'Worth differs by type because the same +2 Attack damage is a bigger share of a slower attack: the spread column is the check on a Treasure that is only good for some.'],
+    notes: [`A Common at its top level should be about ${STACK_COMMON} points; the top-level column is the check.`, 'Worth differs by type because the same +2 Attack damage is a bigger share of a slower attack: the spread column is the check on a Treasure that is only good for some.'],
   };
 }
 
@@ -804,7 +805,7 @@ export const FLOW = ACTS.map((A, i) => {
   return { kills: N.out * RUN_LOG.cleared[i], levels: RUN_LOG.level[i] - (RUN_LOG.level[i - 1] ?? 1), chests: A.stage.treasures.at.length + A.stage.elites.length + 1, seconds: A.seconds, xp: N.xp, swum: A.seconds * ASSUME.moving * ASSUME.swim };
 });
 const flowSum = (from, to) => FLOW.slice(from, to + 1).reduce((s, f) => Object.fromEntries(Object.keys(f).map((k) => [k, (s[k] || 0) + f[k]])), {});
-// what one copy has grown to by Boss door `to` (0..3) if taken at the start of act `from`: stat gains and extra XP
+// what level 1 has grown to by Boss door `to` (0..3) if taken at the start of act `from`: stat gains and extra XP
 export function grown(node, from, to, S0) {
   const F = flowSum(from, to), base = BASE_STATS, add = {}, out = { add, xp: 0 };
   const put = (name, amount, percent, times) => { const key = STAT_NAMES[name]; add[key] = (add[key] || 0) + times * amount * (percent ? base[key] / 100 : 1); };
@@ -835,11 +836,11 @@ function sheetB4() {
   for (const id of GROWERS) {
     const t = CONTENT.treasures.find((x) => x.id === id), node = nodeOf('treasures', id), per = [0, 1, 2, 3].map((k) => growthWorth(node, k, 3).pts), unp = id === 'spareChange' || id === 'fishFood';
     const luck = id === 'spareChange' ? `Luck +${r(grown(node, 0, 3, refStats('normal', MOMENTS[1].level)).add.luck)} over a run` : id === 'fishFood' ? 'levels up 2 of your Treasures a Boss: not priced' : '';
-    rows.push([t.name, rarityName(t.rarity), t.stack, ...per.map((v) => (unp ? '' : r(v))), r(PICK[t.rarity]), luck]);
+    rows.push([t.name, rarityName(t.rarity), t.levels.length, ...per.map((v) => (unp ? '' : r(v))), r(PICK[t.rarity]), luck]);
     curves.push([t.name, per, t]);
     if (unp) continue;
     const T = turn(node), full = per[0], late = per[2], want = PICK[t.rarity];
-    if (T && full > 2 * want) flags.push({ text: `${t.name}, ${a(rarityName(t.rarity))}, grows to ${r(full)} points at the Encore door if taken in act 1 (one copy), over twice its ${want} budget.`,
+    if (T && full > 2 * want) flags.push({ text: `${t.name}, ${a(rarityName(t.rarity))}, grows to ${r(full)} points at the Encore door if taken in act 1 (level 1), over twice its ${want} budget.`,
       knob: { at: `content/treasures.kdl:${T.line}`, ...scaled(T, 1.5 * want, full) } });
     else if (late < 0.25 * want && full >= 0.5 * want) flags.push({ text: `${t.name}, ${a(rarityName(t.rarity))}, is worth ${r(full)} points taken in act 1 but ${r(late)} taken in act 3 (budget ${want}): late in a run it is a wasted pick.`,
       knob: { at: kdl('content/treasures.kdl', 'treasure', id), change: 'no number: let it start at a higher level, or gain faster the later it is taken', does: 'a late pick still pays something (a new word, grow-on-kills catch-up)' } });
@@ -848,14 +849,14 @@ function sheetB4() {
   return {
     id: 'B4', title: 'Growing and economy Treasures',
     lede: 'A Treasure that grows or pays over time is worth more the earlier it is taken. Value in points at the Encore door, for one copy taken at the start of each act.',
-    numbers: GROWERS.map((id) => { const t = CONTENT.treasures.find((x) => x.id === id); return [`${t.name} (${t.rarity}, x${t.stack})`, t.text, kdl('content/treasures.kdl', 'treasure', id)]; })
+    numbers: GROWERS.map((id) => { const t = CONTENT.treasures.find((x) => x.id === id); return [`${t.name} (${t.rarity}, ${t.levels.length} levels)`, t.text, kdl('content/treasures.kdl', 'treasure', id)]; })
       .concat([['Kills, levels, picks, seconds, XP, metres an act brings', 'the night model and the run log', 'tools/balance-sheet.mjs RUN_LOG'], ['Share of time swimming; swim speed (m/s); seconds to clear a Chore List target', `${ASSUME.moving}; ${ASSUME.swim}; ${ASSUME.bountyKill}`, 'tools/balance-sheet.mjs ASSUME']]),
     model: `taken at the start of act k, kept to the Encore door
 kills grow stats (Little Trophy, Kitchen Timer, Bandage); levels and picks feed per words (Tea Bag, Piggy Bank); a Chore List target lands every (every + ${ASSUME.bountyKill} s)
 XP words (Lucky Penny, Spilled Sugar, Houseplant, Pedometer) add XP, turned into levels through xpToNext, each level worth an average card at that door
 points = Offence and Defence of the reference Normal jelly with the grown stats, against without, plus extra levels x what one level adds
 Luck (Spare Change) and levelling Treasures (Fish Food) are not priced`,
-    tables: [{ head: ['Treasure', 'Rarity', 'Copies', 'Taken in act 1', 'Act 2', 'Act 3', 'Act 4', 'Budget a copy', 'Unpriced'], rows }, { head: ['Act', 'Bugs killed', 'Levels gained', 'Picks found', 'Seconds', 'XP on offer', 'Metres swum'], rows: fx }],
+    tables: [{ head: ['Treasure', 'Rarity', 'Copies', 'Taken in act 1', 'Act 2', 'Act 3', 'Act 4', 'Budget a level', 'Unpriced'], rows }, { head: ['Act', 'Bugs killed', 'Levels gained', 'Picks found', 'Seconds', 'XP on offer', 'Metres swum'], rows: fx }],
     charts: [grouped('Points at the Encore door, one copy, by the act it was taken in', ['Taken in act 1', 'Act 3'], [['Little Trophy', [0, 2].map((k) => growthWorth(nodeOf('treasures', 'trophy'), k, 3).pts)], ['Piggy Bank', [0, 2].map((k) => growthWorth(nodeOf('treasures', 'piggyBank'), k, 3).pts)], ['Lucky Penny', [0, 2].map((k) => growthWorth(nodeOf('treasures', 'coin'), k, 3).pts)]], (v) => r(v))],
     flags,
     notes: ['These are one-copy ceilings if taken at the start of the act. The run log\'s real pickup order (which act a Treasure is taken in) would sharpen them: it is in the run log additions.'],
@@ -1527,7 +1528,7 @@ a wall passes under you for (its thickness + the jelly's width) / its speed; a h
 // src/stats.js, and the Legendary and Attack upgrade picks as src/run.js shuffles them), on a seeded generator. The player's part is
 // fixed: either the pick that's best on paper (the sheets' prices) or one at random, so all the spread is the dice. Each build is priced at
 // each Boss door with the game's own compileMods, against the reference jelly (cards by their odds, no Treasures) at the same level.
-const TAKE = (S, mods, owned, attack) => (t) => (owned[t.id] || 0) < t.stack && (!t.needs || owned[t.needs]) && (!t.needsStat || S[t.needsStat] > 0)
+const TAKE = (S, mods, owned, attack) => (t) => (owned[t.id] || 0) < t.levels.length && (!t.needs || owned[t.needs]) && (!t.needsStat || S[t.needsStat] > 0)
   && !(t.notFor?.includes(attack) || t.retired) && !(t.heals && mods.shield.fromHealth);
 const shuffled = (xs, rng) => { const a = [...xs]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // a pick's price on paper at a moment: what the B sheets would say for the next copy, its rarity's budget where nothing is priced
@@ -1570,7 +1571,7 @@ export function rollRun(type, seed, { policy = 'best', weights = CHEST_WEIGHTS, 
     applyCard(S, choose(cards, gain), base);
   };
   const legend = (M) => {
-    const can = (t) => t.rarity === 'legendary' && (owned[t.id] || 0) < t.stack && (!t.needs || owned[t.needs]) && !(t.notFor?.includes(attack) || t.retired) && (!t.needsStat || live(M)[t.needsStat] > 0);
+    const can = (t) => t.rarity === 'legendary' && (owned[t.id] || 0) < t.levels.length && (!t.needs || owned[t.needs]) && !(t.notFor?.includes(attack) || t.retired) && (!t.needsStat || live(M)[t.needsStat] > 0);
     const left = shuffled([...CONTENT.treasures.filter(can).map((t) => ['treasure', t]), ...CONTENT.evolutions.filter((e) => !evos.includes(e.id) && !e.notFor?.includes(attack) && !e.retired).map((e) => ['evolution', e])], R.legendary).slice(0, n3('legendary'));
     if (!left.length) return;
     const [k, x] = choose(left, ([k2, y]) => pickPrice(k2, y, type, M, owned[y.id] || 0));

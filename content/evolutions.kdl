@@ -10,7 +10,7 @@
 //
 //   evolution "id" name="…" icon="…" text="…" { effect words… }
 
-evolution "cinder" name="Cinder Jelly" icon="👣" text="Walking leaves a trail for 3 s that hits enemies on it for 0.9x Attack damage a second. -20% Range." {
+evolution "cinder" name="Cinder Jelly" icon="👣" text="Walking leaves a trail for 3 s that hits enemies on it for 90% Attack damage a second. -20% Range." {
     fire-trail time=3 radius=0.03 height=0.05 dps=0.5 tick=0.25
     stat range -20 percent=#true
     stat tentacle-reach -20 percent=#true
@@ -48,7 +48,7 @@ evolution "immortal" name="Immortal Jelly" icon="♾️" text="Once per act: a h
     adorn "halo"
 }
 // the surge is the trick, not a ring round you (Guitar Pick is the pulse): bugs in the way are stung and shoved aside
-evolution "moonJelly" name="Moon Jelly" icon="🌙" text="Every 2 s: a surge forward hits enemies you pass within 5 cm for 3.6x Attack damage and shoves bugs aside. -30% Range." {
+evolution "moonJelly" name="Moon Jelly" icon="🌙" text="Every 2 s: a surge forward hits enemies you pass within 5 cm for 360% Attack damage and shoves bugs aside. -30% Range." {
     every 2 {
         dash 1.2 time=0.35 dmg=2 push=0.06 reach=0.05
     }
@@ -56,7 +56,7 @@ evolution "moonJelly" name="Moon Jelly" icon="🌙" text="Every 2 s: a surge for
     stat tentacle-reach -30 percent=#true
     adorn "moon-ring"
 }
-evolution "lionsMane" name="Lion's Mane" icon="🦁" text="+60% max Health. Every 0.25 s: hits enemies touching you for 0.9x Attack damage. -20% Move speed." {
+evolution "lionsMane" name="Lion's Mane" icon="🦁" text="+60% max Health. Every 0.25 s: hits enemies touching you for 90% Attack damage. -20% Move speed." {
     stat health 60 percent=#true
     touch-sting dmg=0.5 every=0.25 reach=0.08
     stat move-speed -20 percent=#true

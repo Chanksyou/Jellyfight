@@ -127,7 +127,7 @@ story('evolutions/one-of-each-and-carried', {
   },
 });
 story('dev/test-kit', {
-  about: 'The dev test kit: a new test run has no waves and you can\'t die; + and − add and take away treasure copies, levels and evolutions; it spawns a pack to try them on; the game holds still while it\'s open.',
+  about: 'The dev test kit: a new test run has no waves and you can\'t die; + and − add and take away Treasures, levels and evolutions; it spawns a pack to try them on; the game holds still while it\'s open.',
   setup() { fresh(); },
   play() {
     const { run } = G(), kit = window.kit, tap = (sel) => kit.el.querySelector(sel).click();
@@ -323,21 +323,22 @@ story('vocabulary/every-treasure-word-documented-used-and-proven', {
   },
 });
 story('content/treasure-mistakes-are-caught', {
-  about: 'A typo in treasures.kdl names the file, line and problem, and so does breaking a stacking rule (stack= on a treasure with levels, more than 5, a Legendary that stacks, an unknown rarity).',
+  about: 'A typo in treasures.kdl names the file, line and problem, and so does breaking a level rule (levels= on a treasure that writes its levels out, more than 5, a Legendary with 2, an unknown rarity, a text silent about what each level gives).',
   setup() {},
   play() {
     const tryIt = (src) => { try { compileTreasures(parse(src, 'test.kdl'), 'test.kdl'); return null; } catch (e) { return e.message; } };
     const unknown = tryIt('treasure "x" name="X" icon="x" text="x" {\n    pierce 3\n    sparkle\n}');
     const block = tryIt('treasure "x" name="X" icon="x" text="x" {\n    every 5 {\n        explode\n    }\n}');
-    // the stacking rules: no stack= on a treasure with levels, at most 5, Legendary one of a kind
-    const levelled = tryIt('treasure "x" name="X" icon="x" text="x" stack=2 {\n    pierce 3\n    level 2 text="y" {\n        pierce 4\n    }\n}');
-    const tooMany = tryIt('treasure "x" name="X" icon="x" text="x" stack=6 {\n    pierce 3\n}');
-    const legendStack = tryIt('treasure "x" name="X" icon="x" text="x" rarity="legendary" stack=2 {\n    pierce 3\n}');
+    // the level rules
+    const levelled = tryIt('treasure "x" name="X" icon="x" text="{1|2}" levels=2 {\n    pierce 3\n    level 2 text="y" {\n        pierce 4\n    }\n}');
+    const tooMany = tryIt('treasure "x" name="X" icon="x" text="x" levels=6 {\n    pierce 3\n}');
+    const legendStack = tryIt('treasure "x" name="X" icon="x" text="x" rarity="legendary" levels=2 {\n    pierce 3\n}'.replace('text="x"', 'text="{1|2}"'));
+    const silent = tryIt('treasure "x" name="X" icon="x" text="x" levels=2 {\n    pierce 3\n}'), short = tryIt('treasure "x" name="X" icon="x" text="{1|2}" levels=3 {\n    pierce 3\n}');
     const badTier = tryIt('treasure "x" name="X" icon="x" text="x" rarity="mythic" {\n    pierce 3\n}');
-    const fine = tryIt('treasure "x" name="X" icon="x" text="x" stack=5 {\n    pierce 3\n}');
-    const rules = /levels, so it doesn't take stack=/.test(levelled) && /stack=6 is too many/.test(tooMany) && /one of a kind/.test(legendStack)
+    const fine = tryIt('treasure "x" name="X" icon="x" text="+{3|6|9|12|15}" levels=5 {\n    pierce 3\n}');
+    const rules = /writes its levels out/.test(levelled) && /from 1 to 5/.test(tooMany) && /Legendary, so it has one level/.test(legendStack) && /what each gives/.test(silent) && /3 numbers/.test(short)
       && /rarity= must be one of common, rare, epic, legendary/.test(badTier) && fine === null;
     const good = /test\.kdl:3: unknown word "sparkle"/.test(unknown) && /test\.kdl:3: unknown word "explode"/.test(block) && rules;
-    return ok(good, { unknown, block, levelled, tooMany, legendStack, badTier, fine });
+    return ok(good, { unknown, block, levelled, tooMany, legendStack, silent, short, badTier, fine });
   },
 });

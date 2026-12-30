@@ -136,13 +136,13 @@ story('treasures/turret-on', {
 });
 
 story('treasures/turret-up', {
-  about: 'turret-up: Thick Glass gives little jellies 2x Health and 1.5x time (Jelly Mould\'s 35 and 8 s, plus the 8 s every Mould gives: 70 and 24 s); Budding brings the first one 40% sooner (4.8 s, not 8) and lets 6 out at once, not 4; Cross-Pollination adds 40% damage for each different Element out (Fire and Ice: 1.8x); a Crit chance (turret-up crit=) does 2.5x.',
+  about: 'turret-up: Thick Glass gives little jellies 2x Health and 1.5x time (Jelly Mould\'s 25 and 8 s, plus the 8 s every Mould gives: 50 and 24 s); Budding brings the first one 40% sooner (4.8 s, not 8) and lets 6 out at once, not 4; Cross-Pollination adds 40% damage for each different Element out (Fire and Ice: 1.8x); a Crit chance (turret-up crit=) does 2.5x.',
   setup: () => setup(),
   play() {
     const { run } = G(); quiet();
     take('thickGlass');
     step(60 * 5.5);
-    const first = run.turrets.list[0], glass = first && near2(first.health, 70) && first.t > 23 && first.t <= 24;
+    const first = run.turrets.list[0], glass = first && near2(first.health, 50) && first.t > 23 && first.t <= 24;
     run.turrets.reset();
     fresh({ types: 'summoner', lash: false }); holdJelly(); quiet();
     only('budding');

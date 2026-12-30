@@ -1,5 +1,5 @@
 // What the pause menu's Treasure shelf says about what you carry: every treasure and evolution you have, with its icon,
-// name, copies or level, what it does, and for those that grow during the run (grow-on-kills, per)
+// name, level, what it does, and for those that grow during the run (grow-on-kills, per)
 // what they have given you so far and how near the next step is. It only reads the run's own
 // counters (Run.growCount/growTotal, Run.perSource): nothing here changes them.
 import { TREASURES, EVOLUTIONS, STAT_INFO, xpToNext } from './stats.js';
@@ -20,15 +20,10 @@ function growing(run, id) {
   const M = run.mods, out = [];
   const G = M.growth.filter((g) => g.owner === id);
   if (G.length) {
-    const g0 = G[0], total = G.reduce((s, g) => s + (run.growTotal[g.key] || 0), 0);
-    const live = G.filter((g) => g.cap == null || (run.growTotal[g.key] || 0) < g.cap);
-    if (g0.cap != null) {
-      const most = g0.cap * G.length;
-      out.push({ text: `+${num(total)} / ${plus(most, g0.percent, g0.stat)}${live.length ? '' : ' (max)'}`, k: total / most });
-    } else {
-      out.push({ text: `So far: ${plus(total, g0.percent, g0.stat)}` });
-      // copies count their own kills: the one nearest its next step
-      const g = live.reduce((a, b) => ((run.growCount[b.key] || 0) > (run.growCount[a.key] || 0) ? b : a));
+    const g = G[0], total = run.growTotal[g.key] || 0;
+    if (g.cap != null) out.push({ text: `+${num(total)} / ${plus(g.cap, g.percent, g.stat)}${total < g.cap ? '' : ' (max)'}`, k: total / g.cap });
+    else {
+      out.push({ text: `So far: ${plus(total, g.percent, g.stat)}` });
       const have = run.growCount[g.key] || 0;
       if (g.elite && g.kills === 1) out.push({ text: `Next ${plus(g.amount, g.percent, g.stat)} with the next Elite you beat` });
       else out.push({ text: `Next ${plus(g.amount, g.percent, g.stat)} in ${g.elite ? `${g.kills - have} Elites` : bugs(g.kills - have)}`, k: have / g.kills });
@@ -44,7 +39,7 @@ function growing(run, id) {
   const LC = M.luckCrit;   // crit-per-luck (Pressed Clover): what your Luck gives now
   if (LC && M.owners.luckCrit === id) { const luck = Math.max(0, run.S.luck); out.push({ text: `Now: +${num(LC.given * 100)}% Crit chance, from ${Math.round(luck)} Luck${LC.given >= LC.most ? ' (max)' : ''}`, k: LC.given / LC.most }); }
   if (M.bounty && M.owners.bounty === id) {
-    const total = M.bounty.pays.reduce((s, b) => s + (run.growTotal[b.key] || 0), 0), most = M.bounty.pays.reduce((s, b) => s + b.cap, 0);
+    const total = run.growTotal.bounty || 0, most = M.bounty.cap;
     out.push(most < Infinity ? { text: `+${num(total)} / ${plus(most, false, M.bounty.stat)}${total < most ? '' : ' (max)'}`, k: total / most } : { text: `So far: ${plus(total, false, M.bounty.stat)}` });
   }
   const cd = run.cooldowns()[id];
@@ -62,14 +57,8 @@ export function bagRows(run) {
   for (const id of run.owned) {
     const t = TREASURES.find((x) => x.id === id);
     if (!t) continue;
-    const n = run.owned.count(id), top = t.levels.length, lines = growing(run, id);
-    let tag = n > 1 ? `×${n}` : '', text = t.text;
-    if (top > 1) {
-      const at = Math.min(n, top);
-      tag = `Level ${at}${at === top ? ' (max)' : ''}`;
-      text = t.levelText[at - 1];
-    }
-    rows.push({ id, icon: t.icon, name: t.name, tag, text, lines });
+    const top = t.levels.length, at = Math.min(run.owned.count(id), top), tag = top > 1 ? `Level ${at}${at === top ? ' (max)' : ''}` : '';
+    rows.push({ id, icon: t.icon, name: t.name, tag, text: t.levelText[at - 1], lines: growing(run, id) });
   }
   return rows;
 }

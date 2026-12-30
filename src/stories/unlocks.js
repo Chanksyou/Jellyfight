@@ -115,11 +115,11 @@ story('types/old-save-with-retired-treasure-loads', {
   play() {
     const { run } = G();
     fresh({ types: 'fire' });
-    const carry = { ...run.carryOver(), owned: [['goldRing', 2], ['notATreasureAnyMore', 1], ['luckyCat', 1], ['paperclipChain', 1]], evolved: ['goneEvolution'], upgrades: ['slowBurn', 'goneUpgrade'] };
+    const carry = { ...run.carryOver(), owned: [['redEnvelope', 2], ['notATreasureAnyMore', 1], ['luckyCat', 1], ['paperclipChain', 1]], evolved: ['goneEvolution'], upgrades: ['slowBurn', 'goneUpgrade'] };
     stub(run, 'carry', carry);
     let error = null;
     try { run.start(); run.refreshHud(); } catch (e) { error = e.message; }
-    const kept = run.owned.count('goldRing') === 2 && !run.owned.has('notATreasureAnyMore') && !run.owned.has('luckyCat') && !run.owned.has('paperclipChain');   // a retired Treasure
+    const kept = run.owned.count('redEnvelope') === 2 && !run.owned.has('notATreasureAnyMore') && !run.owned.has('luckyCat') && !run.owned.has('paperclipChain');   // a retired Treasure
     const lists = run.evolved.length === 0 && run.upgrades.join() === 'slowBurn';
     return ok(!error && kept && lists, { error, owned: [...run.owned], evolved: run.evolved, upgrades: run.upgrades });
   },

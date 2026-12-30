@@ -143,7 +143,7 @@ story('treasures/shield-full-damage', {
 });
 
 story('treasures/shield-burst', {
-  about: 'Bubble Wrap: when the Shield breaks every enemy within 30 cm takes 2x Attack damage a copy (one hit; up to 3 copies), shown as a ring of little pops one after another, not the blast ring; enemies outside are untouched.',
+  about: 'Bubble Wrap: when the Shield breaks every enemy within 30 cm takes 200, 300 or 400% Attack damage by level (one hit), shown as a ring of little pops one after another, not the blast ring; enemies outside are untouched.',
   setup,
   play() {
     const { run } = G(); withShield(4); give('bubbleWrap'); step(1);
@@ -158,7 +158,7 @@ story('treasures/shield-burst', {
     give('bubbleWrap', 'bubbleWrap'); step(60 * 8);
     hit(4);
     const three = log.filter((d) => d.source === 'shield-burst').slice(1);
-    return ok(early === 0 && burst.length === 1 && burst[0].amount === 20 && closeHp === 80 && far.hp === 100 && three.length === 1 && three[0].amount === 60 && run.owned.count('bubbleWrap') === 3 && !rings.length && pops.length >= 10,
+    return ok(early === 0 && burst.length === 1 && burst[0].amount === 20 && closeHp === 80 && far.hp === 100 && three.length === 1 && three[0].amount === 40 && run.owned.count('bubbleWrap') === 3 && !rings.length && pops.length >= 10,
       { early, burst: burst.map((d) => d.amount), close: closeHp, far: far.hp, three: three.map((d) => d.amount) });
   },
 });

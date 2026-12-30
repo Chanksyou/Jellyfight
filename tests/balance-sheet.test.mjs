@@ -41,7 +41,7 @@ test('Wave B prices a pick with the game\'s own mods', () => {
   assert.ok(Math.abs(lemon.off - 100 * 2 / 7) < 0.01, `Lemon Slice +2 on 7: ${lemon.off}`);     // +2 Attack damage on a level 1 Normal jelly
   assert.equal(lemon.def, 0);
   const pick = B.worth('normal', B.MOMENTS[0], { t: { guitarPick: 1 } });
-  assert.ok(Math.abs(pick.dps - 7 * 1.8 * 2 * B.ASSUME.area / 5) < 1e-9, `Guitar Pick every 5 s, ring 2: ${pick.dps}`);   // power x multiple x bugs / seconds
+  assert.ok(Math.abs(pick.dps - 7 * 3 * B.ASSUME.area / 5) < 1e-3, `Guitar Pick every 5 s, 300%: ${pick.dps}`);   // 300% Attack damage x bugs / seconds
   const glass = B.worth('normal', B.MOMENTS[0], { t: { shotGlass: 1 } });
   assert.ok(Math.abs(glass.off - 50) < 0.01 && glass.def < -19 && glass.def > -21, `Shot Glass: ${glass.off} ${glass.def}`);   // +50% damage, hits take x1.25
 });
@@ -54,7 +54,7 @@ test('chest odds are seeded, and a Common is likelier than a Rare', () => {
 test('growth reads kills, levels and picks from the night model and the run log', () => {
   const trophy = B.growthWorth(B.nodeOf('treasures', 'trophy'), 0, 3), late = B.growthWorth(B.nodeOf('treasures', 'trophy'), 3, 3);
   assert.ok(trophy.pts > late.pts && late.pts > 0);
-  assert.ok(trophy.add.bubbleDamage > 0 && Math.abs(trophy.add.bubbleDamage - Math.min(5, 0.25 * Math.floor(B.FLOW.reduce((s, f) => s + f.kills, 0) / 10))) < 0.5);  // cap=5 per copy
+  assert.ok(trophy.add.bubbleDamage > 0 && Math.abs(trophy.add.bubbleDamage - Math.min(5, 0.25 * Math.floor(B.FLOW.reduce((s, f) => s + f.kills, 0) / 10))) < 0.5);  // cap=5 at level 1
 });
 
 test('Wave C reads the bugs and the night', () => {
@@ -81,6 +81,6 @@ test('D3 rolls runs with the game\'s own dice, the same every time', () => {
   assert.equal(a.doors.length, 4);
   const held = {};
   for (const id of a.items) held[id] = (held[id] || 0) + 1;
-  for (const [id, n] of Object.entries(held)) { const t = B.CONTENT.treasures.find((x) => x.id === id); if (t) assert.ok(n <= t.stack, `${id} x${n} over its stack ${t.stack}`); }
+  for (const [id, n] of Object.entries(held)) { const t = B.CONTENT.treasures.find((x) => x.id === id); if (t) assert.ok(n <= t.levels.length, `${id} level ${n} of ${t.levels.length}`); }
   assert.ok(a.doors[3].off > a.doors[0].off, 'a build grows door to door');
 });

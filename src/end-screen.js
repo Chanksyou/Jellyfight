@@ -173,7 +173,7 @@ export function dressEnd(modal, run, { tiles = true, memorial = null } = {}) {
     left.append(div('jf-result', 'Score <b>' + shown.toLocaleString() + '</b>' + personal));
     if (pieces.length) left.append(div('jf-result', pieces.map(esc).join(' · ')));
   } else (dead ? right : left).append(chips);
-  // every evolution and Treasure taken, as the pause screen's shelf lists them (name, copies or Level, what it does)
+  // every evolution and Treasure taken, as the pause screen's shelf lists them (name, Level, what it does)
   const list = tiles ? bagRows(run).map((x) => ({ ...x, n: x.evolution ? 1 : run.owned.count(x.id) })) : [];
   const s = stagger();   // the tiles arrive one after another, all within a third of a second
   if (list.length) {

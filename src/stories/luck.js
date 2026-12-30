@@ -61,7 +61,7 @@ story('treasures/crit-per-luck', {
     bus.emit('damage_taken', { targetId: e.id, amount: 5, source: 'bubble', feedback: { crit: true } });
     bus.emit('damage_taken', { targetId: e.id, amount: 5, source: 'bubble', feedback: {} });
     return ok(!offeredAt0 && offeredAt20 && at80 === 0.08 && atCap === 0.15 && down === 0.03 && mult === 2 && +tentacles.toFixed(4) === 0.03
-      && withClipper === 0.15 && leaf.length === 1 && lines.some((t) => /\+3% Crit chance, from 30 Luck/.test(t)) && !!mistake('crit-per-luck every=0'),
+      && withClipper === 0.13 && leaf.length === 1 && lines.some((t) => /\+3% Crit chance, from 30 Luck/.test(t)) && !!mistake('crit-per-luck every=0'),
     { offeredAt0, offeredAt20, at80, atCap, down, mult, withClipper, leaves: leaf.length, lines });
   },
 });
@@ -117,7 +117,7 @@ story('treasures/lucky-save', {
 });
 
 story('treasures/twin-copy', {
-  about: 'twin-copy share=0.5 most=0.5 (Twin Cherries): taking a Treasure from a pick rolls half your Luck as a %, up to 50%, for one more copy (or the next level); never for a one-of-a-kind, Legendary or full one; the extra copy is not a Treasure found (Spare Change\'s Luck does not move) or a pick for challenges; two cherries pop over the jelly; not offered with no Luck.',
+  about: 'twin-copy share=0.5 most=0.5 (Twin Cherries): taking a Treasure from a pick rolls half your Luck as a %, up to 50%, for one more level; never for one at its top level; the extra level is not a Treasure found (Spare Change\'s Luck does not move) or a pick for challenges; two cherries pop over the jelly; not offered with no Luck.',
   setup() { setupFight({ bubbles: false, lash: false }); },
   play() {
     const { run } = G(), { gadgets } = run, T = (id) => TREASURES.find((t) => t.id === id);
@@ -128,7 +128,7 @@ story('treasures/twin-copy', {
     const pop = spy(gadgets.luck, 'cherries'), take = (id) => { run.offer('test', '', [T(id)]); return run.owned.count(id); };
     let roll = 0.49; stub(Math, 'random', () => roll);
     const chests = run.chestsOpened, luck0 = run.S.luck, picks0 = run.challenges.treasures;
-    const ring = take('goldRing'), clipper = take('nailClipper'), feather = take('feather'), notebook = take('notebook');
+    const ring = take('coin'), clipper = take('nailClipper'), feather = take('feather'), notebook = take('notebook');
     const full = take('nailClipper');   // 2 → 3: no room for a twin
     const counted = run.challenges.treasures - picks0, luckMoved = run.S.luck - luck0;
     run.stats.luck = 300; roll = 0.51; const capped = take('juiceBox');

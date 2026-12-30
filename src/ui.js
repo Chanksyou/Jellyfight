@@ -706,7 +706,7 @@ export class UI {
 
   // choices: [{ icon, name, text, tier?, delta? }] — the pick screen's order (plan step 1):
   // name, the big icon, the rarity written out, what it does, and a delta line when the
-  // treasure grows (Lv 1 → Lv 2, ×1 → ×2)
+  // treasure grows (Lv 1 → Lv 2)
   // slot(choice) -> { to: DOMRect, done?() } | null: where the won card's icon lands in the HUD (measured once, as it's picked), else the toast's spot
   // spin: { kind, rollOne, odds, luck } (run.pickTreasure): the reward spin plays before the cards
   // onSkip: a Skip button under the cards (Legendary and Attack upgrade picks, any Treasure pick with Price Tag); skipText: its words
@@ -1060,10 +1060,10 @@ export class UI {
   // what's typed into the dialog's named inputs: { name: value }
   values() { return Object.fromEntries([...this.modal.querySelectorAll('input[name], textarea[name]')].map((i) => [i.name, i.value])); }
 
-  // twin: Twin Cherries gave one more copy (the pop names it)
+  // twin: Twin Cherries gave one more level (the pop names it)
   treasure(t, count = 1, twin = false) {
-    const amount = t.levels?.length > 1 ? `Level ${count}` : t.stack > 1 ? `×${count}` : '';
-    this.pop.innerHTML = `<span class="ic${rewardFrame(t)}">${rewardArt(t)}</span><div><b>${t.name}</b>${amount ? `<span>${amount}</span>` : ''}${twin ? `<span class="jf-twin">${art('treasures', 'twinCherries', '🍒', true)} Twin Cherries: one more!</span>` : ''}</div>`;
+    const amount = t.levels?.length > 1 ? `Level ${count}` : '';
+    this.pop.innerHTML = `<span class="ic${rewardFrame(t)}">${rewardArt(t)}</span><div><b>${t.name}</b>${amount ? `<span>${amount}</span>` : ''}${twin ? `<span class="jf-twin">${art('treasures', 'twinCherries', '🍒', true)} Twin Cherries: 1 more level!</span>` : ''}</div>`;
     this.pop.classList.remove('ui-pop'); void this.pop.offsetWidth; this.pop.classList.add('ui-pop');   // (replays the pop for a second pick)
     this.pop.hidden = false;
     clearTimeout(this._popT);

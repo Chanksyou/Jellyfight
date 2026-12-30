@@ -17,7 +17,7 @@ export const BANNED = [
   [/\b(deals?|dealt|stings?|stung|stinging|hurts|hurting|cuts|cutting|slams?|strikes?|burns)\b/, '"hits"'],
   [/\b(pushes|pushing|knocks?|throws? back|shoves? back|pins?|pinned|held|stuck)\b/, '"shoves", "Stuns"'],
   [/\(.*cooldown\)|\(up to \d+\)|\bup to \d+ times\b/, '"4 s cooldown." as its own sentence; a cap reads ", up to 5 at once."'],
-  [/\bfor \d+(\.\d+)?x damage\b/, '"Nx Attack damage"'],
+  [/\d+(\.\d+)?x (Attack|Tentacle) damage\b|\bfor \d+(\.\d+)?x damage\b/, '"200% Attack damage"'],
   [/\bCrits? (do|does|for) \d/, '"+100% Crit damage", and nothing at the base 2x'],
   [/\b(lasts?|lasting)\b/i, '"for N s" straight after the thing it times'],
   [/\b(finish(es|ed)? off|clear(s|ed)?|falls)\b/i, '"kill", "dies"'],
@@ -50,8 +50,7 @@ story('vocabulary/descriptions-follow-the-formula', {
 
 // what a card says when it leaves someone out (docs/agents/descriptions.md rule 8), for each kind in REACH (words.js) that does
 const LEAVES_OUT = {
-  bugs: { say: 'Not Elites or the Boss.', re: /\bNot (Shots from |[^.]+, )?Elites( or|,) the Boss\b/ },
-  'no-elites': { say: 'Not Elites.', re: /\bNot Elites\./ },
+  bugs: { say: 'bug', re: /\bbugs?\b/i, just: /\bNot (Shots from |[^.]+, )?Elites( or|,) the Boss\b/ },   // "bug" is ordinary bugs only, so the word is enough
   'no-boss': { say: 'Not the Boss." or "Elites too.', re: /\bNot the Boss\.|\bElites too\./ },
 };
 const kindOf = (word) => Object.keys(REACH).find((k) => REACH[k].includes(word));
@@ -65,9 +64,10 @@ const BUGS_ONLY = /\b(shoves?|throws?) enem(y|ies)\b|\bWhen an? [^:]*\benem(y|ie
 // what a card gets wrong about who it reaches: `nodes` is that level's words as the .kdl has them
 export function reachOffenders(where, text, nodes) {
   const all = reachOf(nodes), words = all.filter(([, kind]) => kind !== 'none'), of = (kind) => words.filter(([, k]) => k === kind).map(([w]) => w), out = [];
-  for (const [kind, { say, re }] of Object.entries(LEAVES_OUT)) {
-    if (of(kind).length && !re.test(text)) out.push(`${where}: lacks "${say}" (${of(kind).join(', ')})`);
-    if (!of(kind).length && re.test(text)) out.push(`${where}: says "${text.match(re)[0]}", but no word on it leaves them out (${words.map(([w]) => w).join(', ') || 'none reaches an enemy'})`);
+  for (const [kind, { say, re, just }] of Object.entries(LEAVES_OUT)) {
+    if (of(kind).length && !re.test(text) && !just?.test(text)) out.push(`${where}: lacks "${say}" (${of(kind).join(', ')})`);
+    if (just && /\b[Bb]ugs?\b[^.]*\. Not Elites or the Boss\./.test(text)) out.push(`${where}: "bug" already leaves Elites and the Boss out: cut "Not Elites or the Boss."`);
+    if (!of(kind).length && (just || re).test(text)) out.push(`${where}: says "${text.match(just || re)[0]}", but no word on it leaves them out (${words.map(([w]) => w).join(', ') || 'none reaches an enemy'})`);
   }
   const wide = text.match(BUGS_ONLY);
   if (wide) out.push(`${where}: "${wide[0]}", but that is only ever bugs`);
@@ -75,7 +75,7 @@ export function reachOffenders(where, text, nodes) {
   const both = /\benem(y|ies)\b|\bElites and the Boss\b/.test(text);
   if (words.length > of('all').length) { if (!both) out.push(`${where}: some of it reaches Elites and the Boss (${of('all').join(', ')}): say what hits "enemies"`); return out; }
   const rest = all.reduce((t, [w]) => (BUGS_PART[w] ? t.replace(BUGS_PART[w], '') : t), text), bug = rest.match(/\bbugs?\b/i);
-  if (bug && !/\bElites and the Boss too\b/.test(text)) out.push(`${where}: says "${bug[0]}", but ${of('all').join(', ')} reaches Elites and the Boss (say "enemies")`);
+  if (bug && !/\bElites and the Boss (too|for)\b/.test(text)) out.push(`${where}: says "${bug[0]}", but ${of('all').join(', ')} reaches Elites and the Boss (say "enemies")`);
   return out;
 }
 // a jelly type's card: its attack hits Elites and the Boss, so only a part BUGS_PART names says "bugs" (one sentence, so no "Not Elites or the Boss.")
@@ -85,7 +85,7 @@ export function jellyReachOffenders(where, text) {
 }
 
 story('vocabulary/cards-say-who-they-reach', {
-  about: 'Every Treasure effect word says whether it reaches Elites and the Boss (REACH in words.js), and every live Treasure, level, evolution, Attack upgrade and jelly type text agrees: "enemies" where it reaches all of them, "Not Elites or the Boss." (or "Not Elites.", "Not the Boss.") where it leaves some out.',
+  about: 'Every Treasure effect word says whether it reaches Elites and the Boss (REACH in words.js), and every live Treasure, level, evolution, Attack upgrade and jelly type text agrees: "enemies" where it reaches all of them, "bug" where it leaves both out (with no "Not Elites or the Boss." after it), "Not the Boss." where it leaves only the Boss out.',
   setup() {},
   play() {
     const listed = Object.values(REACH).flat(), all = Object.keys({ ...TREASURE_WORDS, ...TIMED_WORDS, ...ATTACK_WORDS });
@@ -102,16 +102,16 @@ story('vocabulary/cards-say-who-they-reach', {
     const hits = [...live.flatMap((c) => reachOffenders(...c)), ...jellies.flatMap((c) => jellyReachOffenders(...c))];
     // the check itself: each wrong card is caught, each right variant is let by
     const wrong = [
-      ['Hits bugs within 9 cm.', 'every 5 { ring 0.09; }'], ['Hits enemies and shoves enemies. Not Elites or the Boss.', 'every 5 { ring 0.09; }'], ['On a kill: a burst hits bugs.', 'burst-on-kill 0.08'],
+      ['Hits bugs within 9 cm.', 'every 5 { ring 0.09; }'], ['Hits enemies and shoves enemies. Not Elites or the Boss.', 'every 5 { ring 0.09; }'], ['On a kill: a burst hits enemies.', 'burst-on-kill 0.08'],
       ['Drops a brick. Not Elites or the Boss.', 'every 4 { brick; }'], ['Hits kill bugs under 15% Health.', 'execute'], ['Attacks pierce 1 more bug.', 'while "rooted" "pierce" 1'],
-      ['A ring hits bugs. Marks bugs. Not Elites or the Boss.', 'mark-on-hit 3\nevery 5 { ring 0.09; }'], ['+10% Crit chance. Not the Boss.', 'crit'],
-      ['When hit: shoves bugs within 15 cm.', 'when-hit { ring 0.15 dmg=0 push=0.1; }'], ['When a Burning bug dies: bugs within 12 cm Burn.', 'element-up "fire" spread=2'],
+      ['A ring hits bugs. Pulls bugs.', 'every 5 { ring 0.09; whirl; }'], ['+10% Crit chance. Not the Boss.', 'crit'],
+      ['When hit: shoves bugs within 15 cm. Not Elites or the Boss.', 'when-hit { ring 0.15 dmg=0 push=0.1; }'], ['When a Burning bug dies: bugs within 12 cm Burn.', 'element-up "fire" spread=2'],
       ['When a Burning enemy dies: a ring hits enemies.', 'on-kill-of status="burning" { ring 0.1; }'], ['+20% Fire rate per Burning bug.', 'per "fire-rate" 20 of="burning-nearby"'],
     ], right = [
-      ['Hits enemies within 9 cm and shoves bugs.', 'every 5 { ring 0.09; }'], ['Hits bugs within 9 cm. Not Elites or the Boss.', 'every 5 { ring 0.09 elites=#false; }'], ['Blasts bugs. Not Elites.', 'every 4 { brick; }'],
-      ['Poisoned bugs lose 1%. Elites too.', 'percent-dot "poisoned"'], ['Stuns the bug for 0.8 s. Elites and the Boss too, for 0.1 s.', 'pin-on-crit 0.8'],
-      ['Marks bugs. A ring hits enemies. Not flying bugs, Elites or the Boss.', 'mark-on-hit 3\nevery 5 { ring 0.09; }'], ['+10% Crit chance.', 'crit'],
-      ['When a Burning bug dies: a ring hits enemies.', 'on-kill-of status="burning" { ring 0.1; }'], ['When a Burning bug dies: enemies within 12 cm Burn.', 'element-up "fire" spread=2'], ['When hit: shoves bugs, +50% Move speed. Not Elites or the Boss.', 'when-hit { ring 0.15 dmg=0 push=0.1; dash 0.5; }'],
+      ['Hits enemies within 9 cm and shoves bugs.', 'every 5 { ring 0.09; }'], ['Hits bugs within 9 cm.', 'every 5 { ring 0.09 elites=#false; }'], ['Swats Shots back. Not Shots from Elites or the Boss.', 'swat 3'],
+      ['Poisoned bugs lose 1%. Elites too.', 'percent-dot "poisoned"'], ['Stuns the bug for 1 s. Elites and the Boss for 0.1 s.', 'pin-on-crit 0.8'],
+      ['Pulls bugs. A ring hits enemies.', 'every 5 { ring 0.09; whirl; }'], ['+10% Crit chance.', 'crit'],
+      ['When a Burning bug dies: a ring hits enemies.', 'on-kill-of status="burning" { ring 0.1; }'], ['When a Burning bug dies: enemies within 12 cm Burn.', 'element-up "fire" spread=2'], ['When hit: shoves bugs, +50% Move speed.', 'when-hit { ring 0.15 dmg=0 push=0.1; dash 0.5; }'],
     ], count = (cards) => cards.filter(([t, src]) => reachOffenders('sample', t, card(src)).length).length;
     const types = jellyReachOffenders('sample', 'Gusts pierce bugs.').length === 1 && !jellyReachOffenders('sample', 'Gusts pierce enemies and shove bugs.').length;
     const caught = count(wrong), let_ = right.length - count(right);

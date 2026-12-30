@@ -169,7 +169,7 @@ export class HouseGadgets {
       slot.disc.position.copy(feet).setY(land); slot.disc.visible = false;
       slot.cube.position.copy(feet).setY(Math.max(feet.y, land)); slot.cube.scale.setScalar(1); slot.cube.rotation.y = Math.random() * Math.PI; slot.cube.visible = true;
       slot.disc.material.uniforms.uRipple.value.z = -1;
-      this.puddles.push({ ...slot, r: ef.radius, t: 0, last: ef.last, skid: ef.skid, dmg: ef.dmg * ctx.power, slipped: new Set(), land, vy: 0 });
+      this.puddles.push({ ...slot, r: ef.radius, t: 0, last: ef.last, skid: ef.skid, slow: ef.slow, dmg: ef.dmg * ctx.power, slipped: new Set(), land, vy: 0 });
       sfx.iceDrop(); ctx.pulse?.(0.12);
     }
   }
@@ -247,13 +247,16 @@ export class HouseGadgets {
       const at = p.disc.position;
       if (onPool(p.disc, feet)) this.wetNow = true;
       for (const e of g.near(at, p.r * 1.8, { proxies: false })) {   // (that far off up a slope of its steepest)
-        if (e.T?.fly || p.slipped.has(e) || !onPool(p.disc, e.pos, e.r)) continue;
+        if (e.T?.fly || (!p.slow && p.slipped.has(e)) || !onPool(p.disc, e.pos, e.r)) continue;
+        if (p.slow && !(e.wadeT > 0.1)) bus.emit('status_applied', { targetId: e.id, status: 'wade', duration: 0.25, more: p.slow });
+        if (p.slipped.has(e)) continue;
         p.slipped.add(e);
         const dir = _a.set(e.vel?.x || 0, 0, e.vel?.z || 0);
         if (dir.lengthSq() < 1e-8) dir.copy(e.pos).sub(at).setY(0);
-        bus.emit('knockback', { targetId: e.id, dir: dir.normalize(), force: 0.03 });
+        dir.normalize();
+        if (p.skid) bus.emit('knockback', { targetId: e.id, dir, force: 0.03 });
         if (p.dmg > 0) bus.emit('damage_taken', { targetId: e.id, amount: p.dmg, color: '#bfe8ff', source: 'puddle', feedback: { dot: true } });
-        bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: p.skid });
+        if (p.skid) bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: p.skid });
         this.looks.streak(_b.copy(e.pos).setY(e.pos.y + 0.002), _a.copy(e.pos).addScaledVector(dir, 0.03).setY(e.pos.y + 0.002), this.wet, 0.002, 0.3);
         rip.set((e.pos.x - at.x) / (p.r * u.uGrow.value), (e.pos.z - at.z) / (p.r * u.uGrow.value), 0);   // a ripple where it skids
         sfx.skid();

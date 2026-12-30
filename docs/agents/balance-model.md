@@ -77,8 +77,8 @@ Starting values from the balance plan, to be argued with:
 | Source | Budget |
 |---|---|
 | Level-up card, Common / Rare / Epic | 12 / 18 / 24 points (Fire rate's own cards) |
-| Common Treasure | 15 per copy, 60 at full stack |
-| Rare Treasure | 25 per copy |
+| Common Treasure | 15 per level, 60 at the top level |
+| Rare Treasure | 25 per level |
 | Epic Treasure | 40 |
 | Legendary Treasure or evolution | 70, and a cost worth at least 20 |
 | Attack upgrade | 40 |
@@ -114,7 +114,7 @@ Elites and Bosses take no control status (`src/enemies.js` returns for them firs
 Assumptions the files can't give are in `ASSUME` in `tools/balance-sheet.mjs`, each with its reason: how many bugs an area hit reaches, how much of a fight each `while` holds, how much of the time the jelly swims, and how long a Chore List target takes to clear.
 They are guesses until play measures them, so a flag that rests on one says so.
 
-Budgets from the balance plan (points a pick should be worth): Common 15 a copy, Rare 25, Epic 40, Legendary 70 (and a cost worth at least 20), Attack upgrade 40.
+Budgets from the balance plan (points a pick should be worth): Common 15 a level, Rare 25, Epic 40, Legendary 70 (and a cost worth at least 20), Attack upgrade 40.
 
 `tests/balance-sheet.test.mjs` (run by `node tests/check.mjs`) checks the model reproduces the damage each type's note in `content/jellies.kdl` works out by hand, and that every number and knob cites a line that exists.
 

@@ -167,7 +167,7 @@ story('ui/stack-bumps-on-landing', {
   about: 'A second copy keeps the original icon visible and waits for the flight before bumping the count.',
   setup() { fresh({ elites: false }); },
   async play() {
-    const { run } = G(), h = run.hud, t = TREASURES.find((x) => x.stack > 1);
+    const { run } = G(), h = run.hud, t = TREASURES.find((x) => x.levels.length > 1);
     h.setItems([t]);
     const flight = run.treasureSlot(t);
     h.setItems([{ ...t, count: 2 }]);
