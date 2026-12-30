@@ -2,6 +2,12 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1364 keeps the Salt Flats' Elite trails clear of its dry rivers, landmarks and heaved slabs, on lower ramps. The three Elite grounds now stand at different heights each run, from low terraces to, on most maps, one high escarpment. A map has about five waterfalls now, down from about seven, because the lower grounds leave the rivers less to fall from. The flock comes down on dry ground beside a pool, and lights in the cracks no longer leap when you hop on the spot.
+
+v1363 The vast shadow that glides over the Salt Flats had grown darker with the richer colors. It takes as much light as it used to.
+
+v1362 stops drawing plants and wall roots that are out of view in all four lands of the new world, and draws most of the Living Jungle's distant small plants as flat pictures on phones and on Medium. On Medium the room this frees lets more plants show in the distance when you look down from high ground.
+
 v1361 gives the Living Jungle's Mossbacks a horn-coloured shell, so that they are no longer lost in the moss, and draws the moss round the jelly in four skins, not five, which makes up for the time its photo scan takes to draw. It also stops a beaten Elite's Treasure from landing behind a rock, where a straight swim to it was blocked.
 
 v1360 makes every Treasure grow by levels: taking one again raises its level, and nothing has copies any more. Cards give damage as a percent of Attack damage and say "bugs" or "enemies" in place of "Not Elites or the Boss". Reworks Burst Pod, Fuse Burr, Ghost Pollen, Mistleaf, Quarry Lantern, Rolling Geode, Sea Sponge, Thornpuff, Bell's Favour, Bleeding Barb, Brood Bud, Drumcap, Ember Berry, Geyser Pod, Keen Claw, Numbing Spine, Pale Grub, Racing Heart, Rime Bloom, Seeker Pod, Storm Seed, Sweet Thorn, Thrumming Shell, Bioluminescent Wake and Blister Pod (and their household twins). Ghost Pollen, Drumcap and Burst Pod now work on Elites and the Boss too. Rime Bloom slows bugs at every level. Mending Moss is Rare. Smuggler's Cut gives +8% Attack damage whenever a Treasure levels up. Removes Gilded Scale, Snapjaw Leaf, Spinecoat, Spore Drift and Storm Thistle.

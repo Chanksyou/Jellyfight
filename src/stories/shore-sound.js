@@ -12,6 +12,8 @@ const WHATS = ['tree-creak', 'tree-fall', 'crust-on', 'crust-off', 'thin-crack',
 const level = (d, from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += d[i] * d[i]; return Math.sqrt(sum / (to - from)); };
 // what the jelly hears standing at (x, z), looking north, `t` s into the night: a copy
 const hear = (x, z, t = 30) => { const M = shore(), was = [M.t, M.yaw]; M.t = t; M.yaw = 0; const H = { ...M.hears({ x, y: 0, z }), wide: 1, hush: 0 }; [M.t, M.yaw] = was; return H; };
+// out on the open pan: the spot on a road that is furthest from every spring and place that sounds of itself
+const openPan = () => { const { land } = shore(), off = ([x, z]) => Math.min(...[...land.springs, ...land.places].map((p) => Math.hypot(p.x - x, p.z - z) - p.r)); return land.roads.flat().filter(([x, z]) => Math.hypot(x, z) > 1.2 && Math.hypot(x, z) < 2.6).reduce((a, b) => (off(b) > off(a) ? b : a)); };
 // `act`'s bed on its own for `secs`, hearing hears(t): how loud each second of it is, left and right of it, and in each of `notes` (Hz, how narrow)
 async function bed(act, hears, secs, notes = []) {
   const c = new OfflineAudioContext(2 + notes.length, RATE * secs, RATE), A = new Ambience(c, c.destination), all = c.createChannelMerger(2 + notes.length), split = c.createChannelSplitter(2); let sources = 0;
@@ -64,7 +66,7 @@ story('shore/its-bed-breathes', {
   shore: true,
   setup() { fresh({ bubbles: false }); },
   async play() {
-    const M = shore(), pan = { ...hear(...M.land.roads[0][60]), gust: 0.2 }, BOG = { water: 0.05, side: 0, calm: 1, gust: 0.2, rain: 0, sour: 0, sourSide: 0, gas: 0.5, wade: 0, her: 0.2, herSide: 0, breath: 0, deep: 0, sigh: 0 }, LOW = [[60, 1]];
+    const M = shore(), pan = { ...hear(...openPan()), gust: 0.2 }, BOG = { water: 0.05, side: 0, calm: 1, gust: 0.2, rain: 0, sour: 0, sourSide: 0, gas: 0.5, wade: 0, her: 0.2, herSide: 0, breath: 0, deep: 0, sigh: 0 }, LOW = [[60, 1]];
     const [bog, jungle, open, far, hill, one, two, all, most] = await Promise.all([['mire', BOG], ['jungle', BOG], ['shore', { ...pan, her: 0, lap: 0 }], ['shore', { ...hear(1.9, 0), gust: 0.2, lap: 0, breath: 1 }], ['shore', { ...hear(0.4, 0), gust: 0.2, lap: 0, breath: 1 }],
       ...[1, 2, 3].map((k) => ['shore', { ...pan, her: 0, lap: 0.4, awake: 1, woke: k / 3 }]), ['shore', { ...pan, her: 1, breath: 1, lap: 1, awake: 1, woke: 1, water: 1, rush: 1, gust: 1 }]].map(([act, h]) => bed(act, () => h, 24, LOW))), blown = await bed('shore', (t) => ({ ...pan, her: 0, lap: 0, gust: 0.5 - 0.5 * Math.cos(t / 12 * Math.PI) }), 24, [[2600, 0.7]]);
     const quiet = open.all < bog.all * 1.05 && open.all < jungle.all && Math.min(...open.loud.slice(2)) > 0.003, dies = Math.max(...blown.loud.slice(9, 16)) > Math.min(...blown.loud.slice(2)) * 2.5 && blown.notes[0] > blown.all * 0.35, sleeper = hill.notes[0] > far.notes[0] * 4, adds = open.all < one.all && one.all < two.all && two.all < all.all;
@@ -135,7 +137,7 @@ story('shore/each-place-has-a-bed-of-its-own', {
   shore: true,
   setup() { fresh({ bubbles: false }); },
   async play() {
-    const M = shore(), { land } = M, at = Object.fromEntries(land.places.map((p) => [p.kind, hear(p.x, p.z)])), lone = land.springs.at(-1), road = land.roads[0][60], P = { open: { ...hear(...road), her: 0, lap: 0 }, spring: hear(lone.x, lone.z), ...at };
+    const M = shore(), { land } = M, at = Object.fromEntries(land.places.map((p) => [p.kind, hear(p.x, p.z)])), lone = land.springs.at(-1), road = openPan(), P = { open: { ...hear(...road), her: 0, lap: 0 }, spring: hear(lone.x, lone.z), ...at };
     const inside = ['pools', 'reef', 'crystals', 'bones'].every((k) => at[k][k] === 1 && ['pools', 'reef', 'crystals', 'bones'].every((o) => o === k || at[k][o] === 0)) && P.spring.spring === 1 && at.pools.spring > 0.99 && P.open.pools + P.open.reef + P.open.crystals + P.open.bones < 0.05;
     const NOTE = [[466, 60], [174.6, 40], [4300, 1], [330, 12], [1500, 0.5]], names = Object.keys(P), beds = Object.fromEntries(await Promise.all([...names.map(async (k) => [k, await bed('shore', () => ({ ...P[k], gust: 0.4 }), 20, NOTE)]), (async () => ['river', await bed('jungle', () => ({ water: 1, side: 0, calm: 1, gust: 0.2, rain: 0 }), 20)])()])), n = (k, i) => beds[k].notes[i];
     const own = n('crystals', 0) > 3 * Math.max(...names.filter((k) => k !== 'crystals').map((k) => n(k, 0))) && n('spring', 1) > 2 * n('open', 1) && n('bones', 2) > 1.5 * n('open', 2) && n('bones', 3) > 2 * n('open', 3) && n('pools', 4) > 1.3 * n('open', 4) && at.reef.reef === 1;
