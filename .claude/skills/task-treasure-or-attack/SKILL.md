@@ -35,9 +35,10 @@ Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-c
 11. Crits and kills look special. An ordinary hit doesn't. `[owner, Oct 30]`
 12. Friendly things are cool in colour and never look like a Warning. `[repo]`
 13. Its body in the room and its icon are its own, never a recoloured neighbour. `[icon: owner, Oct 29; body: reading]`
+14. What wraps the jelly (the Shield, an aura) is plainly there and as well made as the jelly, and the jelly shows through it: "it has to look like its there and high quality but not so opaque that you cant see the jelly itself" (Dec 31). Put its strength in the rim and keep the middle clear. `[owner; rim and middle: reading]`
 
 **Names**
-14. Named like its neighbours: household objects in the apartment, the land's nature in the new world. See [icons in both styles](../../../docs/taste/pictures/icons-two-worlds.jpg): the lower row is the new world's, "let's go with this for now and this kind of styling" (Dec 24). `[owner]`
+15. Named like its neighbours: household objects in the apartment, the land's nature in the new world. See [icons in both styles](../../../docs/taste/pictures/icons-two-worlds.jpg): the lower row is the new world's, "let's go with this for now and this kind of styling" (Dec 24). `[owner]`
 
 ## Scorecard
 | # | Judged on | Evidence |

@@ -202,12 +202,12 @@ Stories: `src/stories/deaths.js`
 Covers: the page (Trophies > Pieces, and the new world's end screens), each piece's deed, words and picture
 
 `src/pieces.js` (`PIECES`: every Elite's own on the outer ring, the rest inside it;
-`settlePieces`, `showPieces`),
+`settlePieces`, `showPieces`, and `piecesFound`, the end screen's button for a run's new ones, styled by `.jf-new-pieces` in `src/end-screen.js`),
 `assets/ui/pieces/<id>.svg`, look.css `--piece-*`
 
 Story text lives here, on the death screen, on a Boss's name card and in what is said as an Elite or a Boss falls (`freed` in `src/world-words.js`;
 `line`, `lineLost`, `lineWon`, `falls` on a stage's boss entry).
-Stories: `wild/pieces-are-earned-by-deeds`, `wild/every-elite-has-a-piece`
+Stories: `wild/pieces-are-earned-by-deeds`, `wild/every-elite-has-a-piece`, `wild/end-screen-shows-new-pieces`
 
 ## What a run says at its turns
 

@@ -92,6 +92,14 @@ const CSS = `
 .jf-end .jf-stats .jf-wrap { white-space: normal; }
 .jf-end .jf-stats .jf-taken { display: block; margin-top: 4px; text-align: right; color: var(--ui-ink); }   /* a name in use: said under the Name box */
 .jf-end .jf-stats .ui-icon { margin-right: var(--ui-space-1); color: var(--ui-mint); }
+/* the story pieces a run found (pieces.js piecesFound): one button, its pictures overlapping more the more there are */
+.jf-modal .jf-end .ui-btn.jf-new-pieces { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--ui-space-1) var(--ui-space-3); width: fit-content; max-width: 100%; margin: 0 auto var(--ui-space-3); padding-block: var(--ui-space-2); }
+.jf-new-pieces b { color: var(--piece-light); }
+.jf-new-pics { display: flex; min-width: 0; max-width: 100%; }
+.jf-new-pics i { flex: 0 1 44px; min-width: 0; }
+.jf-new-pics i:last-child { flex-shrink: 0; }
+.jf-new-pics img { display: block; box-sizing: border-box; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--piece-light); background: var(--piece-dark); }
+@media (max-height: 520px) and (orientation: landscape) { .light-out .jf-pulse .ui-btn.jf-new-pieces { flex-wrap: nowrap; margin-bottom: 4px; padding-block: 1px; white-space: nowrap; } .light-out .jf-pulse .jf-tiles { margin-bottom: 0; } }
 /* the one stamp of an act cleared: a molten-gold blown-glass seal slams down beside the heading */
 .jf-stamp {
   display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%;
@@ -164,15 +172,15 @@ export function dressEnd(modal, run, { tiles = true, memorial = null } = {}) {
   const dead = panel.classList.contains('jf-end-dead'), right = div('jf-end-right');
   right.append(...panel.querySelectorAll(':scope > .jf-stats'));
   if (memorial) {
-    const { place, killer, shown, record, best, pieces } = memorial;
+    const { place, killer, shown, record, best } = memorial;
     left.prepend(div('jf-place', esc(place)));
     if (killer) left.append(div('jf-cause', esc(run.say.by) + ' <b>' + esc(killer) + '</b>'));
     left.append(div('jf-memory', [['Survived', clock(run.t)], ['Level', run.level], ['Bugs', run.kills.toLocaleString()]]
       .map(([label, value]) => '<span>' + label + '<b>' + value + '</b></span>').join('')));
     const personal = best ? ' &nbsp; · &nbsp; New best!' : record ? ' &nbsp; · &nbsp; Best <b>' + record.toLocaleString() + '</b>' : '';
     left.append(div('jf-result', 'Score <b>' + shown.toLocaleString() + '</b>' + personal));
-    if (pieces.length) left.append(div('jf-result', pieces.map(esc).join(' · ')));
   } else (dead ? right : left).append(chips);
+  left.append(...panel.querySelectorAll('.jf-new-pieces'));   // still one of message's buttons, by its data-i
   // every evolution and Treasure taken, as the pause screen's shelf lists them (name, Level, what it does)
   const list = tiles ? bagRows(run).map((x) => ({ ...x, n: x.evolution ? 1 : run.owned.count(x.id) })) : [];
   const s = stagger();   // the tiles arrive one after another, all within a third of a second
