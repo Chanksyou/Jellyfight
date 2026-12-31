@@ -144,6 +144,7 @@ vec4 water(vec3 at, float deep, vec3 n, vec3 wave, vec4 a, vec4 b, float foam, f
   float stir = w.a * 0.25 + 0.3 * moved + w.r * 0.8 + 0.15 * exp(-near * 14.0) + alive;
   c += uAlive * uEmit * (1.0 - 0.8 * w.b) * (stir * (0.07 + 0.6 * specks) + foam * 0.04 + 0.05 * specks * smoothstep(0.03, 0.09, deep));
   c = mix(c, c * vec3(0.5, 0.25, 0.25), w.b) + uCorrupt * uBlight * w.b * w.b * (0.08 + 0.4 * specks);
+  keeps = max(keeps, w.b * w.b * 1.6);
   return vec4(c, max(take, foam * 0.8));
 }
 `;

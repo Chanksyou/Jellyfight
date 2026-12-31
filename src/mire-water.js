@@ -65,7 +65,7 @@ export const SOAK = {
     float residue = (1.0 - smoothstep(0.007, 0.032, abs(mark - 0.023))) * smoothstep(0.3, 0.68, slick.g);
     col = mix(col, uMud * L * (1.3 + tuft.b), residue * uSurface.z * (1.0 - bad));
     col += uSky * (0.16 * uSurface.x * damp2 * slick.g) + moon * 0.28 * damp2 * pow(max(0.0, dot(normalize(n + vec3(0.0, 0.6, 0.0)), normalize(uMoonDir + eye / far))), 24.0);
-    col += uSour * uEmit * bad * (0.55 * exp(-max(0.0, over) * 95.0) + 0.05 * exp(-max(0.0, over) * 22.0)) * (0.65 + 0.7 * texture2D(uNoise, vAt.xz * 1.9 + uT * 0.02).g);
+    keeps = max(keeps, bad); col += uSour * uEmit * bad * (0.55 * exp(-max(0.0, over) * 95.0) + 0.05 * exp(-max(0.0, over) * 22.0)) * (0.65 + 0.7 * texture2D(uNoise, vAt.xz * 1.9 + uT * 0.02).g);
   }`,
 };
 
@@ -179,7 +179,7 @@ void main() {
   // the sour rim: always lit, brightest where the water ends
   float rim = exp(-deep * deep / 1.7e-5), hem = exp(-deep * 85.0);
   c += uSour * uEmit * sour * ((rim * 1.05 + hem * 0.3) * (0.6 + 0.8 * a.g) + fizz.z * 0.75 + moved * 0.25 * (0.3 + marble));
-  c = mix(c, c * vec3(0.4, 0.3, 0.45), w.b) + uCorrupt * uBlight * w.b * w.b * (0.05 + 0.3 * specks);
+  keeps = max(sour, w.b * w.b); c = mix(c, c * vec3(0.4, 0.3, 0.45), w.b) + uCorrupt * uBlight * w.b * w.b * (0.05 + 0.3 * specks);
   // mist lies on it, thickest far off
   float fog = clamp(mistAt(vW, 0.0, inside > 0.5 ? texture2D(uGlowMap, onMap(p)).a : 0.7), 0.0, 1.0);
   c = mix(c, uMist * 0.8, fog * 0.75);

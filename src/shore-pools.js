@@ -158,7 +158,7 @@ void main() {
   vec3 r = reflect(-v, wet); r.y = abs(r.y); col += mix(uAirLow, uAirHigh, r.y) * glance * shine * 0.9;
   col += (uMoon * (1.0 - 0.85 * dark) * pow(max(0.0, dot(wet, normalize(v + uMoonDir))), 42.0) * 0.85 + uJellyColor * min(glow, 1.4) * pow(max(0.0, dot(wet, normalize(v + j))), 36.0) * 0.8) * shine;
   col += uPulse * uEmit * w.r * (0.05 + 0.3 * seam * runs);
-  col = mix(col, col * vec3(0.62, 0.56, 0.55), 0.8 * w.b) + uCorrupt * uBlight * w.b * w.b * 0.5 * smoothstep(0.6, 0.72, grain.b * 0.6 + streak.g * 0.4);
+  col = mix(col, col * vec3(0.62, 0.56, 0.55), 0.8 * w.b) + uCorrupt * uBlight * w.b * w.b * 0.5 * smoothstep(0.6, 0.72, grain.b * 0.6 + streak.g * 0.4); keeps = w.b * w.b * 1.6;
   col = mix(col, mistLit(ground.rgb * 3.0 * uEmit), mistAt(vAt, 0.1, ground.a));
   gl_FragColor = vec4(mix(col, hazeOf(-v), hazeAt(far)), 1.0);
   #include <tonemapping_fragment>

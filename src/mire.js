@@ -21,7 +21,7 @@ import { WalkIn } from './act-opening.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
 import { Wind } from './jungle-wind.js';
-import { jungleUniforms, lightOpenAir, landMaterial, lit, wake } from './jungle-shader.js';
+import { CALM, calmOf, jungleUniforms, lightOpenAir, landMaterial, lit, standsOut, wake } from './jungle-shader.js';
 import { litter, tread } from './jungle-trails.js';
 import { River } from './jungle-river.js';
 import { Ripples, waterUniforms } from './jungle-water.js';
@@ -71,7 +71,7 @@ export function buildMire(scene, seed) {
   hills.map = new THREE.DataTexture(Uint16Array.from(land.H, (y) => THREE.DataUtils.toHalfFloat(y)), N, N, THREE.RedFormat, THREE.HalfFloatType);
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
-  const moonAt = moonOver(land, rng(seed + 12)), uniforms = Object.assign(jungleUniforms(weave), mireUniforms(land, hills.map), skyUniforms(land, rng(seed + 7), moonAt)), wind = new Wind(uniforms.uNoise.value);
+  const moonAt = moonOver(land, rng(seed + 12)), uniforms = Object.assign(jungleUniforms(weave), calmOf('mire'), mireUniforms(land, hills.map), skyUniforms(land, rng(seed + 7), moonAt)), wind = new Wind(uniforms.uNoise.value);
   uniforms.uLies.value.x = 0;   // (the bog's ground is its own: soaked, and flat between its hummocks)
   Object.assign(uniforms, wind.uniforms);   // (the jungle's wind blows here too: jungle-wind.js)
   uniforms.uViewHaze = { value: uniforms.uHaze.value.clone() };
@@ -255,7 +255,9 @@ class Mire {
     this.t = 0;              // s into the night
     this.spray = new Spray(root, uniforms);
     this.makeAir(); this.sigh = new Sigh(uniforms.uSigh.value); this.vapour = new Vapour(this);
-    this.bell = new Underbell(this); this.hazards = new Hazards(this); this.animals = new MireAnimals(this);
+    this.bell = new Underbell(this); this.animals = new MireAnimals(this);
+    this.uniforms = { ...uniforms, ...standsOut() };      // (what fights or hurts here takes these: only the scenery is quieter)
+    this.hazards = new Hazards(this);
     this.hush = new Hush(this);
     this.her = new UnderbellModel(this); root.add(this.her.holder); this.her.sleep();      // (the body she fights with, made here so its shaders are ready: underbell.js)
     this.sower = new TreasureSeed(this.root, this.uniforms, { ways: [this.elder.line], dims: [this.uniforms.uPulse.value, this.uniforms.uElderLight.value], land: this.land, crawl: this.crawl, level: (x, z) => this.level(x, z), ripples: this.ripples, most: LIGHT_WAY });
@@ -445,7 +447,7 @@ class Mire {
         }`,
       fragmentShader: `#include <common>
         #include <logdepthbuf_pars_fragment>
-        uniform float uEmit; varying vec3 vC; varying vec4 vFlake;
+        ${CALM}uniform float uEmit; varying vec3 vC; varying vec4 vFlake;
         void main() {
         #include <logdepthbuf_fragment>
         vec2 q = gl_PointCoord - 0.5; q = vec2(q.x * vFlake.x + q.y * vFlake.y, (q.y * vFlake.x - q.x * vFlake.y) / vFlake.z); float d = length(q) * 2.0;
