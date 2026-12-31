@@ -1583,7 +1583,9 @@ export class Run {
     if (this.phase === 'dead') return;
     this.hurtAt = this.t;   // while "unhurt" (Hand Cream) waits UNHURT s from here: a hit or damage over time, as the Shield does
     const asked = amount;
-    amount = this.shield.absorb(amount, silent);
+    const attacker = !silent && from != null && this.enemies.list.find(e => e.id === from);
+    const hitter = silent ? null : attacker ? this.enemies.center(attacker) : this.phase === 'boss' ? this.boss?.center?.() : null;
+    amount = this.shield.absorb(amount, silent, at || hitter);
     this.tally(this.prevented, 'shield', asked - amount);
     if (amount <= 0) return;
     if (!this.bossWon) this.taken += amount;   // Health lost (after Shield), until the boss falls (score: Clean play)
@@ -1602,12 +1604,10 @@ export class Run {
       juice.feel(amount >= 8 ? 'hurt' : amount >= 4 ? 'hurt-mid' : 'hurt-minor');
       sfx.hurt(weight);
       // pushback away from what hit you (a bug, boss, or impact point), harder the more it hurt; backwards if nothing says where from
-      const attacker = from != null && this.enemies.list.find(e => e.id === from);
-      const by = attacker ? this.enemies.center(attacker) : this.phase === 'boss' ? this.boss?.center?.() : null;
-      const origin = by || at;
+      const origin = hitter || at;
       const away = origin ? this.player.position.clone().sub(origin).setY(0) : new THREE.Vector3();
       const P = this.player.position, mid = _drop.set(P.x, P.y + this.cfg.height * 0.5, P.z);
-      if (at || by) this.gadgets.looks.hurt(mid, at || by, this.cfg.radius);   // a red arc on the side it hit
+      if (at || hitter) this.gadgets.looks.hurt(mid, at || hitter, this.cfg.radius);   // a red arc on the side it hit
       if (at && this.hurtTouch) this.fx.impact(at, LOOK.color(`hostile-${this.unitOf(this.hurtBy)}`, '#ff2a4d'), 0.02, 8);   // a corrupted Elite's skin sparks where you touch it
       if (away.lengthSq() < 1e-8) away.set(-Math.sin(this.player.facing), 0, -Math.cos(this.player.facing));
       away.normalize();
