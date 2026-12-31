@@ -268,10 +268,11 @@ swStory('beaten-she-is-well', "Beaten, she isn't broken: she lies down among her
   return ok(mid > 0 && !was && J.waking[e.spec.top] && lying === 'heal' && !left.floor.length && !left.volume.length && rises && B.sick === 0 && M.rage === 0 && M.hope === 1 && B.shells.sick === 0 && !hits(log).length && !run.elites.alive.includes(e) && B.healed, say({ mid, river: [was, J.waking[e.spec.top]], lying, secs: n / 60, low, line, sick: B.sick, rage: M.rage, hope: M.hope, move: B.move }));
 });
 
-swStory('gives-up-when-you-leave', 'Swim off her high ground in the middle of an attack and she stops: her Warnings go, her shell is put back, and she crawls to her spot and curls up asleep.', () => {
+swStory('gives-up-when-you-leave', 'Swim off her high ground in the middle of an attack and she stops: her Warnings go, her shell is put back, and she crawls to her spot and curls up asleep. Leave while her arms are stuck or knotted and they let go at once and go with her.', () => {
   const out = [];
   for (const [atk, t] of [['long', 80], ['shell', 95], ['rope', 60], ['rope', 260], ['thicket', 240]]) { const e = startWarden(atk, { at: [0, 0.45] }), B = e.brain; step(t); const shown = shownWarnings().floor.length, P = wardenSpot(0, -2.4); tp(P.x, P.y, P.z); step(60); const w = shownWarnings(); step(60 * 14, () => B.move === 'asleep'); out.push({ shown, left: w.floor.length + w.volume.length, state: e.state, move: B.move, home: hypot(B.x, B.z), out: B.flings.filter((s) => s.on).length }); }
-  return ok(out.every((o) => o.shown > 0 && !o.left && o.state === 'idle' && o.move === 'asleep' && o.home < 0.05 && !o.out), say(out));
+  const held = ['long', 'thicket'].map((atk) => { const e = startWarden(atk, { at: [0, 0.45] }), B = e.brain; step(60 * 20, () => B.move === 'stuck'); step(30); const were = B.arms.arms.map((A) => A.mode), P = wardenSpot(0, -2.4); tp(P.x, P.y, P.z); step(36); return { atk, were: were.filter((m) => m === 'burrow' || m === 'stuck').length, still: B.arms.arms.filter((A, i) => A.mode === were[i]).length, move: B.move }; });
+  return ok(held.every((h) => h.were === 8 && !h.still) && out.every((o) => o.shown > 0 && !o.left && o.state === 'idle' && o.move === 'asleep' && o.home < 0.05 && !o.out), say({ held, out }));
 });
 
 swStory('a-new-run-starts-her-afresh', 'Start a new run in the middle of any of her attacks, or once she is well: the next one finds her asleep, marked, her heap whole, nothing of the last one lying about, and no more things in the scene than before.', () => {

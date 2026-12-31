@@ -5,17 +5,17 @@
 // the Stillclaw wants them all kept. So she sits by her heap, and the jelly has come too near it. Her arms each have an idea of their own.
 // What she does depends on where you are (`pick`), and every third time it is a great one that leaves her open, the Thicket and the long Reach by turns:
 //   reach   all eight arms go up, then come down one after another, all the way round her: a ripple. Each has a lane of its own, and several
-//           fill at once. Where an arm has just come down is safe: step in behind it. The long one goes round twice, the second time between
-//           the lanes of the first, and leaves all eight arms flat on the salt, stuck by their own suckers, her head down among them: hit her then.
+//           fill at once. Where an arm has just come down is safe: step in behind it. It goes round one way and then back the other, aimed afresh at you each
+//           time; the long one goes round once more, and leaves all eight arms flat on the salt, stuck by their own suckers, her head down among them: hit her then.
 //           Each slap sends a ripple on past the end of its arm (shellwarden-ripples.js), out over her ground: close by you step aside, farther off you jump
 //   shell   an arm takes a shell off the heap and throws it where you are. It stays there; then a lane fills from it to her, another arm
 //           shoots out, takes hold and drags it home through whatever stands between
 //   rope    a skipping rope. She closes in, winds up, turned away from you, and lays one long arm flat on the salt; then she turns on the spot and it sweeps
-//           round and round like a clock's hand, faster each round, stops, and swings back. Hop it each time it comes
+//           round and round like a clock's hand, faster each round, stops, and swings back. Hop it each time it comes. Swim out past the arm and she throws a shell after you
 //   thicket all eight arms dive into the salt and come up in a ring round you, wherever you are on her ground. One after another they come down across it, on the beat, and are up again
 //           round where you went; then all of them at once, and they end in a knot where you were: hit her then
-// Under angry= of her Health she blanches and all her horns stand up: the ripples run both ways round at once and cross, two shells go out
-// and both come back, and a second arm comes down to sweep across from the first.
+// Under angry= of her Health she blanches and all her horns stand up: the ripples run both ways round at once and cross, three shells go out
+// and all come back, a second arm comes down to sweep across from the first, and in the Thicket two arms fall on every beat.
 // Beaten, she is well again, and lives by her heap for the rest of the run (shellwarden-life.js).
 //
 // Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over STAND, blended in from whatever she was doing. None of it is worn
@@ -220,7 +220,7 @@ export class Shellwarden {
   // asleep on her spot, or on her way back to it
   alone(dt) {
     if (this.move === 'asleep') { this.halt(dt); if (this.t >= this.secs) this.t -= this.secs; return; }
-    if (this.move !== 'stand') { this.unfeel(); this.play('stand', 9e9, {}); }
+    if (this.move !== 'stand') { this.unfeel(); this.knot = false; this.arms.loose(); this.play('stand', 9e9, {}); }   // (her arms may be stuck or knotted: nothing cancels that, it is no attack)
     const d = this.crawl(0, 0, STROLL, dt); this.turnTo(this.face, 2, dt);
     if (d < 0.02 && abs(wrap(this.face - this.yaw)) < 0.06) { this.unfeel(); this.play('asleep', ASLEEP.secs, ASLEEP.keys); this.fade = 1.4; }
   }
