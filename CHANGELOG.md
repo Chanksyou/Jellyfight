@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1406 reworks the Wickmother so her body does the work. She is a quarter bigger and wears the bright marks of a fire salamander, so she stands out from the dark ground and from her own flames. Her breath is now one stream of fire that pours out of her mouth and swings across the cone with her head, one way and then the other; it burns you only where it passes, and lasts 0.62 s instead of 0.4. Her tail beats run through her whole body from head to tail, her squares are bright only round you, and their flames no longer stand between you and her. Her ring goes up as a whirl of flames that lean the way she ran.
+
 v1405 gives every bug in the jungle, bog, Salt Flats and Morrow Sands a shadow of its own shape, thrown the way the moon or the dawn throws it: crisp at the feet and softer further out, and it turns as the bug turns. Before, each was a soft round patch. Looks only.
 
 v1404 the Nightmantle shuts you in: it swims round and round you with one wing out of the dune, and the sand stands up behind it in a wall too high to jump that closes in on you. The way out is ahead of its jaws, and once it is hurt it turns about half way; stay, and the wall falls and it comes up through the middle, jaws first. Its furrows, folds, leaps, constellation and daybreak now come down where you are going, with every other blow where you are, so running in a circle no longer gets past them. Before it is hurt it folds twice; hurt, it folds three times and leaps up to three times. Shots down its mouth no longer do more damage.
