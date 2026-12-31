@@ -237,7 +237,7 @@ elite "barrowback" name="The Barrowback" icon="🐢" hp=495 aggro=1.2 angry=0.65
 //   abreast: closer than near=, in front (or close anywhere, right after a shake). rows= rows (angryRows=) of its reflection run right across its ground, one hound
 //            in every lane= m but the gap's. In beats: the first comes up warn= in, one every every= after (angryEvery=), and from= after it comes up it is where you
 //            stood, at speed= m/s. The gap moves step= lanes a row (angryStep=). Each hound hits in width= of its lane, depth= m long and height= tall: no
-//            jump clears it. settle= beats after the last row, it is done
+//            jump clears it. It runs with them itself, in each row's gap (`lead`). settle= beats after the last row, it is done
 //   shake:   close, but not in front (or in front, right after the rows). For windup= s it winds up, then shakes out waves= rings of salt beads (angryWaves=), every= s
 //            apart: outers= domes outer= m out, then inners= inner= m out. Each dome is radius= wide, height= tall, and shows tell= s
 // settle= is how long each takes to come to rest, rest= the breath before the next

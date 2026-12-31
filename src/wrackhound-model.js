@@ -28,6 +28,7 @@ export const REST = {
   bend: 0, arch: 0, sway: 0, puff: 0,                                 // its spine: bent aside (+ toward its left), rounded up (- stretched hollow), its hips rolled under it (its chest the other way); its ribs filled
   neck: 0, nyaw: 0, hyaw: 0, hp: 0, htilt: 0,                         // the neck lifted over its low-slung carriage; neck and head turned; the head nodding (+ up), cocked
   jaw: 0.05, ears: 0, flick: 0, eye: 1, snarl: 0, mane: 0.3,          // mouth open; ears pricked (0) to flat back (1), one of them flicked (+ left, - right); eyes open; its lip up off its teeth, its muzzle in folds; the mane lying (0) to bristling (1)
+  whip: 0, wave: 0,                                                   // one hard throw of its coat, and how far down it that has got: at its nose (0), its shoulders (0.3), its hips (0.65), the tip of its tail (1)
   shake: 0, splay: 0, lie: 0, paddle: 0, squash: 0,                   // shaking its coat out like a wet dog; legs slid out flat from under it; lying down, paws before it; its legs scrabbling as it is down; squashed (- stretched)
   ty: 0, tl: 0, run: 0, gait: 0,                                      // the tail swung aside, lifted; how much its legs gallop, and where in the stride they are
 };
@@ -376,23 +377,23 @@ export class WrackhoundModel {
     const sy = sin(o.yaw), cy = cos(o.yaw), y0 = this.ground(o.x + sy * 0.09, o.z + cy * 0.09), y1 = this.ground(o.x - sy * 0.12, o.z - cy * 0.12), s0 = this.ground(o.x + cy * 0.05, o.z - sy * 0.05), s1 = this.ground(o.x - cy * 0.05, o.z + sy * 0.05);
     const floorY = (y0 * 0.12 + y1 * 0.09) / 0.21, slope = clamp(atan((y0 - y1) / 0.21), -0.5, 0.5), lean = clamp(atan((s0 - s1) / 0.1), -0.3, 0.3);
     const sp = clamp(o.splay), li = clamp(o.lie), sq = o.squash, arch = o.arch + run * 0.52 * G(0.95), pitch = o.pitch + run * 0.15 * G(0.24), y = o.y + run * (0.020 * G(0.95) - 0.012) - sp * 0.112 - li * 0.104 - sq * 0.012 + o.puff * 0.0016;
-    const wob = (lag, k) => (lag < 0.8 ? o : lag < 2 ? o2 : o3).shake * k * sin(t * 31 - lag);   // the shake runs down it from its head to its hips: it starts there, and is gone from there, first
+    const at_ = (lag) => o.whip * exp(-(((lag / 3.8 - o.wave) / 0.3) ** 2)), wob = (lag, k) => (lag < 0.8 ? o : lag < 2 ? o2 : o3).shake * k * sin(t * 31 - lag) + 1.6 * k * at_(lag) * sin(t * 27 - lag), snake = (lag) => 0.5 * at_(lag) * cos(t * 27 - lag);   // the shake runs down it from its head to its hips: it starts there, and is gone from there, first. A throw is one place in it, going down it
     const C = this.C; C[0] = H.x + o.x; C[1] = floorY + STAND_H + y; C[2] = H.z + o.z;
     mul(yawed(o.yaw, _y), lifted(pitch + slope, _p), _t); mul(_t, rolled(o.roll + lean * (1 - 0.4 * sp), _r), this.Rt);
     // the spine: the loin in the middle, the hips and the chest each turned off it
     const loin = J[at.loin], hips = J[at.pelvis], chest = J[at.chest], P = B.pivot;
     onto(this.Rt, 0, 0, wob(1.5, 0.36), loin.R); spin(loin.R, P[at.loin][0], P[at.loin][1] - STAND_H, P[at.loin][2], C, loin.at);
-    onto(loin.R, -o.bend * 0.5, arch * 0.62, o.sway + wob(2.3, 0.40), this.hang(at.pelvis, at.loin).R);
-    onto(loin.R, o.bend * 0.5, -arch * 0.45, -o.sway * 0.6 + wob(0.9, 0.40), this.hang(at.chest, at.loin).R);
+    onto(loin.R, -o.bend * 0.5 + snake(2.3), arch * 0.62, o.sway + wob(2.3, 0.40), this.hang(at.pelvis, at.loin).R);
+    onto(loin.R, o.bend * 0.5 + snake(0.9), -arch * 0.45, -o.sway * 0.6 + wob(0.9, 0.40), this.hang(at.chest, at.loin).R);
     // neck and head: they give way to the spine's rise and fall, so the head goes level while it runs
     const level = arch * 0.40 - (pitch + slope) * 0.55, nk = o2.neck, bob = run * 0.10 * G(0.40);
     onto(chest.R, o2.nyaw * 0.45, nk * 0.40 + level * 0.4 + run * 0.10, wob(0.5, 0.25), this.hang(at.neck, at.chest).R);
     onto(J[at.neck].R, o2.nyaw * 0.55 + o2.hyaw * 0.25, nk * 0.45 + level * 0.3 + bob, wob(0.2, 0.35), this.hang(at.nape, at.neck).R);
-    onto(J[at.nape].R, o2.hyaw * 0.75, o2.hp - nk * 0.55 + level * 0.3 + run * 0.12 - bob * 0.8 + max(0, o.jaw) * 0.10, o2.htilt + wob(0, 0.75), this.hang(at.head, at.nape).R);
+    onto(J[at.nape].R, o2.hyaw * 0.75 + snake(0), o2.hp - nk * 0.55 + level * 0.3 + run * 0.12 - bob * 0.8 + max(0, o.jaw) * 0.10, o2.htilt + wob(0, 0.75), this.hang(at.head, at.nape).R);
     onto(J[at.head].R, 0, B.mouth - 0.045 - clamp(o.jaw) * 0.80, 0, this.hang(at.jaw, at.head).R);
     for (let q = 0; q < 2; q++) { const s = q ? -1 : 1, f = clamp(o.flick * s), back = loose ? loose[q].at : clamp(o.ears + run * 0.75) * 0.95; onto(J[at.head].R, -s * back * 0.35 - s * f * 0.5 + wob(2.6 + s, 0.6), back + o.shake * 0.25 + f * 0.25, -s * back * 0.10 + (loose ? loose[2].at : 0) + wob(2.2, 1.0), this.hang(q ? at.earR : at.earL, at.head).R); }
     // the tail: hung from its hips, dragging behind what they do
-    for (let i = 0, up = at.pelvis; i < 3; i++) { const b = at.tail0 + i, side = loose ? loose[3 + i].at : 0, lift = loose ? loose[6 + i].at : 0.75 * TAIL_UP[i]; onto(J[up].R, -side, -lift + (i ? 0 : -0.62 * arch * 0.4), wob(3 + i * 0.6, 0.45), this.hang(b, up).R); up = b; }
+    for (let i = 0, up = at.pelvis; i < 3; i++) { const b = at.tail0 + i, side = loose ? loose[3 + i].at : 0, lift = loose ? loose[6 + i].at : 0.75 * TAIL_UP[i]; onto(J[up].R, -side + snake(3 + i * 0.4) * 1.6, -lift + (i ? 0 : -0.62 * arch * 0.4), wob(3 + i * 0.6, 0.45), this.hang(b, up).R); up = b; }
     // the legs
     for (let i = 0; i < 4; i++) this.leg(i, o, feet[i], run, g, sp, li, t);
     // into the shader: a point p goes to R (p - joint) + where the joint is now; squashed or stretched as it lands
@@ -449,7 +450,7 @@ export class WrackhoundModel {
     this.t += dt;
     const o = this.pose, t = this.t, U = this.uniforms, S = this.sway;
     if (dt > 0 || this.past[this.head].t < t) { if (t - this.past[this.head].t > 0.008) this.head = (this.head + 1) % HIST; const p = this.past[this.head]; p.t = t; for (let q = 0; q < CH.length; q++) p[CH[q]] = o[CH[q]]; }
-    U.uSick.value = this.sick; U.uLine.value = this.line; U.uHope.value = this.hope; U.uRage.value = this.rage; U.uLid.value = clamp(o.eye, 0, 1.3); U.uMane.value = o.mane; U.uSnarl.value = clamp(o.snarl);
+    U.uSick.value = this.sick; U.uLine.value = this.line; U.uHope.value = this.hope; U.uRage.value = this.rage; U.uLid.value = clamp(o.eye, 0, 1.3); this.fling = o.whip * exp(-(((o.wave - 0.32) / 0.3) ** 2)); U.uMane.value = o.mane + 0.7 * this.fling; U.uSnarl.value = clamp(o.snarl);
     this.flop(o, dt);                                                  // (while the bones still stand as it last stood)
     // the loose ones first: they and it share the same bones to work with
     for (let i = 0; i < GHOSTS; i++) {
@@ -458,7 +459,7 @@ export class WrackhoundModel {
       M.U.uGround.value = this.solve(q, q, q, this.feet, M.U.uBones.value, t); M.U.uLift.value = clamp(g.k); M.U.uMane.value = 0.5; M.U.uSwing.value.set(-sin(g.yaw), 0.2, -cos(g.yaw)).multiplyScalar(0.02);
     }
     { const K = this.pack, { mesh, M } = K; if ((mesh.visible = K.n > 0)) {   // up on its hind legs and leaping, one bound a beat
-      const q = this.ghost, k = K.beat - floor(K.beat), hop = sin(PI * k), H = this.home, a = mesh.geometry.attributes.aAt; Object.assign(q, REST, { x: K.x, z: K.z, yaw: K.yaw, gait: K.beat + 0.3, run: 0.8, jaw: 0.95, snarl: 1, pitch: 0.72 + 0.16 * hop, y: 0.05 + 0.07 * hop, arch: -0.25 + 0.35 * k, neck: 0.1, hp: -0.55, ears: 0.3 });
+      const q = this.ghost, k = K.beat - floor(K.beat), hop = sin(PI * k), H = this.home, a = mesh.geometry.attributes.aAt; Object.assign(q, REST, { x: K.x, z: K.z, yaw: K.yaw, gait: K.beat + 0.3, run: 0.8, jaw: 0.95, snarl: 1, pitch: 0.42 + 0.2 * hop, y: 0.05 + 0.07 * hop, arch: -0.25 + 0.35 * k, neck: 0.1, hp: -0.55, ears: 0.3 });
       const g = M.uGround.value = this.solve(q, q, q, this.feet, M.uBones.value, t); M.uFrom.value.set(H.x + K.x, g, H.z + K.z);
       for (let i = 0; i < K.n; i++) a.setXYZ(i, a.getX(i) - K.x, a.getY(i) - g, a.getZ(i) - K.z); a.clearUpdateRanges(); a.addUpdateRange(0, K.n * 4); a.needsUpdate = true; mesh.geometry.instanceCount = K.n; K.n = 0;
     } }
@@ -471,7 +472,8 @@ export class WrackhoundModel {
       for (let k = 0; k < n; k++) { const s = 1 - exp(-20 * e); this.goes.x += (vx - this.goes.x) * s; this.goes.y += (vy - this.goes.y) * s; this.goes.z += (vz - this.goes.z) * s; V.x += ((-this.goes.x * 0.022 - S.x) * 260 - V.x * 17) * e; V.y += ((-this.goes.y * 0.022 - S.y) * 260 - V.y * 17) * e; V.z += ((-this.goes.z * 0.022 - S.z) * 260 - V.z * 17) * e; S.addScaledVector(V, e); }
       S.clampLength(0, 0.04);
     }
-    { const k = o.shake * 0.034, a = sin(t * 31 - 1.4), R = this.Rt; U.uSwing.value.set(S.x + R[0] * k * a, S.y + abs(a) * k * 0.6, S.z + R[6] * k * a); }
+    { const f = this.fling, k = o.shake * 0.034 + f * 0.062, a = sin(t * (f > 0.05 ? 27 : 31) - 1.4), R = this.Rt;   // (as a throw goes through its shoulders the whole mane flies, from one side to the other)
+      U.uSwing.value.set(S.x + R[0] * k * a, S.y + abs(a) * k * 0.6, S.z + R[6] * k * a); }
     // where its parts are, for its fight
     const J = this.J, { at, B } = this, on = (b, x, y, z, to) => { spin(J[b].R, x - B.pivot[b][0], y - B.pivot[b][1], z - B.pivot[b][2], J[b].at, _q); return to.set(_q[0], _q[1], _q[2]); };
     on(at.head, 0, 0.205, 0.205, this.headAt); on(at.head, 0, 0.150, 0.290, this.mouth); on(at.jaw, 0, 0.125, 0.262, _m); this.mouth.lerp(_m, 0.5); on(at.chest, 0, 0.175, 0.075, this.chest); on(at.chest, 0, 0.262, 0.01, this.backAt); this.muzzleDir.subVectors(this.mouth, this.headAt).normalize();
