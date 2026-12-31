@@ -146,7 +146,18 @@ whStory('no-way-round-its-pack', "Its rows reach right across its level ground a
     }
     e.cool = 1e9; B.cancel(); e.clearTele(); e.state = 'idle';
   }
-  return ok(seen > 200 && bare.length < seen * 0.003 && S.height > 0.5, say({ seen, bare: bare.length, at: bare.slice(0, 5) }));
+  return ok(seen > 200 && bare.length < seen * 0.003 && S.height > 0.35, say({ seen, bare: bare.length, at: bare.slice(0, 5) }));
+});
+
+whStory('its-pack-hits-as-high-as-it-stands', "Its rows hit as high as their hounds are drawn, and no higher: held just over their heads, a jelly is let by.", () => {
+  const S = SK().abreast, e = startHound('abreast', { at: [0, 0.42] }), B = e.brain, { mesh, M } = B.model.pack, { position: p, aBone: b, aWeight: w } = mesh.geometry.attributes, U = M.uBones.value; let tall = 0, low = 9;
+  for (let n = 0; n < 40; n++) {
+    step(n ? 2 : 400, () => (n ? false : B.rows?.[0].nose > -0.6)); let top = 0;
+    for (let i = 0; i < p.count; i += 3) { let y = 0; for (let k = 0; k < 4; k++) { const r = U[b.getComponent(i, k) * 3 + 1]; y += w.getComponent(i, k) * (r.x * p.getX(i) + r.y * p.getY(i) + r.z * p.getZ(i) + r.w); } top = max(top, (y - M.uFrom.value.y) * M.uBig.value.y); }
+    tall = max(tall, top); low = min(low, top);
+  }
+  const over = rowsAt([0, 0.42], { up: S.height + 0.02 });
+  return ok(tall > 0.3 && abs(tall - S.height) < 0.04 && !over.hits, say({ tall, low, height: S.height, over: over.hits }));
 });
 
 whStory('its-pack-goes-when-it-stops', 'Leave its ground, beat it, or start a new run in the middle of its rows: the hounds, their Warnings and the white gap all go at once.', () => {

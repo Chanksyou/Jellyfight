@@ -377,7 +377,7 @@ export class WrackhoundModel {
     const sy = sin(o.yaw), cy = cos(o.yaw), y0 = this.ground(o.x + sy * 0.09, o.z + cy * 0.09), y1 = this.ground(o.x - sy * 0.12, o.z - cy * 0.12), s0 = this.ground(o.x + cy * 0.05, o.z - sy * 0.05), s1 = this.ground(o.x - cy * 0.05, o.z + sy * 0.05);
     const floorY = (y0 * 0.12 + y1 * 0.09) / 0.21, slope = clamp(atan((y0 - y1) / 0.21), -0.5, 0.5), lean = clamp(atan((s0 - s1) / 0.1), -0.3, 0.3);
     const sp = clamp(o.splay), li = clamp(o.lie), sq = o.squash, arch = o.arch + run * 0.52 * G(0.95), pitch = o.pitch + run * 0.15 * G(0.24), y = o.y + run * (0.020 * G(0.95) - 0.012) - sp * 0.112 - li * 0.104 - sq * 0.012 + o.puff * 0.0016;
-    const at_ = (lag) => o.whip * exp(-(((lag / 3.8 - o.wave) / 0.3) ** 2)), wob = (lag, k) => (lag < 0.8 ? o : lag < 2 ? o2 : o3).shake * k * sin(t * 31 - lag) + 1.6 * k * at_(lag) * sin(t * 27 - lag), snake = (lag) => 0.5 * at_(lag) * cos(t * 27 - lag);   // the shake runs down it from its head to its hips: it starts there, and is gone from there, first. A throw is one place in it, going down it
+    const at_ = (lag) => o.whip * exp(-(((lag / 3.8 - o.wave) / 0.3) ** 2)), wob = (lag, k, throwing = k) => (lag < 0.8 ? o : lag < 2 ? o2 : o3).shake * k * sin(t * 31 - lag) + 1.6 * throwing * at_(lag) * sin(t * 27 - lag), snake = (lag) => 0.5 * at_(lag) * cos(t * 27 - lag);   // the shake runs down it from its head to its hips: it starts there, and is gone from there, first. A throw is one place in it, going down it
     const C = this.C; C[0] = H.x + o.x; C[1] = floorY + STAND_H + y; C[2] = H.z + o.z;
     mul(yawed(o.yaw, _y), lifted(pitch + slope, _p), _t); mul(_t, rolled(o.roll + lean * (1 - 0.4 * sp), _r), this.Rt);
     // the spine: the loin in the middle, the hips and the chest each turned off it
@@ -389,7 +389,7 @@ export class WrackhoundModel {
     const level = arch * 0.40 - (pitch + slope) * 0.55, nk = o2.neck, bob = run * 0.10 * G(0.40);
     onto(chest.R, o2.nyaw * 0.45, nk * 0.40 + level * 0.4 + run * 0.10, wob(0.5, 0.25), this.hang(at.neck, at.chest).R);
     onto(J[at.neck].R, o2.nyaw * 0.55 + o2.hyaw * 0.25, nk * 0.45 + level * 0.3 + bob, wob(0.2, 0.35), this.hang(at.nape, at.neck).R);
-    onto(J[at.nape].R, o2.hyaw * 0.75 + snake(0), o2.hp - nk * 0.55 + level * 0.3 + run * 0.12 - bob * 0.8 + max(0, o.jaw) * 0.10, o2.htilt + wob(0, 0.75), this.hang(at.head, at.nape).R);
+    onto(J[at.nape].R, o2.hyaw * 0.75 + snake(0), o2.hp - nk * 0.55 + level * 0.3 + run * 0.12 - bob * 0.8 + max(0, o.jaw) * 0.10, o2.htilt + wob(0, 0.75, 0.3), this.hang(at.head, at.nape).R);
     onto(J[at.head].R, 0, B.mouth - 0.045 - clamp(o.jaw) * 0.80, 0, this.hang(at.jaw, at.head).R);
     for (let q = 0; q < 2; q++) { const s = q ? -1 : 1, f = clamp(o.flick * s), back = loose ? loose[q].at : clamp(o.ears + run * 0.75) * 0.95; onto(J[at.head].R, -s * back * 0.35 - s * f * 0.5 + wob(2.6 + s, 0.6), back + o.shake * 0.25 + f * 0.25, -s * back * 0.10 + (loose ? loose[2].at : 0) + wob(2.2, 1.0), this.hang(q ? at.earR : at.earL, at.head).R); }
     // the tail: hung from its hips, dragging behind what they do

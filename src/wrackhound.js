@@ -430,7 +430,7 @@ export class Wrackhound {
     if (L.i !== i) { L.i = i; L.spring = i ? 1 : 0; if (i) { sfx.wrackScrabble(); this.splash(this.x, this.z, 6, 0.5); } }
     const o = T.lanes[r.gap].o, along = 0.16 * smooth(0, 0.55, u), most = side < 0.45 ? mine - 0.4 : 9, to = min(L.s + along, most), x = T.x + T.dx * to + T.dz * o, z = T.z + T.dz * to - T.dx * o, dx = x - this.x, dz = z - this.z, d = hypot(dx, dz);
     const v = min(d / max(dt, 1e-5), min(0.95, d * 9 + 0.05)); if (d > 1e-4 && dt > 0) { const X = this.x + dx / d * v * dt, Z = this.z + dz / d * v * dt; if (this.firm(X, Z, 0.12)) { this.x = X; this.z = Z; } }
-    const moves = smooth(0.12, 0.4, v); this.run = moves > this.run ? min(moves, this.run + dt * 12) : this.run; this.gait += v * dt / STRIDE + (moves > 0.1 ? dt * 0.8 : 0);
+    const moves = smooth(0.12, 0.4, v); this.run = moves > this.run ? min(moves, this.run + dt * 12) : this.run; this.gait += (v * dt / STRIDE + (moves > 0.1 ? dt * 0.8 : 0)) * (dx * sin(this.yaw) + dz * cos(this.yaw) < -0.5 * d ? -1 : 1);   // (backing off, its legs go backwards)
     this.turnTo(T.yaw + clamp((dx * T.dz - dz * T.dx) * 3, -0.75, 0.75) * moves, 12, dt, 7);
     if (L.spring && this.run < 0.35 && u > -0.12) { L.spring = 0; this.brake = 0.6; this.bounce(2); this.quake(this.x, this.z, 0.7); this.splash(this.x, this.z, 5, 0.4); }
   }
