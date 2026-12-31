@@ -27,7 +27,7 @@ import { hook, reportError, reportDied, fatal } from '../errors.js';
 import { loadN8AO } from '../graphics.js';
 import { markMoved } from '../static-batch.js';
 import { Batcher } from '../batch.js';
-import { G, V, evolve, fresh, near, ok, setupFight, spawn, startController, startVacuum, step, story, phone, stub, tp } from './kit.js';
+import { G, V, evolve, fresh, near, ok, setupFight, spawn, startController, startVacuum, step, story, phone, stub, tp, until } from './kit.js';
 
 story('engine/field-numbers-ride-the-summary', {
   about: 'A played act\'s summary carries the frame numbers (median and slowest-5% frame, share of slow frames, lowest pixel ratio, tier, cap, screen) and the Settings picks, only after enough frames to mean something, and a dev run sends none.',
@@ -1481,7 +1481,7 @@ const changeNameStory = {
     let mine = { name: 'Old Jelly', score: 1200, at: 10, body: 'moon' };
     const modal = () => document.querySelector('.jf-modal');
     const press = text => [...modal().querySelectorAll('button')].find(b => b.textContent.includes(text))?.click();
-    const tick = () => new Promise(resolve => setTimeout(resolve, 30));
+    const shows = (text) => until(() => new RegExp(text).test(modal()?.textContent));   // (an answer can take longer than any set wait on a busy machine)
     try {
       delete window.claude;
       window.fetch = async (url, options) => {
@@ -1496,17 +1496,17 @@ const changeNameStory = {
       };
       const board = run.board = new Leaderboard(); await board.ready;
       run.t = run.duration; run.endRun('Finished', '', 'Again');   // the whole night: a score above the board's 1,200
-      press('Leaderboard'); await tick();
+      press('Leaderboard'); await shows('Change name');
       press('Change name');
-      modal().querySelector('input[name="player"]').value = 'Taken'; press('Save name'); await tick();
-      const refused = /already in use/.test(modal().textContent) && board.mine.name === 'Old Jelly';
-      modal().querySelector('input[name="player"]').value = 'New Jelly'; press('Save name'); await tick();
-      const renamed = board.mine.name === 'New Jelly' && board.mine.score === 1200 && board.mine.at === 10
-        && localStorage.getItem('jellyrun.name') === 'New Jelly' && /New Jelly/.test(modal().textContent);
-      press('Back'); await tick();
-      const remembered = modal().querySelector('input[name="player"]')?.value === 'New Jelly';
-      press('Leaderboard'); await tick(); press('Change name'); press('Cancel'); await tick();
-      return ok(refused && renamed && remembered && /Leaderboard/.test(modal().textContent), { refused, renamed, remembered });
+      modal().querySelector('input[name="player"]').value = 'Taken'; press('Save name');
+      const refused = await shows('already in use') && board.mine.name === 'Old Jelly';
+      modal().querySelector('input[name="player"]').value = 'New Jelly'; press('Save name');
+      const renamed = await shows('Leaderboard') && await shows('New Jelly') && board.mine.name === 'New Jelly' && board.mine.score === 1200 && board.mine.at === 10
+        && localStorage.getItem('jellyrun.name') === 'New Jelly';
+      press('Back');
+      const remembered = await until(() => modal().querySelector('input[name="player"]')?.value === 'New Jelly');
+      press('Leaderboard'); await shows('Change name'); press('Change name'); press('Cancel');
+      return ok(refused && renamed && remembered && await shows('Leaderboard'), { refused, renamed, remembered });
     } finally {
       run.board.onChange = null; run.endView = null; run.board = realBoard;
       window.fetch = realFetch;
