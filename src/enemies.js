@@ -1808,10 +1808,16 @@ export class Enemies {
     if (e.up) return out.set(0, 0.8 * k, -2 * k).applyQuaternion(e.root.quaternion).add(e.pos);   // (on open hills its body tilts)
     return out.set(e.pos.x - Math.sin(a) * k * 2, e.pos.y + k * 0.8, e.pos.z - Math.cos(a) * k * 2);
   }
-  // one gout of the hose, out of its tail toward `a`, level with the ground it goes over
+  // where a hose must reach up to, when you stand on a rock: { y, d (m from it) }, or null when you are on the ground
+  hoseUp(e, c) {
+    const top = this.crawl ? this.groundUnder(c.pc) : null; if (top === null || top < this.crawl.land(c.pc.x, c.pc.z) + 0.05) return null;
+    return { y: top + c.pc.y - c.foot.y + 0.01, d: Math.max(0.12, c.flat) };
+  }
+  // one gout of the hose, out of its tail toward `a`, level with the ground it goes over, or rising to the top of the rock you stood on
   hoseShot(e, a, p) {
     const from = this.boilTail(e, S.away), far = p.speed * p.life, x = from.x + Math.sin(a) * far, z = from.z + Math.cos(a) * far;
     const half = this.landAt((from.x + x) / 2, (from.z + z) / 2, e.pos.y), end = this.landAt(x, z, e.pos.y), to = S.want.set(x, Math.max(end, 2 * half - from.y + 0.03) + 0.055, z);
+    if (e.hoseUp) to.y = Math.max(to.y, from.y + (e.hoseUp.y - from.y) * far / Math.max(0.1, e.hoseUp.d - e.mesh.scale.x * 2));
     this.boilShots.fire(from, to, p, e.mesh.userData.throws, e.hoseHit, e.id, e.type, e.hoseN);
     this.shotRecoil(e, Math.sin(a), Math.cos(a), 0.07, 0.14);
   }
@@ -1821,12 +1827,12 @@ export class Enemies {
   // one frame of a swing, from angle `was` to where it lies now: true if it caught you. It drags the salt along with it
   tickSweep(e, c, p, was, done) {
     const from = e.emergeAt || e.pos, foot = c.realFoot || c.foot, len = e.whipReach, a = e.tickA, dx = foot.x - from.x, dz = foot.z - from.z, d = Math.hypot(dx, dz), pad = (this.playerRadius || 0.03) + p.width;
-    const tip = S.spot.set(from.x + Math.sin(a) * len, 0, from.z + Math.cos(a) * len); tip.y = this.landAt(tip.x, tip.z, e.pos.y) + 0.006; const at = tip.clone();
+    const tip = S.spot.set(from.x + Math.sin(a) * len, 0, from.z + Math.cos(a) * len); tip.y = this.landAt(tip.x, tip.z, e.pos.y) + 0.006; const at = tip;
     if ((this.frame & 1) === 0) { const q = this.frame * 2.4, r = 0.018; this.fx.puff(S.o.set(at.x + Math.cos(q) * r, at.y + 0.006 * (1 + Math.sin(q * 1.7)), at.z + Math.sin(q) * r), LOOK.color('tick-dust', '#d8c8c0'), 0.026 + 0.012 * Math.sin(q * 3.1), 0.45, 0.3); }
     if ((this.frame + e.id) % 5 === 0) this.fx.burst(at, LOOK.list('tick-salt', ['#fbf6f2', '#e4d4dc', '#b8a0ac']), 2, 0.003, 0.22, at.y);
     if (done || d > len + pad) return false;
     const wrap = (q) => Math.atan2(Math.sin(q), Math.cos(q)), mid = (was + a) / 2, reach = Math.abs(wrap(a - was)) / 2 + Math.asin(Math.min(1, pad / Math.max(pad, d)));
-    if (Math.abs(wrap(Math.atan2(dx, dz) - mid)) > reach || foot.y > Math.max(e.pos.y, this.landAt(foot.x, foot.z, e.pos.y)) + p.high) return false;
+    if (Math.abs(wrap(Math.atan2(dx, dz) - mid)) > reach || foot.y > this.landAt(foot.x, foot.z, e.pos.y) + p.high) return false;
     this.fx.impact((c.realPc || c.pc).clone(), hostile('worm'), 0.02, 10);
     bus.emit('damage_taken', { targetId: PLAYER, amount: p.dmg, source: e.type, from: e.id });
     return true;

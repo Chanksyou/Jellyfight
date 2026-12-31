@@ -22,11 +22,32 @@ function dry() {
   return (spot = all.sort((a, b) => a.rough - b.rough).find(open));
 }
 // you on that spot and one of the bugs beside you, a moment from its attack
-function meet(id, dx, dz, up, over = {}) {
+function meet(id, dx, dz, up, over = {}, d = dry()) {
   fresh({ hurt: true, elites: false, bubbles: false, lash: false });
-  const L = shore().land, d = dry(); tp(d.x, L.at(d.x, d.z) + 0.01, d.z, 0); G().player.velocity.set(0, 0, 0); step(2);
+  const L = shore().land; tp(d.x, L.at(d.x, d.z) + 0.01, d.z, 0); G().player.velocity.set(0, 0, 0); step(2);
   const e = G().enemies.spawn(id, V(d.x + dx, L.at(d.x + dx, d.z + dz) + up, d.z + dz)); step(1);
   return Object.assign(e, over);
+}
+// open ground that falls away evenly toward +z, over 6 cm in the first 15: from { x, z }, `fall` m
+function slope() {
+  const L = shore().land, { world } = G();
+  for (let x = -2.4; x <= 2.4; x += 0.1) for (let z = -2.4; z <= 2.4; z += 0.1) {
+    const y = L.at(x, z), fall = y - L.at(x, z + 0.15), wet = [0, 0.15, 0.4].some((k) => L.water(x, z + k) > 0);
+    if (wet || fall < 0.06 || fall > 0.11 || Math.abs(y - L.at(x, z + 0.075) - fall / 2) > 0.01) continue;
+    world.focus(V(x, y, z), 1); let clear = true;
+    for (let i = 0; i < 25 && clear; i++) { const p = V(x + (i % 5 - 2) * 0.12, 0, z + Math.floor(i / 5) * 0.09), g = L.at(p.x, p.z), top = world.groundBelow(p.setY(g + 0.6)); clear = top !== null && top - g < 0.02; }
+    if (clear) return { x, z: z + 0.15, fall };
+  }
+  return null;
+}
+// a flat rock top 15 to 32 cm over the ground, with open ground 0.4 m from it toward (dx, dz)
+function rockTop() {
+  const L = shore().land, { world } = G(), over = (x, z) => { const g = L.at(x, z), y = world.groundBelow(V(x, g + 0.6, z)); return y === null ? 0 : y - g; };
+  for (let x = -3; x <= 3; x += 0.06) for (let z = -3; z <= 3; z += 0.06) {
+    world.focus(V(x, L.at(x, z), z), 1); const o = over(x, z); if (o < 0.15 || o > 0.32 || [[0.04, 0], [-0.04, 0], [0, 0.04], [0, -0.04]].some(([a, b]) => Math.abs(over(x + a, z + b) - o) > 0.05)) continue;
+    for (let i = 0; i < 8; i++) { const dx = Math.sin(i * Math.PI / 4) * 0.4, dz = Math.cos(i * Math.PI / 4) * 0.4; if ([0.7, 0.85, 1, 1.15].every((k) => over(x + dx * k, z + dz * k) < 0.02) && L.water(x + dx, z + dz) <= 0) return { x, z, y: L.at(x, z) + o, over: +o.toFixed(2), dx, dz }; }
+  }
+  return null;
 }
 const aside = (dx, dz) => { const P = G().player.position, x = P.x + dx, z = P.z + dz; tp(x, shore().land.at(x, z) + 0.01, z); };
 const took = (log, id) => log.filter((d) => d.targetId === PLAYER && d.source === id).map((d) => d.amount);
@@ -93,8 +114,9 @@ story('shore/a-bee-flys-darts-are-outswum', {
 });
 
 // a bombardier hoses at you; act(e, s since the first shot) may move you
-function hose(act = null) {
-  const e = meet('beetle', 0, -0.4, 0.02, { hoseCd: 0.1 }), { enemies, player } = G(), B = enemies.boilShots, log = record('damage_taken'), shoved = record('knockback');
+function hose(act = null, on = null) {
+  const e = on ? meet('beetle', on.dx, on.dz, 0.02, { hoseCd: 0.1 }, on) : meet('beetle', 0, -0.4, 0.02, { hoseCd: 0.1 }); if (on) { tp(on.x, on.y + 0.01, on.z, 0); G().player.position.y = on.y + 0.01; }
+  const { enemies, player } = G(), B = enemies.boilShots, log = record('damage_taken'), shoved = record('knockback');
   const out = { shots: 0, from: 0, to: 0, warned: 0, turned: 9, spent: 0, most: 0 }, mid = () => yaw(e, player.position); let t = -1, m = 0, first = null, last = 0, fired = 0;
   const done = step(60 * 7, () => {
     if (e.state === 'charge' && e.stateT > 1) m = mid();
@@ -109,13 +131,14 @@ function hose(act = null) {
   return { ...out, sweep: Math.abs(turn(last, first ?? 0)), done, hits: took(log, 'beetle').join(), shoved: shoved.filter((k) => k.targetId === PLAYER).length, face: Math.cos(e.root.rotation.y - mid()) };
 }
 story('words/hose', {
-  about: 'hose: a Bombardier beetle turns its back on you, swings its tail out to one side and hoses nine boiling shots right across to the other. Stand there and one of them hurts you, for 5, with a shove, and the rest only splash you. Swim round it ahead of the sweep and they all miss. Nothing is marked on the ground. Spent, it stands a moment, then comes round to look at you.',
+  about: 'hose: a Bombardier beetle turns its back on you, swings its tail out to one side and hoses nine boiling shots right across to the other. Stand there and one of them hurts you, for 5, with a shove, and the rest only splash you, up on a rock too. Swim round it ahead of the sweep and they all miss. Nothing is marked on the ground. Spent, it stands a moment, then comes round to look at you.',
   shore: true,
   setup() { meet('beetle', 0, -0.4, 0.02); },
   play() {
     const hit = hose();
     const miss = hose((e, t) => { { const P = G().player.position, a = yaw(e, P) + e.hoseWay * 0.42 / 60 / 0.4, r = Math.hypot(P.x - e.pos.x, P.z - e.pos.z); aside(e.pos.x + Math.sin(a) * r - P.x, e.pos.z + Math.cos(a) * r - P.z); } });
-    return ok(hit.hits === '5' && hit.shoved === 1 && miss.hits === '' && [hit, miss].every((x) => x.done && x.shots === 9 && x.most > 2 && x.sweep > 1.7 && x.sweep < 2 && Math.abs(x.turned - 0.92) < 0.1 && !x.warned && x.spent > 1) && hit.face > 0.9, { hit, miss });
+    const top = rockTop(), up = top && hose(null, top);
+    return ok(hit.hits === '5' && up?.hits === '5' && hit.shoved === 1 && miss.hits === '' && [hit, miss].every((x) => x.done && x.shots === 9 && x.most > 2 && x.sweep > 1.7 && x.sweep < 2 && Math.abs(x.turned - 0.92) < 0.1 && !x.warned && x.spent > 1) && hit.face > 0.9, { hit, miss, top, up });
   },
 });
 story('shore/a-bombardier-stopped-goes-off-the-boil', {
@@ -160,8 +183,8 @@ story('words/shadow', {
 });
 
 // a salt worm already out of its husk swings at you `far` m away; act(e, n) may move you
-function swings(far, act = null) {
-  const e = meet('worm', 0, -far, 0.02); step(60 * 4, () => e.state === 'approach'); e.tickCd = 0.1;
+function swings(far, act = null, d = dry()) {
+  const e = meet('worm', 0, -far, 0.02, {}, d); step(60 * 4, () => e.state === 'approach'); e.tickCd = 0.1;
   const log = record('damage_taken'), { player } = G(), out = { ticks: 0, warned: 0, gaps: [], reach: [], sides: '' }; let was = '', t = 0, last = 0, n = 0;
   tp(e.emergeAt.x, shore().land.at(e.emergeAt.x, e.emergeAt.z + far) + 0.01, e.emergeAt.z + far); step(1);
   const done = step(60 * 9, () => {
@@ -175,13 +198,14 @@ function swings(far, act = null) {
   return { ...out, done, hits: took(log.filter((d) => !d.touch), 'worm').join() };
 }
 story('words/metronome', {
-  about: 'metronome: a Salt worm lays itself down to one side of you, then swings low from side to side, five times, 0.82 s apart, each swing reaching 6 cm further than the last. Close by, every swing hurts you for 2; further out only the last ones reach you; hop each one and none does. Only its bursting out is marked on the ground.',
+  about: 'metronome: a Salt worm lays itself down to one side of you, then swings low from side to side, five times, 0.82 s apart, each swing reaching 6 cm further than the last. Close by, every swing hurts you for 2; further out only the last ones reach you; hop each one and none does, downhill of it too. Frozen, it hurts nothing. Only its bursting out is marked on the ground.',
   shore: true,
   setup() { meet('worm', 0, -0.16, 0.02); },
   play() {
-    const near = swings(0.15), far = swings(0.35), hop = swings(0.15, (e) => { const { input } = G(), up = (e.state === 'tock' || e.state === 'coil') && e.stateT < 0.03; if (up) input.jumpQueued = true; input.keys = new Set(up || (e.state === 'tick' && e.stateT > 0.24) ? ['Space'] : []); });
+    const near = swings(0.15), far = swings(0.35), hops = (e) => { const { input } = G(), up = (e.state === 'tock' || e.state === 'coil') && e.stateT < 0.03; if (up) input.jumpQueued = true; input.keys = new Set(up || (e.state === 'tick' && e.stateT > 0.24) ? ['Space'] : []); }, hop = swings(0.15, hops), hill = slope(), down = hill && swings(0.15, hops, hill), log = record('damage_taken');
+    const e = meet('worm', 0, -0.15, 0.02), { player } = G(); step(60 * 4, () => e.state === 'approach'); e.tickCd = 0.1; step(60 * 4, () => e.state === 'tock'); aside(0, 0.6); step(60 * 4, () => e.state === 'tick' && e.stateT < 0.2); e.freezeT = 1; step(1); aside(e.emergeAt.x + e.whipDir.x * 0.1 - player.position.x, e.emergeAt.z + e.whipDir.z * 0.1 - player.position.z); player.invuln = 0; log.length = 0; step(30); const frozen = log.filter((q) => !q.touch).length;
     const steady = (x) => x.done && x.ticks === 5 && x.gaps.every((g) => Math.abs(g - 0.82) < 0.04) && (x.sides === '+-+-+' || x.sides === '-+-+-') && !x.warned;
-    return ok([near, far, hop].every(steady) && near.hits.length >= 7 && far.hits.length < near.hits.length && far.hits.length > 0 && hop.hits === '' && near.reach[4] - near.reach[0] > 0.2, { near, far, hop });
+    return ok([near, far, hop, down].every((x) => x && steady(x)) && near.hits.length >= 7 && far.hits.length < near.hits.length && far.hits.length > 0 && hop.hits === '' && down.hits === '' && !frozen && near.reach[4] - near.reach[0] > 0.2, { near, far, hop, hill, down, frozen });
   },
 });
 

@@ -60,7 +60,7 @@ bug "ladybug" in="mire" name="Phantom crane fly" model="phantom" tip="A Phantom 
 }
 
 // --- and the Paleshore's
-// The bee fly hangs and darts as the Dragonfly does. In place of its rotor, one egg that skips over the salt: three small Blasts in a line, and it can only hurt you once
+// The bee fly hangs and darts as the Dragonfly does. In place of its rotor, it stops, points its nose and darts straight through you, three times
 bug "dragonfly" in="shore" name="Bee fly" model="beefly" {
     head-up 0.3
     death-motion "flutter" weight="mid"

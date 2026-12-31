@@ -728,13 +728,13 @@ export const ENEMY_WORDS = {
   },
 
   shadow: {
-    doc: 'Runs in your shadow: within `near` m of you it keeps `behind` m behind you as you swim, at up to `speed` m/s, and holds back the swat listed after it. Stand still for `still` s with it there and it strikes. Swim on for `run` s and it sprints round you, over `round` s, to `ahead` m in front, and strikes at whatever swims into it. Nothing shows on the ground: where it runs, and its rearing up, are the signs. List it after the walking word and before swat.',
+    doc: 'Runs in your shadow: within `near` m of you it keeps `behind` m behind you as you swim, at up to `speed` m/s, and holds back the swat listed after it. Stand still for `still` s with it there and it strikes. Swim on for `run` s and it sprints round you, over `round` s, to `ahead` m in front, and strikes at whatever swims into it. Nothing shows on the ground: where it runs, and its rearing up, are the signs. List it after the walking word and before swat (whose own `every` then counts only while it goes for a decoy).',
     props: { near: 0.7, behind: 0.17, speed: 0.62, still: 0.25, run: 2.6, round: 0.5, ahead: 0.5 },
     make: (_, p) => ({
       init(e) { e.trail = new THREE.Vector3(0, 0, 1); e.trailT = e.stillT = e.roundT = 0; e.roundWay = Math.random() < 0.5 ? -1 : 1; },
       tick(e, c, en) {
         const v = en.player?.velocity, fast = v ? Math.hypot(v.x, v.z) : 0;
-        if (e.state !== 'approach' || !e.grounded || c.lured || c.flat > p.near) { e.trailT = e.stillT = e.roundT = 0; if (e.state === 'approach' && !c.lured) e.swatCd = Math.max(e.swatCd, 0.1); return; }
+        if (e.state !== 'approach' || !e.grounded || c.lured || c.flat > p.near) { e.trailT = e.stillT = e.roundT = 0; if (e.state === 'approach' && !(c.lured && c.flat < p.behind + 0.08)) e.swatCd = Math.max(e.swatCd, 0.1); return; }   // (after a decoy, it bites once it is there)
         const live = c.slow > 0 ? c.dt : 0;
         if (fast > 0.1) { e.trail.lerp(_want.set(v.x / fast, 0, v.z / fast), 1 - Math.exp(-7 * live)); e.stillT = 0; } else e.stillT += live;
         const h = Math.atan2(e.trail.x, e.trail.z);
@@ -847,7 +847,7 @@ export const ENEMY_WORDS = {
   },
 
   'charge-shot': {
-    doc: 'Within `range` m every `every` s or so, stops, turns to you and charges a ball between its jaws for `charge` s (it grows, crackling; the aim locks `lock` of the way through, so stepping aside after that dodges), then fires it at your middle: a Shot `size` m across at `speed` m/s for up to `life` s. It explodes on whatever it meets (you, furniture, the floor, or the end of its flight): a Blast `blast` m round, `dmg` and a `knock` shove to anything of you inside it. It rests `rest` s. Freezing or stunning it breaks the charge off. List it after the walking word. With `boil` it turns its back to you and fires a gout of boiling liquid from its tail instead, down a straight line at the ground where you were when it locked: the line and a circle the size of the Blast fill as it heats.',
+    doc: 'Within `range` m every `every` s or so, stops, turns to you and charges a ball between its jaws for `charge` s (it grows, crackling; the aim locks `lock` of the way through, so stepping aside after that dodges), then fires it at your middle: a Shot `size` m across at `speed` m/s for up to `life` s. It explodes on whatever it meets (you, furniture, the floor, or the end of its flight): a Blast `blast` m round, `dmg` and a `knock` shove to anything of you inside it. It rests `rest` s. Freezing or stunning it breaks the charge off. List it after the walking word.',
     phases: { charge: 'build', rest: 'fire' }, lock: { charge: (p) => p.lock }, thrown: true,   // how its attack moves (src/attack-motion.js)
     props: { range: 0.6, charge: 1, lock: 0.6, speed: 1.2, dmg: 3, size: 0.011, blast: 0.05, knock: 0.5, life: 1.2, rest: 0.7, every: 3.5 },
     make: (_, p) => ({
@@ -885,7 +885,7 @@ export const ENEMY_WORDS = {
   },
 
   hose: {
-    doc: 'Within `range` m every `every` s or so, turns its back on you and swings its tail out to one side of you over `windup` s, heating, then hoses `shots` Shots out of it, one every `gap` s at `speed` m/s for `life` s, sweeping at an even pace from `wide` radians on that side of you to `wide` on the other. Each bursts on what it meets; one hose hurts you once, for `dmg`, with a shove (`knock`). Nothing shows on the ground: its tail is the sign. Then it stands spent for `rest` s.',
+    doc: 'Within `range` m every `every` s or so, turns its back on you and swings its tail out to one side of you over `windup` s, heating, then hoses `shots` Shots out of it, one every `gap` s at `speed` m/s for `life` s, sweeping at an even pace from `wide` radians on that side of you to `wide` on the other. Each bursts on what it meets; one hose hurts you once, for `dmg`, with a shove (`knock`). Stand on a rock and it aims up at its top. Nothing shows on the ground: its tail is the sign. Then it stands spent for `rest` s.',
     phases: { charge: 'build', hose: 'swing', rest: 'recoil' }, lock: { charge: 0.3 }, thrown: true,   // how its attack moves (src/attack-motion.js)
     props: { range: 0.6, every: 3.5, windup: 1.15, shots: 9, gap: 0.15, wide: 0.92, speed: 0.95, life: 0.75, size: 0.028, dmg: 5, knock: 0.6, rest: 1.2 },
     make: (_, p, where) => {
@@ -902,7 +902,7 @@ export const ENEMY_WORDS = {
           } else if (e.state === 'charge') {
             c.speed = 0; e.vel.set(0, 0, 0);
             e.stateT -= c.dt; const k = e.ballK = Math.min(1, 1 - e.stateT / p.windup);
-            if (k < 0.3) e.hoseMid = Math.atan2(c.flatDir.x, c.flatDir.z);   // where you are as its back comes round: that is the middle of the sweep
+            if (k < 0.3) { e.hoseMid = Math.atan2(c.flatDir.x, c.flatDir.z); e.hoseUp = en.hoseUp(e, c); }   // where you are as its back comes round: that is the middle of the sweep
             const to = e.hoseMid - e.hoseWay * p.wide, u = Math.min(1, k / 0.7), d = to - e.hoseFrom;
             tail(e.hoseFrom + Math.atan2(Math.sin(d), Math.cos(d)) * u * u * (3 - 2 * u));
             if (e.stateT <= 0) { e.state = 'hose'; e.stateT = p.gap * (p.shots - 1) + 0.05; e.hoseN = 0; e.hoseHit = { hurt: false }; }
@@ -1064,7 +1064,7 @@ export const ENEMY_WORDS = {
         } else if (e.state === 'tick') {
           const was = e.tickA, k = 1 - Math.max(0, e.stateT) / p.swing; W.lie = 1; W.tip = 0;
           lay(e.tickMid + side * p.half * (1 - 2 * ease(k)), reach); W.lag = -side * Math.sin(Math.PI * k) * 0.75;   // (its tip trails the swing)
-          if (en.tickSweep(e, c, p, was, e.tickHit)) e.tickHit = true;
+          if (live && en.tickSweep(e, c, p, was, e.tickHit)) e.tickHit = true;
           if (e.stateT <= 0) { if (++e.tickN < p.times) { e.state = 'tock'; e.stateT = p.beat - p.swing; } else { e.state = 'rest'; e.stateT = p.rest; e.tickCd = p.every + p.rest; } }
         } else if (e.state === 'tock') {
           const k = 1 - Math.max(0, e.stateT) / (p.beat - p.swing);
