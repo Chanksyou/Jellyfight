@@ -28,7 +28,7 @@ const HALO_FRAG = /* glsl */`
   void main() {
     float r = length(gl_PointCoord - 0.5) * 2.0;
     float a = exp(-r * r * 5.0) * (1.0 - smoothstep(0.75, 1.0, r));
-    gl_FragColor = vec4(vTint * a, 1.0);
+    gl_FragColor = vec4(vTint * a, a);
   }`;
 
 const MOTE_VERT = GRID_GLSL + /* glsl */`
@@ -56,11 +56,12 @@ const MOTE_FRAG = /* glsl */`
   varying vec3 vCol;
   void main() {
     float r = length(gl_PointCoord - 0.5) * 2.0;
-    gl_FragColor = vec4(vCol * (1.0 - smoothstep(0.3, 1.0, r)), 1.0);
+    float a = 1.0 - smoothstep(0.3, 1.0, r);
+    gl_FragColor = vec4(vCol * a, a);
   }`;
 
 const additive = (vertexShader, fragmentShader, uniforms) => new THREE.ShaderMaterial({
-  vertexShader, fragmentShader, uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+  vertexShader, fragmentShader, uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, fog: false,
 });
 
 export class AirLight {

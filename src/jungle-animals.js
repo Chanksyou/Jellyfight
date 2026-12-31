@@ -375,7 +375,7 @@ const top = smooth(0.026, 0.011, Math.hypot(a.x - H.x, a.z - H.z));
     this.gAt = new THREE.BufferAttribute(new Float32Array(GLIMMERS * 4), 4).setUsage(THREE.DynamicDrawUsage);   // where, and how bright
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(GLIMMERS * 3), 3)); g.setAttribute('aAt', this.gAt);
     const m = new THREE.ShaderMaterial({
-      name: 'jungle glimmers', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...shared, uScale: this.scale = { value: 400 } },
+      name: 'jungle glimmers', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, uniforms: { ...shared, uScale: this.scale = { value: 400 } },
       vertexShader: `#include <common>
         #include <logdepthbuf_pars_vertex>
         uniform float uScale; attribute vec4 aAt; varying float vOn;
@@ -387,8 +387,8 @@ const top = smooth(0.026, 0.011, Math.hypot(a.x - H.x, a.z - H.z));
         uniform vec3 uNectar; uniform float uEmit; varying float vOn;
         void main() {
         #include <logdepthbuf_fragment>
-        float d = length(gl_PointCoord - 0.5) * 2.0, a = max(0.0, exp(-d * d * 5.0) - 0.007);
-        gl_FragColor = vec4(mix(uNectar, vec3(1.0, 0.9, 0.6), smoothstep(0.35, 0.0, d)) * vOn * (a + smoothstep(0.24, 0.05, d) * 1.6) * uEmit, 1.0);
+        float d = length(gl_PointCoord - 0.5) * 2.0, a = max(0.0, exp(-d * d * 5.0) - 0.007);   // (its alpha is only how much of High's corner shadow it hides: 1 all over drew its square)
+        gl_FragColor = vec4(mix(uNectar, vec3(1.0, 0.9, 0.6), smoothstep(0.35, 0.0, d)) * vOn * (a + smoothstep(0.24, 0.05, d) * 1.6) * uEmit, a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }`,
