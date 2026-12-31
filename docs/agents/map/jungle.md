@@ -237,6 +237,10 @@ numbers in `content/elites.kdl` (`loomwalker`, in real seconds);
 looks in `content/look.css` (`--loomwalker-*`, `--hostile-loomwalker`);
 sounds `loom*` in `src/sfx.js` and the pack `elite-loomwalker`
 
+Its Snap is a pounce: `snap` folds it down, `fly=` before the hit it leaves the ground (`leap`), and every foot lands with it, up to `leap=` nearer you.
+Its fight view is `--loomwalker-camera-*` (`-phone` too), handed over like the Veilcrane's.
+How much lighter its legs are than its shell, how bright their edges, and how strongly the sickness glows in their joints, are `--loomwalker-leg-light`, `-leg-edge` and `-leg-sick`.
+
 Its shader borrows the Lampback's `VERTEX`, `FHEAD` and `TAIL` (`src/lampback-model.js`).
 Its threads are its own, not the Weave's.
 `test=#true` keeps it out of the Treasure book.
