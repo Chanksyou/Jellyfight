@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1399 makes the bugs of the jungle, bog, Salt Flats and Morrow Sands easier to find: each stands on a dark shadow (it was drawn in the corruption's color, so it glowed), flyers cast one you can see, and their own colors are lit up while the corruption's edge light and haze are turned down. Looks only.
+
 v1398 fixes the Tanglecrown vanishing for good, and the run with it, if it was Stunned on the very moment it began a Charge, Slam, Coil or Noose. The Underbell and the Stillclaw no longer stack up copies of a Warning when that happens to them.
 
 v1397 makes thirteen weak Attack upgrades worth picking and trims the strongest one. Hot Streak: any kill by a splash gives +40% Attack size for 8 s, up to +120% (it took 3 kills in one splash). Wish needs 3 kills in one splash, not 10. Confetti Pop's second splash does 100% of the hit, not 50%. Permafrost's Frozen bugs take 50% more damage. Second Wind works every 45 s, not once per act. Poison Rain falls every 4 s, not 8. Split Spectrum, Shatter Light and Dazzle each add 15% Crit chance. Static Charge charges in 1.5 s, not 3, and Storm Cell in 1 s, not 2. Chopsticks adds 5% Range per kill too, up to +25%. Spaghetti Strand stings all on every 3rd lash, not 4th. Tape Measure gives +40% Range and its reel does 200% Attack damage (were +60% and 300%).

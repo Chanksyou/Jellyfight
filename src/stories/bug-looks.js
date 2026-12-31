@@ -1,6 +1,7 @@
 // How bugs look apart from what they do: the glow that dims underneath and each bug's own size (enemies.js standOut, spawn)
 import { LOOK } from '../look.js';
-import { G, fresh, near, ok, spawn, story, tp } from './kit.js';
+import * as THREE from 'three';
+import { G, fresh, near, ok, spawn, step, story, tp } from './kit.js';
 import { mats } from '../critters.js';
 
 story('content/look-lists-take-commas', {
@@ -77,5 +78,28 @@ story('bugs/each-bug-has-its-own-shade', {
     const after = batcher.all.filter((g) => g.n).length, progs2 = G().APT.renderer.info.programs.length;
     return ok(inRange && Math.max(...lits) - Math.min(...lits) > L && bodyTinted && eyesPlain && after === groups && progs2 === progs,
       { spread: +(Math.max(...lits) - Math.min(...lits)).toFixed(3), inRange, bodyTinted, eyesPlain, groups: [groups, after], programs: [progs, progs2] });
+  },
+});
+
+// (each land's own walker and flyer; the open spots are bubble-look.js's)
+for (const [land, kinds] of Object.entries({ jungle: ['roach', 'mosquito'], mire: ['spider', 'ladybug'], shore: ['beetle', 'dragonfly'], coast: ['cicada', 'butterfly'] })) story(land + '/bugs-stand-on-dark-shadows', {
+  about: `A bug's shadow darkens the ground in the ${land}, under a walker and under a flyer: it is not a patch of the corruption's colour, which lit the ground up (look.css --jungle-corrupt-shadow).`,
+  [land]: true, readback: true,
+  setup() { fresh({ elites: false, lash: false, bubbles: false }); },
+  play() {
+    const { APT, GAME, gfx, tpc, batcher, enemies, shadows: S } = G(), L = APT.jungle.land, gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, was = S.bugDark, pitch = tpc.pitch, seen = {};
+    const shot = (dark) => { S.bugDark = dark; GAME.step(1e-6); batcher.sync(); gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    try {
+      tp(0, L.at(0, -1.1) + 0.01, -1.1, 0.4 + Math.PI); tpc.pitch = 0.6; step(20);
+      const ahead = APT.camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+      for (const kind of kinds) {
+        const at = G().player.position.clone().addScaledVector(ahead, -0.16); at.y = L.at(at.x, at.z) + 0.03;
+        const e = spawn(kind, at, { still: true, hp: 1e5 }); step(30);
+        shot(was); const on = shot(was), off = shot(0), c = e.pos.clone().project(APT.camera), X = Math.round((c.x + 1) / 2 * w), Y = Math.round((c.y + 1) / 2 * h), R = Math.round(h * 0.15); let darker = 0, lighter = 0;   // (the first picture after a spawn settles the land's own)
+        for (let j = Math.max(0, Y - R); j < Math.min(h, Y + R); j++) for (let i = X - R; i < X + R; i++) { const k = (j * w + i) * 4, d = [0, 1, 2].map((n) => on[k + n] - off[k + n]); if (Math.max(...d) > 8) lighter++; else if (d[0] + d[1] + d[2] < -12) darker++; }   // (lighter: in any of its colours)
+        seen[kind] = { darker: +(darker / R / R / 4).toFixed(4), lighter: +(lighter / R / R / 4).toFixed(4) }; enemies.kill(e, true); enemies.clear();
+      }
+    } finally { S.bugDark = was; tpc.pitch = pitch; }
+    return ok(Object.values(seen).every((s) => s.darker > 0.01 && s.lighter < s.darker * 0.1), seen);
   },
 });
