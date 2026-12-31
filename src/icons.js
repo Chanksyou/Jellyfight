@@ -144,9 +144,9 @@ sheet('discoveries', 12, 12, [
   'pressures/toughFurniture', 'pressures/bigFinish', 'pressures/badNight', 'stats/crit', 'treasures/getWellCard', 'treasures/telescope',
 ]);
 
-// The new world's Treasures (assets/ui/wild/<id>.svg, packed by tools/wild-icons.mjs). Shown only in that world: keys
+// The new world's Treasures and renamed Attack upgrades (assets/ui/wild/<id>.svg, packed by tools/wild-icons.mjs). Shown only in that world: keys
 // here are filed under 'wild/' and worldArt moves them over the apartment's pictures.
-sheet('wild', 12, 10, [
+sheet('wild', 12, 11, [
   'wild/treasures/bobbyPin', 'wild/treasures/goldRing', 'wild/treasures/reedStick', 'wild/treasures/nailClipper', 'wild/treasures/stickyNote', 'wild/treasures/penSpring',
   'wild/treasures/cottonBall', 'wild/treasures/rubberDuck', 'wild/treasures/whale', 'wild/treasures/babyBottle', 'wild/treasures/bathSalt', 'wild/treasures/guitarPick',
   'wild/treasures/bathBomb', 'wild/treasures/iceCube', 'wild/treasures/remote', 'wild/treasures/legoBrick', 'wild/treasures/marble', 'wild/treasures/fairyLights',
@@ -166,7 +166,8 @@ sheet('wild', 12, 10, [
   'wild/treasures/pocketWatch', 'wild/treasures/feather', 'wild/treasures/stepStool', 'wild/treasures/dartboard', 'wild/treasures/cheeseWedge', 'wild/treasures/doorstop',
   'wild/treasures/metronome', 'wild/treasures/sewingMachine', 'wild/treasures/cameraFlash', 'wild/treasures/domino', 'wild/treasures/priceTag', 'wild/treasures/receipt',
   'wild/treasures/cassetteTape', 'wild/treasures/redEnvelope', 'wild/treasures/pressedClover', 'wild/treasures/blackCat', 'wild/treasures/rabbitsFoot', 'wild/treasures/twinCherries',
-  'wild/treasures/lintRoller', 'wild/treasures/getWellCard',
+  'wild/treasures/lintRoller', 'wild/treasures/getWellCard', 'wild/upgrades/tapeMeasureReel', 'wild/upgrades/spaghettiSweep', 'wild/upgrades/toasterCord', 'wild/upgrades/chopstickRush',
+  'wild/upgrades/paperclipHop', 'wild/upgrades/popcorn', 'wild/upgrades/discoBomb', 'wild/upgrades/partyPopper', 'wild/upgrades/confettiPop', 'wild/upgrades/bowling', 'wild/upgrades/slamDunk', 'wild/upgrades/backboard',
 ]);
 
 // A world with its own words (content/worlds/, content.js) shows its own pictures, and drops the apartment's picture of

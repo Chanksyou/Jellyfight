@@ -163,7 +163,7 @@
 //   loomwalker  the Loomwalker on another (loomwalker.js), a brain the same way: it picks by where you stand and
 //               whether you're on one of its threads, and spears at least every third time (its legs stick: the opening).
 //   shellwarden the Shellwarden on the Paleshore's stepped high ground (shellwarden.js), a brain the same way: it picks by where you
-//               are, and every third is its long Reach (all eight arms stick: the opening).
+//               are, and the second attack and every third after it ties up all eight arms: the Thicket or the long Reach (the opening).
 //   broodkeeper the Broodkeeper on the Morrowstrand's Comb (broodkeeper.js), a brain the same way: it picks by where you are, and every
 //               third is its whistle, after which it counts its eggs with its back to you: the opening. Hidden in the weed it is `immune`.
 //   holdfast    the Holdfast on the Morrowstrand's Black Stair (holdfast.js), a brain the same way: it keeps every hit you land (`brain.keep`),
@@ -210,7 +210,7 @@ export const ATTACKS = {
   croc: ['volley', 'tail-slam', 'pounce'], bull: ['rush', 'spiral', 'minis'], coffer: ['accordion', 'tongue', 'jewels'],
   bowl: ['ring', 'hum'], pillow: ['spores', 'fairy'], headphones: ['shove', 'stereo'],
   veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['stomp', 'row', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'tune'],
-  shellwarden: ['reach', 'shell', 'rope'],
+  shellwarden: ['reach', 'shell', 'rope', 'thicket'],
   broodkeeper: ['sip', 'whistle', 'drift', 'swing', 'curl', 'eight'],
   barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'abreast', 'shake'], gloamwing: ['circle', 'dive', 'shade'], wickmother: ['wick', 'breath', 'squares', 'vigil'],
   saltwright: ['answer', 'lift', 'twice'],
