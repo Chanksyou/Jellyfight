@@ -129,7 +129,7 @@ story('shore/the-garden-grows-in-beds', {
 story('shore/plants-wake-with-the-land', {
   about: 'By the first spring the plants are open and bright from the start. Out on the pan they stand shut and dusky, and when the river has come by they are open, brighter and stirring. A landing shakes those near it, and seed flies out of them.',
   shore: true, readback: true,
-  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); G().tpc.pitch = G().tpc.cfg.pitch; },      // (looking down as in play, however the last story left the view: from low down, plants that stand shut show as much as open ones)
   play() {
     const M = shore(), L = M.land, far = L.places.find((p) => p.kind === 'bones'), k = 1 - 1.2 / Math.hypot(far.x, far.z), shaken = M.meadow.kinds[0].mesh.material.uniforms.uShaken.value;
     // what the plants add to a picture: with them, less without
