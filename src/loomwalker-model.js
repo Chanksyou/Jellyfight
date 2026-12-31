@@ -43,7 +43,7 @@ export const THREADS = 5;                                             // on the 
 // ringed foot. The relief is a height in metres (`rise`), read three times a pixel and bent into the normal; what is
 // smaller than a pixel fades out. `vFx.x` over 0 is light of its own, under 0 the shade where parts meet
 const CHITIN = `${FHEAD}
-uniform vec3 uShell, uSaddle, uPale, uJoint;
+uniform vec3 uShell, uSaddle, uPale, uJoint; uniform float uLegLight, uLegEdge;
 float noise(vec2 q) { return texture2D(uNoise, q).b; }
 vec2 scatter(vec2 c) { return fract(sin(vec2(dot(c, vec2(12.99, 78.23)), dot(c, vec2(39.35, 11.14)))) * 4375.85); }
 // little domes scattered over the body, cells (x, y) mm across, r mm round: how high here
@@ -90,14 +90,14 @@ void main() {
   vec3 limb = mix(uShell * 0.5, uShell * 1.35, band * 0.6 + 0.4 * g2) * (0.7 + 0.6 * noise(q * vec2(1.0, 21.0)));
   limb = mix(limb, uJoint * (0.45 + 0.4 * g2), 0.55 * smoothstep(0.62, 0.72, texture2D(uNoise, vec2(0.41, q.y * 2.6)).r + 0.1 * g2));
   limb = mix(limb, uPale * 0.8, smoothstep(0.6, 0.74, noise(q * vec2(2.0, 33.0))) * 0.45);
-  vec3 base = mix(mix(shell, uSaddle * (0.8 + 0.7 * g2), head), limb, leg);
-  base = mix(base, uJoint * (0.6 + 0.5 * g2), smoothstep(0.35, 0.9, joint) * 0.8);
+  vec3 base = mix(mix(shell, uSaddle * (0.8 + 0.7 * g2), head), limb * uLegLight, leg);
+  base = mix(base, uJoint * (0.6 + 0.5 * g2) * uLegLight, smoothstep(0.35, 0.9, joint) * 0.8);
   base *= (1.0 - 0.6 * groove) * (1.0 - 0.6 * brk) * (1.0 - 0.3 * ring) * shade;
   vec3 col = mix(base, vec3(dot(base, vec3(0.33))) * vec3(0.72, 0.5, 0.5), s * 0.6) * vL * (0.35 + 0.65 * smoothstep(-0.6, 0.9, dot(n, normalize(vN)) * 0.6 + n.y * 0.4)) * 1.25;
   col += base * uMoon * (0.5 * max(0.0, dot(n, uMoonDir)) + 0.12 * max(0.0, n.y));
   float ndv = abs(dot(n, v)), rim = pow(1.0 - ndv, 2.8), sp = max(0.0, dot(n, normalize(v + uMoonDir)));
   col += uMoon * (pow(sp, 60.0) * 0.45 + pow(sp, 12.0) * 0.08) * (0.4 + 0.9 * g2) * (1.0 - 0.45 * leg) * shade;
-  col += rim * 0.1 * (vL + 0.03) * shade;
+  col += rim * 0.1 * (vL + 0.03) * shade + leg * uPale * rim * uLegEdge * (vL + 0.12);
   float beat = 0.65 + 0.35 * sin(uT * 1.6 - q.y * 5.0), lit = smoothstep(0.38, 0.62, texture2D(uNoise, q * vec2(3.0, 0.9)).r) * smoothstep(0.23, 0.12, top);
   col += (1.0 - s) * uPulse * ((groove + brk) * lit * 0.55 * beat + own + rim * 0.06) * (0.5 + 0.6 * uHope);
   float crack = smoothstep(0.028, 0.0, abs(texture2D(uNoise, q * vec2(1.0, 0.6) + 0.3).g - 0.5)) * smoothstep(0.4, 0.62, g3 + 0.08);
@@ -163,7 +163,7 @@ export class LoomwalkerModel {
     this.jelly = V(); this.sick = 1; this.line = -1; this.hope = 0;
     this.g0 = 0; this.gx = 0; this.gz = 0;
     const c = (n, d) => ({ value: lit(n, d) });
-    this.uniforms = { ...jungle.uniforms, uGround: { value: home.y }, uSick: { value: 1 }, uLine: { value: -1 }, uHope: { value: 0 }, uFlash: { value: 0 },
+    this.uniforms = { ...jungle.uniforms, uGround: { value: home.y }, uSick: { value: 1 }, uLine: { value: -1 }, uHope: { value: 0 }, uFlash: { value: 0 }, uLegLight: { value: LOOK.num('loomwalker-leg-light', 1.4) }, uLegEdge: { value: LOOK.num('loomwalker-leg-edge', 0.8) },
       uRot: c('loomwalker-sick', '#ff2a10'), uShell: c('loomwalker-shell', '#4a3a30'), uSaddle: c('loomwalker-saddle', '#1a1416'), uPale: c('loomwalker-pale', '#8c8070'), uJoint: c('loomwalker-joint', '#b9ad92') };
     this.holder = new THREE.Group(); this.holder.name = 'loomwalker';
     // the tubes, all in one mesh. fx(u along, w round) -> [light of its own, how high up its life runs, kind: a leg's joint 0..1, 2 body, 3 head]
@@ -285,7 +285,7 @@ export class LoomwalkerModel {
   solid(S) {
     const at = (p, r) => { this.world(p, _p); S.at(_p.x, _p.y, _p.z, r); };
     at(this.on(0.1, 0.25, -0.03, _d), 0.032); at(_F.at, 0.036); S.at(this.headAt.x, this.headAt.y - 0.012, this.headAt.z, 0.02);
-    for (const { P } of this.legs) { S.cut(); at(P[KNEE], 0.005); at(P[ANKLE], 0.005); at(P[LN - 1], 0.005); }
+    for (const { P } of this.legs) { S.cut(); at(P[KNEE], 0.006); at(P[ANKLE], 0.006); at(P[LN - 1], 0.005); }
   }
   // the front's frame: a point f ahead, u up, r aside of the front of its body
   hp(f, u, r, to) { return to.copy(_base).addScaledVector(_hF, f).addScaledVector(_hU, u).addScaledVector(_hR, r); }
@@ -371,9 +371,9 @@ export class LoomwalkerModel {
       _k = 0;
       this.lay(this.legs[i], A.R, () => {
         const k = _k++; let w;
-        if (k <= KNEE) { const u = (k / KNEE) ** 1.5; w = 0.0024 + 0.0033 * bump(u, 0.025, 0.028) + 0.0026 * smooth(0.05, 0.2, u) * (1 - 0.75 * u) + 0.0011 * bump(u, 1, 0.05); }
-        else if (k <= ANKLE) { const u = (k - KNEE) / (ANKLE - KNEE); w = 0.0022 + 0.0011 * sin(PI * min(1, u * 1.6 + 0.12)) * (1 - 0.4 * u) + 0.0009 * bump(u, 1, 0.08) - 0.0005 * u; }
-        else { const u = (k - ANKLE) / (LN - 1 - ANKLE); w = 0.0017 * (1 - 0.7 * u) + 0.0003; }
+        if (k <= KNEE) { const u = (k / KNEE) ** 1.5; w = 0.0036 + 0.0036 * bump(u, 0.025, 0.028) + 0.0042 * smooth(0.05, 0.2, u) * (1 - 0.8 * u) + 0.0024 * bump(u, 1, 0.045); }
+        else if (k <= ANKLE) { const u = (k - KNEE) / (ANKLE - KNEE); w = 0.0035 + 0.0019 * sin(PI * min(1, u * 1.6 + 0.12)) * (1 - 0.4 * u) + 0.0024 * bump(u, 0, 0.07) + 0.0017 * bump(u, 1, 0.08) - 0.0007 * u; }
+        else { const u = (k - ANKLE) / (LN - 1 - ANKLE); w = 0.0029 * (1 - 0.7 * u) + 0.0004; }
         _ra = _rb = fine * w * 0.88;
       });
       this.bristle(i);

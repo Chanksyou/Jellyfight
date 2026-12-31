@@ -75,6 +75,30 @@ lwStory('snap-bites-in-front', "Snap: close in front it drops and snaps snaps= t
   return ok(front === S.snaps && !hits(b).length, { front, past: hits(b).length });
 });
 
+lwStory('snap-is-a-pounce', "Its Snap is its whole body: it folds down low with its front legs raised, springs with every foot off the ground, and lands nearer you with all of them planted, low, before it rises again. It stops short of you, and stays on its own ground.", () => {
+  const S = SK().snap, e = startLoom('snap', { at: [0, 0.24] }), B = e.brain, M = B.model, W = [0, 1, 4, 5, 6, 7], home = [B.x, B.z], y0 = M.chest.y - e.base.y;
+  const r = { stood: y0, low: 9, arms: 0, high: 0, fewest: 6, gone: [], land: [], near: 9 }; let done = 0, was = null, late = 0;
+  whole(e, (n) => {
+    if (B.move !== 'snap') return; const y = M.chest.y - e.base.y, on = W.filter((i) => B.feet[i].up < 0.004).length;
+    if (!B.leap && !B.done) { r.low = Math.min(r.low, y); r.arms = Math.max(r.arms, Math.min(B.feet[0].up, B.feet[1].up)); }
+    if (B.leap) { r.fewest = Math.min(r.fewest, on); r.high = Math.max(r.high, y); was ||= [B.x, B.z]; }
+    if (B.done > done) { done = B.done; r.land.push(on); r.gone.push(Math.hypot(B.x - was[0], B.z - was[1])); was = null; late = n; }
+    if (n === late + 5) r.sunk = y;
+    r.near = Math.min(r.near, Math.hypot(B.px - B.x, B.pz - B.z)); r.out = Math.hypot(B.x - home[0], B.z - home[1]);
+  });
+  return ok(r.low < y0 * 0.62 && r.arms > 0.2 && r.fewest === 0 && r.high > r.low + 0.05 && r.land.length === S.snaps && r.land.every((n) => n === 6) && r.gone[0] > 0.08 && r.sunk < y0 * 0.7 && r.near > 0.08, say(r));
+});
+
+lwStory('all-of-it-is-on-the-screen', "Its fight view, on a phone: its body and all eight knees stay on the screen while it stands, spears, snaps and plays its Tune.", () => {
+  const out = {}, cam = G().APT.camera;
+  for (const [name, at] of [['spear', 0.32], ['snap', 0.2], ['tune', 0.5]]) {
+    const e = startLoom(name, { at: [0, at] }), M = e.brain.model, v = M.chest.clone(); let far = 0, off = 0, n = 0;
+    whole(e, () => { cam.updateMatrixWorld(); for (const p of [null, ...M.legs.map((l) => l.P[14])]) { if (p) M.world(p, v); else v.copy(M.chest); v.project(cam); const d = Math.max(Math.abs(v.x), Math.abs(v.y)); far = Math.max(far, d); n++; if (d > 1 || v.z > 1) off++; } });
+    out[name] = { far, off: off / n };
+  }
+  return ok(Object.values(out).every((o) => o.off < 0.02), say(out));
+});
+
 lwStory('pluck-whips-the-thread-you-are-on', "Pluck: on one of its threads, it draws that thread up and lets it go: the whole thread becomes a wall that hits you anywhere along it. Off the thread, a jelly's width away, nothing touches you.", () => {
   const S = SK().pluck, out = {};
   for (const [name, side] of [['on', 0], ['off', S.width / 2 + 0.05]]) {
