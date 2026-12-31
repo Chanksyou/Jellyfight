@@ -1450,7 +1450,7 @@ export class Bubbles {
       caught++;
     }
     if (BS && caught) this.finishLook(b, p, splash);
-    if (kills >= 3) bus.emit('big_splash', { pos: p, kills });   // stack-buff's big-splash
+    if (kills) bus.emit('splash_kill', { pos: p, kills });   // stack-buff's splash-kill
   }
 
   // Big Finish reached another bug: a bright inner ring, a ring of droplets thrown to its edge and a sparkle, so the whole-hit splash
@@ -1506,7 +1506,7 @@ export class Bubbles {
       if (e.dead) kills++;
       else if (M?.gild && !b.small && !e.proxy && !this.gilded.some((g) => g.e === e) && Math.random() < M.gild.chance) this.gild(e, M.gild, b);
     }
-    if (kills >= 3) bus.emit('big_splash', { pos: p, kills });   // stack-buff's big-splash, wish
+    if (kills) bus.emit('splash_kill', { pos: p, kills });   // stack-buff's splash-kill, wish
     // splash-shots (Star Burst: one at each bug inside) and echo-bubble from="splash" (Prism: the nearest)
     for (const S of M?.splashShots || []) {
       if (S.min && inside.length < S.min) continue;

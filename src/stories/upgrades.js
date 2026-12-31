@@ -534,10 +534,10 @@ story('treasures/echo-bubble-tentacles', {
 // each upgrade compiled alone: the combined effects it must set
 const TENT_SAYS = {
   stingingNettle: (m) => m.hits.tentacles.venom?.dps === 0.25 && m.hits.tentacles.venom.time === 3 && m.hits.tentacles.venom.stacks === 5,
-  tapeMeasureReel: (m) => m.stats.pct.reach === 60 && m.timed.some((T) => T.every === 2 && T.effects[0].kind === 'grab' && T.effects[0].range === 0.3 && T.effects[0].dmg === 3),
-  spaghettiSweep: (m) => m.nth.some((N) => N.every === 4 && N.effects[0].kind === 'sweep'),
+  tapeMeasureReel: (m) => m.stats.pct.reach === 40 && m.timed.some((T) => T.every === 2 && T.effects[0].kind === 'grab' && T.effects[0].range === 0.3 && T.effects[0].dmg === 2),
+  spaghettiSweep: (m) => m.nth.some((N) => N.every === 3 && N.effects[0].kind === 'sweep'),
   toasterCord: (m) => m.onHurt.some((H) => H.cooldown === 0.2 && H.effects[0].kind === 'lash' && H.effects[0].all && H.effects[0].dmg === 2),
-  chopstickRush: (m) => m.buffs.some((b) => b.event === 'kill' && b.stat === 'fireRate' && b.amount === 20 && b.percent && b.time === 3 && b.stacks === 5),
+  chopstickRush: (m) => m.buffs.some((b) => b.event === 'kill' && b.stat === 'fireRate' && b.amount === 20 && b.percent && b.time === 3 && b.stacks === 5) && m.buffs.some((b) => b.event === 'kill' && b.stat === 'reach' && b.amount === 5 && b.percent && b.time === 3 && b.stacks === 5),
   paperclipHop: (m) => m.hits.tentacles.echo?.dmg === 0.6 && !m.bubbles.echo,
   whipCrack: (m) => m.hits.tentacles.edge?.from === 0.75 && m.hits.tentacles.edge.mult === 2,
   anchor: (m) => m.whiles.some((w) => w.when === 'rooted' && w.stat === 'bubbleDamage' && w.amount === 75 && w.percent),
