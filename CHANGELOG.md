@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1400 The Lampback has a new body, walk and fight. It goes upright on its back legs with paper lanterns swinging over its back, and gallops on all fours once it's hurt. Close up it stomps left and right on the beat, then flops on its belly: sway with it. Its tail cracks low, then comes down over its back. Its roll bounces between five buds in a star, then comes straight at you. It hits a little less hard overall, and never rolls twice in a row. On High, floating lights in the new world no longer show faint squares.
+
 v1399 makes the bugs of the jungle, bog, Salt Flats and Morrow Sands easier to find: each stands on a dark shadow (it was drawn in the corruption's color, so it glowed), flyers cast one you can see, and their own colors are lit up while the corruption's edge light and haze are turned down. Looks only.
 
 v1398 fixes the Tanglecrown vanishing for good, and the run with it, if it was Stunned on the very moment it began a Charge, Slam, Coil or Noose. The Underbell and the Stillclaw no longer stack up copies of a Warning when that happens to them.

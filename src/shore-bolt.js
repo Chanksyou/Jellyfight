@@ -55,7 +55,7 @@ void main() {
   #include <logdepthbuf_fragment>
   float off = vOf.z > 0.5 ? length(vOf.xy) : abs(vOf.x), halo = max(0.0, 1.0 - off); halo *= halo * halo;
   float core = vOf.z > 0.5 ? 0.0 : smoothstep(0.24, 0.06, off);
-  gl_FragColor = vec4((uBolt * halo * 0.8 + mix(uBolt, vec3(1.0), 0.45) * core * 1.5) * vBright, 1.0);
+  gl_FragColor = vec4((uBolt * halo * 0.8 + mix(uBolt, vec3(1.0), 0.45) * core * 1.5) * vBright, min(1.0, (halo * 0.8 + core) * vBright));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -71,7 +71,7 @@ export class Bolt {
     this.land = land; this.awakeAt = awakeAt; this.start = start; this.uT = uniforms.uT; this.color = new THREE.Color(LOOK.color('shore-bolt', '#9db8ff'));
     const g = this.g = new THREE.BufferGeometry(), ix = []; for (let i = 0; i < MOST; i++) ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2);
     for (const [name, n] of [['position', 3], ['aTo', 3], ['aHow', 4]]) { const a = new THREE.BufferAttribute(new Float32Array(MOST * 4 * n), n); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); } g.setIndex(ix); g.setDrawRange(0, 0);
-    const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'shore bolt', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...uniforms, ...standsOut(), uBolt: { value: this.color } }, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
+    const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'shore bolt', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...uniforms, ...standsOut(), uBolt: { value: this.color } }, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
     m.name = 'dry lightning'; m.frustumCulled = false; m.renderOrder = 2; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m);
     this.n = 0; this.clear();
   }

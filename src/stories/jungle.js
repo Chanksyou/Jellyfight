@@ -6,7 +6,7 @@ import { fallsOf } from '../jungle-falls.js';
 import { currentOf } from '../jungle-current.js';
 import { Banks } from '../jungle-bank.js';
 import * as THREE from 'three';
-import { G, V, asPlayer, cameraOnHills, fresh, give, ok, poolGap, record, sim, restore, spawn, startCrane, startLamp, startLoom, step, story, stub, tp, toWorld, withElement, calmScenery } from './kit.js';
+import { G, V, asPlayer, cameraOnHills, fresh, give, ok, poolGap, record, sim, restore, spawn, startCrane, startLamp, startLoom, step, story, stub, tp, toWorld, withElement, calmScenery, softLights } from './kit.js';
 import { PLAYER, bus } from '../events.js';
 import { stageBugs } from '../run.js';
 import { LOOK } from '../look.js';
@@ -39,6 +39,7 @@ import { GRADE } from '../graphics.js';
 const jungle = () => G().APT.jungle;
 // put the jelly at (x, z) and let the last pulses die
 const stand = (x, z) => { tp(x, jungle().land.at(x, z) + 0.01, z, 0); step(5); jungle().weave.clear(); jungle().blooms.length = 0; for (const h of jungle().hearts) h.full = h.ready = 0; };
+story('jungle/soft-lights-draw-no-square', softLights('jungle', 'jungle glimmers'));
 story('jungle/an-effect-ring-lies-on-the-slope', {
   jungle: true, about: 'A ring that spreads from a hit (Flash Bloom, a landing) lies along the slope of a hill, and rises over the bumps, so hardly any of it is buried at full size (under 15% over a spread of places; lying level it is over 40%); one up in the air stays level.',
   setup() { fresh(); stand(1.6, 0.4); },

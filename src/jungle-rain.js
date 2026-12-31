@@ -31,7 +31,7 @@ export class Rain {
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));   // (one triangle round the square a drop needs: half the count, and the pixels past it stay clear)
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      name: 'jungle rain', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      name: 'jungle rain', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, premultipliedAlpha: true,
       uniforms: { ...shared, uRainLight: { value: LOOK.num('jungle-rain-light', 1) } },
       vertexShader: `${shader}
         #include <common>
@@ -67,7 +67,7 @@ export class Rain {
         void main() {
         #include <logdepthbuf_fragment>
         float r = (length(vUv.xy) - 0.78) / 0.16, a = vUv.z > 0.5 ? exp(-r * r) : max(0.0, 1.0 - vUv.x * vUv.x) * max(0.0, 0.5 - 0.5 * vUv.y);
-        gl_FragColor = vec4(vC * a, 1.0);
+        gl_FragColor = vec4(vC * a, a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }`,

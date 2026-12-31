@@ -660,7 +660,7 @@ class Jungle {
     g.setAttribute('aWay', this.way = new THREE.BufferAttribute(way, 4).setUsage(THREE.DynamicDrawUsage));
     this.scale = { value: 400 };
     const m = new THREE.Points(g, new THREE.ShaderMaterial({
-      name: 'jungle air', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...this.uniforms, uScale: this.scale },
+      name: 'jungle air', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, uniforms: { ...this.uniforms, uScale: this.scale },
       vertexShader: `#include <common>
         #include <logdepthbuf_pars_vertex>
         uniform float uT, uScale; uniform vec3 uJ, uPulse, uNectar; uniform sampler2D uNoise; attribute vec4 aFrom, aWay; varying vec3 vC;
@@ -680,8 +680,8 @@ class Jungle {
         ${CALM}uniform float uEmit; varying vec3 vC;
         void main() {
         #include <logdepthbuf_fragment>
-        float d = length(gl_PointCoord - 0.5) * 2.0;
-        gl_FragColor = vec4(vC * max(0.0, exp(-d * d * 4.0) - 0.018) * 1.6 * uEmit, 1.0);
+        float d = length(gl_PointCoord - 0.5) * 2.0, a = max(0.0, exp(-d * d * 4.0) - 0.018);
+        gl_FragColor = vec4(vC * a * 1.6 * uEmit, a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }`,

@@ -422,7 +422,7 @@ class Mire {
     g.setAttribute('aKind', this.kind = new THREE.BufferAttribute(kind, 1).setUsage(THREE.DynamicDrawUsage));   // 0 sap, 1 gas (sour, rises), 2 fluff (pale, drifts far), 3 teal, 4 ash (a flake, always there)
     this.scale = { value: 400 };
     const m = new THREE.Points(g, new THREE.ShaderMaterial({
-      name: 'mire air', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...this.uniforms, uScale: this.scale, uFluff: { value: lit('mire-fluff', '#d8dccb') }, uAsh: { value: lit('mire-ash', '#cfc4b6').multiplyScalar(bright) } },
+      name: 'mire air', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, uniforms: { ...this.uniforms, uScale: this.scale, uFluff: { value: lit('mire-fluff', '#d8dccb') }, uAsh: { value: lit('mire-ash', '#cfc4b6').multiplyScalar(bright) } },
       vertexShader: `#include <common>
         #include <logdepthbuf_pars_vertex>
         uniform float uT, uScale; uniform vec2 uSigh; uniform vec3 uJ, uPulse, uNectar, uSour, uFluff, uAsh; attribute vec4 aFrom, aWay; attribute float aKind; varying vec3 vC; varying vec4 vFlake;
@@ -451,7 +451,7 @@ class Mire {
         void main() {
         #include <logdepthbuf_fragment>
         vec2 q = gl_PointCoord - 0.5; q = vec2(q.x * vFlake.x + q.y * vFlake.y, (q.y * vFlake.x - q.x * vFlake.y) / vFlake.z); float d = length(q) * 2.0;
-        gl_FragColor = vec4(vC * mix(max(0.0, exp(-d * d * 4.0) - 0.018) * 1.6 * uEmit, smoothstep(0.85, 0.35, d), vFlake.w), 1.0);
+        float a = max(0.0, exp(-d * d * 4.0) - 0.018), flake = smoothstep(0.85, 0.35, d); gl_FragColor = vec4(vC * mix(a * 1.6 * uEmit, flake, vFlake.w), mix(a, flake, vFlake.w));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }`,

@@ -226,7 +226,7 @@ void main() {
   #include <logdepthbuf_fragment>
   vec2 q = (gl_PointCoord - 0.5) * 2.0; q.x *= 1.0 + 1.1 * vFlat; float d = length(q), a = max(0.0, exp(-d * d * 5.0) - 0.007);
   vec3 c = mix(mix(uNectar, vec3(1.0, 0.9, 0.6), smoothstep(0.35, 0.0, d)) * (a + (1.0 - vFlat) * smoothstep(0.24, 0.05, d) * 1.6), uPulse * a * 0.5, vTeal);
-  gl_FragColor = vec4(c * vOn * uEmit, 1.0);
+  gl_FragColor = vec4(c * vOn * uEmit, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -596,6 +596,7 @@ export class MireAnimals {
       // up under the surface where there is depth for it, down in the mud where there isn't
       const at = this.wet(p.x, p.z), up = smooth(0.018, 0.03, at), lies = M.level(p.x, p.z) - (E.look > 0 && i < 9 ? 0.0195 : 0.022) - 0.003 * Math.sin(E.phase * 0.23 + i * 0.16);
       const y = lies * up + (this.floorAt(p.x, p.z) - 0.055) * (1 - up); p.y += (y - p.y) * (y < p.y && at < 0.02 ? down : k); if (at < 0.004) p.y = Math.min(p.y, this.floorAt(p.x, p.z) - 0.02); p.w = up;
+      p.y = Math.min(p.y, Math.max(this.floorAt(p.x, p.z), M.level(p.x, p.z)) - 0.0145);   // (hurrying in under a steep bank, its nose never breaks the surface)
     }
     E.shown = 0; for (const p of S) E.shown = Math.max(E.shown, p.w);
     if (E.up > 0.6) M.ripples.push(head.x, head.z, 0.035, E.v * 14 * dt * (1 + 0.5 * Math.sin(E.phase)));
@@ -637,7 +638,7 @@ export class MireAnimals {
     this.lightAt = new THREE.BufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < n; i++) how.set(i < GLIMMERS ? [0.021, 0, 0] : i < GLIMMERS * 2 ? [0.026, 0, 1] : i < n - HALOS ? [0.055, 1, 0] : [0.1, 1, 0], i * 3);
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('aAt', this.lightAt); g.setAttribute('aHow', new THREE.BufferAttribute(how, 3));
-    const p = new THREE.Points(g, new THREE.ShaderMaterial({ name: 'mire lights', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...m.uniforms, uScale: m.scale }, vertexShader: LIGHTS_VERTEX, fragmentShader: LIGHTS_FRAGMENT }));
+    const p = new THREE.Points(g, new THREE.ShaderMaterial({ name: 'mire lights', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, uniforms: { ...m.uniforms, uScale: m.scale }, vertexShader: LIGHTS_VERTEX, fragmentShader: LIGHTS_FRAGMENT }));
     p.name = 'mire lights'; p.frustumCulled = false; p.renderOrder = -1.2;      // (before the bodies: what swims is dark against its own glow)
     m.root.add(p);
     this.glimmers = Array.from({ length: GLIMMERS }, () => ({ x: 0, y: 0, z: 0, hx: 0, hy: 0, hz: 0, phase: this.random() * TAU, rate: 1.5 + this.random() * 0.5, seed: this.random(), on: 0, fed: 0 }));
