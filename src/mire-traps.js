@@ -346,7 +346,7 @@ export class Flames {
     for (const kind of [0, 1]) { const k = at.length / 3, n = kind ? 1 : 6; for (let i = 0; i <= n; i++) for (const s of [-1, 1]) { at.push(s, i / n, kind); if (i && s > 0) { const q = k + i * 2; ix.push(q - 2, q - 1, q, q - 1, q + 1, q); } } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(ix); this.at = instanced(g, 'aAt', most, 4); this.how = instanced(g, 'aHow', most, 4); this.low = instanced(g, 'aLow', most, 1); this.n = 0; this.most = most;
     this.mesh = draw(root, new THREE.Mesh(g, new THREE.ShaderMaterial({
-      name: 'mire wisps', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending, uniforms: { ...shared, uCold: { value: lit('mire-wisp', '#a8f0e0') }, uTip: { value: lit('mire-wisp-tip', '#ffd98a') } },
+      name: 'mire wisps', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending, premultipliedAlpha: true, uniforms: { ...shared, uCold: { value: lit('mire-wisp', '#a8f0e0') }, uTip: { value: lit('mire-wisp-tip', '#ffd98a') } },
       vertexShader: `${HEAD}attribute vec4 aAt, aHow; attribute float aLow; varying vec3 vOn; varying vec3 vHow; varying vec2 vXZ;
         ${SHARED}
         void main() {
@@ -372,7 +372,7 @@ export class Flames {
           float wave = texture2D(uNoise, vXZ * 5.0 + uT * vec2(0.05, 0.03)).g - 0.5, X = x + wave * 1.6, y = (t - 0.28) / (t > 0.28 ? 0.72 : 0.28);
           c = uCold * exp(-X * X * 5.0) * (1.0 - y * y) * (1.0 - y * y) * (0.12 + 0.35 * smoothstep(0.45, 0.62, texture2D(uNoise, vXZ * vec2(7.0) + uT * 0.06).b));
         }
-        gl_FragColor = vec4(c * vHow.x * uEmit, 1.0);
+        c *= vHow.x * uEmit; gl_FragColor = vec4(c, min(1.0, max(c.r, max(c.g, c.b))));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }`,
