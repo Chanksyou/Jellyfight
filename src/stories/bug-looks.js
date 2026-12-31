@@ -3,6 +3,7 @@ import { LOOK } from '../look.js';
 import * as THREE from 'three';
 import { G, fresh, near, ok, spawn, step, story, tp } from './kit.js';
 import { mats } from '../critters.js';
+import { DIRS } from '../shadow-casts.js';
 
 story('content/look-lists-take-commas', {
   about: 'A list in look.css may be split by spaces or commas (not those inside rgb(…)), and every list there that starts with a hex colour holds only hex colours and plain values: one that can\'t be read leaves a piece in the colour of the last thing that burst.',
@@ -104,13 +105,13 @@ for (const [land, kinds] of Object.entries({ jungle: ['roach', 'mosquito'], mire
   },
 });
 
-for (const [land, kinds] of Object.entries({ jungle: ['roach', 'ants', 'lanternfly'], mire: ['spider', 'millipede'], shore: ['mantis', 'beetle', 'worm'], coast: ['firefly', 'cicada'] })) story(land + '/bugs-cast-their-own-outline', {
-  about: `A bug's shadow in the ${land} is the bug's own outline thrown along the land's light (shadow-casts.js): whichever way it faces, the ink lies where an exact projection of the bug as it stands would put it, and not where a light from the other side would.`,
+for (const [land, kinds] of Object.entries({ jungle: ['roach', 'ants', 'lanternfly'], mire: ['spider', 'millipede'], shore: ['mantis', 'beetle', 'worm'], coast: ['firefly', 'butterfly', 'cicada'] })) story(land + '/bugs-cast-their-own-outline', {
+  about: `A bug's shadow in the ${land} is the bug's own outline thrown along the land's light (shadow-casts.js): whichever way it faces, the ink lies where an exact projection of the bug as it stands would put it, better than where a light 20 degrees to either side would. As it turns, its shadow turns with it and never jumps from one of its pictures to the next.`,
   [land]: true, readback: true,
   setup() { fresh({ elites: false, lash: false, bubbles: false }); },
   play() {
     const { APT, shadows: S, enemies } = G(), L = APT.jungle.land, R = APT.renderer, C = S.casts, N = 96, seen = {}; if (!C) return ok(false, { casts: null });
-    const rt = new THREE.WebGLRenderTarget(N, N), px = new Uint8Array(N * N * 4), cam = new THREE.OrthographicCamera(), way = { value: new THREE.Vector3() }, clear = R.getClearColor(new THREE.Color()), alpha = R.getClearAlpha();
+    let jump = 0; const rt = new THREE.WebGLRenderTarget(N, N), px = new Uint8Array(N * N * 4), cam = new THREE.OrthographicCamera(), way = { value: new THREE.Vector3() }, clear = R.getClearColor(new THREE.Color()), alpha = R.getClearAlpha();
     const exact = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { way }, vertexShader: 'uniform vec3 way; void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.xz += way.xz * max(0.0, w.y - way.y); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }' });
     const alone = (thing, over) => {   // the picture of one thing from straight above: where there is ink
       const scene = new THREE.Scene(), home = thing.parent, was = R.getRenderTarget(); scene.overrideMaterial = over; scene.add(thing);
@@ -120,18 +121,23 @@ for (const [land, kinds] of Object.entries({ jungle: ['roach', 'ants', 'lanternf
     const same = (a, b) => { let both = 0, any = 0; for (let i = 0; i < a.length; i++) { both += a[i] & b[i]; any += a[i] | b[i]; } return both / Math.max(1, any); };
     tp(0, L.at(0, -1.1) + 0.01, -1.1, 0); step(5);
     for (const kind of kinds) {
-      const got = [0, 0];
+      const got = [0, 0, 0];
       for (const yaw of [0, 1.7, 3.4, 5.1]) {
         const e = spawn(kind, new THREE.Vector3(0.75, L.at(0.75, -1.1) + 0.01, -1.1), { still: true, hp: 1e5 }); e.root.rotation.y = yaw; step(12); S.update(0); e.root.updateMatrixWorld(true);
         const k = e.r * 3.2, { x, y, z } = e.pos, inked = []; cam.left = cam.bottom = -k; cam.right = cam.top = k; cam.near = 0.01; cam.far = 9; cam.position.set(x, y + 4, z); cam.up.set(0, 0, -1); cam.lookAt(x, y, z); cam.layers.enableAll(); cam.updateProjectionMatrix();
         const mine = alone(S.bugs, null), hid = []; e.root.traverse((o) => { if (!o.isMesh) return; const m = [o.material].flat()[0]; hid.push([o, o.visible, o.frustumCulled]); if (m.blending === THREE.AdditiveBlending || m.depthTest === false) o.visible = false; o.frustumCulled = false; });
-        for (const side of [1, -1]) { way.value.set(C.x * C.long * side, L.at(x, z), C.z * C.long * side); inked.push(same(mine, alone(e.root, exact))); }
+        for (const off of [0, 0.35, -0.35]) { way.value.set(Math.sin(C.yaw + off) * C.long, L.at(x, z), Math.cos(C.yaw + off) * C.long); inked.push(same(mine, alone(e.root, exact))); }
         for (const [o, v, f] of hid) { o.visible = v; o.frustumCulled = f; }
-        got[0] += inked[0] / 4; got[1] += inked[1] / 4; enemies.clear(); step(1);
+        got.forEach((_, i) => { got[i] += inked[i] / 4; });
+        if (yaw === 5.1) for (let i = 0; i < 6; i++) {   // a hair either side of where it takes its next picture (C.yaw + (i + half) of a side)
+          const [a, b] = [-0.005, 0.005].map((d) => { e.root.rotation.y = C.yaw + (i * 5 + 0.5) * Math.PI * 2 / DIRS + d; S.update(0); alone(S.bugs, null); return Float32Array.from({ length: N * N }, (_, q) => px[q * 4 + 3]); }); let moved = 0, all = 0; for (let q = 0; q < a.length; q++) { moved += Math.abs(a[q] - b[q]); all += Math.max(a[q], b[q]); } jump = Math.max(jump, moved / all);
+        }
+        enemies.clear(); step(1);
       }
-      seen[kind] = got.map((v) => +v.toFixed(2));
+      seen[kind] = [...got, jump].map((v) => +v.toFixed(2)); jump = 0;
     }
     rt.dispose(); exact.dispose();
-    return ok(Object.values(seen).every(([right, wrong]) => right > 0.45 && right > wrong * 1.2), seen);
+    const all = Object.values(seen), sum = (f) => all.reduce((n, v) => n + f(v), 0);
+    return ok(all.every(([right, , , jumps]) => right > 0.45 && jumps < 0.2) && sum((v) => v[0]) > 1.04 * Math.max(sum((v) => v[1]), sum((v) => v[2])), seen);
   },
 });

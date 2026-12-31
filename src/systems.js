@@ -161,7 +161,7 @@ varying vec2 vUv;
 varying vec3 vLook;
 varying float vJelly;
 #ifdef HILLS
-varying float vRim, vCast;
+varying float vRim, vCast; varying vec4 vSlip; varying vec2 vCell;
 uniform sampler2D uHills; uniform vec2 uHillsMap; uniform float castRows;
 float hill(vec2 p) { return texture2D(uHills, p * uHillsMap.x + uHillsMap.y).r; }
 #endif
@@ -174,8 +174,9 @@ void main() {
   #ifdef HILLS
   vCast = step(1.5, caster.y); vRim = 0.0;
   if (vCast > 0.5) {   // laid out already (ShadowCasts.lay): it only has to lie on the ground, bump by bump
-    vUv = look.xy + (position.xz * 0.5 + 0.5) * vec2(${(1 / DIRS).toFixed(4)}, 1.0 / castRows); vLook = vec3(look.z, look.w, 0.0); vJelly = 0.0;
-    vec4 g = instanceMatrix * vec4(position, 1.0); if (caster.z > 0.5) g.y = hill(g.xz) + 0.002;
+    vUv = look.xy + (position.xz * 0.5 + 0.5) * vec2(${(1 / DIRS).toFixed(6)}, 1.0 / castRows); vLook = vec3(look.z, look.w, 0.0); vJelly = 0.0;
+    vCell = look.xy; vSlip = vec4(instanceMatrix[1].xy, instanceMatrix[1].w + position.z * instanceMatrix[0].w, instanceMatrix[1].z);   // (kept in the matrix, where a flat thing leaves room)
+    vec4 g = vec4((instanceMatrix * vec4(position, 1.0)).xyz, 1.0); if (caster.z > 0.5) g.y = hill(g.xz) + 0.002;
     vec4 mvPosition = viewMatrix * g; mvPosition.xyz *= 0.995; gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
     return;
@@ -244,7 +245,7 @@ varying vec2 vUv;
 varying vec3 vLook;
 varying float vJelly;
 #ifdef HILLS
-varying float vRim, vCast; uniform sampler2D casts; uniform vec2 castDark;
+varying float vRim, vCast; varying vec4 vSlip; varying vec2 vCell; uniform sampler2D casts; uniform float castRows; uniform vec2 castDark;
 #endif
 #include <common>
 #include <fog_pars_fragment>
@@ -252,7 +253,10 @@ void main() {
   vec2 s = texture2D(atlas, vUv).rg;
   float a = mix(s.r, s.g, vLook.y) * vLook.x * (1.0 - core * min(1.0, vLook.z));   // a little darker toward its middle
   #ifdef HILLS
-  if (vCast > 0.5) { vec3 c = texture2D(casts, vUv).rgb; a = 1.0 - (1.0 - mix(c.r, c.g, vLook.y) * vLook.x * castDark.x) * (1.0 - c.b * vLook.x * castDark.y * (1.0 - vLook.y)); }
+  if (vCast > 0.5) {   // the picture was thrown a little aside of this bug's light: each bit of it is moved by what that is at its height (alpha), the dark under the body as the ground it is
+    vec2 cell = vec2(${(1 / DIRS).toFixed(6)}, 1.0 / castRows), slip = vSlip.xy * cell, lo = vCell, hi = vCell + cell;
+    vec3 c = texture2D(casts, clamp(vUv + slip * (vSlip.z - vSlip.w * texture2D(casts, vUv).a), lo, hi)).rgb; c.b = texture2D(casts, clamp(vUv + slip * vSlip.z, lo, hi)).b;
+    a = 1.0 - (1.0 - mix(c.r, c.g, vLook.y) * vLook.x * castDark.x) * (1.0 - c.b * vLook.x * castDark.y * (1.0 - vLook.y)); }
   else a *= mix(1.0 - smoothstep(0.6, 1.0, vRim), 1.0, vJelly);   // red shows where black would not: no cut edge (the jelly's own stays whole: its landing cue)
   #endif
   #ifdef USE_FOG
@@ -293,7 +297,7 @@ export class ShadowSystem {
     this.blobFloor = LOOK.num('jelly-shadow-floor', 0.22);   // the faintest it gets, high in a jump: it stays the landing cue
     this.jelly = { visible: false, opacity: 0, scale: 0 };   // what the jelly's shadow is this frame (stories read it)
     const MAX = 160;
-    this.casts = moon && hills.map && LOOK.num('shadow-cast', 1) ? new ShadowCasts(moon, 9) : null;   // the new world's bugs throw their own outline along the land's light
+    this.casts = moon && hills.map && LOOK.num('shadow-cast', 1) ? new ShadowCasts(moon, 8) : null;   // the new world's bugs throw their own outline along the land's light
     const geo = (this.casts ? new THREE.PlaneGeometry(2, 2, 5, 5) : new THREE.CircleGeometry(1, 8)).rotateX(-Math.PI / 2);   // round, sized to the shape's reach: no clear corners drawn
     this.look = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('look', this.look);
@@ -368,7 +372,7 @@ export class ShadowSystem {
       if (shadowLinks) continue;   // a chain's shadow is a spot under each link (bugShadows)
       body.scale.multiplyScalar(r); face.scale.multiplyScalar(r);   // at its real size, as its rig expects (a millipede's chain is in metres)
       const g = new THREE.Group().add(body, face);
-      if (anim) {   // a few still frames, so its rig puts its legs where they stand (a fresh model's legs aren't placed yet)
+      if (anim) {   // a few still frames, so its rig puts its legs where they stand (a fresh model's legs aren't placed yet) and what trails or hangs settles, which a cast shadow shows
         const e = { root: g, mesh: body, face, pos: g.position, vel: new THREE.Vector3(), phase: 0, atk: null, hold: false, state: 'approach', stateT: 0, firedT: 0, r, baseScale: body.scale.x, grounded: true, T: {} };
         try { for (let i = 0; i < 4; i++) anim(1 / 60, e); } catch { /* a rig that needs more of a real bug: its rest pose */ }
       }
@@ -412,9 +416,9 @@ export class ShadowSystem {
     const T = this.casts, u = this.u, J = u.jellyPos.value, S = this._s, to = this._to, jx = x - J.x, jz = z - J.z, near = Math.hypot(jx, floor - J.y, jz), push = u.jellyPush.value * Math.max(0, 1 - near / u.jellyReach.value) / Math.max(1e-4, Math.hypot(jx, jz));
     let lx = 0, lz = 0;
     if (e.up) { S.set(0, 0, 1).applyQuaternion(e.root.quaternion); yaw = Math.atan2(S.x, S.z); if (!h && e.up.y > 0.3) { lx = -e.up.x / e.up.y; lz = -e.up.z / e.up.y; } }
-    const tx = T.x * T.long + jx * push, tz = T.z * T.long + jz * push, grown = e.r * Math.min(1, e.mesh.scale.x / (e.baseScale || 1)) * (1 + h * this.airWiden), out = Math.min(h, 0.15);
+    const tx = T.x * T.long + jx * push, tz = T.z * T.long + jz * push, grown = e.r * Math.min(1, e.mesh.scale.x / (e.baseScale || 1)) * (1 + h * this.airWiden), out = Math.min(h, T.away);
     T.lay(cell, yaw, grown, tx, tz, to);
-    const m = this._m.elements; m[0] = to.ax; m[1] = to.ax * lx + to.az * lz; m[2] = to.az; m[8] = to.bx; m[9] = to.bx * lx + to.bz * lz; m[10] = to.bz; m[3] = m[4] = m[6] = m[7] = m[11] = 0; m[5] = m[15] = 1;
+    const m = this._m.elements; m[0] = to.ax; m[1] = to.ax * lx + to.az * lz; m[2] = to.az; m[8] = to.bx; m[9] = to.bx * lx + to.bz * lz; m[10] = to.bz; m[3] = to.half; m[4] = to.eu; m[5] = to.ev; m[6] = to.tall; m[7] = to.mid; m[11] = 0; m[15] = 1;
     m[12] = x + to.x + tx * out; m[13] = floor + 0.0015 + to.x * lx + to.z * lz; m[14] = z + to.z + tz * out;
     return this.write(i, m, h, 2, this.ground && Math.abs(this.ground(x, z) - floor) < 0.05 ? 1 : 0, to.u, to.v, dark, Math.min(1, h * this.softPerM));
   }
@@ -432,7 +436,7 @@ export class ShadowSystem {
     return i + 1;
   }
   // the surface straight below `e` (its y; null: none in reach). On the ground it is where it stands; in the air it is cast for, at most
-  // `casts` of them a frame, and trusted `castEvery` frames (or until it moves horizontally past 5 cm)
+  // `looks` of them a frame, and trusted `castEvery` frames (or until it moves horizontally past 5 cm)
   below(e, x, y, z, grounded, st) {
     let c = this.under.get(e);
     if (!c) this.under.set(e, c = { y: 0, x, z, at: -1e9, has: false });
