@@ -249,7 +249,7 @@ ubStory('starts-an-attack-once', 'However uneven the frames, each attack and cha
     const seen = [1 / 60, 1 / 50].map((second) => {
       const B = underFight({ part }), real = starts.map((f) => sfx[f]); let heard = 0, most = 0; underHold(B, [0.62, 0.9, 0.5][part - 1], 0.4);
       starts.forEach((f, i) => { sfx[f] = (...a) => { heard++; return real[i].apply(sfx, a); }; });
-      try { run.beat = 0.1; B.go(name);      // (both from the same moment of the song: her blows wait for its beat, and near a half beat a mark comes a frame sooner or later)
+      try { stub(run, 'song', null); run.beat = 0.1; B.go(name);      // (both from the same moment of the song, and none of another story's left playing, which runs in real time and takes the beat back: her blows wait for its beat, and near a half beat a mark comes a frame sooner or later)
         for (const dt of [1 / 60, second, 1 / 60, 1 / 45, 1 / 60, 1 / 60]) { GAME.step(dt); most = max(most, B.warn.length); } } finally { starts.forEach((f, i) => { sfx[f] = real[i]; }); }
       return [most, heard].join();
     });

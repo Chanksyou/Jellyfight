@@ -2513,7 +2513,8 @@
   --bubble-film-drift: 1;        /* how fast the bands drift */
   --bubble-rim: 0.55;            /* the darker line just inside the rim: raise it if bubbles wash out on a bright floor */
   --bubble-highlight: 1.1;       /* the two window highlights */
-  --bubble-halo: 1.6;            /* the soft glow round it, in drawn radii */
+  --bubble-halo: 1.6;            /* the soft glow round it, how wide in drawn radii (under 2 it stays inside the bubble) */
+  --bubble-halo-light: 0.25;     /* and how bright */
   --bubble-pop-puff: 0.2;        /* how solid the soft puff at a plain bubble's pop is (the droplets and ring carry it) */
   --bubble-launch-time: 0.12;    /* seconds a bubble swells out of the bell */
   --bubble-launch-overshoot: 1.15; /* how big it swells past its size before settling (1.15 = 115%) */
@@ -2909,6 +2910,13 @@
   --new-world-jelly-scale: 1.3;              /* its real size, the same on every screen (one leaderboard): hits and walls too, not only the picture ... */
   --new-world-jelly-draw: 1;                 /* ... so it is drawn at just that size */
   --new-world-phone-jelly-draw: 1;
+  /* its plain bubble: outdoors a clear film shows only dark leaves and sand, so there it is a fuller, cooler film with a glow round it,
+     drawn 1.3x bigger as the jelly is (looks only: hits, splash and the row gap don't change) */
+  --new-world-bubble-draw: 2.6;              --new-world-bubble-draw-big: 1.8;       --new-world-bubble-draw-cap: 0.047;
+  --new-world-bubble-tint: #a8ecff;          --new-world-bubble-film-color: 0.5;     --new-world-bubble-film-core: 0.12;
+  --new-world-bubble-film-rim: 1;            --new-world-bubble-film-rim-power: 1.7; --new-world-bubble-rim: 0.2;
+  --new-world-bubble-halo: 5;                --new-world-bubble-halo-light: 0.5;
+  --new-world-bubble-wake-glow: 1.2;         /* (times that wider glow: a mine's is about a third wider than a bubble's, not five bubbles across) */
   --shower-curtain-opacity: 0.25; /* see-through fabric; the rod and rings stay solid */
   --boss-see-through: 0.15;     /* how solid what a boss arena sees through looks during its fight (a stage's boss `seeThrough`: the Clog's shower curtain) */
   --boss-force-field: 0;        /* 1: draw every boss arena's force field (0: invisible, still solid, so the camera can stand behind it; a stage's boss `forceField: true` draws its own: the Vacuum's) */

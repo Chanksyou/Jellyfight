@@ -104,11 +104,12 @@ Covers: (its soap film, drawn size, launch wobble, the pop)
 `content/look.css` (`--bubble-*`)
 
 Looks only: `--bubble-draw` (2) and `--bubble-draw-big` (1.4) scale the drawn mesh, never `b.r`, which stays the hit size, splash, wall check and row gap.
+In the four new lands `--new-world-bubble-*` stands in for them: a fuller, cooler film with a glow round it, drawn 1.3x bigger as the jelly is there, because a clear film vanished against leaves and sand.
 Plain, golden and trap bubbles are one material and one instanced draw (per-instance tint, opacity and `userData.extra`, the pop's tear, through `src/batch.js`).
 Reduce effects holds the film still, drops the spring and makes the pop a fade.
 Shots `node tools/bubble-shots.mjs` (`--sheet` for sizes), frame strips `node tools/bubble-strips.mjs`.
 Stories `attack/bubble-*`, `motion/bubble-*` (`src/stories/bubble-look.js`,
-`src/stories/bubble-motion.js`)
+`src/stories/bubble-motion.js`), and `jungle/`, `mire/`, `shore/` and `coast/the-bubble-shows` (`bubble-look.js` too)
 
 ## How a Treasure's effect looks (its floor glow, its body, a soft hit)
 

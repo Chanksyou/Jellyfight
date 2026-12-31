@@ -78,3 +78,25 @@ story('attack/bubble-rim-shows-on-low', {
     }
   },
 });
+
+// (a glow held in one step is drawn in the next, fx.update being first in it: hence two still ones before a picture)
+for (const [land, spots] of Object.entries({ jungle: [[0, -1.1, 0.4], [2.15, 1.47, 0.6]], mire: [[0, -1.1, 0.4], [-0.29, -2.58, 4.6]], shore: [[0, -1.1, 0.4], [1.4, 1.4, 2.4]], coast: [[0, -1.1, 0.4], [1.4, 1.4, 2.4]] })) story(land + '/the-bubble-shows', {
+  about: `A plain bubble in flight is found at a glance in the ${land}: it lights up several times as much of the picture as the clear film made for the apartment's bright rooms would (look.css --new-world-bubble-*).`,
+  [land]: true, readback: true,
+  setup() { fresh({ elites: false, lash: false }); stub(G().run.bubbles, 'volley', () => false); },
+  play() {
+    const { APT, GAME, gfx, tpc, player, batcher, run } = G(), B = run.bubbles, L = APT.jungle.land, cam = APT.camera, gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, pitch = tpc.pitch, light = B.haloLight, seen = [];
+    const shot = (b, on) => { b.m.visible = on; B.haloLight = on ? light : 0; GAME.step(1e-6); GAME.step(1e-6); batcher.sync(); gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    for (const [x, z, yaw] of spots) {
+      B.reset(); tp(x, L.at(x, z) + 0.01, z, yaw + Math.PI); player.facing = yaw; tpc.pitch = 0.4; step(20);
+      const up = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 1), side = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0), at = player.position.clone().addScaledVector(up, 0.09).addScaledVector(side, 0.12);
+      const b = B.blow(at, null, { size: run.S.bubbleSize, dmg: 1, pierce: 1, dir: up, speed: 1e-4 }); step(40);
+      const c = b.m.position.clone().project(cam), X = (c.x + 1) / 2 * w, Y = (c.y + 1) / 2 * h, R = h * 0.05, on = shot(b, true), off = shot(b, false);
+      let sum = 0;      // the light it adds, as so many thousandths of a jelly's height squared of pure white (the clear film: 4 to 14; this one: 34 to 77, least where pale mist lies behind it)
+      for (let j = Math.floor(Y - R); j <= Y + R; j++) for (let i = Math.floor(X - R); i <= X + R; i++) { const k = (j * w + i) * 4; sum += (on[k] + on[k + 1] + on[k + 2] - off[k] - off[k + 1] - off[k + 2]) / 765; }
+      seen.push(+(sum / (h * 0.14) ** 2 * 1000).toFixed(1));
+    }
+    tpc.pitch = pitch; B.haloLight = light;
+    return ok(seen.every((s) => s > 24), { seen });
+  },
+});
