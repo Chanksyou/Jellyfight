@@ -1,3 +1,0 @@
-Short: The Barrowback throws its whole weight behind every snap and spit.
-
-The Barrowback fights with its whole body now, and looks the same as before. Before each snap it rocks back on its hind legs, then they shove, skidding in the mud, and the shell is thrown forward over its front feet and settles. Each gob it spits comes up from deep: you see it swell under the shell and along the neck, front rearing, before the head throws it. Between attacks it is never still: it rocks from foot to foot, weaves its head at you and rakes the mud. The camera sits a little flatter in its fight, so all of it stays on the screen. When and where it hits, and how hard, are unchanged.
