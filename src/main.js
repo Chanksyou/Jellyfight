@@ -59,7 +59,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1404';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1406';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -881,7 +881,7 @@ const systems = {
   avatar: new AvatarSystem({ state, player, menuOpen }),
   input: new InputSystem({ state, input, menuOpen }),
   camera: camSys,
-  shadow: new ShadowSystem({ state, scene, world, player, cfg: CONFIG.player, enemies, arena: !!ARENA, moon: JUNGLE?.uniforms?.uMoonDir?.value }),
+  shadow: new ShadowSystem({ state, scene, world, player, cfg: CONFIG.player, enemies, arena: !!ARENA, moon: JUNGLE?.uniforms?.uMoonDir?.value, ground: JUNGLE?.land?.at }),
   hud: new HudSystem({ state, hud, player, tpc, run }),
   debug: new DebugSystem({ state, hud, player, run, enemies, xpDrops, gfx, extra: () => pacingReadout() }),
   render: new RenderSystem({ gfx, statics, phone: IS_TOUCH }),
