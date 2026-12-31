@@ -218,6 +218,7 @@ export function buildLacewing() {
 // ------------------------------------------------------------------ mantis shrimp
 // A mantis shrimp: a painted tank, green and rust and blue, every plate of it edged. Two eyes on stalks that never look the same way until
 // they both look at you, and under its chin two folded clubs that open faster than anything else that lives. It digs.
+const HEAVE = [[1.0, 1.25], [1.5, 1.5], [2.1, 1.8]], COUNT = HEAVE.length;   // its heap, each time it heaves before it comes up (heaves=): how high and how wide, against its plain self
 const TAIL = 4, LONG = 0.31, FORE = 0.4;   // how many hinged pieces its back is in behind the shield, how long each is, and how far forward of its middle its shield sits
 function shrimpParts() {
   const R = seeded(467), olive = '#3a5a24', deep = '#10240f', rust = '#b83c14', blue = '#1f6aa0', gold = '#e8a83c', cream = '#f4dcae', horn = '#d8481c';
@@ -306,9 +307,11 @@ export function buildMantisShrimp() {
     }
     const raking = dig > 0.3 || climb > 0.01 && climb < 0.99;
     // the heap, the eyes in it, the pit
-    const heap = out >= 0 ? S(out, 0, outAt) * (1 - 0.7 * climb) : under ? 1 : S(dig, 0.4, 0.95), hump = under && !locked ? Math.exp(-(max(0, (out >= 0 ? e.digOutBeats : e.burrowBeats) || 0) % 1) * 6) : 0, swell = locked ? S(lock, 0.5, 0.9) : 0, flat = locked ? S(lock, 0, 0.25) : 0, still = lock > 0.9 ? 0 : calm;
-    mound.visible = !down && heap > 0.02; if (mound.visible) { const w = heap * (1.15 + 0.5 * swell) * (1 + 0.03 * sin(t * 42) * swell * still); mound.scale.set(w, heap * (0.62 + 0.3 * hump) * (1 - 0.6 * flat + 0.8 * swell), w * (under && !locked && out < 0 ? 1.45 : 1)); mound.position.set(0.03 * sin(t * 57) * swell * still, 0, under && !locked && out < 0 ? -0.2 : 0); }
-    const peer = under && out < 0 ? (locked ? 1 - S(lock, 0.35, 0.5) : 1) : 0; scope.visible = peer > 0.01; if (scope.visible) { scope.position.set(0, (0.24 + 0.3 * hump) * (1 - 0.5 * flat) - 0.5 * (1 - peer), -0.45); look(peek, 1, locked, dt, e); }
+    const heap = out >= 0 ? S(out, 0, outAt) * (1 - 0.7 * climb) : under ? 1 : S(dig, 0.4, 0.95), hump = under && !locked ? Math.exp(-(max(0, (out >= 0 ? e.digOutBeats : e.burrowBeats) || 0) % 1) * 6) : 0, count = locked ? min(COUNT - 1, Math.floor(lock * COUNT)) : 0, beat = locked ? lock * COUNT - count : 0;
+    // locked, it heaves: each time it jumps up higher and wider than the last, then slumps, but not all the way
+    const jump = locked ? S(beat, 0, 0.16) * (1 - 0.32 * S(beat, 0.2, 0.9)) : 0, tall = locked ? mix(count ? HEAVE[count - 1][0] * 0.68 : 0.62, HEAVE[count][0] * (1 - 0.32 * S(beat, 0.2, 0.9)), S(beat, 0, 0.16)) : 0.62 + 0.3 * hump, wide = locked ? mix(count ? HEAVE[count - 1][1] : 1.15, HEAVE[count][1], S(beat, 0, 0.16)) : 1.15;
+    mound.visible = !down && heap > 0.02; if (mound.visible) { const w = heap * wide; mound.scale.set(w, heap * tall, w * (under && !locked && out < 0 ? 1.45 : 1)); mound.position.set(0.03 * sin(t * 57) * jump * calm, 0, under && !locked && out < 0 ? -0.2 : 0); }
+    const peer = under && out < 0 ? (locked ? 1 - S(lock, 0.05, 0.3) : 1) : 0; scope.visible = peer > 0.01; if (scope.visible) { scope.position.set(0, 0.24 + 0.3 * hump - 0.5 * (1 - peer), -0.45); look(peek, 1, locked, dt, e); }
     if (down && after < 0) last.a = e.root.rotation.y;
     const fade = after >= 0 ? S(after, 0, 0.1) * (1 - S(bt, B.crater * 0.6, B.crater)) : down ? 1 : 0; pit.visible = fade > 0.02; pit.scale.set(1.25, 0.26 * fade, 1.25);
     body.visible = !(under || sink > 0.97);

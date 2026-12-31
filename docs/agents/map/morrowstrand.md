@@ -169,16 +169,17 @@ Covers: the Sea firefly, Ribbon-winged lacewing and Mantis shrimp that stand in 
 `src/coast-bugs.js` (bodies and motion;
 loaded only on the coast, by `bugs()` in `src/coast.js`),
 `src/native-kit.js` (shared parts),
-`src/glow-pools.js` (the firefly's row of puffs, `throw` with a `row`),
-`src/sand-devils.js` (the lacewing's sand devil and its Warning),
-`src/prism-balls.js` (the grit it throws),
-`src/snap-bubbles.js` (the shrimp's bubble and its Warning),
+`src/light-strings.js` (the sea firefly's string of lights),
+`src/sand-devils.js` (the lacewing's sand devil),
+`src/snap-bubbles.js` (the shrimp's bubble),
 `bug … in="coast"` in `content/worlds/wild.kdl`
 
 The ids stay `firefly`, `butterfly`, `cicada`;
-Health, size, touch damage and XP are `content/enemies.kdl`'s, attacks are the line's own: `lob puffs=`, `prism devil=`, `burrow bubble=` (`src/words.js`;
+Health, size, touch damage and XP are `content/enemies.kdl`'s, attacks are the line's own: `light-string`, `sand-devil`, `burrow heaves= bubble=` (`src/words.js`;
 thrown from `src/enemies.js`).
-Look: `--sea-puff-…`, `--devil-…`, `--grit-…`, `--snap-…`, `--shrimp-sand`, `--guts-<model>`.
+None of the three marks the ground (the owner, Dec 31: "so many warning indicators"): the lights, the devil's lean and the heaving heap are the signs.
+How many times the heap heaves is `HEAVE` in `src/coast-bugs.js` and `heaves=` on the bug's line: change both.
+Look: `--sea-light-…`, `--devil-…`, `--snap-pale`, `--shrimp-sand`, `--guts-<model>`.
 Stories: `src/stories/coast-bugs.js`, `vocabulary/world-bugs`.
 
 ## The Holdfast, the Morrowstrand's marine iguana, on the Black Stair

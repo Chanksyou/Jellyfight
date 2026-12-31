@@ -32,7 +32,7 @@ Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-c
    **HARD RULE: never balance a fight so that a default jelly can move out of the way.** "We need to incentivize picking up mobility upgrades and treasures"; "Don't worry about slow jellies." (Dec 30). Don't slow, shrink or lengthen an attack for a jelly at plain speed, or for a slow type. Prove each attack can be dodged with +30% Move speed, two or three Move speed cards (`tanglecrown/can-be-dodged`). `[owner; the 30%: reading]`
 
 **A new idea each time**
-7. No attack that another enemy already has: "Every bug is unique and offers a different challenge." (Nov 17). The attack comes from what the creature is. Exception: a new land's ordinary bugs keep the attack and numbers of the apartment bug they replace, in a new body. `[owner; the exception: Dec 26]`
+7. No attack that another enemy already has: "Every bug is unique and offers a different challenge." (Nov 17). The attack comes from what the creature is. A new land's ordinary bugs keep only the numbers of the bug they replace (Dec 31). `[owner; numbers: reading]`
 8. A fight changes as it goes, so it doesn't feel "samey during the entire duration" (Dec 11), and rarely plays the same move twice running once the player has seen it. `[owner; repeats: reading]`
 
 **Body and movement**
@@ -43,7 +43,7 @@ Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-c
 13. Corruption is glowing streaks over the creature's own colours, in its land's colour: jungle red, bog violet, salt flats magenta. (The last land's pearl is ours, not yet approved.) See [before and after](../../../docs/taste/pictures/corruption-before-after.jpg): the right side is approved, "This is much better." (Dec 25). Hard to see? Darken its shadow, light its colours, not corruption (Dec 31). `[owner]`
 
 **Warnings and hazards**
-14. A Warning is one flat shape on the ground: a thin outline and an almost clear inside. It matches where the body really hits. `[owner, Dec 24 and 27]`
+14. A Warning is one flat shape on the ground: a thin outline and an almost clear inside. It matches where the body really hits. Ordinary bugs get none (Dec 31). `[owner, Dec 24, 27, 31]`
 15. Floor rings mark only a danger or the real reach of an area hit. `[owner, Nov 11; the exact rule: note]`
 16. What stays behind and hurts looks like the dangerous substance it is. "it just looks like a green circle" (Dec 26) is the failure. `[owner]`
 17. In a pattern with safe ground, leave that ground unlit and light only the danger. "one of the things glow white - i rather we leave 2 sections not glowing instead" (Dec 28, on the Loomwalker's Tune). `[owner; for other patterns: reading]`

@@ -1,16 +1,16 @@
-// The lacewing's sand devil (the prism word, devil=#true): the sand it has whipped up stands and walks. It wanders toward you over the ground,
-// swaying, and on every beat of the song throws a turn of glassy grit out all round it (prism-balls.js `grit`), each turned on from the last, so
-// the gaps spiral. The circle under it is the Blast it goes in: it walks with it and fills till it does. For its last beats it only spins.
+// The lacewing's sand devil (the sand-devil word): the sand it has whipped up stands, leans the way it will go, and runs: straight out through where you were,
+// then, once it has leaned back toward its owner, straight home to it. It hurts what it runs through. Nothing is marked on the ground: the lean is the sign.
 import * as THREE from 'three';
 import { bus, PLAYER } from './events.js';
 import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { juice } from './juice.js';
-import { hostile, blastHits, LOGV_PARS, LOGF_PARS } from './vfx.js';
+import { hostile, LOGV_PARS, LOGF_PARS } from './vfx.js';
 
-const _v = new THREE.Vector3(), _p = new THREE.Vector3(), S = THREE.MathUtils.smoothstep, { sin, cos, min, max, PI } = Math;
-const STAND = 1.5;    // beats before the end that it stops walking
+const _v = new THREE.Vector3(), _p = new THREE.Vector3(), S = THREE.MathUtils.smoothstep, { sin, cos, min, max, hypot, PI } = Math;
+const RISE = 0.4;     // s it takes to stand up
 const STEP = 0.05;    // m: a rise it can climb in a step
+const HOME = 1.17;    // how much faster it comes back
 const dust = () => LOOK.color('devil-dust', '#a88a70');
 
 // The funnel: a skin of blown sand and a tighter one inside it, narrow at the foot, open at the top. A unit high and about a unit wide
@@ -49,85 +49,106 @@ const skin = () => new THREE.ShaderMaterial({
       float band = n(vec2(turn, y * 7.0 - uT * 1.6)), fine = n(vec2(turn * 2.0, y * 30.0 - uT * 5.0)), sand = band * 0.62 + fine * 0.38;
       float a = smoothstep(0.24, 0.56, sand) * (0.65 + 0.35 * vFace) * smoothstep(0.0, 0.25, vFace) * smoothstep(1.0, 0.62, y) * smoothstep(0.0, 0.04, y);
       vec3 col = mix(uDark, uPale, smoothstep(0.4, 0.85, sand) * (0.55 + 0.45 * y));
-      float hot = smoothstep(0.62, 0.78, sand) * smoothstep(0.9, 0.0, y) * (0.5 + 0.5 * uFill) + inner * smoothstep(0.5, 0.0, y) * 0.5 * uFill;   // glass in it, catching its own light, more as it comes to burst
+      float hot = smoothstep(0.62, 0.78, sand) * smoothstep(0.9, 0.0, y) * (0.5 + 0.5 * uFill) + inner * smoothstep(0.5, 0.0, y) * 0.5 * uFill;   // glass in it, catching its own light, more as it runs
       gl_FragColor = vec4(mix(col, uHot * 1.25, clamp(hot, 0.0, 1.0)), clamp(a + hot * 0.4, 0.0, 1.0) * uFade * 0.92);
     }`,
 });
 
 export class SandDevils {
-  // balls: PrismBalls, whose Warnings and bolts it shares; ground(p, fallback): the floor's height under p
-  constructor(scene, fx, world, balls, ground) {
-    Object.assign(this, { scene, fx, world, balls, ground });
-    this.list = [];     // walking: { m, mark, at, b0 (the beat it stood up on), beats, last, ring, way (heading), lean, p, id, source, t, dustT, grainT }
+  // ground(p, fallback): the floor's height under p
+  constructor(scene, fx, world, ground) {
+    Object.assign(this, { scene, fx, world, ground });
+    this.list = [];     // { m, at, e (its owner), id, source, p, st ('up' 'out' 'turn' 'back'), t (s in it), age, dir, end, tall, low (crouched, 0..1), lean, hit, dustT, grainT }
     this.spare = [];
     this.geo = null;
   }
-  flying() { return this.list.length; }
   mesh() {
     const m = this.spare.pop() || new THREE.Mesh(this.geo ||= funnel(), skin());
     m.frustumCulled = false; m.renderOrder = 5; this.scene.add(m);
     return m;
   }
-  // it stands up on the ground at `at`, on beat `beat`, and goes for `to`
-  throw(at, to, p, id, source, beat) {
-    const D = { m: this.mesh(), mark: this.balls.mark(), at: at.clone(), to: at.clone(), b0: beat, beats: p.beats, last: Math.floor(beat), ring: 0, way: Math.atan2(to.x - at.x, to.z - at.z), lean: new THREE.Vector2(), p, id, source, t: Math.random() * 9, dustT: 0, grainT: 0 };
-    this.list.push(D); this.place(D, 0);
-    this.fx.impact(_v.copy(at).setY(at.y + 0.015), hostile(source), 0.02, 8);
+  // e whips it up at `at`, for `to`
+  throw(at, to, e, p) {
+    const D = { m: this.mesh(), at: at.clone(), e, id: e.id, source: e.type, p, st: 'up', t: 0, age: Math.random() * 9, dir: new THREE.Vector3(), end: at.clone(), tall: 0, low: 0, lean: new THREE.Vector2(), hit: false, dustT: 0, grainT: 0, done: false };
+    this.aim(D, to, p.past); this.list.push(D); this.place(D);
+    this.fx.impact(_v.copy(at).setY(at.y + 0.015), hostile(D.source), 0.02, 8);
     for (let i = 0; i < 6; i++) this.fx.puff(_v.set(at.x + cos(i * 1.05) * 0.04, at.y + 0.01, at.z + sin(i * 1.05) * 0.04), dust(), 0.04, 0.6, 0.5);
     sfx.devilRise();
+    return D;
   }
-  place(D, f) {
-    const { at, m, mark } = D, tall = LOOK.num('devil-height', 0.28) * S(f, -0.02, 0.1) * (1 + 0.25 * S(f, 0.8, 1)), wide = LOOK.num('devil-width', 0.23) * (0.5 + 0.5 * S(f, 0, 0.12)) * (1 + 0.45 * S(f, 0.82, 1)), U = m.material.uniforms;
-    m.position.copy(at); m.scale.set(wide, max(1e-3, tall), wide);
-    U.uT.value = D.t; U.uFill.value = f; U.uFade.value = min(1, f * 12 + 0.15); U.uLean.value.copy(D.lean);
-    mark.floor.position.copy(at).setY(at.y + 0.003); mark.vol.position.copy(at);
-    mark.floor.scale.setScalar(D.p.radius); mark.vol.scale.setScalar(D.p.radius);
-    mark.floor.material.progress = mark.vol.material.progress = f;
-    mark.floor.material.opacity = LOOK.num('devil-warning-opacity', 0.4) * (0.85 + 0.15 * Math.abs(sin(D.t * (f > 0.7 ? 22 : 10)))); mark.vol.material.opacity = LOOK.num('prism-dome-opacity', 0.26);
+  // from where it is to `past` m beyond `to`
+  aim(D, to, past) {
+    D.dir.set(to.x - D.at.x, 0, to.z - D.at.z); const far = D.dir.length(); if (far > 1e-4) D.dir.divideScalar(far); else D.dir.set(0, 0, 1);
+    D.end.copy(D.at).addScaledVector(D.dir, far + past);
   }
-  update(dt, player, beat) {
+  phase(D, st) { D.st = st; D.t = 0; D.hit = false; }
+  place(D) {
+    const tall = LOOK.num('devil-height', 0.28) * D.tall * (1 - 0.3 * D.low), wide = LOOK.num('devil-width', 0.23) * (0.5 + 0.5 * D.tall), U = D.m.material.uniforms, runs = D.st === 'out' || D.st === 'back';
+    D.m.position.copy(D.at); D.m.scale.set(wide, max(1e-3, tall), wide);
+    U.uT.value = D.age; U.uFill.value += ((runs ? 1 : 0.25) - U.uFill.value) * 0.15; U.uFade.value = min(1, D.tall * 2 + 0.15); U.uLean.value.copy(D.lean);
+  }
+  // a run along D.dir: up and down over the ground. False when something stands in its way
+  run(D, step) {
+    const { at, dir } = D, y = this.ground(_p.set(at.x + dir.x * step, at.y, at.z + dir.z * step), null), wall = this.world.cast(_p.set(at.x, at.y + STEP, at.z), dir, 0.05);
+    if (y === null || Math.abs(y - at.y) > STEP || wall && wall.distance < 0.04 && Math.abs(wall.normal?.y ?? 0) < 0.5) return false;
+    at.set(at.x + dir.x * step, y, at.z + dir.z * step); return true;
+  }
+  // is any of the jelly in it: a pillar `radius` m round, as tall as it stands
+  touches(D, player) {
+    const P = player.position, up = P.y - D.at.y;
+    return hypot(P.x - D.at.x, P.z - D.at.z) < D.p.radius + player.radius && up < LOOK.num('devil-height', 0.28) * 0.85 && up > -player.height;
+  }
+  update(dt, player) {
     if (!this.list.length) return;
     for (const D of this.list) {
-      D.t += dt;
-      const f = min(1, max(0, (beat - D.b0) / D.beats)), { at } = D, left = D.beats * (1 - f);
-      // toward you, but it comes round slowly and never goes straight; its last beats it stands
-      const go = D.p.walk * S(beat - D.b0, 0.2, 1) * S(left, STAND, STAND + 0.7);
-      let turn = Math.atan2(player.position.x - at.x, player.position.z - at.z) - D.way; turn = Math.atan2(sin(turn), cos(turn)); D.way += max(-2.2 * dt, min(2.2 * dt, turn));
-      if (go > 0.001) {
-        const a = D.way + 0.95 * sin(D.t * 3.3), dx = sin(a) * go * dt, dz = cos(a) * go * dt, y = this.ground(_p.set(at.x + dx, at.y, at.z + dz), null);
-        const wall = this.world.cast(_p.set(at.x, at.y + STEP, at.z), _v.set(sin(a), 0, cos(a)), 0.05);
-        if (y !== null && Math.abs(y - at.y) < STEP && !(wall && wall.distance < 0.04 && Math.abs(wall.normal?.y ?? 0) < 0.5)) at.set(at.x + dx, y, at.z + dz); else D.way += 2.6 * dt;   // (it slides off what it can't climb)
-        D.lean.x += (-sin(a) * 0.35 - D.lean.x) * min(1, 4 * dt); D.lean.y += (-cos(a) * 0.35 - D.lean.y) * min(1, 4 * dt);
-      } else D.lean.multiplyScalar(Math.exp(-4 * dt));
-      this.place(D, f);
-      if ((D.dustT -= dt) <= 0) { D.dustT = 0.1; const a = D.t * 11; this.fx.puff(_v.set(at.x + cos(a) * 0.045, at.y + 0.01, at.z + sin(a) * 0.045), dust(), 0.045, 0.6, 0.5); }
+      const { at, p } = D, owner = !D.e.dead && D.e.id === D.id; D.t += dt; D.age += dt;
+      let to = 0;   // how hard it leans along D.dir: forward before it goes, its top left behind as it runs
+      if (D.st === 'up') {
+        D.tall = S(D.t, 0, RISE); if (D.t < p.wait - p.lock) this.aim(D, player.position, p.past);
+        to = LOOK.num('devil-lean', 0.6) * S(D.t, 0.2, p.wait - p.lock);
+        if (D.t >= p.wait) { this.phase(D, 'out'); this.off(D); }
+      } else if (D.st === 'out' || D.st === 'back') {
+        const left = hypot(D.end.x - at.x, D.end.z - at.z), step = min(left, p.speed * (D.st === 'back' ? HOME : 1) * dt), ok = this.run(D, step); to = -0.35;
+        if (!D.hit && this.touches(D, player)) this.strike(D);
+        if (!ok || left - step < 0.002) { if (D.st === 'back') { this.fall(D); continue; } this.phase(D, 'turn'); }
+      } else {
+        if (!owner) { this.fall(D); continue; }
+        if (D.t < p.turn - 0.2) this.aim(D, D.e.pos, 0);
+        to = LOOK.num('devil-lean', 0.6) * S(D.t, 0, p.turn - 0.2);
+        if (D.t >= p.turn) { this.phase(D, 'back'); this.off(D); }
+      }
+      const fast = D.st === 'out' || D.st === 'back'; D.low += ((fast ? -0.4 : max(0, to)) - D.low) * min(1, (fast ? 18 : 7) * dt);   // (it crouches into the lean, and springs up out of it)
+      const q = min(1, 9 * dt); D.lean.x += (D.dir.x * to - D.lean.x) * q; D.lean.y += (D.dir.z * to - D.lean.y) * q;
+      this.place(D);
+      if ((D.dustT -= dt) <= 0) { D.dustT = fast ? 0.05 : 0.09; const a = D.age * 11, back = fast ? 0 : 0.09 * max(0, to), wide = 0.03 + 0.02 * sin(D.age * 37); this.fx.puff(_v.set(at.x + cos(a) * wide - D.dir.x * back, at.y + 0.01, at.z + sin(a) * wide - D.dir.z * back), dust(), 0.03 + 0.4 * wide * (0.5 + 0.5 * sin(D.age * 53)), 0.5, fast ? 0.34 : 0.45); }   // (leaning, it scrapes the sand out behind it)
       if ((D.grainT -= dt) <= 0) {   // grains climbing round it
-        D.grainT = juice.calm ? 0.12 : 0.045; const a = D.t * 23, h = (D.t * 1.7) % 1, r = 0.03 + 0.08 * h;
+        D.grainT = juice.calm ? 0.12 : 0.045; const a = D.age * 23, h = (D.age * 1.7) % 1, r = 0.03 + 0.08 * h;
         this.fx.glow.emit(_v.set(at.x + cos(a) * r, at.y + 0.02 + 0.2 * h, at.z + sin(a) * r), hostile(D.source), 0.0065, 0.002, 0.3, 0.9, _p.set(-sin(a) * 0.35, 0.16, cos(a) * 0.35), 0);
       }
-      sfx.devilSpin(f);
-      const n = Math.floor(beat);
-      if (n > D.last && f < 1) { D.last = n; this.fling(D); }
-      if (f >= 1) this.burst(D, player);
+      sfx.devilSpin(fast ? 1 : 0.3);
     }
     if (this.list.some((D) => D.done)) this.list = this.list.filter((D) => !D.done);
   }
-  fling(D) { D.to.copy(D.at); const n = this.balls.grit(D, D.at, D.ring * PI * 2 / D.p.count * 0.38); sfx.devilFling(); return n; }
-  drop(D) { D.done = true; this.scene.remove(D.m); this.spare.push(D.m); this.balls.unmark(D.mark); }
-  // it goes: a Blast as wide as its circle, the sand of it thrown out, and one last turn of grit
-  burst(D, player) {
+  // it is off: the sand kicked out behind it
+  off(D) {
+    const { at, dir } = D; sfx.devilGo();
+    for (let i = 0; i < 6; i++) { const s = (i - 2.5) * 0.35, b = 0.03 + 0.045 * ((i * 0.618 + D.age) % 1); this.fx.puff(_v.set(at.x - dir.x * b - dir.z * s * 0.06, at.y + 0.012 + 0.012 * (i % 3), at.z - dir.z * b + dir.x * s * 0.06), dust(), 0.028 + 0.016 * (i % 3), 0.45, 0.36); this.fx.glow.emit(_v, hostile(D.source), 0.01, 0.003, 0.35, 1, _p.set(-dir.x * 0.5 - dir.z * s, 0.3, -dir.z * 0.5 + dir.x * s), 1.4); }
+  }
+  strike(D) {
+    D.hit = true;
+    this.fx.impact(_p.copy(D.at).setY(D.at.y + 0.05), hostile(D.source), 0.03, 12);
+    sfx.devilHit(); juice.feel('impact');
+    bus.emit('damage_taken', { targetId: PLAYER, amount: D.p.dmg, source: D.source, from: D.id, at: D.at.clone() });
+  }
+  drop(D) { D.done = true; this.scene.remove(D.m); this.spare.push(D.m); }
+  // it falls apart: what stood there comes down, and lies there as a scuff
+  fall(D) {
     this.drop(D);
-    const { at } = D, R = D.p.radius, col = hostile(D.source), hurt = blastHits(at, R, player.position, player);
-    this.fling(D);
-    this.fx.impact(_p.copy(at).setY(at.y + 0.015), col, R * 0.3, 14);
-    this.fx.ring(_p.copy(at).setY(at.y + 0.003), col, R, 0.35);          // the Blast's real reach
-    for (let i = 0; i < 9; i++) { const a = i * 0.7 + D.t, q = R * (i % 2 ? 0.7 : 0.35); this.fx.puff(_v.set(at.x + cos(a) * q, at.y + 0.015 + 0.012 * (i % 3), at.z + sin(a) * q), dust(), R * 0.42, 0.65 + 0.05 * i, 0.55); }
-    for (let i = 0; i < 3; i++) this.fx.puff(_v.set(at.x, at.y + 0.05 + 0.055 * i, at.z), dust(), R * (0.42 - 0.07 * i), 0.7 + 0.1 * i, 0.4);   // what stood there, coming down
-    for (let i = 0; i < 10; i++) { const a = i * 0.63 + D.t; this.fx.glow.emit(_p.copy(at).setY(at.y + 0.01), col, 0.011, 0.003, 0.5 + 0.03 * i, 1, _v.set(cos(a) * 0.3, 0.35 + 0.05 * (i % 4), sin(a) * 0.3), 1.7); }
-    this.fx.splat(_p.copy(at), dust(), R * 0.6, 'dust');
-    sfx.devilBurst(hurt);
-    juice.feel(hurt ? 'impact' : 'hit');
-    if (hurt) bus.emit('damage_taken', { targetId: PLAYER, amount: D.p.burst, source: D.source, from: D.id, at: at.clone() });
+    const { at } = D, R = 0.09;
+    for (let i = 0; i < 7; i++) { const a = i * 0.9 + D.age, q = R * (i % 2 ? 0.7 : 0.35); this.fx.puff(_v.set(at.x + cos(a) * q, at.y + 0.015 + 0.012 * (i % 3), at.z + sin(a) * q), dust(), R * 0.42, 0.65 + 0.05 * i, 0.5); }
+    for (let i = 0; i < 3; i++) this.fx.puff(_v.set(at.x, at.y + 0.05 + 0.055 * i, at.z), dust(), R * (0.42 - 0.07 * i), 0.7 + 0.1 * i, 0.4);
+    this.fx.splat(_p.copy(at), dust(), R, 'dust');
+    sfx.devilFall();
   }
   // shown once while the game builds its shaders (main.js warmUp)
   warm(on, at) {
