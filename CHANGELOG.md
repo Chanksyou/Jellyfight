@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1398 fixes the Tanglecrown vanishing for good, and the run with it, if it was Stunned on the very moment it began a Charge, Slam, Coil or Noose. The Underbell and the Stillclaw no longer stack up copies of a Warning when that happens to them.
+
 v1397 makes thirteen weak Attack upgrades worth picking and trims the strongest one. Hot Streak: any kill by a splash gives +40% Attack size for 8 s, up to +120% (it took 3 kills in one splash). Wish needs 3 kills in one splash, not 10. Confetti Pop's second splash does 100% of the hit, not 50%. Permafrost's Frozen bugs take 50% more damage. Second Wind works every 45 s, not once per act. Poison Rain falls every 4 s, not 8. Split Spectrum, Shatter Light and Dazzle each add 15% Crit chance. Static Charge charges in 1.5 s, not 3, and Storm Cell in 1 s, not 2. Chopsticks adds 5% Range per kill too, up to +25%. Spaghetti Strand stings all on every 3rd lash, not 4th. Tape Measure gives +40% Range and its reel does 200% Attack damage (were +60% and 300%).
 
 v1396 calms the ground in the Loomwalker's Tune. It used to light everything nearest the three strings it taps, as a web of lines and bright dots over more than half its ground. Now each of those strings lights one narrow strip (14 cm) with a thin outline and a nearly clear inside, and only the strips hurt: about a third of its ground. Its rhythm, damage and height are as they were, so it is a little easier. Its Spear reaches further (65 cm, was 42), so standing between two strips at the far edge isn't a safe spot for the whole fight. The width is `width=` on `tune` in `content/elites.kdl`, the look `--loomwalker-silk` in `content/look.css`.
