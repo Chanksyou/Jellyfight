@@ -39,6 +39,14 @@ import { GRADE } from '../graphics.js';
 const jungle = () => G().APT.jungle;
 // put the jelly at (x, z) and let the last pulses die
 const stand = (x, z) => { tp(x, jungle().land.at(x, z) + 0.01, z, 0); step(5); jungle().weave.clear(); jungle().blooms.length = 0; for (const h of jungle().hearts) h.full = h.ready = 0; };
+story('jungle/soft-lights-draw-no-square', {
+  about: "No soft light in the jungle (Glimmers, motes, beams, rain) hides High's corner shadows over its whole square: an additive one writes how strong it is as its alpha, not 1 all over.",
+  jungle: true, setup() { fresh(); },
+  play() {
+    const bad = [], seen = []; G().APT.jungle.root.traverse((o) => { const m = o.material; if (!m?.isShaderMaterial || m.blending !== THREE.AdditiveBlending) return; seen.push(m.name); if (/gl_FragColor = vec4\([^;]*, 1\.0\);/.test(m.fragmentShader)) bad.push(m.name); });
+    return ok(seen.includes('jungle glimmers') && seen.length >= 4 && !bad.length, { bad, seen });
+  },
+});
 story('jungle/an-effect-ring-lies-on-the-slope', {
   jungle: true, about: 'A ring that spreads from a hit (Flash Bloom, a landing) lies along the slope of a hill, and rises over the bumps, so hardly any of it is buried at full size (under 15% over a spread of places; lying level it is over 40%); one up in the air stays level.',
   setup() { fresh(); stand(1.6, 0.4); },

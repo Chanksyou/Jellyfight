@@ -195,18 +195,25 @@ Stories: `src/stories/veilcrane.js`
 Covers: how it walks, picks and makes its four attacks, its panic, its opening, its healing and what it does once well
 
 `src/lampback.js` (`Lampback`: moves are keyframes, `STARTLE`, `PANIC`, `tipKeys`, `HEAL` and each attack's own `Start`;
-`pick` chooses the attack by where the jelly is, `walk` steps its four feet in diagonal pairs and `draw` rides the body on them;
+`pick` chooses the attack by where the jelly is;
+`walk` steps its feet: `waddle` upright, one foot at a time, `bound` its gallop once it panics, `trot` on all fours;
+`pace` is where it goes between attacks;
+`draw` rides the body on the feet and adds `TALL` for the moves in `UPRIGHT`, so a move's keys are the same on two legs or four;
+`MOOD` is its brows and ears in each move;
+`stomp`, `tail` and `roll` plan their blows on the song's beat as they start (`src/on-beat.js`);
 `row` is the row of buds that creeps after you, drawn as planted boughs marked `sick`),
 `src/lampback-life.js` (healed, it potters to a new spot between acts, never one of its last two: digging and planting a bough, sniffing, sunning its leaves, a nap, a shake, chasing its tail, greeting you;
 a new thing for it to do is one entry in `ACTS`),
 `src/lampback-model.js` (its body: tubes laid along curves and leaves laid on them, worked out each frame on the main thread into two meshes, plus two instanced meshes for buds, eyes, Glimmers and planted boughs;
+its Lantern buds hang from `STEMS` and its beard from its chin, each on its own spring, `swing`;
 a new channel is one entry in `REST`);
 numbers in `content/elites.kdl` (`lampback`, in real seconds);
 looks in `content/look.css` (`--lampback-*`, `--hostile-lampback`);
 sounds `lamp*` in `src/sfx.js` and the pack `elite-lampback`
 
 `src/elites.js` asks `brain.pick()` for its next attack (any brain may), and `brain.below` sets how far under its chest it is hit.
-Its tail's Warning is the `half` shape and volume, its slam's a wedge with a `cone`.
+Its dance and its tail warn with the `half` shape and volume, its roll and the tail's second blow with a strip and `lane`.
+Its fight view (`--lampback-camera-*`) flattens and looks ahead while it's awake, so its face stays under the health bar when it stands up.
 `test=#true` keeps it out of the Treasure book.
 Stories: `src/stories/lampback.js`
 
