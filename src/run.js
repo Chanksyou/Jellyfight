@@ -30,7 +30,7 @@ import { Turrets } from './turrets.js';
 import { EvolutionReveal } from './evolution-reveal.js';
 import { Victory } from './victory.js';
 import { the, wordsOf } from './world-words.js';
-import { lineFor, reach, remember } from './deaths.js';
+import { deaths, lineFor, reach, remember } from './deaths.js';
 import { settlePieces, showPieces } from './pieces.js';
 import { DriedOut } from './dried-out.js';
 import { Sunrise } from './sunrise.js';
@@ -44,7 +44,7 @@ import { LOOK } from './look.js';
 import { tierOdds } from './spin.js';
 import { meshesNamed } from './traversal.js';
 import { BossSet } from './boss-set.js';
-import { Elites, ELITE_NAMES, ELITE_DOWN } from './elites.js';
+import { Elites, ELITE_NAMES, ELITE_DOWN, ELITE_SELF } from './elites.js';
 import { Bubbles } from './bubbles.js';
 import { RoomTreasure, XpDrops, treasureUrgency } from './pickups.js';
 import { FirstRun, STOPS, markPlayed, deathHint } from './first-run.js';
@@ -1947,7 +1947,7 @@ export class Run {
     this.found('elites', e.kind, e.name);
     if (e.entry && e.entry.id === this.gadgets.wantedId) this.wantedKill(e.base.clone().setY(e.base.y + 0.03), 0.03, e.base.y, e);
     juice.feel('elite-kill'); if (ELITE_DOWN[e.kind]) sfx[ELITE_DOWN[e.kind]](); else sfx.boom();   // an Elite's own breaking sound (elites.js KINDS `down`), else the plain boom
-    this.eliteTreasure(e.base, `${e.name} is beaten! It left a Treasure on the ${e.spec.area}.`, 2400);
+    this.eliteTreasure(e.base, this.say.freed(e.name, ELITE_SELF[e.kind] || 'itself', e.spec.area), 2400);
   }
 
   // What a one-off toast calls the Treasure that set the effect (mods.owners, content.js): in a world with its own
@@ -2912,7 +2912,7 @@ export class Run {
       this.bossStartT = this.t;
       this.bossStarted = false;
       this.bossHurt = false;
-      if (B.line) bus.emit('title_card', { title: B.name.toUpperCase(), sub: B.line, ms: LOOK.num('boss-card-ms', 2200) });   // the name card (a stage's boss entry names its line)
+      if (B.line) bus.emit('title_card', { title: B.name.toUpperCase(), sub: (isFound('bosses', B.kind) && B.lineWon) || (deaths().by[B.kind] && B.lineLost) || B.line, ms: LOOK.num('boss-card-ms', 2200) });   // the name card (a stage's boss entry names its line, and what it says once it has put you out, `lineLost`, or you have beaten it, `lineWon`)
       else if (!this.boss.cards) this.hud.toast(B.intro || `${B.name} rises!`, 2400);   // (a boss with its own title cards opens on those)
     }
   }
@@ -2943,7 +2943,7 @@ export class Run {
     this.feedTreasures(this.mods.bossLevels, announced ? 0 : 1200);   // (its line waits for the "is beaten!" stamp below, which would replace it)
     for (const e of this.enemies.list) if (!e.dead && !e.proxy) this.enemies.kill(e, true);
     if (!announced) {
-      this.hud.toast(`${this.stage.boss.name} is beaten!`, 2200, 'stamp');
+      this.hud.toast(this.stage.boss.falls || `${this.stage.boss.name} is beaten!`, 2200, 'stamp');
       if (!still) juice.shake(LOOK.num('cleared-shake', 0.35));
       sfx.stamp();
     }
@@ -3061,8 +3061,8 @@ export class Run {
     this.driedOut.begin();
     if (!this.wild) sfx.deathDry();
     // the new world remembers it, and the Elderbell says its one line (deaths.js)
-    const nth = this.wild && !this.dev ? remember({ place: pageWorld(), by: this.killedBy?.unit, jelly: this.jelly, look: this.playerLook?.() }).n : 1;
-    const finish = () => this.endRun(this.say.died, this.wild ? `<i class="jf-said">“${lineFor(nth)}”</i>` : this.say.diedSub, 'Try again');
+    const memory = this.wild && !this.dev ? remember({ place: pageWorld(), by: this.killedBy?.unit, jelly: this.jelly, look: this.playerLook?.() }) : null;
+    const finish = () => this.endRun(this.say.died, this.wild ? `<i class="jf-said">“${lineFor(memory, !!CONTENT.enemies[this.killedBy?.unit])}”</i>` : this.say.diedSub, 'Try again');
     if (this.driedOut.pulse) this.driedOut.pulse.play(finish);
     else this.later(finish, 700);
   }

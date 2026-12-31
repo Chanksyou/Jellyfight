@@ -57,7 +57,7 @@ export class Rise {
     const { shore } = this, y = this.pan.y, ph = IS_TOUCH ? '-phone' : '', look = (n, d) => LOOK.num('stillclaw-camera-' + n, d);
     this.nominal = { distance: look('distance' + ph, 1.25), pitch: look('tilt', 0.55), ahead: look('ahead', 0.35), wide: look('wide', 6), rise: 0, blur: look('blur', 0.25) };
     return this.boss = {
-      name: 'The Stillclaw', kind: 'stillclaw', brain: Stillclaw, line: 'What it puts down, stays.', track: 'music-stillclaw', shore, rise: this,
+      name: 'The Stillclaw', kind: 'stillclaw', brain: Stillclaw, line: 'What it puts down, stays.', lineLost: 'It is wearing you.', lineWon: 'It has shut its shell again.', falls: 'The Stillclaw goes to the sea.', track: 'music-stillclaw', shore, rise: this,
       arenaMin: [-PAN, y, -PAN], arenaMax: [PAN, y + 2, PAN], walls: [], playerStart: [0, y + 0.01, DOWN],
       view: { ...this.nominal },
       silent: true, sleeps: (x, z) => 0.9 + 0.35 * hypot(x, z),
