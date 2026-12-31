@@ -352,25 +352,29 @@ elite "loomwalker" name="The Loomwalker" icon="🕷️" hp=300 aggro=1.25 angry=
 }
 
 // the Paleshore's: the Shellwarden, an octopus that keeps every big shell on the shore (src/shellwarden.js; s are real s, m). test=#true: only
-// in the test shore (?shore=1). She picks by where you are, never the same twice running, and every third attack is the long Reach:
+// in the test shore (?shore=1). She picks by where you are, never the same twice running; the second attack and every third after it leaves her open, the Thicket and the long Reach by turns:
 //   reach: her eight arms go up in rear= s, then slam down one after another, every= s apart, right round her, from windup= s on. Each has a lane
 //          width= wide, reach= long from her middle, that fills for warn= s; the ripple begins ahead= arms before you, and can hit you once in gap= s.
-//          laps= rounds, the long one longLaps=, again= s between them, each between the lanes of the last; an arm lies lie= s, then lifts. Then the long
+//          laps= rounds, the long one longLaps=, again= s between them, each aimed at where you are by then; an arm lies lie= s, then lifts. Then the long
 //          one's arms are all stuck for stuck= s (angry: angryStuck=): hit her. Angry, two ripples run both ways round at once: angryLaps=, angryLongLaps=
 //          Each slap sends a ripple on from the arm's end to ripple= m from her at rippleSpeed= m/s, rippleHeight= high: jump it (rippleDmg=, rippleKnock=)
-//   shell: throws= shells (angry: angryThrows=, every= s apart). An arm has it off the heap after pick= s and throws at windup=, at a circle radius=
+//   shell: throws= shells (angry: angryThrows=, every= s apart), the first and every second one ahead= s ahead of where you are going. An arm has it off the heap after pick= s and throws at windup=, at a circle radius=
 //          wide where you are, no further than reach=, following you until lock= of windup=; it flies flight= s (dmg=). Then a lane width= wide fills
 //          from it to her for wait= s, and it is dragged home in drag= s, hitting what it meets (dragDmg=), and put back in stow= s
+//   thicket: in dive= s all eight arms go into the salt and come up round you. Then blows= times (angry: two arms each time, aside= m to one side of you with the second), on every beat, one comes
+//          down across the ring on a lane width= wide and up to reach= long, warned for warn= beats, that turns with you (turn= rad/s) until lock= of that; every other one goes ahead= s ahead of you. Then
+//          all eight at once, warned for allWarn= beats (allDmg=); a blow can follow another in gap= s. Then they lie in a knot for stuck= s (angry: angryStuck=): hit her
 //   rope:  a skipping rope. In beats: for warn= she comes to near= m from you (or backs off to it) at speed= m/s, winds up, turned away from you, and brings an arm down from= of a turn short of you: a strip width=
 //          wide, reach= long and height= tall, as the arm is, that shows till then (it stays on you until lock= s before). Then she turns with it. It comes by where you stood first=
 //          after, then once a round, rounds= more, round= and each faster= sooner than the last; it goes over= of a turn on, stops, and comes back= after the last. Angry: the other arm
 //          comes down across from it joins= after the first has been by (showing for joinTell=), and then one or the other passes every angryHalf=, angryHalves= times, and back. No two are
-//          under 4 beats apart: any jump over one has landed before the next. She creeps after you at press= m/s; settle= after the last she is done
+//          under 4 beats apart: any jump over one has landed before the next. She creeps after you at press= m/s, and throws a shell (apart= s between them) if you are out past the arm; settle= after the last she is done
 // settle= is how long each takes to come to rest, rest= the breath before the next
-elite "shellwarden" name="The Shellwarden" icon="🐙" hp=930 aggro=1.25 angry=0.65 touch=4 sight=#false test=#true tip="Step in behind each arm the Shellwarden slams, and jump the ripples. Hit her while all eight are stuck." proof="shore/shellwarden-long-reach-leaves-her-stuck" {
-    reach dmg=4 windup=0.95 rear=0.45 warn=0.75 every=0.14 ahead=2 laps=1 longLaps=2 angryLaps=2 angryLongLaps=3 again=0.25 angryAgain=0.5 lie=0.16 width=0.16 height=0.2 reach=0.52 gap=0.5 knock=0.5 ripple=1.25 rippleDmg=3 rippleSpeed=1.1 rippleHeight=0.055 rippleKnock=0.5 settle=0.3 stuck=2.0 angryStuck=1.6 rest=0.25
-    shell dmg=4 dragDmg=3 throws=1 angryThrows=2 every=0.7 pick=0.34 windup=0.85 lock=0.6 flight=0.5 radius=0.13 reach=0.74 wait=0.7 drag=0.36 width=0.16 height=0.1 stow=0.6 knock=0.7 dragKnock=0.6 settle=0.3 rest=0.3
-    rope dmg=3 warn=3 speed=0.4 near=0.42 lock=0.5 from=0.34 first=4 round=6 faster=1 rounds=2 over=0.22 back=4 angryHalves=3 angryHalf=4 joins=1.5 joinTell=2.5 width=0.06 reach=0.62 height=0.055 press=0.12 knock=0.4 settle=1.5 rest=1.2
+elite "shellwarden" name="The Shellwarden" icon="🐙" hp=930 aggro=1.25 angry=0.65 touch=4 sight=#false test=#true tip="When the Shellwarden's arms dive, step aside as each lane stops turning. Hit her while all eight are knotted." proof="shore/shellwarden-thicket-comes-up-round-you" {
+    reach dmg=4 windup=0.95 rear=0.45 warn=0.75 every=0.14 ahead=2 laps=2 longLaps=3 angryLaps=3 angryLongLaps=4 again=0.25 angryAgain=0.5 lie=0.16 width=0.16 height=0.2 reach=0.52 gap=0.5 knock=0.5 ripple=1.25 rippleDmg=3 rippleSpeed=1.3 rippleHeight=0.055 rippleKnock=0.5 settle=0.3 stuck=2.0 angryStuck=1.6 rest=0.25
+    shell dmg=4 dragDmg=3 throws=2 angryThrows=3 ahead=0.7 every=0.7 pick=0.34 windup=0.85 lock=0.6 flight=0.5 radius=0.13 reach=0.74 wait=0.7 drag=0.36 width=0.16 height=0.1 stow=0.6 knock=0.7 dragKnock=0.6 settle=0.3 rest=0.3
+    thicket dmg=4 allDmg=5 dive=1.5 blows=8 warn=2 lock=0.45 turn=4 ahead=0.45 aside=0.17 allWarn=2.5 lie=0.16 width=0.14 height=0.2 reach=0.68 gap=0.3 knock=0.5 stuck=2.2 angryStuck=1.8
+    rope dmg=3 warn=3 speed=0.4 near=0.42 lock=0.5 from=0.34 first=4 round=6 faster=1 rounds=2 over=0.22 back=4 apart=2 angryHalves=3 angryHalf=4 joins=1.5 joinTell=2.5 width=0.06 reach=0.62 height=0.055 press=0.12 knock=0.4 settle=1.5 rest=0.6
 }
 
 // ----- the Morrowstrand's three (?coast=1), test=#true like the shore's. Each keeps to the lines under its own name
