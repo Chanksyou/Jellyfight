@@ -148,7 +148,7 @@ const SOFT = 0.13, LOW = 0.5;      // how soft its edge is (in lengths of a wing
 export class Great {
   // now: { x, z, on }, for whoever looks up (ctx.great)
   constructor(root, uniforms, random, now) {
-    this.u = uniforms; this.random = random; this.now = now; [this.from, this.to, this.wide, this.dark] = LOOK.nums('shore-great', [40, 70, 1.8, 0.34]); this.go = null; this.off = new THREE.Vector2(); this.passes = this.y = 0; this.still();
+    this.u = uniforms; this.random = random; this.now = now; [this.from, this.to, this.wide, this.dark, this.over] = LOOK.nums('shore-great', [40, 70, 1.8, 0.34, 13]); this.go = null; this.off = new THREE.Vector2(); this.passes = this.y = 0; this.still();
     const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 0;
     const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       name: 'shore great shadow', transparent: true, depthWrite: false, depthTest: false, uniforms: { ...uniforms, uDark: { value: this.dark } }, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
@@ -173,13 +173,13 @@ export class Great {
   // it comes: down the picture or up it, a little across, so that its wings lie along the picture's wide way and all of it is seen, over whatever lies in the middle. eye: that spot; yaw: which way the camera looks
   come(eye, yaw, y) {
     const { random } = this, a = Math.atan2(Math.cos(yaw), Math.sin(yaw)) + (random() < 0.5 ? Math.PI : 0) + (random() - 0.5) * 1.3, half = this.wide * (0.9 + 0.2 * random()) / 2, reach = eye.r, by = (random() - 0.5) * 0.3;
-    this.go = { t: 0, long: 8 + 1.2 * random(), a, reach, half, x: eye.x - Math.sin(a) * by, z: eye.z + Math.cos(a) * by, ex: eye.x, ez: eye.z, beat: random() * 6, came: false, calls: this.passes++ % 2 === 0, called: false }; this.off.set(0, 0); this.y = y;
+    this.go = { t: 0, long: this.over * (0.93 + 0.14 * random()), a, reach, half, x: eye.x - Math.sin(a) * by, z: eye.z + Math.cos(a) * by, ex: eye.x, ez: eye.z, beat: random() * 6, came: false, calls: this.passes++ % 2 === 0, called: false }; this.off.set(0, 0); this.y = y;
   }
   update(dt, eye, yaw, camera, P, held) {
     const { now, go: G } = this, u = this.u.uGreat.value, how = this.u.uGreatHow.value, M = this.u.uMoonDir.value; if (!G) { if ((this.next -= dt) <= 0 && !held) this.come(eye, yaw, P.y); return; }
     // (it goes at its own pace, but keeps by the jelly: how far that has run since is made up slowly, so it is never left behind nor seen to turn)
     G.t += dt; const e = 1 - Math.exp(-dt * 0.9), k = G.t / G.long, d = -G.reach - 0.55 * G.half + k * (2 * G.reach + 2 * G.half), c = Math.cos(G.a), s = Math.sin(G.a); this.off.x += (eye.x - G.ex - this.off.x) * e; this.off.y += (eye.z - G.ez - this.off.y) * e; this.y += (P.y - this.y) * e;
-    const x = G.x + this.off.x + c * d, z = G.z + this.off.y + s * d, w = smooth(0, 0.08, k) * smooth(1.08, 0.98, k); G.beat += dt * 1.75; u.set(x - M.x * LOW * this.y, z - M.z * LOW * this.y, G.a + 0.07 * Math.sin(k * 5), w); how.x = G.half; how.y = G.beat; now.x = x; now.z = z; now.on = w; this.g.instanceCount = w > 0 ? 1 : 0;
+    const x = G.x + this.off.x + c * d, z = G.z + this.off.y + s * d, w = smooth(0, 0.08, k) * smooth(1.08, 0.98, k); G.beat += dt * 15 / this.over; u.set(x - M.x * LOW * this.y, z - M.z * LOW * this.y, G.a + 0.07 * Math.sin(k * 5), w); how.x = G.half; how.y = G.beat; now.x = x; now.z = z; now.on = w; this.g.instanceCount = w > 0 ? 1 : 0;
     // its likeness: where the water in the middle of the picture shows the sky, the one goes by as the other does
     const m = camera.matrixWorld.elements, up = Math.max(0.35, m[9]); how.z = eye.x - x + m[8] / up * HIGH; how.w = eye.z - z + m[10] / up * HIGH;
     if (!G.came && k > 0.1) { G.came = true; bus.emit('shore_sound', { what: 'great-shadow', pos: new THREE.Vector3(x, P.y + 1, z), hard: 1 }); }

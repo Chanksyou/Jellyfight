@@ -35,12 +35,12 @@ story('shore/crystals-ring-under-a-step-and-a-landing', {
 });
 
 story('shore/crystals-glasswings-lift-and-settle', {
-  about: 'The Glasswings rest on the crystals; one that rings throws its own off. They fly round, never through the ground, and within half a minute each sits on a crystal again, no two in one place.',
+  about: 'The Glasswings rest on the crystals; one that rings throws its own off. They fly round, never through the ground, and within three quarters of a minute each sits on a crystal again, no two in one place.',
   shore: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
-    inside(); const C = crater(); C.whim = 999; step(60 * 12, () => !C.flock.some((m) => m.up)); const F = C.flock, land = shore().land, at = F.map((m) => m.seat), before = F.filter((m) => m.up).length; let jump = 0, low = 1, away = 0; const was = F.map((m) => [m.x, m.y, m.z]);
-    C.wave(C.place.x, C.place.z, 1); let up = 0; step(60 * 30, () => { up = Math.max(up, F.filter((m) => m.up).length); F.forEach((m, i) => { jump = Math.max(jump, Math.hypot(m.x - was[i][0], m.y - was[i][1], m.z - was[i][2])); was[i] = [m.x, m.y, m.z]; low = Math.min(low, m.y - land.at(m.x, m.z)); away = Math.max(away, Math.hypot(m.x - C.place.x, m.z - C.place.z)); }); });
+    inside(); const C = crater(); C.whim = 999; step(60 * 20, () => !C.flock.some((m) => m.up)); const F = C.flock, land = shore().land, at = F.map((m) => m.seat), before = F.filter((m) => m.up).length; let jump = 0, low = 1, away = 0; const was = F.map((m) => [m.x, m.y, m.z]);
+    C.wave(C.place.x, C.place.z, 1); let up = 0; step(60 * 45, () => { up = Math.max(up, F.filter((m) => m.up).length); F.forEach((m, i) => { jump = Math.max(jump, Math.hypot(m.x - was[i][0], m.y - was[i][1], m.z - was[i][2])); was[i] = [m.x, m.y, m.z]; low = Math.min(low, m.y - land.at(m.x, m.z)); away = Math.max(away, Math.hypot(m.x - C.place.x, m.z - C.place.z)); }); });
     const down = F.filter((m) => !m.up), moved = F.filter((m, i) => m.seat !== at[i]).length;
     return ok(before === 0 && up >= F.length - 2 && down.length === F.length && new Set(F.map((m) => m.seat)).size === F.length && moved > F.length / 2 && jump < 0.03 && low > 0 && away < 1.5, { before, up, down: down.length, of: F.length, moved, jump: r2(jump), low: +low.toFixed(3), away: r2(away) });
   },

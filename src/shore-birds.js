@@ -415,7 +415,7 @@ export const hides = (land, flocks, x, y, z) => flocks.some((F) => { const d = h
 const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere(), _size = new THREE.Vector2(), _d = new Float32Array(3);
 const _v = new THREE.Vector3();
 const NEAR = 0.21;                         // m: nearer than this and one moves off
-const CRUISE = 1.3 * AIR;                  // m/s, flying
+const CRUISE = 1.3 * AIR, WILD = LOOK.nums('shore-wild-pace', [0.5, 0.62])[1];      // m/s, flying, by a clock that goes WILD as fast (`fly`): wings and way slow together
 const DULL = LOOK.num('shore-bird-dull', 0.4), NAPS = 4;      // how much of its colour one has that feeds where no river has come; and one in so many of those sleeps on till it does
 
 export const buildBirds = (ctx) => new Rosewades(ctx);
@@ -686,7 +686,7 @@ class Rosewades {
     if ((a.left -= dt) < 0 || !this.perches.includes(a.perch)) a.left = this.flit(a) ? 0 : 1;
   }
   fly(a, dt) {
-    const to = a.to, D = _d; this.rest(a); a.rate = 1.25;
+    dt *= WILD; const to = a.to, D = _d; this.rest(a); a.rate = 1.25;
     if (a.wait > 0) { a.wait -= dt; this.hold(a, POSE.up); a.speed = 0; if (a.wait <= 0) this.say('bird-call', a, 0.8); if (a.wait > 0) { const w = wrap(atan2(a.path[3] - a.path[0], a.path[5] - a.path[2]) - a.yaw); a.yaw += clamp(w, -1, 1) * min(1, dt * 4); return; } }
     const left = max(0, a.end - a.gone), fast = min(CRUISE, AIR * sqrt(0.02 + 2.6 * a.gone), AIR * sqrt(0.012 + 1.5 * left)); a.speed += (fast - a.speed) * min(1, dt * 6);
     const x = a.x, z = a.z, y = a.y; for (let i = 0; i < 4; i++) { this.along(a, a.u, D); const X = D[0], Y = D[1], Z = D[2]; this.along(a, min(a.points - 1, a.u + 0.01), D); a.u = min(a.points - 1, a.u + a.speed * dt / 4 / max(0.05, hypot(D[0] - X, D[1] - Y, D[2] - Z) / 0.01)); }      // (as fast wherever its points lie closer together)
@@ -717,7 +717,7 @@ class Rosewades {
     const up = this.birds.filter((a) => a.mode === 'feed'), A = this.uniforms.uAwake.value, whole = this.flocks.filter((F) => up.filter((a) => a.flock === F).length > 2);
     if (bugs.some((e) => hypot(e.pos.x - this.J.x, e.pos.z - this.J.z) < 1.6)) this.next = max(this.next, 8);      // (never while there is a fight to look at)
     if (!this.flown && up.length === this.birds.length && min(A.x, A.y, A.z) >= 0.999) { if ((this.gather += dt) > 9 && (this.gather > 50 || this.birds.every((a) => a.fed > 20))) {     // (with some colour in all of them)
-      this.flown = true; this.together(); this.next = 60; } }
+      this.flown = true; this.together(); this.next = 60 / WILD; } }
     else if ((this.next -= dt) < 0 && whole.length) { const F = whole[(this.random() * whole.length) | 0]; this.next = 60 + 60 * this.random(); this.outing(F, up.filter((a) => a.flock === F)); }
     for (const F of this.flocks) {
       F.flushed = (F.flushed || 0) - dt; if (F.march) continue;
