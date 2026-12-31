@@ -118,6 +118,7 @@ for (const [land, kinds] of Object.entries({ jungle: ['roach', 'ants', 'lanternf
       try { R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(scene, cam); R.readRenderTargetPixels(rt, 0, 0, N, N, px); } finally { R.setRenderTarget(was); R.setClearColor(clear, alpha); home.add(thing); }
       return Uint8Array.from({ length: N * N }, (_, i) => px[i * 4 + 3] > (over ? 127 : 76));
     };
+    const moon = APT.jungle.uniforms.uMoonDir.value, fall = Math.atan2(-moon.x, -moon.z);   // the way shadows fall, from the land's own light
     const same = (a, b) => { let both = 0, any = 0; for (let i = 0; i < a.length; i++) { both += a[i] & b[i]; any += a[i] | b[i]; } return both / Math.max(1, any); };
     tp(0, L.at(0, -1.1) + 0.01, -1.1, 0); step(5);
     for (const kind of kinds) {
@@ -126,7 +127,7 @@ for (const [land, kinds] of Object.entries({ jungle: ['roach', 'ants', 'lanternf
         const e = spawn(kind, new THREE.Vector3(0.75, L.at(0.75, -1.1) + 0.01, -1.1), { still: true, hp: 1e5 }); e.root.rotation.y = yaw; step(12); S.update(0); e.root.updateMatrixWorld(true);
         const k = e.r * 3.2, { x, y, z } = e.pos, inked = []; cam.left = cam.bottom = -k; cam.right = cam.top = k; cam.near = 0.01; cam.far = 9; cam.position.set(x, y + 4, z); cam.up.set(0, 0, -1); cam.lookAt(x, y, z); cam.layers.enableAll(); cam.updateProjectionMatrix();
         const mine = alone(S.bugs, null), hid = []; e.root.traverse((o) => { if (!o.isMesh) return; const m = [o.material].flat()[0]; hid.push([o, o.visible, o.frustumCulled]); if (m.blending === THREE.AdditiveBlending || m.depthTest === false) o.visible = false; o.frustumCulled = false; });
-        for (const off of [0, 0.35, -0.35]) { way.value.set(Math.sin(C.yaw + off) * C.long, L.at(x, z), Math.cos(C.yaw + off) * C.long); inked.push(same(mine, alone(e.root, exact))); }
+        for (const off of [0, 0.35, -0.35]) { way.value.set(Math.sin(fall + off) * C.long, L.at(x, z), Math.cos(fall + off) * C.long); inked.push(same(mine, alone(e.root, exact))); }
         for (const [o, v, f] of hid) { o.visible = v; o.frustumCulled = f; }
         got.forEach((_, i) => { got[i] += inked[i] / 4; });
         if (yaw === 5.1) for (let i = 0; i < 6; i++) {   // a hair either side of where it takes its next picture (C.yaw + (i + half) of a side)
