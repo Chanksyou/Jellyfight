@@ -58,14 +58,15 @@ The `chase` word reads the map, never a bug's id.
 A bug alone in the open, or within 15 cm of its target, walks the exact old straight line (the attack-hit fixture depends on it).
 Bugs on squares the map can't reach, and boss arena walls (not on the map), walk the straight line.
 With the jelly up on furniture the flood starts on the open floor (the largest joined set of squares, `BugNav.label`), never in a sealed pocket under it such as the gap under the kitchen cabinets.
-A furniture move calls `markMoved` and the map re-marks itself.
+A furniture move calls `markMoved`;
+once the piece stands still the map marks round it again, `MARK_WORK` squares a frame (`BugNav.remark`), so a piece that moves every frame costs one marking and never a frozen frame.
 The dev panel's Bug map switch draws it.
 The finished floor map and climb map are kept in IndexedDB (`src/nav-store.js`, one entry per act) and read back on the next visit;
 the key is the whole text of the files the map is made with (`SOURCES` in nav-store.js: `bug-nav.js`, `bug-climb.js`, `collision.js`, the vendored three-mesh-bvh), three.js's version (the import map), the levels and every collider's triangles, transform and shown state, so changing any of them re-marks, and a deploy that changes none of them keeps the stored map (not the BUILD).
 Marking code in a new file goes in `SOURCES`;
 a new marking input that isn't code goes in `mapKey`.
 Stories, the bench, a dev tab and the layout editor never use it.
-Stories `nav/stored-map-equals-a-fresh-map`, `nav/map-key-follows-the-code-not-the-build`, `nav/flood-runs-off-the-frame-clock`, `nav/*`, `bugs/go-round-furniture`, `bugs/keep-apart-before-touching`, `bugs/mantis-cuts-off-a-fleeing-jelly`, `bugs/dragonfly-leads-a-moving-jelly`
+Stories `nav/stored-map-equals-a-fresh-map`, `nav/map-key-follows-the-code-not-the-build`, `night4/a-pillow-growing-back-never-freezes-the-game`, `nav/flood-runs-off-the-frame-clock`, `nav/*`, `bugs/go-round-furniture`, `bugs/keep-apart-before-touching`, `bugs/mantis-cuts-off-a-fleeing-jelly`, `bugs/dragonfly-leads-a-moving-jelly`
 
 ## How a bug moves on its own: rhythms, facing, ants in a file, fliers circling
 
