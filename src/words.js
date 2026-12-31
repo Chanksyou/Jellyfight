@@ -1110,7 +1110,13 @@ export const ENEMY_WORDS = {
         e.devilCd -= c.dt;
         if (e.firedT > 0) e.firedT -= c.dt;
         if (e.state === 'windup' && !live) { e.state = 'approach'; e.flyHeld = false; e.faceLock = false; e.devilCd = 1.5; }   // broken off
-        if (e.state === 'approach') {
+        if (e.state === 'approach' && e.devil) {   // its devil is out: it flies round to have you between them, and waits for it
+          const D = e.devil; if (D.done) { e.flyHeld = false; e.devil = null; e.devilCd = p.every; return; }
+          if (D.st === 'back') { e.vel.multiplyScalar(Math.exp(-6 * c.dt)); en.move(e, e.vel, c.dt * live); return; }
+          _away.set(c.pc.x - D.end.x, 0, c.pc.z - D.end.z); if (_away.lengthSq() < 1e-6) _away.copy(D.dir).negate();
+          const to = _spot.copy(c.pc).addScaledVector(_away.normalize(), 0.42).setY(c.pc.y + 0.24).sub(e.pos).multiplyScalar(4).clampLength(0, 0.55 * live);
+          e.vel.lerp(to, 1 - Math.exp(-6 * c.dt)); en.move(e, e.vel, c.dt * live);
+        } else if (e.state === 'approach') {
           if (c.dist < p.range && e.devilCd <= 0 && live && !e.flyHeld && en.sandDevils.list.length < p.most && go(c)) { e.state = 'windup'; e.stateT = p.windup; e.flyHeld = true; e.faceLock = true; e.vel.set(0, 0, 0); en.devilWind(e, p.windup); }
         } else if (e.state === 'windup') {
           let d = Math.atan2(c.flatDir.x, c.flatDir.z) - e.root.rotation.y;   // turns to face you
@@ -1118,13 +1124,7 @@ export const ENEMY_WORDS = {
           e.root.rotation.y += d * (1 - Math.exp(-12 * c.dt));
           if ((e.stateT -= c.dt) <= 0) { e.devil = en.whipDevil(e, c, p); e.state = 'rest'; e.stateT = p.rest; e.firedT = 0.3; }
         } else if (e.state === 'rest') {
-          if ((e.stateT -= c.dt * live) <= 0) { e.state = 'call'; e.faceLock = false; }
-        } else if (e.state === 'call') {   // its devil is out: it flies round to have you between them, and waits for it
-          const D = e.devil; if (!D || D.done) { e.state = 'approach'; e.flyHeld = false; e.devil = null; e.devilCd = p.every; return; }
-          if (D.st === 'back') { e.vel.multiplyScalar(Math.exp(-6 * c.dt)); en.move(e, e.vel, c.dt * live); return; }
-          _away.set(c.pc.x - D.end.x, 0, c.pc.z - D.end.z); if (_away.lengthSq() < 1e-6) _away.copy(D.dir).negate();
-          const to = _spot.copy(c.pc).addScaledVector(_away.normalize(), 0.42).setY(c.pc.y + 0.24).sub(e.pos).multiplyScalar(4).clampLength(0, 0.55 * live);
-          e.vel.lerp(to, 1 - Math.exp(-6 * c.dt)); en.move(e, e.vel, c.dt * live);
+          if ((e.stateT -= c.dt * live) <= 0) { e.state = 'approach'; e.faceLock = false; if (!e.devil) { e.flyHeld = false; e.devilCd = p.every; } }
         }
       },
     }),

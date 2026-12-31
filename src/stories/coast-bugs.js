@@ -71,7 +71,7 @@ function strung(act = null) {
   step(3);
   return { ...seen, hits: took(log, 'firefly'), pools: enemies.glowPools.pools.length, left: G().run.fx.orbs.filter((o) => o.alive).length };
 }
-story('coast/a-sea-firefly-hangs-a-string-of-lights', {
+story('words/light-string', {
   about: 'A Sea firefly flies straight through where you are, hanging eight lights in the air behind it, then a spark runs down them and each bursts in turn. Stand there and one hurts you, once, for 3; swim off the line and none does. The first bursts over a second after it is hung, no Warning is drawn, and nothing stays behind.',
   coast: true,
   setup() { meet('firefly', 0.42, 0, 0.12); },
@@ -94,7 +94,7 @@ function devil(act = null) {
   if (last && !e.dead) seen.home = flat(last.at, e.pos);
   const r = { ...seen, hits: took(log, 'butterfly') }; step(60 * 2); return { ...r, state: e.state, spare: K.spare.length };
 }
-story('coast/a-lacewings-sand-devil-comes-home', {
+story('words/sand-devil', {
   about: "A Ribbon-winged lacewing whips up a sand devil that leans the way it will go, runs out through where you were, leans back toward its owner and runs home to it. It hurts for 3 each way if you are in it. Stand beside its line both times and it misses. No Warning is drawn. Kill the lacewing and its devil falls apart at the turn.",
   coast: true,
   setup() { meet('butterfly', 0.45, 0, 0.16); },
