@@ -134,7 +134,9 @@ Stories `jungle/`, `mire/`, `shore/` and `coast/drifts-and-ledges`
 ## The scenery's quiet, soft colours behind a fight, in all four lands
 
 `CALM`, `calmOf` and `standsOut` in `src/jungle-shader.js`: every scenery shader leans to its land's one tone and draws its lights and darks together, as the last step before three's tone mapping.
-look.css `--<land>-calm` (how far to the tone), `--<land>-tone`, `--<land>-soft` (how far lights and darks draw together), with `<land>` one of `jungle`, `mire`, `shore`, `coast`; 0 is as painted.
+look.css `--<land>-calm` (how far to the tone),
+`--<land>-tone`, `--<land>-soft` (how far lights and darks draw together), with `<land>` one of `jungle`, `mire`, `shore`, `coast`;
+0 is as painted.
 A new shader for scenery has `SHARED` or `CALM` in its fragment and the land's uniforms.
 Anything that fights, warns, hurts or is to be picked up spreads `...standsOut()` over those uniforms, and keeps its full colour.
 A ground with a danger in it (sour water, corruption, sinking sand) raises `keeps` there.

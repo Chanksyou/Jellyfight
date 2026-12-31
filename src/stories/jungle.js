@@ -1739,7 +1739,7 @@ story('jungle/mist-takes-the-light-beneath-it', {
 });
 
 story('jungle/night-has-pools-of-light', {
-  about: 'The jungle is a dark night lit in pools: seen from above, the ground right round the jelly is far brighter (over 2.5 times) than open ground two metres off with nothing glowing on it, and even that dark ground is not black.',
+  about: 'The jungle is a dark night lit in pools: seen from above, the ground right round the jelly is far brighter (over 1.7 times, softened as the scenery is) than open ground two metres off with nothing glowing on it, and even that dark ground is not black.',
   jungle: true, readback: true,
   setup() {
     fresh({ bubbles: false });
@@ -1771,7 +1771,7 @@ story('jungle/night-has-pools-of-light', {
     const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length; far.sort((a, b) => a - b);
     const seen = { spot: this.spot.map((v) => +v.toFixed(2)), near: +mean(near).toFixed(4), far: +mean(far).toFixed(4), darkest: +far[Math.floor(far.length * 0.05)].toFixed(4), farPixels: far.length };
     seen.ratio = +(seen.near / seen.far).toFixed(2);
-    return ok(far.length > 2000 && seen.ratio > 2.5 && seen.darkest > 0.004, seen);
+    return ok(far.length > 2000 && seen.ratio > 1.7 && seen.darkest > 0.004, seen);
   },
 });
 

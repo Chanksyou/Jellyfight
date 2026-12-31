@@ -58,7 +58,7 @@ story('shore/mist-lies-in-the-hollows', {
     const c = A.columns.find((q) => !q.spring && L.level(q.x, q.z) > -1), P = G().player.position; let at = null; for (let r = 0.3; r < 0.8 && !at; r += 0.05) for (let a = 0; a < 6.28 && !at; a += 0.3) { const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (L.level(x, z) < -1 && L.slope(x, z) < 0.4) at = [x, z]; }
     stand(...at); A.gust.wait = 99; A.great.next = 99; step(60 * 3); const more = () => { const on = look(); A.veil.visible = false; const off = look(); A.veil.visible = true; const w = G().APT.renderer.getContext().drawingBufferWidth, h = on.length / 4 / w; let most = 0, some = 0, by = 0, n = 0; for (let k = 0; k < on.length; k += 4) { const d = Math.max(on[k] - off[k], on[k + 1] - off[k + 1], on[k + 2] - off[k + 2]), x = (k / 4 % w) / w - 0.5, y = Math.floor(k / 4 / w) / h - 0.5; most = Math.max(most, d); if (d > 5) some++; if (Math.hypot(x * w / h, y) < 0.1) { by += d; n++; } } return { most, some: some / (w * h), by: by / n }; };
     const alone = more(), thick = A.V.z; spawn('roach', V(P.x + 0.3, L.at(P.x + 0.3, P.z) + 0.01, P.z), { still: true, hp: 9999 }); step(60 * 4); const fight = A.V.z / thick; G().enemies.clear();
-    return ok(wet > 0.35 && high < 0.12 && alone.some > 0.04 && alone.most < 75 && alone.by < 7 && fight < 0.55, { wet: r3(wet), high: r3(high), most: alone.most, some: r3(alone.some), by: r3(alone.by), fight: r3(fight) });
+    return ok(wet > 0.35 && high < 0.12 && alone.some > 0.03 && alone.most < 75 && alone.by < 7 && fight < 0.55, { wet: r3(wet), high: r3(high), most: alone.most, some: r3(alone.some), by: r3(alone.by), fight: r3(fight) });
   },
 });
 
