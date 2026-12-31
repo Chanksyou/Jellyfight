@@ -194,8 +194,8 @@ story('treasures/burn-spread-more', {
 });
 
 story('treasures/landing-burn', {
-  about: 'landing-burn 0.08: landing from a jump adds a Burn stack to every bug within 8 cm (lighting one that was not Burning, one more stack on one that was, up to Slow Burn\'s limit), not one 20 cm away, and a tiny step down does nothing.',
-  setup() { setupFight({ types: 'fire', lash: false }); withWords('landing-burn 0.08\nelement-up "fire" burnStacks=3'); stub(G().run.bubbles, 'volley', () => false); },
+  about: 'landing-burn 0.08: landing from a jump adds a Burn stack to every bug within 8 cm (lighting one that was not Burning, one more stack on one that was, up to 1 past the Burn limit: 2 without Slow Burn, however often you land; a shot still stops at the limit), not one 20 cm away, and a tiny step down does nothing.',
+  setup() { setupFight({ types: 'fire', lash: false }); withWords('landing-burn 0.08'); stub(G().run.bubbles, 'volley', () => false); },
   play() {
     const { run, player, enemies } = G(), B = run.bubbles, P = player.position;
     const near = roachAt(0.05, 0), far = roachAt(0.2, 0), lit = roachAt(0, 0.05);
@@ -204,7 +204,9 @@ story('treasures/landing-burn', {
     const step1 = B.burning.has(near);
     player.onLand(0.1);
     const out = { near: enemies.statuses.burning(near), far: enemies.statuses.burning(far), lit: enemies.statuses.burning(lit) };
-    return ok(!step1 && out.near === 1 && out.far === 0 && out.lit === 2, out);
+    B.ignite(near, 10, run.mods.element.fire); out.shot = enemies.statuses.burning(near);
+    player.onLand(0.1); out.again = enemies.statuses.burning(lit);
+    return ok(!step1 && out.near === 1 && out.far === 0 && out.lit === 2 && out.shot === 1 && out.again === 2, out);
   },
 });
 

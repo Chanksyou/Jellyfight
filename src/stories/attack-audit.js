@@ -83,7 +83,7 @@ export const AUDIT = {
     'per', 'while', 'xp-mult', 'card-rarity', 'card-choices', 'heal-on-hit', 'grow-on-kills', 'more-treasures', 'elite-bonus',
     'elite-damage', 'bug-speed', 'more-bugs', 'every', 'dash', 'xp',
     'execute', 'fresh-damage', 'hit-less', 'boss-levels', 'night-light', 'bounty',   // hit and stat rules, not attacks of their own
-    'chill-to-freeze', 'ground-lock', 'slide-on-hit',   // Ice Attack upgrades: statuses on the ice shard's hits (the shard is audited above)
+    'chill-to-freeze', 'slide-on-hit',   // Ice Attack upgrades: statuses on the ice shard's hits (the shard is audited above)
     'ink', 'reach-flare', 'reach-sweetspot', 'pin-on-stings', 'sting-count',   // Tentacle Attack upgrades: defence, or a change to the sting's reach and counting (the sting is audited above)
     'percent-dot', 'spread-in-range', 'split-on-hit', 'heal',   // Poison Attack upgrades: damage over time, Poison passing on, the attack's own shots split (audited with it), healing
     'random-status', 'wish', 'next-attack',   // Glitter Attack upgrades: statuses on the bomb's own burst, a level-up, a bigger next bomb (the bomb is audited above)
