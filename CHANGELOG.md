@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1404 the Nightmantle shuts you in: it swims round and round you with one wing out of the dune, and the sand stands up behind it in a wall too high to jump that closes in on you. The way out is ahead of its jaws, and once it is hurt it turns about half way; stay, and the wall falls and it comes up through the middle, jaws first. Its furrows, folds, leaps, constellation and daybreak now come down where you are going, with every other blow where you are, so running in a circle no longer gets past them. Before it is hurt it folds twice; hurt, it folds three times and leaps up to three times. Shots down its mouth no longer do more damage.
+
 v1403 keeps the Shield off your jelly's own look: between hits it is only a thin blue outline, so hats, patterns and finishes show as you made them. A hit now lights its hex panels one after another out from where it landed; a break throws the panels apart, each spinning and falling; a refill locks them in from the floor up, and once full one band of light climbs the dome before it fades. How much it protects is unchanged.
 
 v1402 makes the Shellwarden, the Paleshore's octopus Elite, harder to walk away from. She has a new attack, the Thicket: all eight arms dive into the salt and come up in a ring round you, one slams down on every beat, then all of them at once, and they lie there in a knot while you hit her. Her Reach goes round one way and back the other, aimed afresh each time, with faster ripples; she throws one shell more, and some land where you are going; swim out past her skipping rope and she throws one after you. She rests half as long after the rope.
