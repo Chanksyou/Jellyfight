@@ -1294,6 +1294,15 @@ export function poolGap(m) {
 }
 // for a land whose ground wears photo scans (src/jungle-textures.js GRIT): they came down, the ground draws them, and each is as light as the next, with slopes of its own
 // All a land's scenery leans to one quiet tone (look.css --<land>-calm) and nothing that fights, hurts or is to be picked up does. spots: where to look from ([x, z, yaw])
+// a land's soft lights on High: `one` is a light that must be among those looked at
+export const softLights = (land, one) => ({
+  about: "No soft light here hides High's corner shadows over its whole square: an additive one writes how strong it is as its alpha, not 1 all over.",
+  [land]: true, setup() { fresh(); },
+  play() {
+    const bad = [], seen = []; G().APT.jungle.root.traverse((o) => { const m = o.material; if (!m?.isShaderMaterial || m.blending !== THREE.AdditiveBlending) return; seen.push(m.name); if (!m.premultipliedAlpha || /gl_FragColor = vec4\([^;]*, 1\.0\);/.test(m.fragmentShader)) bad.push(m.name); });
+    return ok(seen.includes(one) && !bad.length, { bad, seen });
+  },
+});
 export const calmScenery = (land, spots) => ({
   about: `The ${land}'s scenery is at least a fifth less colourful than it was painted (look.css --${land}-calm) and its lights and darks sit closer together (--${land}-soft), so that what fights stands out: the bugs in the same picture look as they did, and no sleeping Elite's body has it.`,
   [land]: true, readback: true,

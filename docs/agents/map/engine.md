@@ -29,6 +29,7 @@ the soft shadows under the jelly and bugs
 
 Read by `src/look.js` at startup.
 A phone's High is Medium's single scene render with `--phone-high-msaa` edge samples and the baked corner shadows, no N8AO (`Graphics.highAO`).
+On a desktop's High, N8AO reads an additive material's alpha as "this hides the corner shadow", so a soft light sets `premultipliedAlpha: true` and writes its strength as its alpha (alpha 1 draws its whole square): `soft-lights-draw-no-square` in the jungle, mire and shore stories.
 High's focus blur (desktops) is `HalfResDofPass` in `src/graphics.js`: the background softens, what's nearer the camera than the jelly takes only `--dof-near` of its blur.
 An act's own mood is `--<name>-act<n>` over `--<name>` for `night-fill`, `night-sky`, `haze`, `haze-color` and the colour grade `grade-gain`, `grade-lift`, `grade-sat`, and the jungle's film look `grade-split`, `grade-shadow`, `grade-highlight` (a split tone that leaves strong colours their hue),
 `grade-grain` (moving grain) and `dof-far`, `dof-far-ramp`, `dof-far-blur` (High's blur only that far past the jelly;

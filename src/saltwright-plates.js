@@ -38,7 +38,7 @@ export class Plates {
     this.slab = this.mesh(holder, slabIndex(), { position: 3, normal: 3, aKind: 4, aFly: 4, aFrom: 4 }, SLAB, new THREE.ShaderMaterial({ name: 'saltwright slab', vertexShader: SLAB_VERTEX, fragmentShader: ground.fragmentShader.replace('void main()', 'void ground()') + SLAB_FRAGMENT, uniforms }));
     this.hole = this.mesh(holder, holeIndex(), { position: 3, normal: 3, aKind: 4 }, HOLE, new THREE.ShaderMaterial({ name: 'saltwright hole', vertexShader: HOLE_VERTEX, fragmentShader: HOLE_FRAGMENT, uniforms, transparent: true, depthWrite: false }));
     { const g = new THREE.BufferGeometry(); for (const [name, size] of [['position', 3], ['aUp', 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(size * 3), size)); g.setIndex([0, 1, 2]);
-      const m = this.seam = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'saltwright seams', vertexShader: SEAM_VERTEX, fragmentShader: SEAM_FRAGMENT, uniforms: { ...ground.uniforms, uHot: this.own.uHot, uFrom: { value: new THREE.Vector3() }, uSeam: { value: new THREE.Vector2() } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      const m = this.seam = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'saltwright seams', vertexShader: SEAM_VERTEX, fragmentShader: SEAM_FRAGMENT, uniforms: { ...ground.uniforms, uHot: this.own.uHot, uFrom: { value: new THREE.Vector3() }, uSeam: { value: new THREE.Vector2() } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, premultipliedAlpha: true }));
       m.name = 'saltwright seams'; m.frustumCulled = m.visible = false; m.userData.noCollide = m.userData.noCameraFade = true; m.renderOrder = 4; holder.add(m); }
     this.hole.renderOrder = -1;                     // (before the jelly and the rest of what is see-through)
   }
@@ -323,7 +323,7 @@ const SEAM_FRAGMENT = /* glsl */`
 uniform vec3 uHot; varying vec2 vUp;
 void main() {
   #include <logdepthbuf_fragment>
-  float a = vUp.y * (1.0 - vUp.x) * (1.0 - 0.6 * vUp.x); gl_FragColor = vec4(uHot * a * 1.6 + vec3(0.5, 0.32, 0.2) * a * a, 1.0);
+  float a = vUp.y * (1.0 - vUp.x) * (1.0 - 0.6 * vUp.x); gl_FragColor = vec4(uHot * a * 1.6 + vec3(0.5, 0.32, 0.2) * a * a, min(1.0, a));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
