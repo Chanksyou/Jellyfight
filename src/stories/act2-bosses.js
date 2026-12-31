@@ -226,10 +226,10 @@ act2('clog-dendi-finish', {
         const c = B.center(), gp = d.group.position;
         catNear = Math.hypot(gp.x - c.x, gp.z - c.z) < B.r + 0.45;
       }
-      return B.dead && run.bossWon;
+      return B.dead && run.bossDeadT;
     });
-    return ok(hiddenBefore && doomed && smacked && catNear && run.bossWon && !d.group.visible,
-      { hiddenBefore, doomed, smacked, catNear, won: run.bossWon, goneAfter: !d.group.visible });
+    return ok(hiddenBefore && doomed && smacked && catNear && run.bossDeadT && !d.group.visible,
+      { hiddenBefore, doomed, smacked, catNear, won: run.bossDeadT, goneAfter: !d.group.visible });
   },
 });
 act2('act-2-fewer-bugs-more-xp', {

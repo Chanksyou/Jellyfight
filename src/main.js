@@ -59,7 +59,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1406';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1408';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -1074,6 +1074,7 @@ const _impulseDir = new THREE.Vector3(), _pawPos = new THREE.Vector3();
 const smoothBoss = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
 function startBossScene(boss) {
   const short = juice.calm || fx.reducedMotion.matches, scale = short ? .35 : 1;
+  run.bossFell();   // won already, whatever becomes of the page while the cat is at it
   const bossName = run.stage?.boss?.name || boss.name || boss.arena?.name || 'Boss';
   bossScene = {
     boss, bossName, t: 0, phase: 'break', smacked: false, short,
@@ -1332,7 +1333,7 @@ const GAME = {
     run.gadgets.animate(dt,!bossScene && state.mode==='play' && !run.polypT && (run.phase==='explore'||run.phase==='boss'));
     systems.layout.update(dt);
     systems.touch.update(dt);
-    if (!bossScene && !bossCut && run.phase === 'boss' && run.boss?.cut) { bossCut = { hudHidden: hud.el.hidden }; hud.el.hidden = true; document.body.classList.add('in-scene'); }
+    if (!bossScene && !bossCut && run.phase === 'boss' && run.boss?.cut) { bossCut = { hudHidden: hud.el.hidden }; hud.el.hidden = true; document.body.classList.add('in-scene'); if (run.boss.falling) run.bossFell(); }
     if (JUNGLE?.opening) beginOpening();
     const opens = JUNGLE?.opening?.on;
     if (bossScene) stepBossScene(dt); else if (!(bossCut && stepBossCut(dt)) && !opens) systems.gameplay.update(dt);

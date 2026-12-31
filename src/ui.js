@@ -484,6 +484,8 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
   font: 16px/1.4 var(--ui-font-text); border-radius: var(--ui-radius-s); border: 1px solid var(--ui-line); background: var(--ui-glass); color: var(--ui-ink); }
 .jf-feedback::placeholder { color: var(--ui-ink-dim); }
 .jf-feedback:focus, .jf-name:focus { outline: 2px solid var(--ui-gold); outline-offset: 1px; }
+/* a notice never shows behind a pick or a dialog (the pick just taken, on its way out, is neither) */
+body:has(.jf-modal:not([hidden])):not(:has(.jf-won, .jf-burn)) :is(.jf-pop, #hud .toast) { visibility: hidden; }
 /* the Treasure you just took, as a toast (the kit's .ui-toast, kept apart from the HUD's) */
 .jf-pop { position: fixed; left: 50%; top: 16%; translate: -50% 0; z-index: 25; border-color: var(--ui-gold); border-radius: var(--ui-radius-m); padding: var(--ui-space-3) var(--ui-space-4); gap: var(--ui-space-3); pointer-events: none; max-width: 90vw; }
 .jf-pop[hidden] { display: none; }

@@ -1,13 +1,13 @@
 // Reasons to play another run: the death screen (how close it came, your best, the unlock you're
 // nearest, Try again first), the Treasure book (collection.js: what you've found across runs) and a
 // run kept across a closed tab (stages.js: Continue act N).
-import { FEATS_KEY, GOAL, nextAward, unlockedAwards } from '../cosmetics.js';
+import { FEATS_KEY, GOAL, PEARLS_KEY, nextAward, unlockedAwards } from '../cosmetics.js';
 import { FOUND_KEY, KINDS, isFound } from '../collection.js';
 import { openTypes } from '../jelly-types.js';
-import { TREASURES } from '../stats.js';
+import { EVOLUTIONS, TREASURES } from '../stats.js';
 import { CONTENT } from '../content.js';
 import { SAVE_KEY, STAGES, carried, currentAct, keepRun, keptRun, nav, peekAction } from '../stages.js';
-import { G, V, asPlayer, fresh, ok, spy, step, story, stub, toWorld } from './kit.js';
+import { G, V, act4, asPlayer, encoreFight, fresh, ok, spy, step, story, stub, toWorld } from './kit.js';
 
 // run fn with these localStorage keys emptied, then put back what was there
 function withEmpty(keys, fn) {
@@ -639,4 +639,101 @@ story('menu/act-1-reload-cannot-deal-a-new-first-upgrade', {
       if (was === null) sessionStorage.removeItem('jellyrun.act'); else sessionStorage.setItem('jellyrun.act', was);
     }
   },
+});
+
+// --- A beaten Boss stays beaten (Run.bossFell, backToWin): the page closed before the next act loads ---
+// Plays `go(run, turn, back)` with the run's delayed steps in hand: turn() lets the ones due happen and steps the game, back() is the page
+// closed and Continue pressed. Bugs' and Boss's work is left out: `beat(run)` is the Boss at 0 Health with its win announced
+const beat = (run) => { run.level = 40; stub(run, 'boss', { update: () => ({}), center: () => run.player.position.clone(), hp: 0, maxHp: 1, dispose() {} }); run.phase = 'boss'; run.t = run.duration + 40; run.bossStartT = run.duration; run.onBossDead({ impact: false, announced: true }); };
+function afterBoss(go) {
+  const { run } = G(), was = sessionStorage.getItem('jellyrun.act'), wasCarry = run.carry, due = [], keys = [FEATS_KEY, FOUND_KEY, PEARLS_KEY], had = keys.map((k) => localStorage.getItem(k));
+  stub(run, 'later', (f) => due.push(f)); stub(run.evolutionReveal, 'begin', (e, b, done) => done?.());   // (a metamorphosis is over at once)
+  const turn = () => { for (let i = 0; i < 6; i++) { due.splice(0).forEach((f) => f()); step(4); } };
+  const back = () => {
+    due.length = 0; run.ui.close();
+    if (run.act === 1) return continueAct1(run);
+    sessionStorage.removeItem('jellyrun.act');   // (a new tab)
+    const k = keptRun(); sessionStorage.setItem('jellyrun.act', JSON.stringify({ act: k.act, scene: 1, carry: k.carry, then: { continue: true } }));
+    reloadRun(run);
+  };
+  try { return withEmpty([SAVE_KEY], () => { run.logStarted = true; return go(run, turn, back); }); } finally {
+    run.ui.close(); run.carry = wasCarry; run.resumed = false; keys.forEach((k, i) => (had[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, had[i])));
+    if (was === null) sessionStorage.removeItem('jellyrun.act'); else sessionStorage.setItem('jellyrun.act', was);
+  }
+}
+const dealt = (run) => run.offerLog.at(-1)?.[2].slice().sort().join();
+const take = () => modal().querySelector('.jf-card').click();
+
+for (const [act, name] of [[1, 'menu/a-beaten-boss-stays-beaten'], [2, 'act2/a-beaten-boss-stays-beaten']]) story(name, {
+  act: act > 1 ? act : undefined,
+  about: 'A page closed any time after the Boss falls (as the cat comes to finish it, on the Legendary pick, on the Attack upgrade pick, on the "Act complete" screen) never fights that Boss again: Continue comes back to the same pick with the same cards, with the Boss\'s XP, score and Clean play, each pick taken once and the Boss paid for once, and from the "Act complete" screen on to the next act.',
+  setup() { fresh({ elites: false }); },
+  play: () => afterBoss((run, turn, back) => {
+    if (act > 1) { const start = { ...run.carryOver(), score: 5000, logId: 'boss-story' }; sessionStorage.setItem('jellyrun.act', JSON.stringify({ act, carry: start, then: null })); keepRun(act, start); run.carry = start; }
+    Object.assign(run, { kills: 12, level: 40, xp: 0, taken: 3 });   // (level 40: the Boss's XP is no level-up)
+    run.keepProgress();
+    const purse = run.purse;
+    // closed as the Boss falls, its win not shown yet
+    stub(run, 'boss', { center: () => run.player.position.clone(), hp: 0, maxHp: 1, dying: true, dispose() {} });
+    Object.assign(run, { phase: 'boss', t: run.duration + 40, bossStartT: run.duration }); run.bossFell();
+    const score = run.score(), pearls = JSON.parse(localStorage.getItem(PEARLS_KEY))?.pearls, at = { score, pearls };
+    back();
+    const won = run.bossWon && run.phase === 'boss' && run.score() === score && run.kills === 12 && run.taken === 3;
+    turn();
+    const xp = run.purse - purse, gift = run.ui.open && run.offerLog.at(-1)[0] === 'legendary', cards = dealt(run);
+    // closed on the Legendary pick: the same three, one offer in the run log, and an Achievement earned still to be named
+    run.newAchievements = [{ id: 'x', name: 'Dust Settles' }]; run.keepProgress(); back(); turn();
+    const sameGift = run.offerLog.at(-1)[0] === 'legendary' && dealt(run) === cards && run.purse - purse === xp && run.offerLog.filter((o) => o[0] === 'legendary').length === 1;
+    const owned = () => [...run.owned].length + run.evolved.length, had = owned();
+    take(); turn();
+    const upgrade = run.offerLog.at(-1)[0] === 'upgrade', three = dealt(run);
+    // closed on the Attack upgrade pick: the same three, and no second Legendary
+    back(); turn();
+    const sameUpgrade = run.offerLog.at(-1)[0] === 'upgrade' && dealt(run) === three && owned() === had + 1;
+    take(); turn();
+    const done = /complete/i.test(modal()?.innerText || '') && /Dust Settles/.test(modal().innerText), k = keptRun();
+    run.keepProgress();   // (the page going)
+    const next = keptRun()?.act === act + 1 && !k.carry.mid && k.carry.upgrades.length === 1 && k.carry.score === run.score() && owned() === had + 1;
+    // the tab reloaded on that screen: the screen again, nothing to pick
+    const tab = act === 1 || (() => { run.ui.close(); reloadRun(run); turn(); return /complete/i.test(modal()?.innerText || '') && run.upgrades.length === 1 && keptRun().act === act + 1; })();
+    // its button, reloaded or not, once the run has gone on in another tab: on with that one, not back to the start of the act
+    const on = (() => { const went = []; stub(nav, 'reload', () => went.push(carried()?.level)); keepRun(act + 1, { ...keptRun().carry, level: 44 }); modal().querySelector('.jf-panel button.go, .btns button').click(); return went.join() === '44' && keptRun().carry.level === 44; })();
+    const paidOnce = JSON.parse(localStorage.getItem(PEARLS_KEY)).pearls - pearls <= 1 && run.challenges.bosses.filter((b) => b === act).length === 1;   // (1: the 12 bugs)
+    return ok(won && xp >= 30 && gift && sameGift && upgrade && sameUpgrade && done && next && tab && on && paidOnce, { at, won, xp, gift, cards, sameGift, upgrade, three, sameUpgrade, done, next, tab, on, paidOnce, pearls: localStorage.getItem(PEARLS_KEY), kept: k?.act });
+  }),
+});
+
+act4('the-win-counts-as-the-encore-starts-to-fall', {
+  about: 'The Encore\'s fall takes seconds, and the run is won before it: a page closed during it has the Boss beaten, the Achievements that opened, the win, its Pearls and your best score, and no kept run to fight it again. The end screen adds none of it twice.',
+  setup() {},
+  play() {
+    const B = encoreFight({ beat: 10 }), { run } = G(), settled = spy(run, 'settleWin'), bests = [], back = asPlayer(true);
+    stub(run, 'board', { ...fakeBoard([]), keepBest: (e) => { const best = e.score > Math.max(0, ...bests); bests.push(e.score); return best; } });
+    try { return withEmpty([SAVE_KEY, FEATS_KEY, PEARLS_KEY], () => {
+      const feat = () => { const f = JSON.parse(localStorage.getItem(FEATS_KEY) || '{}'); return [f.runs || 0, f.wins || 0].join(); };
+      keepRun(4, run.carryOver());
+      B.damage(B.hp + 1); step(3);
+      const falling = !!B.falling && !B.dead, now = { won: run.bossWon, settled: settled.length, kept: !!keptRun(), counted: run.challenges.bosses.filter((b) => b === 4).length };
+      const banked = feat(), best = bests.slice(), pearls = run.pearls, time = run.bossTime;
+      run.flushFeats(); run.keepProgress(); const still = !keptRun();   // (the page going)
+      step(60 * 8, () => run.bossDeadT); const dead = run.bossDeadT, same = run.bossTime === time;
+      run.phase = 'won'; run.endRun('Run complete', '', 'Again', { parts: true });
+      const end = { feats: feat(), pearls: run.pearls, best: /new best/i.test(modal().innerText), top: Math.max(...bests) }; run.ui.close();
+      return ok(falling && now.won && now.settled === 1 && !now.kept && now.counted === 1 && still && dead && same && banked === '1,1' && best.length === 1 && best[0] > 0 && pearls > 0 && end.feats === '1,1' && end.pearls === pearls && end.best && end.top === best[0],
+        { falling, now, still, dead, same, banked, best, pearls, end });
+    }); } finally { back(); }
+  },
+});
+
+story('menu/a-metamorphosis-cut-short-is-taken-once', {
+  about: 'A page closed while the metamorphosis of an evolution from the Boss\'s Legendary pick plays comes back with the evolution and on to the Attack upgrade pick, never to a second Legendary.',
+  setup() { fresh({ elites: false }); },
+  play: () => afterBoss((run, turn, back) => {
+    beat(run); turn();
+    const evo = EVOLUTIONS.find((e) => run.forAttack(e)); stub(run.evolutionReveal, 'begin', () => {});   // (it never gets to its end)
+    run.dealLegendary('x', 'x', () => {}, [evo], [evo]); modal().querySelector('.jf-card').click();
+    back(); turn();
+    const kind = run.offerLog.at(-1)?.[0];
+    return ok(run.evolved.join() === evo.id && kind === 'upgrade' && run.ui.open, { evolved: run.evolved, kind });
+  }),
 });
