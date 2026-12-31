@@ -123,11 +123,17 @@ void main() {
     float pupil = smoothstep(1.0, 0.86, length(e / vec2(0.62, 0.36 - 0.14 * s - 0.08 * uRage))); vec3 eye = mix(uEye, uFire, 0.6 * s) * (0.45 + 1.1 * thread) * (0.55 + 0.6 * smoothstep(1.05, 0.5, d));
     col = mix(uSkin * vL * 2.0, eye * (1.5 + 1.2 * uRage), ring); col = mix(col, vec3(0.008), pupil); col += vec3(1.1) * smoothstep(0.955, 0.985, dot(n, normalize(v + vec3(0.1, 0.75, 0.0))));
   }
-  // the gas she has drawn in, alight behind the thin pale skin of her throat
-  col += mix(uFire, vec3(1.0, 0.75, 0.35), 0.5 * uGulp) * uGulp * smoothstep(0.80, 0.9, vFx.y) * smoothstep(-0.2, -0.9, kind) * smoothstep(-2.4, -1.4, kind) * (0.5 + 0.9 * t1.g) * (0.35 + 0.65 * max(0.0, dot(n, v)));
+  // the gas she has drawn in, alight behind the skin of her throat: it rolls about, hottest in the middle, and the skin
+  // stretched over it stays dark at its edges, along its veins and in flecks
+  float sac = uGulp * smoothstep(0.80, 0.9, vFx.y) * smoothstep(-0.2, -0.9, kind) * smoothstep(-2.4, -1.4, kind);
+  if (sac > 0.01) {
+    float face = max(0.0, dot(normalize(vN), v)), roll = texture2D(uNoise, q * vec2(1.1, 0.7) + vec2(uT * 0.13, -uT * 0.31)).g, vein = smoothstep(0.055, 0.0, abs(texture2D(uNoise, q * vec2(1.3, 0.8) + 0.53).g - 0.5)), fleck = smoothstep(0.56, 0.68, t2.b);
+    float heat = (0.25 + 0.75 * face) * (0.4 + 1.5 * smoothstep(0.32, 0.68, roll)) * (1.0 - 0.75 * vein) * (1.0 - 0.6 * fleck);
+    col = mix(col, uSkin * vL * 0.9, clamp(sac * 1.2, 0.0, 0.85)) + sac * (uFire * vec3(0.85, 0.6, 0.4) * heat + vec3(1.0, 0.62, 0.22) * smoothstep(0.7, 1.4, heat) * 1.1);
+  }
   // the bog's mark: violet in a few long cracks, deeper along her outline; it burns hot in a frenzy
   float web = abs(texture2D(uNoise, q * vec2(1.0, 0.3) + 0.21).g - 0.5), crack = smoothstep(0.035, 0.004, web) * smoothstep(0.42, 0.6, t1.r) * skin * step(-1.5, kind), hot = clamp(s * crack * uCracks * (0.7 + 0.8 * uRage) * (0.8 + 0.25 * sin(uT * 3.5 + q.y * 5.0)), 0.0, 1.0);
-  col += (mix(uRotEdge * 0.5, uRot, smoothstep(0.05, 0.4, hot)) * hot * 1.3 + uRotEdge * s * outline * uRimK * (1.0 - isEye)) * (1.0 - isEgg) * (1.0 - isGill * 0.6);
+  col += (mix(uRotEdge * 0.5, uRot, smoothstep(0.05, 0.4, hot)) * hot * 1.3 + uRotEdge * s * outline * uRimK * (1.0 - isEye) * (1.0 - min(1.0, sac))) * (1.0 - isEgg) * (1.0 - isGill * 0.6);
   col += fk * uFire * (0.12 * uRage * (0.6 + 0.4 * sin(uT * 5.0 + q.y * 3.0)) + 0.06 * uHope * (1.0 - s));                              // her marks: embers in a frenzy, a little lit from within once she is well
   col += (1.0 - s) * uPulse * rim * 0.12 * uHope + healing * (uPulse + 0.25) * 0.8;
   col += uFlash * vec3(1.0);
