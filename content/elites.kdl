@@ -373,32 +373,35 @@ elite "shellwarden" name="The Shellwarden" icon="🐙" hp=930 aggro=1.25 angry=0
 
 // ----- the Morrowstrand's three (?coast=1), test=#true like the shore's. Each keeps to the lines under its own name
 // ===== the Nightmantle
-// a manta ray that swims in the great dune (src/nightmantle.js; s are real s, m). Never the same attack twice running, and every third is the breach. From far off, or where the
+// a manta ray that swims in the great dune (src/nightmantle.js; s are real s, m). It aims where you are going, and every other blow of a string where you are.
+// It opens with the undertow; never the same attack twice running, and every third is the breach. From far off, or where the
 // ground is uneven round you, it lets its stars fall. windup= is each Warning, lock= the share of it that follows you, settle= how long it takes to come round, rest= the breath
 // before the next (angry: six tenths of it). angry=: it tears open, throws you off, pours the daybreak, and stops diving; angryWindup= are its Warnings then
 //   furrow:    it backs off back= from you, and its wingtips cut two furrows length= long (as far as its ground goes), width= wide, side= to each side of its line, in run= s; one of
 //              them through you. Under height= is hit: jump it. passes= runs (angry: angryPasses=), each
 //              across the last, again= s later
 //   fold:      the ground sinks in its shape, 42 cm to each side; strike= s to come up and shut its wings, over anything under height=. Angry: it drops from high= instead,
-//              angryClaps= times, again= s apart
+//              angryClaps= times (calm: claps=), again= s apart
 //   breach:    from back= away it leaps high= and falls flat on radius= round you; fall= s of that is the drop. Then a wave wave= high runs out to reach= at speed= m/s for waveDmg=. Miss: it lies
-//              stranded strand= s (angryStrand=), or buried= s if it came down within brow= of the crest. Angry: a second wave apart= s behind the
-//              first (one jump clears both), and a second leap, again= s after a miss
-//   undertow:  a pit up to off= from you. For hold= s it pulls you, from radius= away, at pullNear= (at its middle) to pull= m/s (at its rim); within bite= it bites every= s. Its throat
-//              takes throat= times the damage while it is open. Then it shuts, a circle burst= wide fills for burstWarn= s, and the pit bursts for burstDmg=
+//              stranded strand= s (angryStrand=), or buried= s if it came down within brow= of the crest. Angry: up to angryLeaps= leaps
+//              while they miss, again= s apart, and the last one's wave has a second apart= s behind it (one jump clears both)
+//   undertow:  it marks a ring radius= round you (its middle follows you until lock=) and swims round it at speed= m/s (angrySpeed=) for hold= s, a wall of sand height= high and wide= thick
+//              behind it that closes in to small=. The gap ahead of its jaws is gap= rad wide. The wall hits you at most every every= s. The middle pulls you in at up to pull= m/s, and round with it at whirl=.
+//              Then the wall falls, a circle burst= wide fills for burstWarn= s and it comes up through that for burstDmg=. Get out before, and it stops. Angry: it turns about half way
 //   nightfall: count= stars, one each every= s, at speed= m/s, each to where you are then; they fly far= m
 //   constellation:  five stars round you, radius= from the middle to the furthest. On the beat: warn= is the least it warns (in beats: up to one more, to land on one), its stars down 2 beats before
-//              it goes up, the light run round them in the first of those. It reaches height= up. times= of them (angry: angryTimes=), each where you are then, again= beats after the last. From back= away
+//              it goes up, the light run round them in the first of those. It reaches height= up. times= of them (angry: angryTimes=), again= beats after the last. Each follows you
+//              for lock= s, up to lead= m ahead of you. From back= away
 //   daybreak:  from back= away it opens its jaws at a cone reach= long, half= rad to each side, that follows you until lock=. Then it pours the dawn from one side of it to the other in
 //              sweep= s, sweeps= times, turning about in turn= s: a line of light width= wide and height= high. One jump clears both sweeps; it never
-//              hits outside the cone. Angry, in place of the undertow
-elite "nightmantle" name="The Nightmantle" icon="🌌" hp=970 aggro=1.4 angry=0.65 touch=5 sight=#false test=#true tip="Lead the Nightmantle's leap to the crest of its dune, and step out. Hit it while it lies stranded." proof="coast/nightmantle-a-missed-breach-strands-it" {
+//              hits outside the cone. Only when it is angry
+elite "nightmantle" name="The Nightmantle" icon="🌌" hp=1500 aggro=1.4 angry=0.65 touch=5 sight=#false test=#true tip="When the Nightmantle circles you, the way out is in front of its jaws. Leave before its wall closes in." proof="coast/nightmantle-the-way-out-is-ahead-of-its-jaws" {
     furrow dmg=5 windup=1.0 angryWindup=0.8 again=0.75 lock=0.55 passes=2 angryPasses=3 back=0.46 length=1.15 width=0.15 side=0.28 height=0.08 run=0.38 settle=0.4 knock=0.8 rest=0.2
-    fold dmg=6 windup=0.9 angryWindup=0.85 again=0.8 angryClaps=2 lock=0.35 strike=0.12 height=0.3 high=0.42 settle=0.6 knock=1.0 rest=0.2
-    breach dmg=8 waveDmg=4 windup=1.35 angryWindup=1.25 again=1.25 apart=0.55 lock=0.2 high=0.55 back=0.3 fall=0.34 radius=0.34 knock=1.4 reach=1.05 speed=0.8 wave=0.05 brow=0.4 strand=2.0 angryStrand=1.7 buried=3.0 rest=0.1
-    undertow dmg=4 burstDmg=6 windup=0.8 hold=2.4 burstWarn=0.8 burst=0.24 off=0.2 radius=0.6 bite=0.17 every=0.7 height=0.12 pull=0.2 pullNear=0.32 throat=1.6 settle=0.6 knock=1.0 rest=0.2
+    fold dmg=6 windup=0.9 angryWindup=0.85 again=0.8 claps=2 angryClaps=3 lock=0.35 strike=0.12 height=0.3 high=0.42 settle=0.6 knock=1.0 rest=0.2
+    breach dmg=8 waveDmg=4 windup=1.35 angryWindup=1.25 again=1.2 angryLeaps=3 apart=0.55 lock=0.34 high=0.55 back=0.3 fall=0.34 radius=0.34 knock=1.4 reach=1.25 speed=1.1 wave=0.05 brow=0.4 strand=2.0 angryStrand=1.7 buried=3.0 rest=0.1
+    undertow dmg=5 burstDmg=9 windup=1.1 lock=0.35 hold=3.3 radius=0.46 small=0.22 wide=0.09 height=0.45 gap=1.7 speed=0.95 angrySpeed=1.05 every=0.6 pull=0.14 whirl=0.2 burstWarn=0.9 burst=0.3 settle=0.6 knock=0.9 rest=1.1
     nightfall dmg=4 windup=0.8 count=7 every=0.2 speed=1.2 size=0.012 far=2.8 settle=0.4 knock=0.4 rest=0.2
-    constellation dmg=5 warn=3.5 again=4 times=2 angryTimes=3 radius=0.42 height=0.6 back=0.66 settle=0.45 knock=1.0 rest=1.2
+    constellation dmg=5 warn=3.5 lock=0.3 lead=0.8 again=4 times=2 angryTimes=3 radius=0.48 height=0.6 back=0.66 settle=0.45 knock=1.0 rest=1.2
     daybreak dmg=7 windup=1.15 lock=0.5 back=0.42 reach=1.0 half=0.62 width=0.1 height=0.06 sweep=0.5 sweeps=2 turn=0.1 settle=0.6 knock=0.9 rest=0.25
 }
 // ===== the Holdfast

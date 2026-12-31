@@ -157,7 +157,7 @@
 //   saltwright  the Saltwright on the Paleshore's high ground of dry plates (saltwright.js), a brain the same way: it knocks a rhythm close, lifts
 //               the plate under you further off, and every third is its double strike (its hammer sticks: the opening).
 //   nightmantle the Nightmantle in the Morrowstrand's great dune (nightmantle.js), a brain the same way: it picks by where you are,
-//               and every third is its leap (a miss strands it: the opening). `brain.takes`: how much more a hit does just now.
+//               and every third is its leap (a miss strands it: the opening).
 //   lampback    the Lampback on another of the jungle's high grounds, a brain like the Veilcrane's (lampback.js):
 //               it picks its own attack by where you stand (`brain.pick`), and every third is its roll.
 //   loomwalker  the Loomwalker on another (loomwalker.js), a brain the same way: it picks by where you stand and
@@ -938,7 +938,6 @@ class Elite {
 
   damage(amount, color = '#fff', feedback = {}) {
     if (this.dead || this.immune) return;
-    const k = this.brain?.takes?.() ?? 1; if (k !== 1) amount *= k;   // (one that can be caught open: the Nightmantle's throat)
     this.hp -= amount; if (!feedback.tick && !feedback.dot) { this.direct = (this.direct || 0) + 1; this.brain?.keep?.(); }      // (hits that were aimed, or landed: not a Burn's or a Poison's. The Holdfast keeps them)
     this.hitPop = 1;
     const heavy = amount >= 15;

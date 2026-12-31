@@ -4,6 +4,7 @@
 //   hollow   sand sunk away, seen into though the ground is flat (each pixel looks down until it meets the bottom): the furrows, the dish in its own shape before it folds, the pit and its mouth
 //   grains   what flies: sand pouring off it, dust, and the dawn that leaks from it. Thrown once, the shader does the rest
 //   beam     the dawn it pours over the sand (Daybreak), and its light on the ground
+//   wall     the sand that stands up behind it when it shuts you in (Undertow), all the way round but for the gap ahead of its jaws, and its foot on the ground (one draw)
 //   sign     the constellation it draws on the sand: five stars coming down, the light that runs between them, and what goes up inside them (one draw)
 //   trails   what its wingtips leave in the air when they go fast
 // The first two are one patch of ground that goes where it is needed. Each is one draw, and none while nothing moves.
@@ -13,6 +14,7 @@ import { SKY } from './coast-horizon.js';
 import { HEAD, LIGHT, FOOT } from './coast-walk.js';
 import { sandMaterial } from './coast-sand.js';
 import { front, back } from './nightmantle-model.js';
+import { CONTENT } from './content.js';
 import { LOOK } from './look.js';
 
 export const MOST = 900, PIT = 0.3;                // grains in the air at once; how wide its pit is (m)
@@ -185,6 +187,38 @@ void main() {
   gl_FragColor = vec4(col * uSignGo.w, 0.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+}`], WALL = [/* glsl */`
+#include <common>
+#include <logdepthbuf_pars_vertex>
+${SHARED}
+uniform sampler2D uLand; uniform vec4 uWall, uWallGap; uniform float uWallHigh; varying vec4 vQ; varying vec3 vW; varying float vHaze;
+void main() {
+  // position: x how far round, from one side of the gap to the other; y how far up (or across); z which sheet: 0 and 1 the wall, 2 its foot. uWall: its middle, how wide it is, how far up it is. uWallGap: which way the gap is, half as wide as it is (rad), how far the sand has run round (m)
+  float x = position.x, y = position.y, a = uWallGap.x + uWallGap.y + x * (6.28319 - 2.0 * uWallGap.y), arc = a * uWall.z, foot = step(1.5, position.z), end = smoothstep(0.0, 0.09, x) * smoothstep(1.0, 0.91, x); vec2 d = vec2(sin(a), cos(a));
+  float own = texture2D(uNoise, vec2((arc - uWallGap.z) * 0.55 + position.z * 0.4, uT * 0.35)).g, high = uWallHigh * uWall.w * (0.25 + 0.75 * end) * (0.8 + 0.6 * own), r = uWall.z + (position.z - 0.5) * 0.03 + y * (0.03 + 0.07 * own); if (foot > 0.5) r = uWall.z + (y - 0.5) * WIDE;
+  vec2 p = uWall.xy + d * r; vW = vec3(p.x, texture2D(uLand, onMap(uWall.xy + d * uWall.z)).r + y * high, p.y); if (foot > 0.5) vW.y = texture2D(uLand, onMap(p)).r + 0.006;
+  vQ = vec4(arc, y, position.z, end); vec4 mvPosition = viewMatrix * vec4(vW, 1.0); vHaze = hazeAt(-mvPosition.z); gl_Position = projectionMatrix * mvPosition;
+  #include <logdepthbuf_vertex>
+}`, /* glsl */`
+#include <common>
+#include <logdepthbuf_pars_fragment>
+${SHARED}
+${SKY}
+uniform vec4 uWall, uWallGap; uniform float uWallHot; uniform vec3 uDust, uSandC, uColor, uDawnRed, uDawnGold; varying vec4 vQ; varying vec3 vW; varying float vHaze;
+void main() {
+  #include <logdepthbuf_fragment>
+  float y = vQ.y, run = vQ.x - uWallGap.z, lean = y * 0.16 * sign(uWallGap.w); vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vW, v = normalize(cameraPosition - vW);
+  if (vQ.z > 1.5) { float c = 1.0 - abs(y * 2.0 - 1.0), k = uWall.w * vQ.w * (0.2 + 0.75 * smoothstep(0.2, 0.08, c)); gl_FragColor = vec4(uColor * 0.9 * k, 0.6 * k); }
+  else {
+    float a = texture2D(uNoise, vec2((run + lean) * 0.9 + vQ.z * 0.37, y * 0.42 - uT * 0.22)).g, b = texture2D(uNoise, vec2((run * 1.25 + lean) * 3.4, y * 1.5 - uT * 0.5 + vQ.z * 0.5)).b, f = a * 0.62 + b * 0.38;
+    float cover = smoothstep(0.62 * y - 0.08, 0.2 + 0.56 * y, f) * smoothstep(1.0, 0.82, y) * mix(0.96, 0.7, vQ.z) * smoothstep(0.0, 0.3, vQ.w + 0.4 * (1.0 - y)) * min(1.0, uWall.w * 1.6);
+    cover *= 1.0 - 0.72 * smoothstep(0.17, 0.05, length(cross(to, v))) * step(0.0, -dot(to, v));      // (thinner before the jelly, so it hides no one)
+    vec3 sand = mix(uSandC * 0.5, mix(uSandC, uDust, 0.45) * 1.2, smoothstep(0.3, 0.72, f + 0.25 * y)) * (uSky * 0.6 + uMoon * (0.18 + 0.4 * b) + uJellyColor * uJellyLight * 0.5 / (dot(to, to) + 0.03));
+    float low = exp(-y * 6.0); vec3 glow = uColor * (0.5 * low + 0.22 * smoothstep(0.55, 0.8, b)) + uWallHot * mix(uDawnRed, uDawnGold, b) * smoothstep(0.5, 0.78, b) * (0.35 + 0.9 * low);
+    gl_FragColor = vec4(mix(sand + glow, hazeOf(-v), vHaze) * cover, cover);
+  }
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }`], TRAILS = [/* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
@@ -207,7 +241,7 @@ void main() {
 export class NightmantleSand {
   constructor(world, home, model) {
     this.home = home; this.land = world.land; this.t = 0; this.next = 0; this.last = -9; this.busy = false; this.owed = 0;
-    const v = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) }), U = this.uniforms = { ...world.uniforms, uPatch: v(0, 0, 0, 1), uSize: v(0.5, 0.5), uMound: v(), uCuts: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uCutWay: { value: new THREE.Vector2(0, 1) }, uPit: v(), uDish: v(), uDishBy: { value: new THREE.Vector2(1, 1) }, uHeap: { value: new THREE.Vector3() }, uEdge: { value: Array.from({ length: 13 }, (_, i) => new THREE.Vector2(front(i / 12), back(i / 12))) }, uPitT: { value: 0 }, uHot: { value: 0 }, uBeam: v(), uBeamTo: { value: new THREE.Vector3(0, 1, 0) }, uSign: { value: Array.from({ length: 6 }, () => new THREE.Vector2()) }, uSignAt: v(), uSignGo: v(), uTrail: { value: Array.from({ length: LONG * 2 }, () => new THREE.Vector4()) }, uColor: { value: new THREE.Color() }, uNow: { value: 0 },
+    const v = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) }), U = this.uniforms = { ...world.uniforms, uPatch: v(0, 0, 0, 1), uSize: v(0.5, 0.5), uMound: v(), uCuts: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uCutWay: { value: new THREE.Vector2(0, 1) }, uPit: v(), uDish: v(), uDishBy: { value: new THREE.Vector2(1, 1) }, uHeap: { value: new THREE.Vector3() }, uEdge: { value: Array.from({ length: 13 }, (_, i) => new THREE.Vector2(front(i / 12), back(i / 12))) }, uPitT: { value: 0 }, uHot: { value: 0 }, uBeam: v(), uBeamTo: { value: new THREE.Vector3(0, 1, 0) }, uSign: { value: Array.from({ length: 6 }, () => new THREE.Vector2()) }, uSignAt: v(), uSignGo: v(), uWall: v(), uWallGap: v(), uWallHigh: { value: 0 }, uWallHot: { value: 0 }, uTrail: { value: Array.from({ length: LONG * 2 }, () => new THREE.Vector4()) }, uColor: { value: new THREE.Color() }, uNow: { value: 0 },
       uDust: { value: lit('coast-dust', '#b3a9ae') } };
     for (const n of ['uDawnRed', 'uDawnGold', 'uMark', 'uStar']) U[n] = model.uniforms[n];
     const g = new THREE.BufferGeometry(), P = [], ix = [], W = GRID + 1; for (let i = 0; i <= GRID; i++) for (let j = 0; j <= GRID; j++) { P.push(j / GRID * 2 - 1, 0, i / GRID * 2 - 1); if (i && j) { const k = i * W + j; ix.push(k - W - 1, k - 1, k, k - W - 1, k, k - W); } }
@@ -222,16 +256,19 @@ export class NightmantleSand {
     const sheets = (list) => { const at = [], ix = []; for (const [nu, nv, f] of list) { const k0 = at.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { at.push(...f(i / nu, j / nv, i)); if (i && j) { const k = k0 + i * (nv + 1) + j; ix.push(k - nv - 2, k - 1, k, k - nv - 2, k, k - nv - 1); } } } const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); b.setIndex(ix); return b; };
     this.beam = mesh(sheets([[30, 2, (u, w) => [w * 2 - 1, u, 2]], [30, 12, (u, w) => [w, u, 1]], [30, 8, (u, w) => [w, u, 0]]]), glowing('nightmantle beam', ...BEAM), 'nightmantle beam', 5);      // (its light on the ground, the glow round it, its heart)
     this.signs = mesh(sheets([0, 1, 2, 3, 4].flatMap((i) => [...[1, 1, 4].map((up, k) => [10, up, (u, w) => [i + u * 0.9999, w, k]]), ...[3, 4].map((k) => [2, 3, (u, w) => [i + 0.01 + u * 0.98, w, k]])])), glowing('nightmantle sign', ...SIGN), 'nightmantle sign', 5);
+    this.walls = mesh(sheets([...[0, 1].map((k) => [48, 5, (u, w) => [u, w, k]]), [48, 2, (u, w) => [u, w, 2]]]), glowing('nightmantle wall', WALL[0].replace('WIDE', CONTENT.elites.nightmantle.skills.undertow.wide.toFixed(3)), WALL[1]), 'nightmantle wall', 3);
     this.trails = mesh(sheets([0, 1].map((s) => [LONG - 1, 1, (_u, w, i) => [w * 2 - 1, i, s]])), glowing('nightmantle trails', ...TRAILS), 'nightmantle trails', 4); this.speed = [0, 0];
   }
   // the dawn, from its mouth along `yaw`, `len` m; `on` 0..1 how far it has got and how strong; pour(null): none
   pour(from, yaw = 0, len = 0, on = 0) { const U = this.uniforms; if (from) { U.uBeam.value.set(from.x, from.y, from.z, on); U.uBeamTo.value.set(sin(yaw), cos(yaw), len); } else U.uBeam.value.w = 0; this.beam.visible = U.uBeam.value.w > 0.01; }
   // its constellation `A` ({ x, z, corners }): how far its stars have fallen (1 the first of them), light has run between them, and it has gone up; how bright. sign(null): none
   sign(A, fell, ran, up, bright) { this.signs.visible = !!A; if (!A) return; const U = this.uniforms; for (let i = 0; i < 6; i++) U.uSign.value[i].copy(A.corners[i % 5]); U.uSignAt.value.set(this.home.x + A.x, this.home.z + A.z, 0.125, 0); U.uSignGo.value.set(fell, ran, up, bright); }
+  // the wall round `A` ({ x, z }), `r` wide, `up` 0..1 of `high`: its gap toward `gap`, `half` rad to each side, the sand in it `ran` m round by now; hot: the dawn is in it. wall(null): none
+  wall(A, r, up, gap, half, ran, high, hot) { this.walls.visible = !!A && up > 0.01; if (!A) return; const U = this.uniforms; U.uWallGap.value.set(gap, half, ran, ran - U.uWallGap.value.z); U.uWall.value.set(this.home.x + A.x, this.home.z + A.z, r, up); U.uWallHigh.value = high; U.uWallHot.value = hot; }
   // where its wingtips are now; k: how bright what they leave may be
   trail(tips, dt, k) { if (!(dt > 0)) return; const T = this.uniforms.uTrail.value; let any = false; for (let s = 0; s < 2; s++) { const o = s * LONG, p = tips[s], a = T[o]; const v = Math.min(3, a.w < 0 ? 0 : Math.hypot(p.x - a.x, p.y - a.y, p.z - a.z) / dt); for (let i = LONG - 1; i > 0; i--) T[o + i].copy(T[o + i - 1]); this.speed[s] += (Math.max(0, Math.min(1, (v - 0.75) / 0.9)) * k - this.speed[s]) * (1 - Math.exp(-14 * dt)); a.set(p.x, p.y, p.z, this.speed[s]); for (let i = 0; i < LONG; i++) if (T[o + i].w > 0.02) any = true; } this.trails.visible = any; }
-  dispose() { for (const m of [this.heaps, this.hollow, this.grains, this.beam, this.signs, this.trails]) { m.geometry.dispose(); m.material.dispose(); } }
-  reset() { const U = this.uniforms; this.data.array.fill(-99); this.data.needsUpdate = true; this.last = -9; this.t = 0; U.uMound.value.z = U.uPit.value.z = U.uDish.value.z = U.uHeap.value.z = 0; for (const c of U.uCuts.value) c.w = 0; for (const t of U.uTrail.value) t.w = -1; this.speed.fill(0); this.trails.visible = false; this.pour(null); this.sign(null); this.show(); }
+  dispose() { for (const m of [this.heaps, this.hollow, this.grains, this.beam, this.signs, this.walls, this.trails]) { m.geometry.dispose(); m.material.dispose(); } }
+  reset() { const U = this.uniforms; this.data.array.fill(-99); this.data.needsUpdate = true; this.last = -9; this.t = 0; U.uMound.value.z = U.uPit.value.z = U.uDish.value.z = U.uHeap.value.z = 0; for (const c of U.uCuts.value) c.w = 0; for (const t of U.uTrail.value) t.w = -1; this.speed.fill(0); this.trails.visible = false; this.pour(null); this.sign(null); this.wall(null); this.show(); }
   // where the patch lies (x, z from its spot), which way, and half its width and length
   lay(x, z, yaw, wide, long) { const U = this.uniforms; U.uPatch.value.set(this.home.x + x, this.home.z + z, sin(yaw), cos(yaw)); U.uSize.value.set(wide, long, 0, 0); }
   // one grain (0), puff of dust (1) or mote of dawn (2), from a place in the world
