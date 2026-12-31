@@ -124,7 +124,7 @@ ${TAIL}`;
 const NB = 26, BS = 18, NH = 16, NT = 30, NF = 16;                    // body rings and sides; head, tail and feeler points
 const ROWS = 9, PER = 5, HOOD = 3, TROWS = 7, AL = 7, AC = 8, PLANTS = 12;
 const BACK = ROWS * PER, TAILS = TROWS * 3, BEARD = 5, LEAVES = BACK + HOOD + TAILS + 1 + 8 + 4 + 2 + BEARD + PLANTS * 2, LV = (AL + 1) * (AC + 1);
-const MOTES = 14, HEAD = 1.3;                                          // HEAD: how much bigger its head is than its bones are written
+const MOTES = 14, HEAD = 1.3, NAPE = -0.16;                                          // HEAD: how much bigger its head is than its bones are written
 // the stems its Lantern buds hang from: where along its back, which side of its spine, how tall, how far forward and aside they lean, how big the bud
 const STEMS = [[0.20, 0.05, 0.052, -0.5, 0.35, 0.0125], [0.32, -0.06, 0.070, -0.2, -0.40, 0.0155], [0.46, 0.05, 0.062, 0.1, 0.55, 0.0140], [0.56, 0.0, 0.098, 0.55, -0.08, 0.0205],
   [0.68, -0.07, 0.060, 0.5, -0.60, 0.0135], [0.76, 0.05, 0.078, 0.9, 0.38, 0.0165], [0.86, -0.02, 0.050, 1.1, -0.22, 0.0115]], BUDS = STEMS.length;
@@ -300,8 +300,9 @@ export class LampbackModel {
     _hR.multiplyScalar(cos(o2.htilt)).addScaledVector(_hU, sin(o2.htilt)); _hU.crossVectors(_hF, _hR).normalize();
     _base.copy(sh.p).addScaledVector(sh.dir, -0.006 + 0.012 * o.reach).addScaledVector(A.U, -0.004);
     const jaw = o.jaw;
-    for (let i = 0; i < NH; i++) { const u = i / (NH - 1); this.hp(0.078 * u * (1 + 0.15 * o.reach), 0.004 * sin(u * 2.4) - 0.016 * u * u * u - 0.004 * jaw * u, 0, this.skull.P[i]); }
-    this.lay(this.skull, _hR, (u) => { const w = HEAD * mix(0.0275, 0.0128, smooth(0.30, 0.78, u)) * Math.pow(sin(PI * clamp(0.10 + 0.9 * u * 0.52 + 0.48 * smooth(0.965, 1, u))), 0.3) + 0.0035 * exp(-(((u - 0.30) / 0.09) ** 2)) + 0.0022 * exp(-(((u - 0.90) / 0.05) ** 2)); _ra = w * 1.12; _rb = w * mix(0.92, 0.62, smooth(0.3, 0.8, u)); });
+    // (it starts inside its neck and closes there, round: nodding low, the back of its head lifts clear of its body and shows)
+    for (let i = 0; i < NH; i++) { const u = mix(NAPE, 1, i / (NH - 1)); this.hp(0.078 * u * (1 + 0.15 * o.reach), 0.004 * sin(u * 2.4) - 0.016 * u * u * u - 0.004 * jaw * u, 0, this.skull.P[i]); }
+    this.lay(this.skull, _hR, (v) => { const u = max(0, mix(NAPE, 1, v)), w = sqrt(1 - clamp(1 - v / 0.24) ** 2 * 0.99) * HEAD * mix(0.0275, 0.0128, smooth(0.30, 0.78, u)) * Math.pow(sin(PI * clamp(0.10 + 0.9 * u * 0.52 + 0.48 * smooth(0.965, 1, u))), 0.3) + 0.0035 * exp(-(((u - 0.30) / 0.09) ** 2)) + 0.0022 * exp(-(((u - 0.90) / 0.05) ** 2)); _ra = w * 1.12; _rb = w * mix(0.92, 0.62, smooth(0.3, 0.8, u)); });
     this.world(this.hp(0.06, 0, 0, _p), this.headAt); this.world(this.hp(0.082, -0.004, 0, _p), this.snout);
     // the face: brow ridges, a lip line, nostrils, a heavy chin
     for (let q = 0; q < 2; q++) {

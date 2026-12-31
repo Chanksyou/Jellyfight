@@ -32,12 +32,12 @@ lbStory('every-attack-warns', "Each of its attacks shows a floor shape with a vo
   return ok(!bad.length, { bad, ...out });
 });
 
-lbStory('it-picks-by-where-you-are', 'Close it dances, but never twice running; further off it makes a row, never twice running either; close behind it whips its tail; every third attack is its roll wherever you are.', () => {
+lbStory('it-picks-by-where-you-are', 'Close it dances, but never twice running; further off it makes a row, never twice running either; close behind it whips its tail; every third attack is its roll wherever you are, never two running.', () => {
   const e = startLamp(null), B = e.brain, out = {};
   const at = (d, back) => { keepAt(e, d, B.yaw + (back ? Math.PI : 0)); B.px = G().player.position.x - B.home.x; B.pz = G().player.position.z - B.home.z; B.far = Math.hypot(B.px - B.x, B.pz - B.z); };
   const pick = (count, did, d, back) => { B.count = count; B.did = did; at(d, back); return B.pick(); };
-  out.close = pick(0, null, 0.2); out.closeAgain = pick(0, 'stomp', 0.2); out.far = pick(0, null, 0.6); out.farAgain = pick(0, 'row', 0.6); out.behind = pick(0, null, 0.2, true); out.third = pick(2, null, 0.2);
-  return ok(out.close === 'stomp' && out.closeAgain === 'row' && out.far === 'row' && out.farAgain === 'roll' && out.behind === 'tail' && out.third === 'roll', out);
+  out.close = pick(0, null, 0.2); out.closeAgain = pick(0, 'stomp', 0.2); out.far = pick(0, null, 0.6); out.farAgain = pick(0, 'row', 0.6); out.behind = pick(0, null, 0.2, true); out.third = pick(2, null, 0.2); out.rolled = pick(2, 'roll', 0.6);
+  return ok(out.close === 'stomp' && out.closeAgain === 'row' && out.far === 'row' && out.farAgain === 'roll' && out.behind === 'tail' && out.third === 'roll' && out.rolled === 'row', out);
 });
 
 // its dance, the jelly doing: 'sway' (over the line to the side that is dark, at `fast` m/s, and off its landing), or nothing
@@ -136,6 +136,19 @@ function watch(e, secs) {
 lbStory('it-walks-upright-and-gallops-when-hurt', "It walks upright on its back legs, one foot at a time, leaning over the one it stands on; hurt, it drops to all fours and gallops after you, twice as fast. Either way a foot that is down stays exactly where it is until it lifts, and its body never leaves its feet behind.", () => {
   const a = watch(startLamp(null, { at: [0, 0.3] }), 7), b = watch(startLamp(null, { at: [0, 0.3], angry: true }), 6);
   return ok(a.slid < 1e-6 && a.steps >= 14 && a.up === 1 && a.apart < 0.13 && a.tall > 0.9 && a.sway > 0.4 && b.slid < 1e-6 && b.steps >= 30 && b.up >= 2 && b.apart < 0.19 && b.low < 0.1 && b.went / 5 > a.went / 6 * 1.6, say({ upright: a, gallop: b }));
+});
+
+lbStory('it-walks-back-from-its-roll', "Its roll ends well out from its spot, on its level ground still: it gets up there and walks back, never jumping across the ground between one frame and the next, calm or hurt, wherever you went.", () => {
+  const out = [];
+  for (const [angry, d, a] of [[false, 0.35, 0], [false, 0.7, 2.1], [true, 0.7, -2]]) {
+    const e = startLamp('roll', { at: [0, 0.35], angry }), B = e.brain; let jump = 0, far = 0, up = 0, x = B.x, z = B.z;
+    for (let k = 0; k < 1500 && up < 150; k++) {
+      if (k === 200) put(e, d * Math.sin(a), d * Math.cos(a)); const on = B.move === 'tip' || B.move === 'stand'; step(1);
+      if (on && B.move !== 'roll') jump = Math.max(jump, Math.hypot(B.x - x, B.z - z)); if (B.move === 'stand' && e.state === 'idle') { e.cool = 9; up++; } far = Math.max(far, Math.hypot(B.x, B.z)); x = B.x; z = B.z;
+    }
+    out.push({ jump, far, up, left: Math.hypot(B.x, B.z) });
+  }
+  return ok(out.every((o) => o.up === 150 && o.jump < 0.012 && o.far < 0.8 && o.left < o.far), say(out));
 });
 
 lbStory('its-face-is-seen-while-it-dances', "Up on its back legs its face stood behind the health bar in the player's own view, so while it's awake the view flattens and looks ahead: its eyes and the jelly both stay in it, and the view is yours again once you leave.", () => {

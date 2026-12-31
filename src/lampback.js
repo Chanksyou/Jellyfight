@@ -113,11 +113,12 @@ export class Lampback {
   // what fights it (elites.js) once, before it does anything
   meet(owner, e) { this.owner = owner; this.e = e; }
 
-  play(move, secs, keys) { Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.16; }
+  play(move, secs, keys) { Object.assign(this.from, this.base); this.move = move; this.t = this.since = 0; this.secs = secs; this.keys = keys; this.fade = 0.16; }
   now(at) { at -= 1e-7; return this.t >= at && this.t - this.dt < at; }   // (slack: an `at` on a frame boundary still fires once)
   // a point on the ground, (x, z) from its spot, h up
   spot(x, z, to = new THREE.Vector3(), h = 0) { return to.set(this.home.x + x, this.jungle.land.at(this.home.x + x, this.home.z + z) + h, this.home.z + z); }
-  keepIn(x, z, roam = ROAM) { const d = hypot(x, z), k = d > roam ? roam / d : 1; this.x = x * k; this.z = z * k; }
+  // no further out than `roam`, or than it already is (its roll ends further out: it walks back from there, never jumps)
+  keepIn(x, z, roam = ROAM) { roam = max(roam, hypot(this.x, this.z)); const d = hypot(x, z), k = d > roam ? roam / d : 1; this.x = x * k; this.z = z * k; }
   turnTo(yaw, rate, dt, most = TURN * (this.e?.angry ? 2 : 1)) { const d = wrap(yaw - this.yaw), step = clamp(d * (1 - Math.exp(-rate * dt)), -most * dt, most * dt); this.yaw += step; }
   say(mood) { this.voice = 0; if (this.near) sfx.lampCall(mood); }
 
@@ -167,9 +168,9 @@ export class Lampback {
   }
   // it comes up to you, backs off if you're on its toes, and otherwise goes round you, one way and then the other when its ground runs out
   pace(dt, toward) {
-    const wild = this.e.angry, off = this.far > 0.5 ? 0 : this.far < 0.2 ? PI : this.round * PI / 2, way = toward + off, v = (wild ? GALLOP : STROLL) * min(1, this.t / 0.4), x = this.x, z = this.z;
-    this.turnTo(toward + (abs(off) === PI / 2 ? this.round * 0.8 : 0), 4, dt); this.speed = v; this.keepIn(x + sin(way) * v * dt, z + cos(way) * v * dt);
-    if (hypot(this.x - x, this.z - z) < v * dt * 0.4) { this.speed = 0; if (this.t > 0.4 && this.far <= 0.5) { this.round = -this.round; this.t = 0.1; } }
+    const wild = this.e.angry, off = this.far > 0.5 ? 0 : this.far < 0.2 ? PI : this.round * PI / 2, way = toward + off, v = (wild ? GALLOP : STROLL) * min(1, (this.t - this.since) / 0.4), x = this.x, z = this.z, out = hypot(x, z), home = out > ROAM ? v * dt * 0.7 / out : 0;   // (`since`: when it last turned round; `home`: out past its ground after a roll, it drifts in as it goes)
+    this.turnTo(toward + (abs(off) === PI / 2 ? this.round * 0.8 : 0), 4, dt); this.speed = v; this.keepIn(x + sin(way) * v * dt, z + cos(way) * v * dt); this.x -= x * home; this.z -= z * home;
+    if (hypot(this.x - x, this.z - z) < v * dt * 0.4) { this.speed = 0; if (this.t - this.since > 0.4 && this.far <= 0.5) { this.round = -this.round; this.since = this.t - 0.1; } }
   }
   tread(f) { sfx.lampStep(0.3); this.bounce(this.tall > 0.5 ? 0.9 : 0.5); const W = this.jungle.weave; W.spot(W.press, this.home.x + f.x, this.home.z + f.z, 0.035, 0.7); }
 
@@ -203,10 +204,10 @@ export class Lampback {
     this.model.leaves.visible = this.model.lights.visible = awake || this.far < 3.6;   // (asleep across the map, nothing of them shows: 17,000 triangles)
   }
   moved(dt, x0, z0) { const k = 1 - Math.exp(-12 * dt), d = max(dt, 1e-4); this.vx += ((this.x - x0) / d - this.vx) * k; this.vz += ((this.z - z0) / d - this.vz) * k; }
-  // which attack, by where you are (elites.js asks, then calls begin): every third a roll; behind it the tail; close in its dance (not twice running); else a row, and a roll if it has just made one
+  // which attack, by where you are (elites.js asks, then calls begin): every third a roll (never two running); behind it the tail; close in its dance (not twice running); else a row, and a roll if it has just made one
   pick() {
     const S = this.e.def.skills, n = this.count++, a = wrap(atan2(this.px - this.x, this.pz - this.z) - this.yaw), f = this.force; this.force = null;
-    return this.did = f || (n % 3 === 2 ? 'roll' : abs(a) > 1.9 && this.far < S.tail.radius + 0.08 ? 'tail' : this.far < S.stomp.radius - 0.04 && this.did !== 'stomp' ? 'stomp' : this.did === 'row' ? 'roll' : 'row');
+    return this.did = f || (n % 3 === 2 && this.did !== 'roll' ? 'roll' : abs(a) > 1.9 && this.far < S.tail.radius + 0.08 ? 'tail' : this.far < S.stomp.radius - 0.04 && this.did !== 'stomp' ? 'stomp' : this.did === 'row' ? 'roll' : 'row');
   }
   begin(name) { this.sting = 0; this.forget(); this[name + 'Start'](this.e.def.skills[name]); }
   rest(S) {
@@ -477,7 +478,7 @@ export class Lampback {
       if (A.at < 5) return false;
       const n = A.at - 5; if (n > (this.e.angry ? 1 : 0)) { this.dust(this.x + dx * 0.06, this.z + dz * 0.06, 9, 0.005, 0.55); return true; }
       // the last: straight at you, from here to the far edge of its ground; and angry, back at you again
-      this.burst(-1); const a = atan2(this.px - this.x, this.pz - this.z), ax = sin(a), az = cos(a), along = this.x * ax + this.z * az, c2 = this.x * this.x + this.z * this.z - ROLLROAM * ROLLROAM, long = clamp(-along + Math.sqrt(max(0, along * along - c2)), 0.35, S.length), from = l.to + (n ? S.back : S.wait) * Q;
+      this.burst(-1); const a = atan2(this.px - this.x, this.pz - this.z), ax = sin(a), az = cos(a), along = this.x * ax + this.z * az, c2 = this.x * this.x + this.z * this.z - ROLLROAM * ROLLROAM, long = clamp(-along + Math.sqrt(max(0, along * along - c2)), 0.05, S.length), from = l.to + (n ? S.back : S.wait) * Q;
       L.push(this.leg(this, a, long, from, from + max(Q, long / S.speed), l.to)); return false;
     }
     // before it goes: it rolls back to the first bud, bumping over the ground; between the star and the last it spins where it is, hopping on every beat
