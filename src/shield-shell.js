@@ -85,7 +85,7 @@ export class ShellMaterial extends THREE.ShaderMaterial {
           // how much of the shell is up: it fills from the floor, with a bright edge that isn't there once it is full
           float h = at.y * 0.5 + 0.5, up = smoothstep(uProgress + 0.02, uProgress - 0.02, h);
           float front = exp(-abs(h - uProgress) * 28.0) * smoothstep(1.0, 0.94, uProgress);
-          float lit = mix(0.22, 1.0, up);
+          float rest = min(1.0, uProgress * 2.5), lit = mix(0.22 * rest, 1.0, up);                               // (what isn't filled yet fades in with it, so a refill never pops up whole)
           // one slow band of light climbs it, and each panel breathes on its own
           float band = exp(-pow((h - fract(uTime * 0.22) * 1.6 + 0.3) * 6.0, 2.0)) * uSweep;
           float breath = 0.5 + 0.5 * sin(uTime * 0.9 + own * 6.2832);
@@ -95,7 +95,7 @@ export class ShellMaterial extends THREE.ShaderMaterial {
           float rim = pow(edge, 3.5) * 0.75 + pow(edge, 10.0) * 0.6, clear = mix(0.3, 1.0, smoothstep(0.1, 0.75, edge));                      // seams give way in front of the jelly
           float seams = (line * 0.8 + glow * 0.28) * uSeam * clear * (1.0 + band * 1.6);
           float panel = uFilm * (0.5 + breath) + own * band * 0.12 + edge * edge * 0.2;
-          float a = (seams + panel) * lit + rim * uRim * mix(0.4, 1.0, up) + front * (0.35 + 0.5 * line) + hit * (0.07 + line * 0.5 + glow * 0.18) * mix(0.55, 1.0, edge);
+          float a = (seams + panel) * lit + rim * uRim * mix(0.4 * rest, 1.0, up) + front * (0.35 + 0.5 * line) + hit * (0.07 + line * 0.5 + glow * 0.18) * mix(0.55, 1.0, edge);
           if (!gl_FrontFacing) a *= uBack * mix(0.4, 1.0, smoothstep(0.2, 0.7, edge));   // (the far wall stays off the jelly)
           a *= smoothstep(0.0, 0.14, facing);                  // the outline ends soft, not in steps (phones draw with no edge smoothing)
           // deep blue in the panels, pale where the light is strongest
