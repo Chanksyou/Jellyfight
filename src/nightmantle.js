@@ -106,9 +106,9 @@ export class Nightmantle {
     const v = hypot(this.vx, this.vz), k = this.round % 2 ? 0 : min(max(0, secs), most / max(v, 1e-3)), a = this.veer * k, c = abs(a) > 1e-3 ? sin(a) / a : 1, n = abs(a) > 1e-3 ? (1 - cos(a)) / a : 0;      // (round the bend you are on)
     _t.x = this.px + (this.vx * c + this.vz * n) * k; _t.z = this.pz + (this.vz * c - this.vx * n) * k; return _t;
   }
-  // the same as seen from where it is, and never nearer than you are: come at it, and what it lines up on you doesn't swing round to where you'd be behind it
+  // the same as seen from where it is, and never nearer than 30 cm (or you, if you are): come at it, and what it lines up on you doesn't swing round to where you'd be behind it
   onto(secs) {
-    const T = this.ahead(secs), dx = this.px - this.x, dz = this.pz - this.z, d = max(hypot(dx, dz), 1e-3), u = dx / d, v = dz / d, x = T.x - this.x, z = T.z - this.z, k = max(0, d - x * u - z * v); T.x += u * k; T.z += v * k; return T;
+    const T = this.ahead(secs), dx = this.px - this.x, dz = this.pz - this.z, d = max(hypot(dx, dz), 1e-3), u = dx / d, v = dz / d, x = T.x - this.x, z = T.z - this.z, k = max(0, min(d, 0.3) - x * u - z * v); T.x += u * k; T.z += v * k; return T;
   }
   // how far the ground falls across a circle r wide; level: it is all on its dune. No Warning hangs down the side of it
   drops(x, z, r) { let lo = 9, hi = -9; for (let i = 0; i < 17; i++) { const a = i * TAU / 16, d = i < 16 ? r : 0, y = this.ground(x + sin(a) * d, z + cos(a) * d); lo = min(lo, y); hi = max(hi, y); } return hi - lo; }

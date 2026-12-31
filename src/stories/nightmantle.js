@@ -97,21 +97,22 @@ function shut(way, { angry = false, up = 0 } = {}) {
     const F = B.fell, gap = F ? F.gap : B.th, R = F ? F.R : S.radius, [go, round] = way({ d, R, B, turn: B.turn, off: Math.atan2(sin(gap - a), cos(gap - a)) }), pull = d < R && B.t < B.when.b ? S.pull * min(1, d / 0.12) : 0;
     d = max(0, d + (go - pull) / 60); a += (round + (pull ? B.turn * S.whirl : 0)) / max(d, 0.05) / 60; put(e, A.x + sin(a) * d, A.z + cos(a) * d, up);
   });
-  const got = hits(log).map((h) => h.amount); return { ...out, touch: log.filter((h) => h.targetId === PLAYER && h.touch).length, wall: got.filter((h) => h === S.dmg).length, burst: got.filter((h) => h === S.burstDmg).length, left: B.sand.walls.visible ? 1 : 0 };
+  const got = hits(log).map((h) => h.amount); return { ...out, d, touch: log.filter((h) => h.targetId === PLAYER && h.touch).length, wall: got.filter((h) => h === S.dmg).length, burst: got.filter((h) => h === S.burstDmg).length, left: B.sand.walls.visible ? 1 : 0 };
 }
-nmStory('the-way-out-is-ahead-of-its-jaws', 'It swims round you and a wall of sand stands up behind it. Swim into the wall and it hits you, at the top of a high jump too; swim from the middle to where its jaws are heading, and nothing does, its body neither, soon or late, hurt or not, and after it has turned about too; and once you are out it stops.', () => {
+nmStory('the-way-out-is-ahead-of-its-jaws', 'It swims round you and a wall of sand stands up behind it. Swim into the wall and it hits you, at the top of a high jump too; swim from the middle to where its jaws are heading, and nothing does, its body neither, soon or late, hurt or not, and after it has turned about too; and once you are out it stops (the last of these is out as the wall falls by itself).', () => {
   const S = SK().undertow, full = S.windup + S.hold + S.burstWarn, slip = (late) => ({ d, R, off, turn, B }) => {
-    if (d > 0.08 || B.t < late) return [d > 0.08 ? pace() : 0, 0];
+    if (d > 0.005 || B.t < late) return [d > 0.005 ? pace() : 0, 0];
     let secs = 0, q = d, r = R, then = off; const v = B.e.angry ? S.angrySpeed : S.speed; while (q < r && secs < 2) { secs += 1 / 60; q += (pace() - S.pull * min(1, q / 0.12)) / 60; r -= (S.radius - S.small) / S.hold / 60; then += turn * (v / r - S.whirl / max(q, 0.05)) / 60; }      // where the gap will be as it gets to the wall
-    then = Math.atan2(sin(then), cos(then)); return abs(then) < 0.1 ? [pace(), 0] : [0, max(-pace(), min(pace(), then * 1.5))];
+    then = Math.atan2(sin(then), cos(then)); return abs(then) < 0.1 ? [pace(), 0] : [0, max(-pace(), min(pace(), then * 3))];
   };
-  const out = { into: shut(({ d, off }) => (abs(off) > 2.8 || d > 0.01 ? [pace(), 0] : [0, 0])), over: shut(({ d, off }) => (abs(off) > 2.8 || d > 0.01 ? [pace(), 0] : [0, 0]), { up: 0.3 }) }; for (const [name, late, angry] of [['calm', 1.2], ['calm late', 2.6], ['hurt', 1.2, true], ['hurt turned', S.windup + S.hold / 2 + 0.55, true]]) out['slip ' + name] = shut(slip(late), { angry });
-  return ok(out.into.wall >= 1 && out.over.wall >= 1 && Object.entries(out).every(([n, o]) => !/slip/.test(n) || (!o.wall && !o.burst && !o.touch && o.secs < full - 0.5)), say(out));
+  const out = { into: shut(({ d, off }) => (abs(off) > 2.8 || d > 0.01 ? [pace(), 0] : [0, 0])), over: shut(({ d, off }) => (abs(off) > 2.8 || d > 0.01 ? [pace(), 0] : [0, 0]), { up: 0.3 }) }; for (const [name, late, angry] of [['calm', 1.2], ['calm later', 2], ['calm late', 3], ['hurt', 1.2, true], ['hurt turned', S.windup + S.hold / 2 + 0.55, true]]) out['slip ' + name] = shut(slip(late), { angry });
+  return ok(out.into.wall >= 1 && out.over.wall >= 1 && Object.entries(out).every(([n, o]) => !/slip/.test(n) || (!o.wall && !o.burst && !o.touch && o.d > S.small + 0.1 && (/turned/.test(n) || o.secs < full - 0.5))), say(out));
 });
 
-nmStory('its-wall-closes-in', 'Its wall draws in as it swims: where you were clear of it at first, it gets to you. In the very middle it never does, but then it falls, the pit opens its jaws under you, and up it comes; swim off as the wall falls, and you are clear of that too.', () => {
+nmStory('its-wall-closes-in', 'Its wall draws in as it swims: where you were clear of it at first, it gets to you. In the very middle it never does, but then it falls, the pit opens its jaws under you, and up it comes; swim off as the wall falls, and you are clear of that too. Its body costs you nothing in all this, only its wall and its leap do.', () => {
   const S = SK().undertow, hold = (at) => ({ d }) => [d < at ? 0.5 : S.pull, 0], out = { near: shut(hold(0.33)), middle: shut(() => [0, 0]), leaves: shut(({ B }) => [B.t > B.when.b + 0.08 ? pace() : 0, 0]) };
-  return ok(out.near.wall >= 1 && !out.middle.wall && out.middle.burst === 1 && !out.leaves.wall && !out.leaves.burst && out.middle.walled > S.hold * 0.95, say(out));
+  const e = startManta('undertow', { at: [0, 0.35] }), B = e.brain, log = record('damage_taken'); let rode = 0; whole(e, () => { if (B.move === 'undertow' && B.t > B.when.w && B.t < B.when.b) { put(e, B.x, B.z); rode++; } }); out.rode = { touch: log.filter((h) => h.targetId === PLAYER && h.touch).length, rode };
+  return ok(out.near.wall >= 1 && !out.middle.wall && out.middle.burst === 1 && !out.leaves.wall && !out.leaves.burst && out.middle.walled > S.hold * 0.95 && rode > 10 && !out.rode.touch, say(out));
 });
 
 nmStory('running-in-a-circle-is-no-way-out', 'It aims where you are going: run round it without a stop, at twice the pace of a new jelly, and its furrow, its fold, its breach, its undertow, its constellation and its daybreak all find you. Stop dead as the mark stops following you, and the fold and the breach come down ahead of you.', () => {
