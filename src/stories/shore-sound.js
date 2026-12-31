@@ -141,8 +141,8 @@ story('shore/each-place-has-a-bed-of-its-own', {
     const inside = ['pools', 'reef', 'crystals', 'bones'].every((k) => at[k][k] === 1 && ['pools', 'reef', 'crystals', 'bones'].every((o) => o === k || at[k][o] === 0)) && P.spring.spring === 1 && at.pools.spring > 0.99 && P.open.pools + P.open.reef + P.open.crystals + P.open.bones < 0.05;
     const NOTE = [[466, 60], [174.6, 40], [4300, 1], [330, 12], [1500, 0.5]], names = Object.keys(P), beds = Object.fromEntries(await Promise.all([...names.map(async (k) => [k, await bed('shore', () => ({ ...P[k], gust: 0.4 }), 20, NOTE)]), (async () => ['river', await bed('jungle', () => ({ water: 1, side: 0, calm: 1, gust: 0.2, rain: 0 }), 20)])()])), n = (k, i) => beds[k].notes[i];
     const own = n('crystals', 0) > 3 * Math.max(...names.filter((k) => k !== 'crystals').map((k) => n(k, 0))) && n('spring', 1) > 2 * n('open', 1) && n('bones', 2) > 1.5 * n('open', 2) && n('bones', 3) > 2 * n('open', 3) && n('pools', 4) > 1.3 * n('open', 4) && at.reef.reef === 1;
-    const still = names.every((k) => beds[k].all < beds.river.all * 0.6 && beds[k].peak < 0.12);
-    return ok(inside && own && still, round({ inside, own, still, all: Object.fromEntries(Object.entries(beds).map(([k, b]) => [k, [b.all, b.peak]])), notes: Object.fromEntries(names.map((k) => [k, beds[k].notes])) }));
+    const loudest = (b) => Math.max(...b.loud.slice(1)), still = names.every((k) => beds[k].all < beds.river.all * 0.6 && loudest(beds[k]) < beds.river.all && beds[k].peak < 0.2);      // (its loudest second, not its one loudest sample, which goes by the roll of the noise; the peak only says that nothing clicks)
+    return ok(inside && own && still, round({ inside, own, still, all: Object.fromEntries(Object.entries(beds).map(([k, b]) => [k, [b.all, loudest(b), b.peak]])), notes: Object.fromEntries(names.map((k) => [k, beds[k].notes])) }));
   },
 });
 

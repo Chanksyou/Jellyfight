@@ -90,6 +90,7 @@ export function fresh({ waves = false, treasures = false, hurt = false, levels =
   G().input.jumpQueued = false; G().player.jumpBuffered = 0;   // (nor does a hop the last story asked for come in this one)
   // the Paleshore's tide and lightning come by the shore's clock, which runs on from story to story: they stay away, unless the story is about them
   if (!weather) for (const { tide, bolt, thins } of G().APT.jungle?.parts || []) { if (thins) { tide.clear(); stub(tide, 'start', () => {}); } if (bolt) { bolt.clear(); stub(bolt, 'pick', () => null); } }
+  G().APT.jungle?.rise?.reset();      // (the ground the Stillclaw's fight lifted lies as it was: the game puts it back at the first step, which a story that only reads the land never takes)
   G().APT.jungle?.holdBack?.(!weather);   // (and the coast's hazards: coast.js)
   localStorage.removeItem(TAUGHT_KEY);
   if (run.stage.id === 1) stub(run.stage, 'power', 1);   // stories check exact damage: act 1 takes 80% (stage1.js power), proved by act1/hits-take-80-percent
