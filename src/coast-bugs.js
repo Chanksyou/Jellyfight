@@ -207,7 +207,12 @@ export function buildLacewing() {
     if (A) eyes(face, A);
   };
   anim.reset = () => { t = beat = whirl = 0; for (const q of [tip, sway, sag, ...legs.map((L) => L.sp), ...ribbons.flatMap((B) => [B.yaw, ...B.links.map((L) => L.sp)])]) q.x = q.v = 0; calmFeelers(ants); stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); restEyes(face); };
-  return { body: outer, face: new THREE.Group(), anim, deathRig: { limbs: legs.map((L) => L.q), detach: [...wings.map((W) => ({ mesh: W.beat, mode: 'flutter' })), ...ribbons.map((B) => ({ mesh: B.root, mode: 'flutter' })), tail], eyes: face } };
+  const shadowPose = () => {   // for its shadow (systems.js buildShapes): its streamers apart, as they hang in flight, and its wings level in their beat
+    for (const B of ribbons) { B.root.rotation.set(-0.5, B.s * 0.2, 0); B.links.forEach((L, i) => { L.q.rotation.x = i < 3 ? -0.05 : 0.09; }); }
+    for (const W of wings) W.beat.rotation.set(0, 0, W.s * 0.16);
+    tail.rotation.set(0.2, 0, 0);
+  };
+  return { body: outer, face: new THREE.Group(), anim, shadowPose, deathRig: { limbs: legs.map((L) => L.q), detach: [...wings.map((W) => ({ mesh: W.beat, mode: 'flutter' })), ...ribbons.map((B) => ({ mesh: B.root, mode: 'flutter' })), tail], eyes: face } };
 }
 
 // ------------------------------------------------------------------ mantis shrimp
