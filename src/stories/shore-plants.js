@@ -131,6 +131,7 @@ story('shore/plants-wake-with-the-land', {
   shore: true, readback: true,
   setup() { fresh({ elites: false, bubbles: false, lash: false }); },
   play() {
+    G().tpc.pitch = G().tpc.cfg.pitch;   // (not the tilt the last story left: from low down, a few near plants fill the picture)
     const M = shore(), L = M.land, far = L.places.find((p) => p.kind === 'bones'), k = 1 - 1.2 / Math.hypot(far.x, far.z), shaken = M.meadow.kinds[0].mesh.material.uniforms.uShaken.value;
     // what the plants add to a picture: with them, less without
     const added = () => { const all = picture(), up = M.meadow.kinds.filter((K) => K.mesh.visible); for (const K of up) K.mesh.visible = false; const none = picture(); for (const K of up) K.mesh.visible = true; return between(none, all); };
