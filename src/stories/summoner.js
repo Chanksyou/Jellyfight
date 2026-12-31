@@ -31,7 +31,7 @@ story('content/start-treasure', {
 });
 
 story('types/summoner-plays', {
-  about: 'A Summoner Jelly starts with Jelly Mould at level 1 (owned, not logged as a pickup), fires its Signal at its Fire rate of 1 for 5.5 a hit (Attack damage 5.5 x hit 1), and the bug it hits is Signalled for 3 s. Taking Jelly Mould again levels it to 2 (12 s, 50 Health).',
+  about: 'A Summoner Jelly starts with Jelly Mould at level 1 (owned, not logged as a pickup), fires its Signal at its Fire rate of 1 for 5.5 a hit (Attack damage 5.5 x hit 1), and the bug it hits is Signalled for 3 s. Taking Jelly Mould again levels it to 2 (9 s, 50 Health).',
   setup: () => setup(),
   play() {
     const { run } = G();
@@ -43,7 +43,7 @@ story('types/summoner-plays', {
     const S = run.bubbles.signalled, tagged = S?.e === bug && S.t > 2 && S.t <= 3 && near2(S.more, 0.25);
     give('jellyMould');
     const T = run.mods.timed.find((t) => t.effects.some((e) => e.kind === 'turret'))?.effects.find((e) => e.kind === 'turret');
-    return ok(start === 1 && !logged && hits.length >= 3 && hits.length <= 6 && exact && tagged && T?.time === 12 && T?.health === 50,
+    return ok(start === 1 && !logged && hits.length >= 3 && hits.length <= 6 && exact && tagged && T?.time === 9 && T?.health === 50,
       { start, logged, hits: hits.map((d) => d.amount), tagged: S && { same: S.e === bug, t: S.t }, level2: T && [T.time, T.health] });
   },
 });
