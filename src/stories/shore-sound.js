@@ -10,8 +10,8 @@ const RATE = 16000, HERE = { x: 0, z: 0, rx: 1, rz: 0 }, ROOM = { off: false, bo
 const WHATS = ['tree-creak', 'tree-fall', 'crust-on', 'crust-off', 'thin-crack', 'thin-break', 'bird-call', 'bird-wings', 'shell-tap', 'shell-swap', 'block-hum',   // (what the other parts of the shore ask for)
   'crystal-ring', 'coral-shut', 'clam-puff', 'bone-light', 'hop', 'drip', 'spill', 'salt-puff', 'devil', 'wings-small', 'flock-settle', 'flock-chatter', 'scuttle-tap', 'scuttle-dig', 'under-turn', 'fry-jump', 'salt-fall'], PLACES = WHATS.slice(11);   // (and what lives in its places, and all over it)
 const level = (d, from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += d[i] * d[i]; return Math.sqrt(sum / (to - from)); };
-// what the jelly hears standing at (x, z), looking north, `t` s into the night: a copy
-const hear = (x, z, t = 30) => { const M = shore(), was = [M.t, M.yaw]; M.t = t; M.yaw = 0; const H = { ...M.hears({ x, y: 0, z }), wide: 1, hush: 0 }; [M.t, M.yaw] = was; return H; };
+// what the jelly hears standing at (x, z), looking north, `t` s into the night, long enough there for the toads to have settled (they keep the last story's fright): a copy
+const hear = (x, z, t = 30) => { const M = shore(), was = [M.t, M.yaw]; M.t = t; M.yaw = 0; if (M.heard) M.heard.t = -99; const H = { ...M.hears({ x, y: 0, z }), wide: 1, hush: 0 }; [M.t, M.yaw] = was; return H; };
 // out on the open pan: the spot on a road that is furthest from every spring and place that sounds of itself
 const openPan = () => { const { land } = shore(), off = ([x, z]) => Math.min(...[...land.springs, ...land.places].map((p) => Math.hypot(p.x - x, p.z - z) - p.r)); return land.roads.flat().filter(([x, z]) => Math.hypot(x, z) > 1.2 && Math.hypot(x, z) < 2.6).reduce((a, b) => (off(b) > off(a) ? b : a)); };
 // `act`'s bed on its own for `secs`, hearing hears(t): how loud each second of it is, left and right of it, and in each of `notes` (Hz, how narrow)

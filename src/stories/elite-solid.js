@@ -52,7 +52,7 @@ for (const at of ['jungle', 'mire', 'shore', 'coast']) {
     return ok(Object.values(out).every((n) => n < 90), { frames: out });
   } });
   story(`${at}/healed-elites-are-solid`, { about: 'An Elite you have healed is as solid as it was: swim at it on its rounds and you slide along it.', [at]: true, setup() { fresh({ bubbles: false, lash: false }); }, play() {
-    const out = {}; let fine = true; for (const e of [...G().run.elites.list]) { for (let q = 0; q < 4 && !e.dead; q++) { put(e, q * PI / 2, 0.4); step(120, () => { e.cool = 1e9; e.damage(1e6); return e.dead; }); } step(2); noChests(); step(60 * 9); step(60 * 15, () => !e.brain.hidden); let r, slid = false; for (let u = 0; u < 3 && !slid; u++) { r = out[e.kind] = rush(e); slid = r.long < 15 && (!r.through || UNDER.includes(e.kind)); }      // (about once in sixty it gets up from a nap onto the jelly and shoulders it aside: that is not swimming into it, and does not happen three times running)
+    const out = {}; let fine = true; for (const e of [...G().run.elites.list]) { for (let q = 0; q < 4 && !e.dead; q++) { put(e, q * PI / 2, 0.4); step(120, () => { e.cool = 1e9; e.damage(1e6); return e.dead; }); } step(2); noChests(); step(60 * 9); step(60 * 15, () => !e.brain.hidden); let r, slid = false; for (let u = 0; u < 3 && !slid; u++) { if (r) out[`${e.kind} before ${u}`] = r; r = out[e.kind] = rush(e); slid = r.long < 15 && (!r.through || UNDER.includes(e.kind)); }      // (about once in sixty it gets up from a nap onto the jelly and shoulders it aside: that is not swimming into it, and does not happen three times running)
       r.healed = G().run.elites.decor.includes(e); fine &&= r.healed && slid; }
     return ok(fine, { out });
   } });
