@@ -43,7 +43,7 @@ export const THREADS = 5;                                             // on the 
 // ringed foot. The relief is a height in metres (`rise`), read three times a pixel and bent into the normal; what is
 // smaller than a pixel fades out. `vFx.x` over 0 is light of its own, under 0 the shade where parts meet
 const CHITIN = `${FHEAD}
-uniform vec3 uShell, uSaddle, uPale, uJoint; uniform float uLegLight, uLegEdge;
+uniform vec3 uShell, uSaddle, uPale, uJoint; uniform float uLegLight, uLegEdge, uLegSick;
 float noise(vec2 q) { return texture2D(uNoise, q).b; }
 vec2 scatter(vec2 c) { return fract(sin(vec2(dot(c, vec2(12.99, 78.23)), dot(c, vec2(39.35, 11.14)))) * 4375.85); }
 // little domes scattered over the body, cells (x, y) mm across, r mm round: how high here
@@ -101,7 +101,7 @@ void main() {
   float beat = 0.65 + 0.35 * sin(uT * 1.6 - q.y * 5.0), lit = smoothstep(0.38, 0.62, texture2D(uNoise, q * vec2(3.0, 0.9)).r) * smoothstep(0.23, 0.12, top);
   col += (1.0 - s) * uPulse * ((groove + brk) * lit * 0.55 * beat + own + rim * 0.06) * (0.5 + 0.6 * uHope);
   float crack = smoothstep(0.028, 0.0, abs(texture2D(uNoise, q * vec2(1.0, 0.6) + 0.3).g - 0.5)) * smoothstep(0.4, 0.62, g3 + 0.08);
-  col += s * uRot * (groove * lit * 0.3 * beat + crack * 0.35 * (1.0 - leg * 0.6) * (0.75 + 0.35 * sin(uT * 4.0 + q.y * 5.0)) + own * 0.5 + smoothstep(0.5, 0.9, joint) * 0.05);
+  col += s * uRot * (groove * lit * 0.3 * beat + crack * 0.35 * (1.0 - leg * 0.6) * (0.75 + 0.35 * sin(uT * 4.0 + q.y * 5.0)) + own * 0.5 + (smoothstep(0.35, 0.9, joint) * (0.6 + 0.4 * beat) + leg * rim * 0.7) * uLegSick);
   col += edgeOf() * (uPulse + 0.25) * 0.8;
 ${TAIL}`;
 
@@ -163,7 +163,7 @@ export class LoomwalkerModel {
     this.jelly = V(); this.sick = 1; this.line = -1; this.hope = 0;
     this.g0 = 0; this.gx = 0; this.gz = 0;
     const c = (n, d) => ({ value: lit(n, d) });
-    this.uniforms = { ...jungle.uniforms, uGround: { value: home.y }, uSick: { value: 1 }, uLine: { value: -1 }, uHope: { value: 0 }, uFlash: { value: 0 }, uLegLight: { value: LOOK.num('loomwalker-leg-light', 1.4) }, uLegEdge: { value: LOOK.num('loomwalker-leg-edge', 0.8) },
+    this.uniforms = { ...jungle.uniforms, uGround: { value: home.y }, uSick: { value: 1 }, uLine: { value: -1 }, uHope: { value: 0 }, uFlash: { value: 0 }, uLegLight: { value: LOOK.num('loomwalker-leg-light', 1.4) }, uLegEdge: { value: LOOK.num('loomwalker-leg-edge', 0.8) }, uLegSick: { value: LOOK.num('loomwalker-leg-sick', 0.6) },
       uRot: c('loomwalker-sick', '#ff2a10'), uShell: c('loomwalker-shell', '#4a3a30'), uSaddle: c('loomwalker-saddle', '#1a1416'), uPale: c('loomwalker-pale', '#8c8070'), uJoint: c('loomwalker-joint', '#b9ad92') };
     this.holder = new THREE.Group(); this.holder.name = 'loomwalker';
     // the tubes, all in one mesh. fx(u along, w round) -> [light of its own, how high up its life runs, kind: a leg's joint 0..1, 2 body, 3 head]

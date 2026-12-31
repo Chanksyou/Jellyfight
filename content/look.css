@@ -1318,7 +1318,7 @@
   /* the Loomwalker (loomwalker-model.js): its shell, the dark saddle down its back, its pale belly and speckles, its knee bands; the sickness; its eyes well and sick; its threads well and sick */
   --loomwalker-shell: #7a5236;   --loomwalker-saddle: #20161a;  --loomwalker-pale: #b59a74;    --loomwalker-joint: #cdb48a;
   --loomwalker-sick: #ff2a10;    --loomwalker-eye: #8ff8e6;     --loomwalker-eye-sick: #c0200f; --loomwalker-flash: 0.16;
-  --loomwalker-leg-light: 1.4;   --loomwalker-leg-edge: 0.8;    /* its thin legs against the dark: how much lighter than the shell, how bright their edges catch the light */
+  --loomwalker-leg-light: 1.4;   --loomwalker-leg-edge: 0.8;    --loomwalker-leg-sick: 0.6;   /* its thin legs against the dark: how much lighter than the shell, how bright their edges catch the light, how strongly the sickness glows in their joints and edges */
   --loomwalker-camera-distance: 0.8;  --loomwalker-camera-tilt: 0.68;  --loomwalker-camera-ahead: 0.24;   /* its fight view: flatter and aimed ahead, so all of it, knees and body, is on the screen */
   --loomwalker-camera-distance-phone: 0.78;  --loomwalker-camera-tilt-phone: 0.62;  --loomwalker-camera-ahead-phone: 0.3;
   --loomwalker-thread: #8ff8e6;  --loomwalker-thread-sick: #a8241c;
