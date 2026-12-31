@@ -200,6 +200,7 @@ export function compileTreasures(nodes, file = 'content/treasures.kdl') {
       needsCooldown: !!n.props['needs-cooldown'],   // offered only once a Treasure you own has a cooldown to shorten (Pocket Watch; run.js hasStat)
       lowHealth: !!n.props['low-health'],   // low-health=#true: works off low Health or spends it, so not offered once Pot Lid holds you at 1 of 1 (always full)
       notWith: String(n.props['not-with'] ?? '').split(/\s+/).filter(Boolean),   // not-with="id id": never offered while you own one of those treasures
+      needsTurretElement: !!n.props['needs-turret-element'],   // offered only once your little jellies fire an Element (Cross-Pollination; run.js pickUpgrade)
       needsNextAct: !!n.props['needs-next-act'],   // needs-next-act=#true: only pays in a later act, so never offered in a run's last one
       heals: n.props.heals === 'regen' ? 'regen' : !!n.props.heals,   // heals=#true: only gives back Health, so not offered once health-to-shield (Pot Lid) is owned; heals="regen": through Health regen, so not once no-regen has it at 0 either
       retired: !!n.props.retired,     // retired=#true: never offered with jelly types on (a tentacle Treasure that becomes a Tentacle Attack upgrade)

@@ -265,18 +265,18 @@ story('upgrades/wind-pool', {
 
 // ------------------------------------------------------------------ what each upgrade does
 story('upgrades/wind-gale-and-jet-stream', {
-  about: 'Gale: a gust goes through any number of bugs and each takes 20% less than the one before (6.9, 5.52, 4.4…); without it a gust stops after 3. Jet Stream: gusts fly 50% faster and the jelly sees bugs 50% farther (54 cm, not 36).',
+  about: 'Gale: a gust goes through any number of bugs the first 3 at full strength like any gust, then each takes 20% less than the one before (6.9, 6.9, 6.9, 5.52, 4.4…), so it is never worse than no Gale; without it a gust stops after 3. Jet Stream: gusts fly 50% faster and the jelly sees bugs 50% farther (54 cm, not 36).',
   setup() { setupFight({ types: 'wind', bubbles: false }); },
   play() {
     const { run } = G(), B = run.bubbles;
     take('gale');
-    const bugs = [roachAt(0, -0.12), roachAt(0, -0.2), roachAt(0, -0.28), roachAt(0, -0.36)], b = gust(bugs[0], { pierce: 1 + run.mods.element.wind.pierce });
+    const bugs = [roachAt(0, -0.12), roachAt(0, -0.2), roachAt(0, -0.28), roachAt(0, -0.36), roachAt(0, -0.44)], b = gust(bugs[0], { pierce: 1 + run.mods.element.wind.pierce });
     const dealt = [];
     stub(G().enemies.world, 'cast', () => null);
     const log = record('damage_taken');
     for (const e of bugs) { b.hit.add(e); B.strike(b, e, run.mods); }
     for (const d of log) if (d.source === 'bubble') dealt.push(d.amount);
-    const falling = dealt.length === 4 && dealt.every((a, i) => Math.abs(a - 6.9 * 0.8 ** i) < 1e-9);
+    const falling = dealt.length === 5 && dealt.every((a, i) => Math.abs(a - 6.9 * 0.8 ** Math.max(0, i - 2)) < 1e-9);
     // Jet Stream: the shot and its reach
     take('jetStream');
     const P = B.mainParams('wind', run.mods), far = roachAt(0, -0.5), blows = spy(B, 'blow');

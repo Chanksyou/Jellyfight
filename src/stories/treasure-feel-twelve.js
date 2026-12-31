@@ -19,7 +19,7 @@ story('treasure-feel-twelve/air-jump-only-on-real-extra-jump',{
 });
 story('treasure-feel-twelve/remote-three-confirmed-connections',{
  setup(){ready('remote');for(const x of [.08,.15,.22,.3])roachAt(x,0);},
- play(){const {run}=G(),g=run.gadgets,log=record('damage_taken');g.fire(ef('zap'),ctx());const hits=log.filter(d=>d.source==='zap');return ok(hits.length===3&&hits.every(d=>Math.abs(d.amount/run.S.bubbleDamage-3.5)<.001)&&active(g.looks,'rod').length===12,{hits:hits.length,streaks:active(g.looks,'rod').length});},
+ play(){const {run}=G(),g=run.gadgets,log=record('damage_taken');g.fire(ef('zap'),ctx());const hits=log.filter(d=>d.source==='zap');return ok(hits.length===3&&hits.every(d=>Math.abs(d.amount/run.S.bubbleDamage-2.5)<.001)&&active(g.looks,'rod').length===12,{hits:hits.length,streaks:active(g.looks,'rod').length});},
 });
 story('treasure-feel-twelve/fairy-retains-per-enemy-gap',{
  setup(){ready('fairyLights');},

@@ -88,10 +88,9 @@ the `climbs` word in `src/words.js`;
 
 The one value to tune is each `climbs` speed.
 A climber can be hit and still hurts to touch, but can't start an attack until it is on top.
-A knock off a side makes it fall;
-ground-lock makes it let go.
+A knock off a side makes it fall.
 Bugs that can't climb gather beneath, on the same flood as before.
-Stories `nav/climb-links-join-floor-and-furniture`, `bugs/cockroach-climbs-after-the-jelly`, `bugs/spider-climbs-after-the-jelly`, `bugs/ground-locked-bugs-do-not-climb`, `bugs/other-bugs-gather-beneath`
+Stories `nav/climb-links-join-floor-and-furniture`, `bugs/cockroach-climbs-after-the-jelly`, `bugs/spider-climbs-after-the-jelly`, `bugs/other-bugs-gather-beneath`
 
 ## Species entrances
 
