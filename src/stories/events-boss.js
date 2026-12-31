@@ -1158,3 +1158,23 @@ story('engine/each-act-has-its-own-music', {
     return ok(distinct && played[0] === 'drift' && run.musicState().song === 'drift', { played, names: played.map((n) => SONGS[n]?.name) });
   },
 });
+
+// every Elite of the new world: a Stun stops its clock dead (a frame 0 s long), and nothing it works out from that frame may be lost to a division by it
+for (const at of ['jungle', 'mire', 'shore', 'coast']) {
+  story(`${at}/a-stun-never-loses-an-elite`, { about: 'Stun each of the three Elites here again and again, while it follows you about and while it attacks: its body and where it is hit stay real places.', [at]: true, setup() { fresh({ bubbles: false, lash: false }); }, play() {
+    const out = {}, { enemies, APT } = G(); let fine = true;
+    for (const e of G().run.elites.list) {
+      const B = e.brain, r = out[e.kind] = { held: 0, lost: null }; e.cool = 1e9;
+      step(60 * 12, (i) => {
+        if (i === 360) e.cool = 0;                                       // six seconds of walking, then its attacks
+        if (i % 4 === 0) { const a = i / 90, x = e.base.x + Math.sin(a) * 0.5, z = e.base.z + Math.cos(a) * 0.5; tp(x, APT.jungle.land.at(x, z) + 0.01, z); }
+        if (i % 30 === 0) bus.emit('status_applied', { targetId: e.entry.id, status: 'stun', duration: 1 });
+        if (enemies.timeScale(e) === 0) r.held++;
+        const c = e.center(), bad = Object.entries({ ...B.pose, cx: c.x, cy: c.y, cz: c.z }).find(([, v]) => typeof v === 'number' && !Number.isFinite(v)); if (bad) r.lost = `${bad[0]} at ${i}`;
+        return !!bad;
+      });
+      fine &&= !r.lost && r.held > 60;
+    }
+    return ok(fine && Object.keys(out).length === 3, { out });
+  } });
+}

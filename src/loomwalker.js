@@ -195,9 +195,9 @@ export class Loomwalker {
       // between attacks it keeps a leg's reach from you, never far from its spot
       if (this.move === 'stand') {
         const want = this.far > 0.36 ? 1 : this.far < 0.18 ? -0.6 : 0;
-        // (in short runs with a dead stop between, as a real one does; as fast on the whole as walking steadily)
+        // (in short runs with a dead stop between, as a real one does; as fast on the whole as walking steadily; a Stun's frames are 0 s long: no step, and no speed to work out)
         if ((this.gust -= dt) <= 0) { this.going = !this.going; this.gust = this.going ? 0.5 + 0.5 * hash(this.clock * 3) : 0.18 + 0.12 * hash(this.clock * 3); }
-        if (want && this.going) { const x = this.x, z = this.z; this.keepIn(x + sin(toward) * STROLL * dt * want * 2, z + cos(toward) * STROLL * dt * want * 2); go = hypot(this.x - x, this.z - z) / dt; this.heading = atan2(this.x - x, this.z - z); }
+        if (want && this.going && dt > 0) { const x = this.x, z = this.z; this.keepIn(x + sin(toward) * STROLL * dt * want * 2, z + cos(toward) * STROLL * dt * want * 2); go = hypot(this.x - x, this.z - z) / dt; this.heading = atan2(this.x - x, this.z - z); }
       }
     }
     this.vel += (go - this.vel) * (1 - exp(-10 * dt)); this.speed = this.vel;

@@ -22,7 +22,7 @@
 //   enemy_spawned   { targetId, type }               a bug came out (enemies.js spawn; never an Elite or a boss)
 //   damage_dealt    { source, amount }               Health a hit really took off a bug, Elite or Boss (after bonuses, not the overkill); run.dealt adds it up by source
 //   enemy_hit       { targetId, amount, color, pos, feedback?, shell? }  after an enemy's HP went down; shell: it has a hard shell (the hard-shell word), presentation only
-//   elite_hit       { targetId, pos, sound?, feedback? }  an Elite or Boss really took a hit and lives (enemies.js); presentation only: its thunk (feedback.js)
+//   elite_hit       { targetId, pos, sound?, feedback? }  an Elite or Boss really took a hit and lives (enemies.js); its thunk (feedback.js) and Camera Flash's trigger (run.js)
 //   enemy_frozen    { targetId, pos, r }
 //   enemy_killed    { targetId, type, elite, pos, floor (its own height), ground (the floor or furniture top under it), r, xp, silent, chilled, element, dir, by, statuses, body, remains? } by: what dealt the last hit (words.js hitBy); statuses: what it was as it died, name -> stacks (on-kill-of); remains: presentation-only model/pose, never a target; chilled: it died chilled (ice), so it shatters; element: what its last hit was (glitter: it bursts into glitter; acid: its body melts; wind: it's blown away along dir)
 //   enemy_sliced    { pos, r, color }                execute finished a bug off; color: its body's (presentation only: buff-looks.js)

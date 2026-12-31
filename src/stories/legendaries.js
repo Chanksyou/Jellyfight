@@ -9,7 +9,7 @@ import { juice } from '../juice.js';
 import { CONTROLLER_AT, G, dmgBy, fresh, give, near, ok, phone, record, roachAt, setupFight, spawn, spy, step, story, stub, tp, V } from './kit.js';
 
 const OLD_LEGENDARIES = ['dice', 'notebook', 'handMirror', 'snooze', 'discoBall', 'bubbleBath', 'toyMouse', 'potLid', 'bloodyFangs',
-  'goodieBag', 'newtonsCradle', 'pogoStick', 'racket', 'pocketWatch', 'laserPointer', 'humidifier'];   // (the new Legendaries join here)
+  'goodieBag', 'newtonsCradle', 'pogoStick', 'racket', 'pocketWatch', 'laserPointer', 'humidifier', 'luckySeven'];   // (the new Legendaries join here)
 const EVOLUTION_IDS = () => CONTENT.evolutions.filter((e) => !e.retired).map((e) => e.id);
 
 // every id the Boss reward's Legendary pick offers this run, over many rolls
@@ -242,7 +242,7 @@ function nextStomp(log, n = 150) {
 }
 
 story('treasures/stomp', {
-  about: 'stomp (Pogo Stick): falling onto a bug stomps it for 1x Attack damage: it is Stunned and squashed flat, and the jelly bounces back up at jump speed with a moment it can\'t be hurt. Without the Pogo Stick the jelly just falls past it.',
+  about: 'stomp (Pogo Stick): falling onto a bug stomps it for 1x Attack damage: it is squashed flat, not Stunned, and the jelly bounces back up at jump speed with a moment it can\'t be hurt. Without the Pogo Stick the jelly just falls past it.',
   setup() { setupFight({ bubbles: false, lash: false }); },
   play() {
     const { run, player } = G(), log = record('damage_taken');
@@ -250,10 +250,10 @@ story('treasures/stomp', {
     hang(0.15);
     const without = nextStomp(log, 60);
     tp(3.2, 0.05, 3.0, 0); give('pogoStick'); hang(0.15);
-    const k = nextStomp(log), rising = player.velocity.y, safe = run.iFrames, squashed = bug.squashT > 0, stunned = bug.stunT > 0.9;
+    const k = nextStomp(log), rising = player.velocity.y, safe = run.iFrames, squashed = bug.squashT > 0, stunned = bug.stunT > 0;
     step(10);
     const up = !player.grounded && player.position.y > bug.pos.y + bug.r * 2;
-    return ok(without === 0 && k === 1 && rising > 0.6 && up && squashed && stunned && safe > 0.25 && safe <= 0.3, { without, k, rising, up, squashed, stunned, safe });
+    return ok(without === 0 && k === 1 && rising > 0.6 && up && squashed && !stunned && safe > 0.25 && safe <= 0.3, { without, k, rising, up, squashed, stunned, safe });
   },
 });
 
@@ -378,7 +378,7 @@ function bubbleOn(at) {
 }
 
 story('treasures/swat', {
-  about: 'swat (Badminton Racket): a bubble in flight that meets an Ant\'s pushpin knocks it back at the Ant, which flies back faster and hits for 3x Attack damage as a plain hit; the bubble flies on. Without the Racket the bubble ignores the pin.',
+  about: 'swat (Badminton Racket): a bubble in flight that meets an Ant\'s pushpin knocks it back at the Ant, which flies back faster and hits for 5x Attack damage as a plain hit; the bubble flies on. Without the Racket the bubble ignores the pin.',
   setup() { setupFight({ bubbles: false, lash: false }); },
   play() {
     const { run, enemies } = G(), log = record('damage_taken');
@@ -392,7 +392,7 @@ story('treasures/swat', {
     const turned = pin.back === ant.id, faster = pin.v.length() > speed * 1.4, harmless = pin.dmg === 0, bubbleLives = !b.done;
     step(60, () => dmgBy(log, 'swat').length > 0);
     const hit = dmgBy(log, 'swat')[0];
-    return ok(!without && turned && faster && harmless && bubbleLives && hit?.targetId === ant.id && Math.abs(hit.amount / run.power - 3) < 1e-6 && !enemies.shots.includes(pin),
+    return ok(!without && turned && faster && harmless && bubbleLives && hit?.targetId === ant.id && Math.abs(hit.amount / run.S.bubbleDamage - 5) < 1e-3 && !enemies.shots.includes(pin),
       { without, turned, faster, harmless, bubbleLives, hit: hit && +(hit.amount / run.power).toFixed(3) });
   },
 });

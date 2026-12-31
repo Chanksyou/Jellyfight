@@ -102,7 +102,7 @@ story('vocabulary/cards-say-who-they-reach', {
     const hits = [...live.flatMap((c) => reachOffenders(...c)), ...jellies.flatMap((c) => jellyReachOffenders(...c))];
     // the check itself: each wrong card is caught, each right variant is let by
     const wrong = [
-      ['Hits bugs within 9 cm.', 'every 5 { ring 0.09; }'], ['Hits enemies and shoves enemies. Not Elites or the Boss.', 'every 5 { ring 0.09; }'], ['On a kill: a burst hits enemies.', 'burst-on-kill 0.08'],
+      ['Hits bugs within 9 cm.', 'every 5 { ring 0.09; }'], ['Hits enemies and shoves enemies. Not Elites or the Boss.', 'every 5 { ring 0.09; }'], ['On a kill: a burst hits bugs.', 'burst-on-kill 0.08'],
       ['Drops a brick. Not Elites or the Boss.', 'every 4 { brick; }'], ['Hits kill bugs under 15% Health.', 'execute'], ['Attacks pierce 1 more bug.', 'while "rooted" "pierce" 1'],
       ['A ring hits bugs. Pulls bugs.', 'every 5 { ring 0.09; whirl; }'], ['+10% Crit chance. Not the Boss.', 'crit'],
       ['When hit: shoves bugs within 15 cm. Not Elites or the Boss.', 'when-hit { ring 0.15 dmg=0 push=0.1; }'], ['When a Burning bug dies: bugs within 12 cm Burn.', 'element-up "fire" spread=2'],

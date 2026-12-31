@@ -769,13 +769,13 @@ const KINDS = {
   barrowback: { name: 'The Barrowback', build: barrowbackModel, down: 'barrowHeal' },
   wrackhound: { name: 'The Wrackhound', build: wrackhoundModel, down: 'wrackHeal' },
   gloamwing: { name: 'The Gloamwing', build: gloamwingModel, down: 'gloamHeal' },
-  wickmother: { name: 'The Wickmother', build: wickmotherModel, down: 'wickHeal' },
+  wickmother: { name: 'The Wickmother', build: wickmotherModel, down: 'wickHeal', self: 'herself' },
   saltwright: { name: 'The Saltwright', build: saltwrightModel, down: 'saltHeal' },
   nightmantle: { name: 'The Nightmantle', build: nightmantleModel, down: 'mantleDown' },
   lampback: { name: 'The Lampback', build: lampbackModel, down: 'lampHeal' },
   loomwalker: { name: 'The Loomwalker', build: loomwalkerModel, down: 'loomHeal' },
-  shellwarden: { name: 'The Shellwarden', build: shellwardenModel, down: 'shellHeal' },
-  broodkeeper: { name: 'The Broodkeeper', build: broodkeeperModel, down: 'shellHeal' },
+  shellwarden: { name: 'The Shellwarden', build: shellwardenModel, down: 'shellHeal', self: 'herself' },
+  broodkeeper: { name: 'The Broodkeeper', build: broodkeeperModel, down: 'shellHeal', self: 'himself' },
   holdfast: { name: 'The Holdfast', build: holdfastModel, down: 'holdHeal' },      // (its sounds are the coast's: coast-sound.js)
 };
 const ONE = new THREE.Vector3(1, 1, 1);
@@ -799,6 +799,8 @@ const CROC_TAIL_REST = [0.08, 0.04, 0.02], CROC_SLAM_WARN = 0.05;   // where a w
 export const ELITE_NAMES = Object.fromEntries(Object.entries(KINDS).map(([k, K]) => [k, K.name]));
 // the sfx that plays when a kind is beaten: its own breaking sound (`down`), else run.js plays the plain boom
 export const ELITE_DOWN = Object.fromEntries(Object.entries(KINDS).filter(([, K]) => K.down).map(([k, K]) => [k, K.down]));
+// what a kind is again once it is well, where that isn't 'itself' (world-words.js `freed`)
+export const ELITE_SELF = Object.fromEntries(Object.entries(KINDS).filter(([, K]) => K.self).map(([k, K]) => [k, K.self]));
 
 // ------------------------------------------------------------------ one elite
 class Elite {

@@ -59,7 +59,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1386';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1389';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -1305,7 +1305,7 @@ let openHid = null;
 const openVoice = JUNGLE?.opening ? new OpeningVoice(`./assets/audio/opening-${stage.bed}.mp3`) : null;   // the voice that calls over it
 function beginOpening() {
   if (run.opened || run.startPicked || run.phase !== 'explore' || state.mode !== 'play' || menuOpen()) return;
-  run.opened = true; JUNGLE.opening.begin(player, juice.calm, world); openVoice.stop();
+  run.opened = true; JUNGLE.opening.begin(player, juice.calm, world, !run.dev); openVoice.stop();
 }
 function stepOpening(dt, holds) {
   const O = JUNGLE.opening;
