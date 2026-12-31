@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1387 fixes the Loomwalker becoming impossible to hit for the rest of the act if it was Stunned while it walked after you.
+
 v1386 slows the Salt Flats' scenery. The flock of small birds flies at half its old speed, wing beats and turns with it, and hurries only when it leaves an Elite or Boss fight. The wading birds, moths and crystal insects fly about a third slower, and so do the lights in the cracks, the gusts and the salt they blow. The great shadow overhead takes about 13 seconds to pass instead of 8. Enemies, hazards and their timings are unchanged.
 
 v1385 lowers what the jungle's Boss and three Elites take from you by about a quarter to a third: the Tanglecrown's attacks take 2 to 5 Health (they took 3 to 7), and the attacks of the Veilcrane, the Lampback and the Loomwalker are lowered as much, except the Veilcrane's rings, already lowered. Touching one still takes 2.
