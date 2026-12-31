@@ -196,7 +196,7 @@ export function safeSpot(shape) { const m = new TeleMaterial(LOOK.color('safe-sp
 // set with the floor shape's). Every kind shares one shader and one set of flags, so all of them
 // cost one GPU program, built behind Play (Elites.warm). Warnings are flat (ADR 0004): a Warning's
 // volume is still made, placed and filled (stories and hit rules read it) but not drawn unless
-// --warning-volume-show is 1; a shell that isn't a Warning (the jelly's shield, the Encore's force
+// --warning-volume-show is 1; a shell that isn't a Warning (the Encore's force
 // field) passes warning = false and always draws. A kind is a unit geometry plus where its
 // bottom is and how tall it is in local units: to add one (a lane, a ring wall), add an entry here.
 // A cone (a spray from a muzzle: the Kettle's steam, the Cream Whipper's cream) lies on the floor
