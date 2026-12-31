@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1394 labels the new story pieces a run found on its end screen ("New story pieces found: 10") and shows their pictures, instead of bare names; a tap or click opens them to read.
+
+v1393 makes the Shield look like real energy: a clear dome of even hex panels with a bright blue edge, a soft highlight and a slow band of light climbing it, in place of the faint, jagged net. It is clear in the middle, so your jelly shows through it in every color and land. A hit it soaks lights up the side it came from, and it still fills from the floor up as it recharges. How much it protects is unchanged.
+
 v1392 fixes five Attack upgrades that did little or nothing. Hoarfrost now Chills enemies within 6 cm of the one you hit (it used to freeze Chilled bugs to the spot on bumpy ground). Gale's 20% loss starts after the 3rd enemy, so it no longer costs damage (a small gain: a Gust seldom meets a 4th). Grounded also makes your other hits do 50% more damage to Elites and the Boss, so it works when one stands alone. Cross-Pollination is offered only once a Mould gives your little jellies an Element. Fanned Flames can take a Burning enemy 1 stack past the usual limit.
 
 v1391 tunes four Rare Treasures from the balance bot's results: Ice Cube does 225% and 250% Attack damage at levels 2 and 3 (was 300% and 400%), with a puddle for 8 s and 10 s (was 10 s and 15 s); Jelly Mould's little jelly fires for 35%, 50% and 60% of the hit (was 50%, 65% and 80%) and lasts 9 s and 10 s at levels 2 and 3 (was 12 s and 16 s); TV Remote zaps for 250%, 325% and 400% (was 350%, 450% and 550%); Bandage pays every 10 kills (was 18).

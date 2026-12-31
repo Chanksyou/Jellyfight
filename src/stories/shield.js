@@ -2,7 +2,8 @@
 // treasures that need it (needs-stat="shield") and Aegis Jelly, which gives one.
 import { bus, PLAYER } from '../events.js';
 import { rollCards } from '../stats.js';
-import { G, evolve, fresh, give, near, ok, record, setupFight, spawn, spy, step, story, stub } from './kit.js';
+import { LOOK } from '../look.js';
+import { G, V, evolve, fresh, give, near, ok, r3, record, setupFight, spawn, spy, step, story, stub } from './kit.js';
 
 const hit = (amount, drain = false) => { G().run.iFrames = 0; bus.emit('damage_taken', { targetId: PLAYER, amount, source: 'story', drain }); };
 // (the hit's pushback goes by which way the jelly faces, which an earlier story leaves: toward a bug beside it, it bumped that bug and the refill started over)
@@ -213,8 +214,58 @@ story('evolutions/aegis-gives-shield', {
   },
 });
 
+story('shield/shell-panels-are-even', {
+  about: 'The shell is made of hex panels of nearly one size, none stretched: the widest seam to seam is under 1.5 times the narrowest.',
+  setup,
+  play() {
+    const { position: P, weight: W } = S().shell.geometry.attributes, mids = new Map(), v = V(0, 0, 0);
+    for (let i = 0; i < P.count; i++) if (Math.max(W.getX(i), W.getY(i), W.getZ(i)) > 0.999) { v.fromBufferAttribute(P, i); mids.set(r3(v).map((n) => n + 0).join(), v.clone()); }
+    const all = [...mids.values()], gaps = all.map((a) => Math.min(...all.filter((b) => b !== a).map((b) => a.distanceTo(b))));
+    const n = LOOK.num('shield-panels', 3), spread = Math.max(...gaps) / Math.min(...gaps);
+    return ok(all.length === 10 * n * n + 2 && spread < 1.5, { panels: all.length, spread });
+  },
+});
+
+story('shield/shell-lights-where-the-hit-came-from', {
+  about: 'A hit the Shield soaks lights its shell on the side it came from, whichever way the jelly faces; the light then dies away; a drain lights nothing.',
+  setup,
+  play() {
+    const { run, player } = G(), U = S().shell.material.uniforms, sides = [];
+    withShield(9); step(120);
+    const quiet = U.uHitT.value > 1;
+    for (const facing of [0, 2]) {
+      player.facing = facing; step(30);
+      const c = S().group.getWorldPosition(V(0, 0, 0));
+      run.hurt(1, false, null, false, true, c.clone().add(V(0.3, 0, 0)));
+      sides.push(U.uHitT.value === 0 ? S().group.localToWorld(U.uHit.value.clone()).sub(c).normalize().x : 0);
+    }
+    step(120);
+    const died = U.uHitT.value > 1;
+    run.hurt(0.1, true);
+    return ok(quiet && sides.every((x) => x > 0.95) && died && U.uHitT.value > 1, { quiet, sides, died });
+  },
+});
+
+story('shield/you-see-the-jelly-through-it', {
+  about: 'The full Shield is plainly there and the jelly plainly inside it: its rim changes the picture a lot, the part in front of the jelly at most half as much.',
+  readback: true,
+  setup,
+  play() {
+    const { APT, batcher, gfx } = G(), gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    withShield(9); step(60);
+    const shot = (on) => { S().group.visible = on; batcher.sync(); gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    const bare = shot(false), shelled = shot(true);
+    // the shell on screen: its middle, and how far out its outline is (a sphere's, seen from the camera)
+    const cam = APT.camera, c = S().group.getWorldPosition(V(0, 0, 0)), side = V(1, 0, 0).applyQuaternion(cam.quaternion).multiplyScalar(S().group.scale.x);
+    const at = (p) => { const q = p.clone().project(cam); return [(q.x + 1) / 2 * w, (q.y + 1) / 2 * h]; }, [cx, cy] = at(c), R = Math.abs(at(c.clone().add(side))[0] - cx);
+    const change = (from, to) => { let sum = 0, n = 0; for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) { const d = Math.hypot(x - cx, y - cy) / R; if (d < from || d > to) continue; const i = (y * w + x) * 4; sum += Math.abs(shelled[i] - bare[i]) + Math.abs(shelled[i + 1] - bare[i + 1]) + Math.abs(shelled[i + 2] - bare[i + 2]); n++; } return sum / Math.max(1, n); };
+    const middle = change(0, 0.4), rim = change(0.85, 0.97);
+    return ok(rim > 40 && middle < rim / 2, { middle, rim, R });
+  },
+});
+
 story('shield/carries-and-resets', {
-  about: 'A later act starts with its Shield full; a fresh run starts with none; the shell needs no new shader.',
+  about: 'A later act starts with its Shield full; a fresh run starts with none; the shader of the shell is built before play.',
   setup,
   play() {
     const { APT, run } = G();
