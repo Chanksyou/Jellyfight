@@ -6,7 +6,13 @@ import * as THREE from 'three';
 import { LOOK } from './look.js';
 
 const PX = 256, ACROSS = 20;   // the picture, and how many pieces of ground across it
-const INK = (z) => `void main() { gl_FragColor = vec4(1.0, ${z}, 0.0, 1.0); }`;   // that light is stopped, and how far along the light (the last part before the ground: MAX)
+// Ink: that light is stopped, and how far along the light (the last part before the ground: MAX). What is under the ground (a buried arm, a ray in the sand) throws nothing
+const INK = (z) => /* glsl */`uniform vec3 xEye, xAcross, xUp, xWay; uniform vec2 xFloor, xMap; uniform sampler2D xHills;
+void main() {
+  float z = ${z}; vec2 q = gl_FragCoord.xy / ${PX.toFixed(1)} * 2.0 - 1.0; vec3 p = xEye + xAcross * q.x + xUp * q.y + xWay * z;
+  if (p.y < (xFloor.y > 0.5 ? texture2D(xHills, p.xz * xMap.x + xMap.y).r : xFloor.x) - 0.01) discard;
+  gl_FragColor = vec4(1.0, z, 0.0, 1.0);
+}`;
 
 const VERT = /* glsl */`
 attribute vec2 aCell; uniform sampler2D map; uniform mat4 toLight; uniform vec4 lie; uniform vec3 mid; uniform vec2 size; uniform float onHills;
@@ -46,6 +52,7 @@ export class EliteCasts {
     this.dark = n('dark', 0.88); this.every = Math.max(1, Math.round(n('every', 2))); this.reach = n('reach', 0.62); this.way = new THREE.Vector3(cast.x * cast.long, -1, cast.z * cast.long).divideScalar(L); this.fall = L;   // fall: how far along the light for each metre down
     this.cam = new THREE.OrthographicCamera(-this.reach, this.reach, this.reach, -this.reach, 0, this.reach * 3); this.cam.up.set(0, 1, 0);
     this.room = new THREE.Scene(); this.room.matrixWorldAutoUpdate = false; this.inks = new Map(); this.turn = 0; this.want = []; this.renders = 0;
+    this.own = { xEye: { value: this.cam.position }, xAcross: { value: new THREE.Vector3() }, xUp: { value: new THREE.Vector3() }, xWay: { value: this.way.clone().multiplyScalar(this.cam.far) }, xFloor: { value: new THREE.Vector2() }, xMap: { value: new THREE.Vector2(hills.scale, hills.offset) }, xHills: { value: hills.map } };
     const down = Math.ceil(ACROSS * L * 0.8), at = [], cell = [], ix = [];
     for (let j = 0; j < down; j++) for (let i = 0; i < ACROSS; i++) { const k = at.length / 3; for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { at.push((i + u) / ACROSS * 2 - 1, 0, (j + v) / down * 2 - 1); cell.push((i + 0.5) / ACROSS * 2 - 1, (j + 0.5) / down * 2 - 1); } ix.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('aCell', new THREE.Float32BufferAttribute(cell, 2)); g.setIndex(ix);
@@ -62,7 +69,7 @@ export class EliteCasts {
     let P = this.inks.get(model); if (P) return P; P = []; const ink = INK(renderer.capabilities.reversedDepthBuffer ? '1.0 - gl_FragCoord.z' : 'gl_FragCoord.z');   // (some graphics chips keep depth the other way round)
     model.holder.traverse((o) => {
       const s = o.material; if (!o.isMesh || !s.isShaderMaterial || s.transparent || !s.depthWrite || o.userData.noShadow) return;
-      const m = new THREE.ShaderMaterial({ uniforms: s.uniforms, defines: s.defines, vertexShader: s.vertexShader, fragmentShader: ink, side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
+      const m = new THREE.ShaderMaterial({ uniforms: { ...s.uniforms, ...this.own }, defines: s.defines, vertexShader: s.vertexShader, fragmentShader: ink, side: THREE.DoubleSide, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
       const q = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, m, 1) : new THREE.Mesh(o.geometry, m); if (o.isInstancedMesh) { q.instanceMatrix = o.instanceMatrix; q.instanceColor = o.instanceColor; }
       q.frustumCulled = false; q.matrixAutoUpdate = q.matrixWorldAutoUpdate = false; P.push({ o, q });
     });
@@ -72,14 +79,14 @@ export class EliteCasts {
   begin() { this.want.length = 0; for (const s of this.slots) s.seen = false; }
   // this frame's: an Elite's `model`, its middle at (x, y, z), over the ground at `floor` (open: the hills themselves), `dark`. False: no picture to spare
   add(model, x, y, z, floor, open, dark) {
-    const s = this.slots.find((q) => q.who === model) || this.slots.find((q) => !q.seen); if (!s) return false;
+    const s = this.slots.find((q) => q.who === model) || this.slots.find((q) => !q.who) || this.slots.find((q) => !q.seen); if (!s) return false;
     if (s.who !== model) { s.who = model; s.drawn = false; }
     s.seen = true; const U = s.m.material.uniforms, t = (y - floor); U.mid.value.set(x + this.way.x / -this.way.y * t, floor, z + this.way.z / -this.way.y * t); U.onHills.value = open ? 1 : 0; U.dark.value = dark;
     this.look(x, y, z); const M = U.toLight.value.copy(BIAS).multiply(this.cam.projectionMatrix).multiply(this.cam.matrixWorldInverse), m = M.elements, w = this.way, c = this.cam.position, k = 1 / this.cam.far; m[2] = w.x * k; m[6] = w.y * k; m[10] = w.z * k; m[14] = -(w.x * c.x + w.y * c.y + w.z * c.z) * k;   // (its third row: how far along the light)
     (s.at ||= new THREE.Vector3()).set(x, y, z); this.want.push(s); return true;
   }
   // at load: its ink is built and drawn once, so nothing is when it wakes
-  warm(renderer, model) { const s = this.slots[0]; s.who = model; (s.at ||= new THREE.Vector3()).set(0, 0, 0); this.draw(renderer, s); s.who = null; s.drawn = false; }
+  warm(renderer, model) { const s = this.slots[0]; s.who = model; (s.at ||= new THREE.Vector3()).set(0, 0, 0); this.draw(renderer, s, true); s.who = null; s.drawn = false; }
   look(x, y, z) { const c = this.cam, w = this.way, d = this.reach * 1.5; c.position.set(x - w.x * d, y - w.y * d, z - w.z * d); c.lookAt(x, y, z); c.updateMatrixWorld(); }
   end(renderer) {
     for (const s of this.slots) { s.m.visible = s.seen; if (!s.seen) s.who = null; }
@@ -87,10 +94,10 @@ export class EliteCasts {
     const first = this.want.find((s) => !s.drawn), t = this.turn++; if (first) this.draw(renderer, first); else if (t % this.every === 0) this.draw(renderer, this.want[t / this.every % this.want.length]);
     for (const s of this.want) s.m.visible = s.drawn;
   }
-  draw(renderer, s) {
+  draw(renderer, s, all = false) {   // all: what is hidden just now too
     const room = this.room, target = renderer.getRenderTarget(), alpha = renderer.getClearAlpha(), auto = renderer.autoClear; renderer.getClearColor(CLEAR);
-    for (const { o, q } of this.parts(s.who, renderer)) { let up = o, on = true; while (up && on) { on = up.visible; if (up === s.who.holder) break; up = up.parent; } if (!on || o.isInstancedMesh && !o.count) continue; if (o.isInstancedMesh) q.count = o.count; q.matrixWorld.copy(o.matrixWorld); room.children.push(q); }
-    this.look(s.at.x, s.at.y, s.at.z);
+    for (const { o, q } of this.parts(s.who, renderer)) { let up = o, on = true; while (up && on) { on = up.visible; if (up === s.who.holder) break; up = up.parent; } if (!all && (!on || o.isInstancedMesh && !o.count)) continue; if (o.isInstancedMesh) q.count = o.count || 1; q.matrixWorld.copy(o.matrixWorld); room.children.push(q); }
+    this.look(s.at.x, s.at.y, s.at.z); const e = this.cam.matrixWorld.elements, O = this.own, U = s.m.material.uniforms; O.xAcross.value.set(e[0], e[1], e[2]).multiplyScalar(this.reach); O.xUp.value.set(e[4], e[5], e[6]).multiplyScalar(this.reach); O.xFloor.value.set(U.mid.value.y, U.onHills.value);
     try { renderer.setRenderTarget(s.rt); renderer.setClearColor(0, 0); renderer.autoClear = true; renderer.render(room, this.cam); s.drawn = true; this.renders++; }
     finally { room.children.length = 0; renderer.autoClear = auto; renderer.setRenderTarget(target); renderer.setClearColor(CLEAR, alpha); }
   }

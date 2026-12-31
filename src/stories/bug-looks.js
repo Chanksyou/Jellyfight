@@ -145,13 +145,14 @@ for (const [land, kinds] of Object.entries({ jungle: ['roach', 'ants', 'lanternf
 });
 
 for (const land of ['jungle', 'mire', 'shore', 'coast']) story(land + '/elites-cast-their-own-outline', {
-  about: `An awake Elite in the ${land} throws its real outline along the land's light (elite-casts.js), as it stands: where the balls and limbs that make it solid would put their shadows there is ink, and not where a light from the other side would. One picture is drawn a frame, however many are awake.`,
+  about: `An awake Elite in the ${land} throws its real outline along the land's light (elite-casts.js), as it stands: where the balls and limbs that make it solid would put their shadows there is ink, and not where a light from the other side would. What is under the ground throws nothing. Every part's ink is built at load, never in a fight. One picture is drawn a frame, however many are awake.`,
   [land]: true, readback: true,
   setup() { fresh({ elites: true, lash: false, bubbles: false }); },
   play() {
     const { APT, run, shadows: S } = G(), E = S.elites, L = APT.jungle.land, R = APT.renderer, N = 128, moon = APT.jungle.uniforms.uMoonDir.value, fall = Math.atan2(-moon.x, -moon.z), seen = {}; if (!E) return ok(false, { elites: null });
     const rt = new THREE.WebGLRenderTarget(N, N), px = new Uint8Array(N * N * 4), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 9), clear = R.getClearColor(new THREE.Color()), alpha = R.getClearAlpha(), body = new Solid(), at = new THREE.Vector3(); cam.up.set(0, 0, -1);
-    let most = 0;
+    let most = 0, built = true;
+    for (const e of [...run.elites.alive]) for (const { q } of E.parts(e.brain.model, R)) built &&= !!R.properties.get(q.material).currentProgram;
     for (const e of [...run.elites.alive]) {
       const h = e.holder.position; tp(h.x + 0.45, L.at(h.x + 0.45, h.z) + 0.01, h.z, 0); e.wake?.(); step(40); const before = E.renders; step(1); most = Math.max(most, E.renders - before);
       const s = E.slots.find((q) => q.who === e.brain.model); if (!s) { seen[e.kind] = null; continue; }
@@ -159,10 +160,11 @@ for (const land of ['jungle', 'mire', 'shore', 'coast']) story(land + '/elites-c
       try { R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(scene, cam); R.readRenderTargetPixels(rt, 0, 0, N, N, px); } finally { R.setRenderTarget(was); R.setClearColor(clear, alpha); home.add(s.m); }
       body.clear(); e.brain.model.solid(body); const floor = s.m.material.uniforms.mid.value.y, open = s.m.material.uniforms.onHills.value;
       seen[e.kind] = [0, Math.PI].map((off) => { let hit = 0, all = 0; for (let i = 0; i < body.n; i++) { const [bx, by, bz, br] = body.p.subarray(i * 4, i * 4 + 4); if (br < 0.012) continue;   // (a leg as thin as a hair throws next to nothing)
-        let g = floor, gx = bx, gz = bz; for (let k = 0; k < 6; k++) { const out = Math.max(0, by - g) * S.casts.long; gx = bx + Math.sin(fall + off) * out; gz = bz + Math.cos(fall + off) * out; if (open) g = L.at(gx, gz); } if (by - g < 0.02) continue; at.set(gx, g, gz).project(cam); const u = Math.floor((at.x + 1) / 2 * N), v = Math.floor((at.y + 1) / 2 * N); if (u < 0 || v < 0 || u >= N || v >= N) continue; all++; hit += +(px[(v * N + u) * 4 + 3] > 30); } return +(hit / Math.max(1, all)).toFixed(2); }); seen[e.kind].push(body.n);
+        let g = floor, gx = bx, gz = bz; for (let k = 0; k < 6; k++) { const out = Math.max(0, by - g) * S.casts.long; gx = bx + Math.sin(fall + off) * out; gz = bz + Math.cos(fall + off) * out; if (open) g = L.at(gx, gz); } if (by - g < 0.02) continue; at.set(gx, g, gz).project(cam); const u = Math.floor((at.x + 1) / 2 * N), v = Math.floor((at.y + 1) / 2 * N); if (u < 0 || v < 0 || u >= N || v >= N) continue; all++; hit += +(px[(v * N + u) * 4 + 3] > 30); } return +(hit / Math.max(1, all)).toFixed(2); }); 
+      const U = s.m.material.uniforms, ink = new Uint8Array(256 * 256 * 4), y1 = U.mid.value.y; U.mid.value.y += 2; U.onHills.value = 0; E.draw(R, s); R.readRenderTargetPixels(s.rt, 0, 0, 256, 256, ink); seen[e.kind].push(ink.reduce((n, v, i) => n + +(i % 4 === 0 && v > 0), 0)); U.mid.value.y = y1; U.onHills.value = open;   // as if the ground were over its head
     }
     rt.dispose(); const all = Object.values(seen);
-    return ok(all.length === 3 && all.every((v) => v && v[0] > 0.8 && v[0] > v[1] + 0.2) && most <= 1, { ...seen, most });
+    return ok(all.length === 3 && all.every((v) => v && v[0] > 0.8 && v[0] > v[1] + 0.2 && v[2] === 0) && most <= 1 && built, { ...seen, most, built });
   },
 });
 
