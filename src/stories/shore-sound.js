@@ -36,7 +36,7 @@ const TOADS = [[1390, 40], [1120, 40], [1455, 40]], round = (o) => JSON.parse(JS
 story('shore/it-has-its-own-sound', {
   about: 'The Paleshore plays its own bed: what reaches the jelly is what is left of the bog where it walks in, the wind and the two high grounds that give it a note, the sleeper under the hill, breathing once in 12 s, and the brine close by. Asleep, no river runs in it.',
   shore: true,
-  setup() { fresh({ bubbles: false }); },
+  setup() { fresh({ bubbles: false }); step(2); },   // (the land goes back to sleep on the new night's first frame, after a story that ended in its Boss fight)
   play() {
     const M = shore(), S = G().run.ambienceState(), { land } = M, [sx, , sz] = M.stage.start, tower = land.tops.find((t) => t.make === 'towers'), tree = land.tops.find((t) => t.make === 'mirror');
     const start = hear(sx, sz), hill = hear(0.4, 0), on = hear(tower.x, tower.z), dead = hear(tree.x, tree.z), pond = brine(land), by = hear(pond.x, pond.z);

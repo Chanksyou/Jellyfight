@@ -1,5 +1,5 @@
 // Stories: what the Sourmere sounds like (ambience.js `BEDS.mire`, `ONCE.mire`; mire.js `hears`), played on bog number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, fresh, ok, spy, story, stub } from './kit.js';
+import { G, fresh, ok, spy, story, stub, step } from './kit.js';
 import { Ambience, BEDS, ONCE } from '../ambience.js';
 import { BREATH } from '../mire-land.js';
 import { sfx } from '../sfx.js';
@@ -23,7 +23,7 @@ async function render(act, hears) {
 story('mire/it-has-its-own-sound', {
   about: 'The Sourmere plays its own bed: what reaches the jelly is the fall by the start, the nearest Sourpool, the water it stands in, a bug close by, and the Underbell, drawing her breath in and letting it go.',
   mire: true,
-  setup() { fresh({ bubbles: false }); },
+  setup() { fresh({ bubbles: false }); step(2); },   // (the land goes back to sleep on the new night's first frame, after a story that ended in its Boss fight)
   play() {
     const M = mire(), S = G().run.ambienceState(), { land } = M, was = M.t, at = (x, z) => ({ x, y: land.at(x, z), z });
     const hear = (p, t) => { M.t = t; return { ...M.hears(p) }; };
