@@ -107,7 +107,7 @@ story('wild/a-first-run-is-shown-how-to-play', {
     const M = JSON.parse(JSON.stringify(run.progress())); run.firstRun = new FirstRun(true); run.resumeAct(M);
     const again = run.firstRun.giftGiven && run.firstRun.mapShown;
     const order = Object.keys(said).join(), gift = run.roomTreasures.some((c) => c.gift);
-    return ok(real && noPick && /This jungle wants you dead/.test(opening) && !/apartment/i.test(opening + Object.values(said)) && ['move', 'xp', 'treasure', 'jump', 'map'].every((k) => said[k]) && !said.other && gift && said.map.includes(`${run.stage.treasures.stay} s`) && again, { again, real, noPick, opening, order, said, gift });
+    return ok(real && noPick && /The Elderbell made you/.test(opening) && !/apartment/i.test(opening + Object.values(said)) && ['move', 'xp', 'treasure', 'jump', 'map'].every((k) => said[k]) && !said.other && gift && said.map.includes(`${run.stage.treasures.stay} s`) && again, { again, real, noPick, opening, order, said, gift });
   },
 });
 

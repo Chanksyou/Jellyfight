@@ -177,7 +177,8 @@ stories `land-links/the-jelly-leaves-*`, `land-links/the-camera-turns-smoothly-o
 
 `src/deaths.js` (`remember`, from `Run.die`;
 `pastSelves`: which of the dead a Boss holds;
-`LINES`: what she says, by how many deaths;
+`LINES`: what she says at a set number of deaths;
+`KILLERS`, `BUGS`: what she says about what put you out;
 `joinDeaths`: two backups joined)
 
 Kept in `jellyrun.deaths`, never by a dev run.
@@ -193,7 +194,7 @@ Covers: the page (Trophies > Pieces, and the new world's end screens), each piec
 `settlePieces`, `showPieces`),
 `assets/ui/pieces/<id>.svg`, look.css `--piece-*`
 
-Story text lives only here and on the death screen.
+Story text lives here, on the death screen, on a Boss's name card and in what is said as an Elite or a Boss falls (`freed` in `src/world-words.js`; `line`, `lineLost`, `lineWon`, `falls` on a stage's boss entry).
 Stories: `wild/pieces-are-earned-by-deeds`
 
 ## What a run says at its turns

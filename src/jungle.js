@@ -468,7 +468,7 @@ class Jungle {
     const H = this.hollow, C = H.center, y = H.y;
     let base = null, was = Infinity; const grab = this.grab ||= new Grab(this.root, H);   // (one, built with the jungle so its shaders are ready)
     return {
-      name: 'The Tanglecrown', kind: 'tanglecrown', brain: Tanglecrown, line: 'Ruler of the jungle.', track: 'music-tanglecrown', hollow: H, jungle: this,
+      name: 'The Tanglecrown', kind: 'tanglecrown', brain: Tanglecrown, line: 'Ruler of the jungle.', lineLost: 'It still has your light.', lineWon: 'It remembers letting go.', falls: 'The Tanglecrown lets go.', track: 'music-tanglecrown', hollow: H, jungle: this,
       arenaMin: [C.x - RAD, y, C.z - RAD], arenaMax: [C.x + RAD, y + 2, C.z + RAD],   // (its own level on the bugs' floor map: bug-nav.js)
       playerStart: [C.x + Math.sin(H.turn + Math.PI) * RAD * 0.62, y + 0.002, C.z + Math.cos(H.turn + Math.PI) * RAD * 0.62],
       walls: [], fade: '#000',

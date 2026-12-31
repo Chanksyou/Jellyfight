@@ -1,8 +1,10 @@
 // Stories: what "Again, Little Light" remembers of its dead (src/deaths.js), its own words at a run's turns (src/world-words.js) and the
 // pieces of its story (src/pieces.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, asPlayer, fresh, ok, step, story } from './kit.js';
+import { G, asPlayer, fresh, ok, step, story, stub } from './kit.js';
 import { LOOK } from '../look.js';
-import { DEATHS_KEY, KEEP, LINES, deaths, pastSelves, reach, remember } from '../deaths.js';
+import { bus } from '../events.js';
+import { ELITE_SELF } from '../elites.js';
+import { DEATHS_KEY, KEEP, KILLERS, BUGS, LINES, deaths, lineFor, pastSelves, reach, remember } from '../deaths.js';
 import { PIECES, settlePieces, showPieces } from '../pieces.js';
 import { HOMES_KEY } from '../coast-homes.js';
 import { FOUND_KEY } from '../collection.js';
@@ -39,6 +41,35 @@ story('wild/a-death-is-remembered', {
       run.start(); run.selves = ['whole', 'broken']; run.carry = run.carryOver(); run.start(); const on = run.selves.join() === 'whole,broken'; run.carry = null;   // how the Bosses' dead were left goes on into the next act
       return ok(kept && words && second.includes(LINES[2]) && dev && on, { on,  kept, words, dev, says: says.slice(0, 200), second: second.slice(0, 80) });
     } finally { run.ui.close(); back(); run.start(); fresh(); }
+  }),
+});
+
+story('wild/her-line-fits-what-put-you-out', {
+  about: 'The Elderbell keeps what she says at set deaths; at any other, an Elite or a Boss has a line of its own every time, a bug its land\'s line the first time that kind does it, and the rest is always the first. Each fits on two lines of a phone.',
+  jungle: true,
+  setup() {},
+  play: () => anew(() => {
+    const at = (place, by) => lineFor(remember({ place, by, jelly: 'fire', look: null }));
+    const set = [at('jungle', 'veilcrane'), at('jungle', 'veilcrane')].join() === [LINES[1], LINES[2]].join();
+    const elite = at('jungle', 'veilcrane') === KILLERS.veilcrane, boss = at('mire', 'underbell') === KILLERS.underbell, five = at('coast', 'farbell') === LINES[5];
+    const bug = at('mire', 'housefly') === BUGS.mire, again = at('mire', 'housefly') === LINES[1], none = at('mire', null) === LINES[1] && lineFor(null) === LINES[1];
+    const all = [...Object.values(KILLERS), ...Object.values(BUGS)], short = all.every((l) => l.length <= 60 && !APARTMENT_WORDS.test(l)) && new Set(all).size === 20;
+    return ok(set && elite && boss && five && bug && again && none && short, { set, elite, boss, five, bug, again, none, short });
+  }),
+});
+
+story('wild/elites-and-bosses-are-freed', {
+  about: 'In the new world a beaten Elite is itself again (herself, himself), and a Boss\'s name card says something else once it has put you out, and again once you have beaten it; as it falls it has words of its own.',
+  jungle: true,
+  setup() { fresh({ elites: false }); },
+  play: () => anew(() => {
+    const { run } = G(), B = run.stage.boss, cards = [], said = [], off = bus.on('title_card', (c) => cards.push(c.sub)), meet = () => { fresh({ elites: false }); run.startBossIntro(); step(60 * 5, () => run.phase === 'boss' && run.boss); };
+    try {
+      meet(); remember({ place: 'jungle', by: B.kind, jelly: 'fire', look: null }); meet(); localStorage.setItem(FOUND_KEY, `{"bosses":["${B.kind}"]}`); meet();
+      stub(run, 'later', () => {}); stub(run.hud, 'toast', (t) => said.push(t)); run.onBossDead();
+      const freed = wordsOf(1).freed('The Wickmother', ELITE_SELF.wickmother, 'west north high ground');
+      return ok(cards.join() === [B.line, B.lineLost, B.lineWon].join() && said.includes(B.falls) && /^The Wickmother is herself again\. /.test(freed), { cards, said, freed });
+    } finally { off?.(); fresh(); }
   }),
 });
 

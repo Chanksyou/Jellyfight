@@ -66,7 +66,7 @@ export class Hush {
   block() {
     const { mire } = this, { land, bell } = mire, y = land.at(0, 0), L = bell.lines[3], i = L.x.findIndex((x, k) => hypot(x, L.z[k]) >= FOOT), R = HERS + 0.27, look = (n, d) => LOOK.num('underbell-camera-' + n, d);
     return {
-      name: 'The Underbell', kind: 'underbell', brain: Underbell, line: 'She holds her breath.', track: 'music-underbell', mire,
+      name: 'The Underbell', kind: 'underbell', brain: Underbell, line: 'She holds her breath.', lineLost: 'She kept what you left.', lineWon: 'She knows your beat.', falls: 'The Underbell rings again.', track: 'music-underbell', mire,
       arenaMin: [-R, y, -R], arenaMax: [R, y + 2, R], walls: [],
       playerStart: [L.x[i], y + 0.24, L.z[i]],
       view: { distance: look(`distance-1${IS_TOUCH ? '-phone' : ''}`, 0.95), pitch: look('tilt-1', 0.75), ahead: look('ahead-1', 0.25), wide: look('wide', 4), rise: 0, blur: look('blur', 0.25) },      // (how the ride is seen: as the fight is at first, so its camera only goes on: underbell.js)
