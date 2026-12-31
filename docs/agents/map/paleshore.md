@@ -88,7 +88,8 @@ and what crosses the sky
 `skyline` the far layers;
 `Heavens`: cloud over the moon, shooting stars, birds, lightning;
 `Great`: the shadow of something vast that goes over, `ctx.great`),
-`content/look.css` (`--shore-air-*`, `--shore-gust`, `--shore-veil`, `--shore-great`)
+`content/look.css` (`--shore-air-*`, `--shore-gust`, `--shore-veil`, `--shore-great`;
+`--shore-wild-pace`: how fast the Saltlings, flying Rosewades, Glasswings and moths live, story `shore/small-fliers-go-gently`)
 
 It hurts nothing, and lies under Warnings.
 At most 7 draws and 12,000 triangles.

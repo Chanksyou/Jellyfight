@@ -26,6 +26,7 @@ import { SKY } from './shore-horizon.js';
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0), { cos, sin, min, max, hypot } = Math;
 const BELLS = 72;                        // the most that ring each on its own; the small ones go with the great one they stand by
 export const GONE = 4.5;                 // m: no nearer than this, nothing of a place far off is drawn
+const WILD = LOOK.nums('shore-wild-pace', [0.5, 0.62, 0.6])[2];      // how fast the Glasswings' clock goes while they fly
 const RUN = 0.85, HAND = 0.6;            // m/s that the light climbs; and how much of it is handed on
 const PRISM = 0, CUBE = 1;
 const between = (r, a, b) => a + (b - a) * r();
@@ -446,18 +447,18 @@ export class Crater {
   lift(m) { m.seat.taken = null; m.up = true; m.left = between(this.random, 2.6, 5.5); m.vy = 0.35; m.goal = null; }
   fly(m, dt, P, close) {
     // round over the pool, or off to the side the jelly is not on; then down on a crystal that isn't ringing
-    m.left -= dt; m.phase += dt * m.way * 2.1; let gx, gy, gz;
+    dt *= WILD; const t = this.t * WILD; m.left -= dt; m.phase += dt * m.way * 2.1; let gx, gy, gz;
     if (m.left < 0 && (!m.goal || (m.goal.taken && m.goal.taken !== m))) { const s = this.seats[(this.random() * this.seats.length) | 0]; if (!s.taken && this.t - this.bells[s.bell].rung > 1.5 && hypot(s.x - P.x, s.z - P.z) > 0.16) { m.goal = s; s.taken = m; } }
     const to = m.left < 0 ? m.goal : null;
     if (to) { const off = hypot(to.x - m.x, to.z - m.z); gx = to.x; gz = to.z; gy = to.y + min(0.06, off * 0.5); }
     else { const c = this.place, l = hypot(c.x - P.x, c.z - P.z) || 1, away = close ? max(0, 0.55 - l) : 0, o = m.far * 1.5; gx = c.x + (c.x - P.x) / l * away + cos(m.phase) * o; gz = c.z + (c.z - P.z) / l * away + sin(m.phase) * o; gy = max(this.pool, this.u.uFloor.value) + m.high + 0.03 * sin(m.phase * 2.3 + m.own * 9); }
     const dx = gx - m.x, dy = gy - m.y, dz = gz - m.z, d = hypot(dx, dy, dz) || 1, want = min(0.55, d * 3.2), k = ease(5, dt), jig = 0.12 * min(1, d * 6);
-    m.vx += (dx / d * want + jig * sin(this.t * 7 + m.own * 60) - m.vx) * k; m.vy += (dy / d * want + jig * sin(this.t * 9.3 + m.own * 40) - m.vy) * k; m.vz += (dz / d * want + jig * cos(this.t * 6.1 + m.own * 50) - m.vz) * k;
+    m.vx += (dx / d * want + jig * sin(t * 7 + m.own * 60) - m.vx) * k; m.vy += (dy / d * want + jig * sin(t * 9.3 + m.own * 40) - m.vy) * k; m.vz += (dz / d * want + jig * cos(t * 6.1 + m.own * 50) - m.vz) * k;
     // over a wall it climbs before it gets there: what is under it is never what lifts it
     const { at } = this.land, over = max(at(m.x, m.z), at(m.x + m.vx * 0.12, m.z + m.vz * 0.12), at(m.x + m.vx * 0.25, m.z + m.vz * 0.25)) + 0.02 - m.y; if (over > 0) { m.vy = max(m.vy, min(0.9, 0.1 + over * 10)); const slow = 1 - ease(9, dt); m.vx *= slow; m.vz *= slow; }
     m.x += m.vx * dt; m.z += m.vz * dt; m.y = max(m.y + m.vy * dt, at(m.x, m.z) + 0.005);
     const s = hypot(m.vx, m.vz), turn = to && d < 0.05 ? to.yaw : Math.atan2(m.vx, m.vz), by = Math.atan2(sin(turn - m.yaw), cos(turn - m.yaw)); m.yaw += by * ease(to && d < 0.05 ? 12 : 7, dt); m.roll += (max(-0.7, min(0.7, -by * 0.8)) - m.roll) * ease(6, dt); m.nose += ((to && d < 0.05 ? to.nose : 0.25 + 0.3 * (s < 0.1)) - m.nose) * ease(7, dt);
-    m.open = 0.5 + 0.5 * sin(this.t * (34 + 6 * m.own) + m.own * 50);
+    m.open = 0.5 + 0.5 * sin(t * (34 + 6 * m.own) + m.own * 50);
     if (to && d < 0.008) { m.up = false; m.seat = to; m.x = to.x; m.y = to.y; m.z = to.z; m.vx = m.vy = m.vz = 0; m.way = -m.way; }
   }
   graze(s, dt) {

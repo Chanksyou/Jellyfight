@@ -24,7 +24,7 @@ const mid = (i) => (i + 0.5) * CELL - HALF, col = (x) => clamp(floor((x + HALF) 
 
 const DOWN = 0, UP = 1, IN = 2;                       // what a bird is doing: on its feet, flying, coming down
 const EACH = 12, STEP = 0.02, TRAIL = 256;            // numbers a bird; m from one mark on the leader's trail to the next, and how many are kept
-const PACE = 0.56;                                    // m/s they fly at
+const PACE = 0.56, WILD = LOOK.nums('shore-wild-pace', [0.5])[0];                                    // m/s they fly at, by their own clock; and how fast that clock goes (`update`)
 const LONG = 0.43, WIDE = 0.22, THICK = 0.075;        // the sheet they fly in (m): along, across, and how far its edges rise and dip
 const PATCH = [0.27, 0.135];                          // half the length and breadth of the ground they settle on (m)
 const ROOM = { jelly: 0.19, bug: 0.13, pin: 0.12 };   // m they leave round each in the air
@@ -179,6 +179,7 @@ class Flock {
   say(what, x, z, hard) { bus.emit('shore_sound', { what, pos: new THREE.Vector3(x, this.land.at(x, z) + 0.05, z), hard }); }
 
   update(dt, view) {
+    dt *= this.fight ? 1 : WILD;      // (all they do goes by one slower clock, so wings, turns and way stay matched; but from a great fight they hurry off)
     if (!this.minded) this.mind(view.shore.spots);
     this.view = view; this.P = view.player.position; this.many = view.low ? this.all >> 1 : this.all; this.frameOf(dt, view); if (this.fresh && dt > 0) { this.fresh = this.still ? this.fresh - 1 : 3; if (!this.fresh) this.begin(); }
     if (dt > 0) { dt = min(dt, 0.05); this.t += dt; this.frame++; this.look(dt, view); this.plan(dt); this.stoop(dt); if (this.state !== 'away') { this.crowd(); this.move(dt); } }

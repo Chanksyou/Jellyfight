@@ -1,7 +1,7 @@
 // Stories: the Loomwalker (src/loomwalker.js, src/loomwalker-model.js), the test jungle's third Elite of its own, on jungle number 7.
 // Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
-import { PLAYER } from '../events.js';
+import { PLAYER, bus } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { EVERY_ATTACK, G, checkAttack, loom, loomSpot, fresh, ok, record, shownWarnings, startLoom, step, story, tp, volumePairs, noChests } from './kit.js';
@@ -185,6 +185,13 @@ lwStory('beaten-it-heals-and-mends', "Beaten, it isn't broken: it sinks down as 
 lwStory('real-bubbles-reach-it', "The jelly's own Bubbles find it, high on its legs as it is, and take its Health.", () => {
   const e = startLoom(null, { at: [0, 0.3], bubbles: true }), hp = e.hp; step(60 * 4); const after = e.hp;
   return ok(after < hp, { hp, after });
+});
+
+lwStory('a-stun-on-the-move-leaves-it-hittable', "Stun it again and again while it walks after you: its body stays where it can be hit, and the jelly's own Bubbles still take its Health.", () => {
+  const e = startLoom(null, { at: [0, 0.3], bubbles: true }), B = e.brain, { enemies } = G(); let held = 0;
+  step(60 * 5, (i) => { e.cool = 1e9; if (i % 4 === 0) keepAt(e, 0.5, i / 90); if (i % 30 === 0) bus.emit('status_applied', { targetId: e.entry.id, status: 'stun', duration: 1 }); if (B.going && B.move === 'stand' && enemies.timeScale(e) === 0) held++; });
+  const c = e.center(), at = Number.isFinite(c.x + c.y + c.z + B.pose.y + B.vel); keepAt(e, 0.3); const hp = e.hp; step(60 * 4);
+  return ok(held > 10 && at && e.hp < hp, { held, height: String(B.pose.y), hp, after: e.hp });
 });
 
 lwStory('it-gives-up-when-you-leave', 'Swim far off its high ground in the middle of an attack and it stops: its Warnings go, its threads lie still, and it walks back to its spot.', () => {
