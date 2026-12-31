@@ -126,11 +126,11 @@ export const ATTACKS = {
   overlay(P) {
     const L = this.laid; if (!L) return; const S = this.skill('laid'), { Q, first } = onBeat(this.enemies), sees = L.what === 'among' ? this.skill('among').windup : S.shows * Q; if (L.at === null) L.at = this.t + first(sees + Q);
     if (L.what === 'toll') {      // (a ring: seen round the Well before it goes)
-      const T = this.skill('toll'); if (this.t < L.at - sees) return; L.w ||= this.mark('ring', 0, 0, { r: T.edge, inner: T.edge * 0.62, height: T.ringHeight }); L.w.set(1 - (L.at - this.t) / sees); if (this.t < L.at) return;
+      const T = this.skill('toll'); if (this.t < L.at - sees) return; if (!L.w) { L.w = this.mark('ring', 0, 0, { r: T.edge, inner: T.edge * 0.62, height: T.ringHeight }); this.say('toll-up', this.at, sees); } L.w.set(1 - (L.at - this.t) / sees); if (this.t < L.at) return;
       L.w = this.unmark(L.w); this.say('toll', this.at); this.shake('toll', 0.3); this.heave(1.2, -6, -1.4); this.stamp(); this.thud(0, 0, 1.4); this.wave(0, 0, T.edge * 0.6, ARENA + 0.25, T, 'toll'); L.at += S.toll * Q; return;
     }
     if (this.t < L.at - sees) return; const n = L.n++, at = L.at; L.at += S[L.what] * Q;
-    if (L.what === 'rush') this.hurlsAt({ at, sees, from: 0 }, P); else if (L.what === 'drowned') this.falls(P, n, { ...this.skill('drowned'), windup: at - this.t }, 'drowned', this.spare());
+    if (L.what === 'rush') { this.hurlsAt({ at, sees, from: 0 }, P); this.say('ribs', this.at, sees); } else if (L.what === 'drowned') this.falls(P, n, { ...this.skill('drowned'), windup: at - this.t }, 'drowned', this.spare());
     else { const can = this.ready().filter((s) => hypot(s.at.x - P.x, s.at.z - P.z) > 0.6), s = can[floor(Math.random() * can.length)]; if (s) { s.shoots = 1; this.hots.push({ s, t: 0, once: true }); this.say('ribs', s.at, sees); } }
   },
   // where the jelly will be in `secs` s if it goes on as it does; for every other blow. The rest go for where it is

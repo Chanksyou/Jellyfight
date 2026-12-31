@@ -124,7 +124,8 @@ export class Farbell {
     this.floats = P.y - this.y0; Object.assign(W, { lean: 0, low: 0, spread: 0, gather: 0, lids: 1, stun: 0, pale: 0, dim: 0, big: this.part < 3 && !this.dead ? this.def.skills.look.big : 1, look: P, rage: this.dead ? 0 : clamp((1 - this.hp / this.maxHp) / 0.7) }); M.ribs = 0; M.likeness.size += (this.under - M.likeness.size) * (1 - exp(-3 * dt)); this.open = this.brakes = this.onHeart = false; this.pull = 0;
     this.tide.mirror.uDraw.value *= exp(-4 * dt);      // (what draws on the water says so anew each frame: 0 Health can cut any of it short)
     Object.assign(this.to3, REST3); if (!this.dead && this.crossing(P)) this.go('meet');
-    this[this.state](dt, P); this.overlay(P); this.crowdOn(dt, P); W.rage *= 1 - W.pale; this.flying(dt); this.fansOn(dt, P); this.waves.update(dt, P, this.body, this.caught, this.passing); this.strikesOn(dt, P); this.stand(dt, P); M.update(dt); this.selves.update(dt); if (this.part > 2 || this.state === 'stands') this.bell(dt); this.nearest(P); this.look(dt); this.walls(dt);
+    if (dt || this.st) this[this.state](dt, P);      // (stunned just as an attack begins, it begins it once)
+    this.overlay(P); this.crowdOn(dt, P); W.rage *= 1 - W.pale; this.flying(dt); this.fansOn(dt, P); this.waves.update(dt, P, this.body, this.caught, this.passing); this.strikesOn(dt, P); this.stand(dt, P); M.update(dt); this.selves.update(dt); if (this.part > 2 || this.state === 'stands') this.bell(dt); this.nearest(P); this.look(dt); this.walls(dt);
     if (!this.dead || this.st < 1.6) bus.emit('boss_health', { name: this.dead && this.st > 1.2 ? null : this.B.name, ...this.health(), shielded: (this.changing || (this.inside_ && !this.open_)) && !this.dead, shieldText: this.changing ? 'CHANGING' : 'IT CLOSES UP' });
     return { push: this.carry(player) };
   }

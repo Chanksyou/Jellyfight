@@ -387,22 +387,45 @@ fbStory('march-is-danced', 'Nine wedges round it, then the nine between them, tw
   return ok(least >= 1 && out.hopped >= 1 && one < 0.5 && most === 2 && !out.calm.hits && !out.late.hits && S.dmg <= 14, out);
 });
 
+// one frame of a jelly that minds everything: from an arm that sweeps it hops away, and it steps out of the way of Shots; the rest is `dance`
+const minds = (B, dance) => {
+  const { input, player, tpc } = G(), P = player.position;
+  dance(); const by = atan2(P.x - B.at.x, P.z - B.at.z), sweeps = B.strikes.filter((q) => q.kind === 'sweep'); if (sweeps.length) { tpc.yaw = by + PI; input.keys = new Set(['KeyW']); input.jumpQueued = player.grounded && sweeps.some((q) => q.T - q.t < 0.22 && q.t < q.T + 0.1); }
+  else for (const q of B.shots) {      // (out of the way of a Shot that would come by within 0.09 m in the next 0.5 s: across its way, to the side it is on)
+    const vx = q.v.x, vz = q.v.z, x = P.x - q.m.position.x, z = P.z - q.m.position.z, t = (x * vx + z * vz) / (vx * vx + vz * vz), mx = x - vx * t, mz = z - vz * t; if (t < 0 || t > 0.5 || hypot(mx, mz) > 0.09) continue;
+    const on = mx * vz - mz * vx < 0 ? -1 : 1; tpc.yaw = atan2(vz * on, -vx * on) + PI; input.keys = new Set(['KeyW']); break;
+  }
+};
 // what it lays over what, in its combos
 const LAID = (part) => [...new Set(CONTENT.bosses.farbell.combos[part > 2 ? 'third' : 'second'].flat().filter(([what]) => what !== 'limp').map((s) => s.join('+')))].map((s) => s.split('+'));
 for (const [part, name, bars] of [[2, 'crowd', [0.5]], [3, 'bell', [0.97]], [3, 'wild-bell', [0.03]]]) fbStory(name + '-can-be-dodged', 'Every attack of its combos, also with another laid over it, has a way through for a jelly with +30% Move speed that minds each Warning a quarter of a second late, hops the rings and the arms and steps out of the way of Shots: it is hit a third as often as one that stands there, or less.', () => {
-  const B = swift(bellFight({ part })), { input, player, tpc } = G(), P = player.position, log = record('damage_taken'), out = {}, bad = [];
+  const B = swift(bellFight({ part })), { input } = G(), log = record('damage_taken'), out = {}, bad = [];
   for (const bar of bars) for (const [what, over] of LAID(part)) {
     const r = out[what + (over ? '+' + over : '')] = {}; for (const how of ['minds', 'stands']) { let n = 0, runs = 0; for (const [d, a] of how === 'minds' ? [[0.6, 0.3], [0.9, 2.4], [1.2, 4.5], [0.8, 5.6]] : [[0.9, 0.3]]) {
       for (const s of B.selves.list) s.to = s.side = 0; B.hp = B.maxHp * barAt(B, part, bar); B.howls = 2; B.marched = 1; startBell(what, { B, x: sin(a) * d, z: cos(a) * d }); B.lays(over); log.length = 0; const dance = dancer(B);
-      const go = how === 'stands' ? () => {} : () => {      // (from an arm that sweeps it hops away; under Shots it goes round, across their way)
-        dance(); const by = atan2(P.x - B.at.x, P.z - B.at.z), sweeps = B.strikes.filter((q) => q.kind === 'sweep'); if (sweeps.length) { tpc.yaw = by + PI; input.keys = new Set(['KeyW']); input.jumpQueued = player.grounded && sweeps.some((q) => q.T - q.t < 0.22 && q.t < q.T + 0.1); }
-        else for (const q of B.shots) {      // (out of the way of a Shot that would come by within 0.09 m in the next 0.5 s: across its way, to the side it is on)
-          const vx = q.v.x, vz = q.v.z, x = P.x - q.m.position.x, z = P.z - q.m.position.z, t = (x * vx + z * vz) / (vx * vx + vz * vz), mx = x - vx * t, mz = z - vz * t; if (t < 0 || t > 0.5 || hypot(mx, mz) > 0.09) continue;
-          const on = mx * vz - mz * vx < 0 ? -1 : 1; tpc.yaw = atan2(vz * on, -vx * on) + PI; input.keys = new Set(['KeyW']); break;
-        }
-      };
+      const go = how === 'stands' ? () => {} : () => minds(B, dance);
       through(B, 60 * 20, go); step(50, go); n += hits(log).length; runs++; input.keys = new Set(); input.jumpQueued = false;
     } r[how] = r3(n / runs); } if (r.minds > r.stands / 3 + 0.25 || !r.stands) bad.push(what + (over ? '+' + over : ''));
+  }
+  return ok(!bad.length, { bad, ...out });
+});
+
+fbStory('whole-combos-can-be-dodged', 'The same jelly also comes through its combos as they are played, one attack running on into the next: over 40 seconds of the second part and 40 of the third it is hit a third as often as one that stands there, or less.', () => {
+  const out = {}, bad = []; for (const part of [2, 3]) {
+    const r = out[part] = {}; for (const how of ['minds', 'stands']) { const B = swift(bellFight({ part })), { input } = G(), log = record('damage_taken'), dance = dancer(B); at(B, 0, 0.9); B.howls = 2; B.goOn(); step(60 * 40, () => { B.hp = B.maxHp * barAt(B, part, 0.6); if (how === 'minds') minds(B, dance); }); r[how] = hits(log).length; input.keys = new Set(); input.jumpQueued = false; }
+    if (r.minds > r.stands / 3) bad.push(part);
+  }
+  return ok(!bad.length, { bad, ...out });
+});
+
+fbStory('none-is-left-on-the-flat', 'However the second part ends, also with one of the pale ones on its way across the flat, all of them run into the Well: none is left standing when the bell has stood up.', () => {
+  const B = bellFight({ part: 2 }), out = {}; at(B, 0, 1.2); holdJelly(); startBell('skip', { B, z: 1.2 }); B.lays('rush'); out.ran = step(60 * 6, () => B.runs.some((r) => r.gone)) && B.runs.length; B.damage(B.maxHp); step(60 * 12, () => B.state !== 'skip'); out.state = B.state; step(60 * 12, () => { if (B.state === 'stands') out.left = B.selves.list.filter((s) => !s.out && s.show > 0.5).length; return B.part === 3; });
+  return ok(out.ran > 0 && out.state === 'stands' && B.part === 3 && out.left === 0, out);
+});
+
+fbStory('a-stun-does-not-begin-it-twice', 'A mini-stun on the very frame an attack begins holds it, and no more: it does not show its Warnings and arms again for every frame of the stun.', () => {
+  const out = {}, bad = []; for (const [what, part] of [['volley', 2], ['lash', 2], ['grasp', 2], ['march', 3]]) {
+    const most = [false, true].map((stun) => { const B = bellFight({ part }); at(B, 0, 0.9); holdJelly(); startBell(what, { B, z: 0.9 }); if (stun) { const { timeScale } = B.enemies; let n = 6; stub(B.enemies, 'timeScale', function (e) { return e === B && n > 0 ? 0 : timeScale.call(this, e); }); for (; n > 0; n--) step(1); } let k = 0; step(90, () => { k = max(k, B.warn.length + B.strikes.length); }); return k; }); out[what] = most; if (most[1] > most[0] * 1.5 || !most[0]) bad.push(what);
   }
   return ok(!bad.length, { bad, ...out });
 });
