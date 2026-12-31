@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1409 The Loomwalker's legs are thicker and lighter, and the sickness glows in their joints, so you can read what it is doing against the dark ground. Its Snap is now a pounce: it folds down low with its front legs raised, springs with every foot off the ground and lands on the spot it marked, up to 15 cm nearer to you. It warns you for a full second before the first pounce (it was 0.6 s) and 0.69 s before the next (0.42 s), over a marked wedge 30 cm long (26 cm); the damage is the same. The camera sits lower and closer in its fight, so all of it stays on the screen. Every wedge-shaped attack in the game now ends at the round line it draws; its two far corners used to reach a little past it.
+
 v1408 keeps a beaten Boss beaten: the run is saved as the Boss goes down, so closing the page before the next act (during the cat's finish, on the picks after it, or on the "Act complete" screen) comes back to the same picks, or to the next act, with the levels and picks you had. Nothing hurts the jelly once a Boss is down: a Bleed or a late hit could still end the run before the picks. And the notice of a Treasure you just took no longer shows behind the pick or screen that opens after it. The Encore's win, its Pearls and your best score are yours from the moment it starts to fall. Bloody Fangs stop taking Health once a Boss is down. And an act's "complete" screen names the Achievements earned in it.
 
 v1407 a Mossback's foot that is down on a steep bank steps back under the shell when the body climbs away from it, one foot at a time. It used to slide there in a single frame, up to 2 cm.
