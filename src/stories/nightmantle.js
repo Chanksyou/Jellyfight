@@ -167,10 +167,10 @@ nmStory('a-new-run-starts-clean', 'End a run as its tail cracks over a constella
   return ok(was > 1.2 && tail === 1 && !drawn && still < 60 && abs(took - 1.4) < 1e-6, say({ was, tail, still: still / 60, took }));
 });
 
-nmStory('never-the-same-twice-running', 'Left to choose, it opens by shutting you in, never does the same thing twice running, every third is the breach, and in a few minutes it shows five of its six; hurt, it pours the dawn over the sand too.', () => {
+nmStory('never-the-same-twice-running', 'Left to choose, it opens by shutting you in and comes back to that within eight, never does the same thing twice running, every third is the breach, and in a few minutes it shows five of its six; hurt, it pours the dawn over the sand too.', () => {
   const run = (angry, shown) => { const e = startManta(null, { at: [0, 0.4], angry }), B = e.brain, did = []; let was = 0; e.cool = 0; B.count = 0; for (let k = 0; k < 60 * 75 || k < 60 * 300 && !shown(did); k++) { if (k % 90 === 0) around(e, 0.35, k % 540 === 0 ? PI : k / 200); step(1); if (B.count !== was) { was = B.count; did.push(B.did); } } return did; };      // (it picks by chance: a minute and a quarter, and on till it has shown what it should)
   const calm = run(false, (d) => new Set(d).size >= 5), hurt = run(true, (d) => d.includes('daybreak')), twice = (d) => d.filter((q, i) => q === d[i - 1]).length, third = (d) => d.every((q, i) => i % 3 !== 2 || q === 'breach');
-  return ok(!twice(calm) && !twice(hurt) && third(calm) && third(hurt) && new Set(calm).size >= 5 && calm[0] === 'undertow' && hurt[0] === 'undertow' && hurt.includes('daybreak') && !calm.includes('daybreak') && calm.length >= 12, { calm, hurt });
+  return ok(!twice(calm) && !twice(hurt) && third(calm) && third(hurt) && new Set(calm).size >= 5 && calm[0] === 'undertow' && hurt[0] === 'undertow' && hurt.includes('daybreak') && !calm.includes('daybreak') && calm.length >= 12 && calm.indexOf('undertow', 1) > 0 && calm.indexOf('undertow', 1) < 9, { calm, hurt });
 });
 
 nmStory('constellation-goes-up-on-the-beat', "Five stars come down round you and the shape between them goes up: whenever it begins, within 2.3 s and on the act's beat, twice, three times hurt. Stand still, or be at the top of your highest jump, and each one hits you; a jelly with 30% more Move speed that starts 0.35 s after the first of it is out of it whichever way it walks. Called off half way, nothing of it is left.", () => {

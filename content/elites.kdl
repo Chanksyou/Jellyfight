@@ -374,7 +374,7 @@ elite "shellwarden" name="The Shellwarden" icon="🐙" hp=930 aggro=1.25 angry=0
 // ----- the Morrowstrand's three (?coast=1), test=#true like the shore's. Each keeps to the lines under its own name
 // ===== the Nightmantle
 // a manta ray that swims in the great dune (src/nightmantle.js; s are real s, m). It aims where you are going, and every other blow of a string where you are.
-// It opens with the undertow; never the same attack twice running, and every third is the breach. From far off, or where the
+// It opens with the undertow, and every sixth after that; never the same attack twice running, and every third is the breach. From far off, or where the
 // ground is uneven round you, it lets its stars fall. windup= is each Warning, lock= the share of it that follows you, settle= how long it takes to come round, rest= the breath
 // before the next (angry: six tenths of it). angry=: it tears open, throws you off, pours the daybreak, and stops diving; angryWindup= are its Warnings then
 //   furrow:    it backs off back= from you, and its wingtips cut two furrows length= long (as far as its ground goes), width= wide, side= to each side of its line, in run= s; one of
