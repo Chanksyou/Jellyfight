@@ -745,12 +745,12 @@ export const ENEMY_WORDS = {
   },
 
   burrow: {
-    doc: 'Within `range` m every `every` s or so, digs in for `dig` beats, then goes under: a mound trails after you at `speed` m/s for `follow` beats of the act\'s song (under, it can\'t be hit, touched, frozen or stunned), then locks where it is: a Warning circle and dome `radius` m round fill over the next `warn` beats. On that beat it bursts up as a Blast: you take `dmg`, a `knock` shove away from it and a toss `launch` up, and for `tumble` beats you tumble: almost no grip, so the stick can\'t cancel the throw (0: none). It stands dazed for `daze` beats (the time to hit it), then goes back to walking. List it after the walking word; with `on-beat` it starts on the bar. With `bubble` its punch leaves a bubble standing there that pops that many beats after the burst: a low wave as far out as `wide` m, `pop` damage if you are on the ground in it (no higher than `low` m: jump it), its own circle there from the lock on.',
+    doc: 'Within `range` m every `every` s or so, digs in for `dig` beats, then goes under: a mound trails after you at `speed` m/s for `follow` beats of the act\'s song (under, it can\'t be hit, touched, frozen or stunned), then locks where it is: a Warning circle and dome `radius` m round fill over the next `warn` beats. On that beat it bursts up as a Blast: you take `dmg`, a `knock` shove away from it and a toss `launch` up, and for `tumble` beats you tumble: almost no grip, so the stick can\'t cancel the throw (0: none). It stands dazed for `daze` beats (the time to hit it), then goes back to walking. List it after the walking word; with `on-beat` it starts on the bar. With `heaves` it shows no Warning: over those `warn` beats its heap heaves that many times, higher each time, and it bursts up on the next. With `bubble` its punch leaves a bubble standing there that swells until it is as wide as it will hurt and snaps that many beats after the burst: a Blast `wide` m round, `pop` damage.',
     phases: { dig: 'build', under: 'build', dazed: 'fire' },   // how its attack moves (src/attack-motion.js)
-    props: { range: 0.55, every: 6, dig: 1, follow: 4, warn: 2, speed: 0.22, radius: 0.1, dmg: 4, knock: 0.5, launch: 0.5, tumble: 0, daze: 4, bubble: 0, wide: 0.25, low: 0.06, pop: 2 },
+    props: { range: 0.55, every: 6, dig: 1, follow: 4, warn: 2, speed: 0.22, radius: 0.1, dmg: 4, knock: 0.5, launch: 0.5, tumble: 0, daze: 4, heaves: 0, bubble: 0, wide: 0.2, pop: 2 },
     make: (_, p) => ({
-      burrowRadius: p.radius,
-      init(e) { if (p.bubble) e.snapP = p; e.burrowCd = 1 + Math.random() * 2; e.burrowAt = new THREE.Vector3(); e.burrowK = 0; e.digK = 0; e.under = false; e.burstT = 0; },
+      burrowRadius: p.heaves ? 0 : p.radius,   // (0: no Warning)
+      init(e) { e.burrowCd = 1 + Math.random() * 2; e.burrowAt = new THREE.Vector3(); e.burrowK = 0; e.digK = 0; e.under = false; e.burstT = 0; },
       tick(e, c, en) {
         const live = c.slow > 0 ? 1 : 0;
         if (e.state === 'approach') {
@@ -766,12 +766,13 @@ export const ENEMY_WORDS = {
           if (!e.burrowLocked) en.burrowRumble(e.burrowBeats / p.follow, e);   // the hush: it cuts out
           e.burrowBeats += THREE.MathUtils.clamp(c.beat - e.beatSeen, 0, 0.5);   // a song handing over (the beat jumping) can't strand it down there
           e.beatSeen = c.beat;
-          if (!e.burrowLocked && e.burrowBeats >= p.follow) { e.burrowLocked = true; e.burrowAt.copy(e.pos); e.vel.set(0, 0, 0); en.burrowLock?.(e, p.radius); }
-          else if (e.burrowLocked && e.burrowBeats >= p.follow + p.warn / 2 && !e.burrowSwell) { e.burrowSwell = true; en.burrowSwell?.(e, p.radius, p.warn / 2 * c.spb); }   // the Warning's last half: the floor swells
+          if (!e.burrowLocked && e.burrowBeats >= p.follow) { e.burrowLocked = true; e.burrowAt.copy(e.pos); e.vel.set(0, 0, 0); e.burrowBeatN = -1; en.burrowLock?.(e, p.heaves ? 0 : p.radius); }
+          else if (e.burrowLocked && !p.heaves && e.burrowBeats >= p.follow + p.warn / 2 && !e.burrowSwell) { e.burrowSwell = true; en.burrowSwell?.(e, p.radius, p.warn / 2 * c.spb); }   // the Warning's last half: the floor swells
           else if (!e.burrowLocked && Math.floor(e.burrowBeats) > e.burrowBeatN) { e.burrowBeatN = Math.floor(e.burrowBeats); en.burrowHeave?.(e, e.burrowBeats / p.follow); }   // the mound heaves on each beat
           if (!e.burrowLocked) { c.dir.copy(c.flatDir); c.speed = p.speed; }     // the mound trails after you
           else {
             e.burrowK = THREE.MathUtils.clamp((e.burrowBeats - p.follow) / p.warn, 0, 1);
+            const n = Math.floor(e.burrowK * p.heaves); if (n < p.heaves && n > e.burrowBeatN) { e.burrowBeatN = n; en.burrowCount(e, n, p); }   // one, two, three
             if (e.burrowBeats >= p.follow + p.warn) { e.under = false; e.pos.copy(e.burrowAt); e.digK = 0; e.burrowK = 0; e.state = 'dazed'; e.stateT = p.daze * c.spb; e.burstT = 0; e.vel.set(0, 0, 0); en.burrowBurst(e, c, p); }
           }
         } else if (e.state === 'dazed') {
@@ -1071,9 +1072,9 @@ export const ENEMY_WORDS = {
   },
 
   prism: {
-    doc: 'Within `range` m every `every` s or so, stops, faces you and winds up for `windup` s (a ball of hot rainbow light grows between its forelegs), then lobs it in a slow arc (rising `peak` m over the straight line) at the floor under where you are, landing `beats` beats later; while it flies, a Warning circle and dome `radius` m round fill there. The ball spins as it goes: on every beat it fires a burst of bolts out every way, up, down and all round (`rows` rows between the two poles, `count` round its middle and fewer toward the poles; `speed` m/s, gone after `life` s or at the floor, a wall or furniture, `dmg` each; each burst turned half a gap from the last, so the gaps spiral). It lands as a Blast (`burst`) with a last burst. At most `most` balls fly at once. List it after on-beat so it throws on a beat. With `devil` it whips the sand up instead: a sand devil stands up before it and wanders toward you at `walk` m/s for those beats (the last one and a half it stands still), its circle filling under it as it goes; on every beat it throws `rows` rows of `count` chips of grit out all round, nearly level, each turn a little on from the last; then it goes, a Blast (`burst`) as wide as its circle.',
+    doc: 'Within `range` m every `every` s or so, stops, faces you and winds up for `windup` s (a ball of hot rainbow light grows between its forelegs), then lobs it in a slow arc (rising `peak` m over the straight line) at the floor under where you are, landing `beats` beats later; while it flies, a Warning circle and dome `radius` m round fill there. The ball spins as it goes: on every beat it fires a burst of bolts out every way, up, down and all round (`rows` rows between the two poles, `count` round its middle and fewer toward the poles; `speed` m/s, gone after `life` s or at the floor, a wall or furniture, `dmg` each; each burst turned half a gap from the last, so the gaps spiral). It lands as a Blast (`burst`) with a last burst. At most `most` balls fly at once. List it after on-beat so it throws on a beat.',
     phases: { windup: 'build', rest: 'fire' }, thrown: true,   // how its attack moves (src/attack-motion.js)
-    props: { range: 0.6, every: 6, windup: 0.6, beats: 4, peak: 0.18, radius: 0.12, count: 12, rows: 5, speed: 0.35, life: 1.2, dmg: 2, burst: 3, most: 3, rest: 0.6, devil: false, walk: 0.16 },
+    props: { range: 0.6, every: 6, windup: 0.6, beats: 4, peak: 0.18, radius: 0.12, count: 12, rows: 5, speed: 0.35, life: 1.2, dmg: 2, burst: 3, most: 3, rest: 0.6 },
     make: (_, p, where) => {
       if (!(Number.isInteger(p.beats) && p.beats >= 1)) throw new Error(`${where}: prism beats= must be a whole number of beats, 1 or more`);
       return {
@@ -1084,7 +1085,7 @@ export const ENEMY_WORDS = {
         if (e.firedT > 0) e.firedT -= c.dt;
         if (e.state === 'windup' && !live) { e.state = 'approach'; e.flyHeld = false; e.faceLock = false; e.prismCd = 1.5; }   // broken off
         if (e.state === 'approach') {
-          if (c.dist < p.range && e.prismCd <= 0 && live && !e.flyHeld && en.prismBalls.flying() + en.sandDevils.flying() < p.most && go(c)) { e.state = 'windup'; e.stateT = p.windup; e.flyHeld = true; e.faceLock = true; e.vel.set(0, 0, 0); en.prismWind(e, p.windup, p.devil); }
+          if (c.dist < p.range && e.prismCd <= 0 && live && !e.flyHeld && en.prismBalls.flying() < p.most && go(c)) { e.state = 'windup'; e.stateT = p.windup; e.flyHeld = true; e.faceLock = true; e.vel.set(0, 0, 0); en.prismWind(e, p.windup); }
         } else if (e.state === 'windup') {
           let d = Math.atan2(c.flatDir.x, c.flatDir.z) - e.root.rotation.y;   // turns to face you
           d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -1096,6 +1097,37 @@ export const ENEMY_WORDS = {
       },
       };
     },
+  },
+
+  'sand-devil': {
+    doc: 'Within `range` m every `every` s or so, stops, faces you and winds up for `windup` s, then whips a sand devil up out of the ground in front of it (at most `most` at once). For `wait` s it stands and leans the way it will go, turning with you until the last `lock` s; then it runs straight at `speed` m/s to `past` m beyond where you were. There it stops for `turn` s and leans toward its owner, who has flown round to have you between them, and runs back to it (a sixth faster), where it falls apart. Whatever it runs through within `radius` m, on the ground or up to its own height, takes `dmg`, once on the way out and once on the way back. Kill its owner and it falls apart at the turn. No Warning: the lean is the sign. List it after the flying word.',
+    phases: { windup: 'build', rest: 'fire' }, thrown: true,   // how its attack moves (src/attack-motion.js)
+    props: { range: 0.8, every: 5, windup: 0.6, wait: 0.9, lock: 0.3, speed: 0.72, past: 0.3, turn: 0.6, radius: 0.045, dmg: 3, most: 3, rest: 0.6 },
+    make: (_, p) => ({
+      init(e) { e.devilCd = 1 + Math.random() * 3; e.devil = null; },
+      tick(e, c, en) {
+        const live = c.slow > 0 ? 1 : 0;   // frozen or stunned: it stays put
+        e.devilCd -= c.dt;
+        if (e.firedT > 0) e.firedT -= c.dt;
+        if (e.state === 'windup' && !live) { e.state = 'approach'; e.flyHeld = false; e.faceLock = false; e.devilCd = 1.5; }   // broken off
+        if (e.state === 'approach') {
+          if (c.dist < p.range && e.devilCd <= 0 && live && !e.flyHeld && en.sandDevils.list.length < p.most && go(c)) { e.state = 'windup'; e.stateT = p.windup; e.flyHeld = true; e.faceLock = true; e.vel.set(0, 0, 0); en.devilWind(e, p.windup); }
+        } else if (e.state === 'windup') {
+          let d = Math.atan2(c.flatDir.x, c.flatDir.z) - e.root.rotation.y;   // turns to face you
+          d = Math.atan2(Math.sin(d), Math.cos(d));
+          e.root.rotation.y += d * (1 - Math.exp(-12 * c.dt));
+          if ((e.stateT -= c.dt) <= 0) { e.devil = en.whipDevil(e, c, p); e.state = 'rest'; e.stateT = p.rest; e.firedT = 0.3; }
+        } else if (e.state === 'rest') {
+          if ((e.stateT -= c.dt * live) <= 0) { e.state = 'call'; e.faceLock = false; }
+        } else if (e.state === 'call') {   // its devil is out: it flies round to have you between them, and waits for it
+          const D = e.devil; if (!D || D.done) { e.state = 'approach'; e.flyHeld = false; e.devil = null; e.devilCd = p.every; return; }
+          if (D.st === 'back') { e.vel.multiplyScalar(Math.exp(-6 * c.dt)); en.move(e, e.vel, c.dt * live); return; }
+          _away.set(c.pc.x - D.end.x, 0, c.pc.z - D.end.z); if (_away.lengthSq() < 1e-6) _away.copy(D.dir).negate();
+          const to = _spot.copy(c.pc).addScaledVector(_away.normalize(), 0.42).setY(c.pc.y + 0.24).sub(e.pos).multiplyScalar(4).clampLength(0, 0.55 * live);
+          e.vel.lerp(to, 1 - Math.exp(-6 * c.dt)); en.move(e, e.vel, c.dt * live);
+        }
+      },
+    }),
   },
 
   bite: {
@@ -1138,9 +1170,9 @@ export const ENEMY_WORDS = {
   },
 
   lob: {
-    doc: 'Within `range` m every `every` s or so, stops, turns its tail to you and lifts it for `windup` s (its lamp held lit), then lobs a glowing Shot from its tail in a slow, high arc (rising `peak` m over the straight line) that lands `flight` s later where you were when it threw; while it flies, a Warning circle and dome `radius` m round fill there. It lands as a Blast (`dmg`), then lies there as a glowing pool as big for `last` s, draining `drain` Health a second while you stand in it (jump it; overlapping pools add up; at most `most` at once, the oldest fades first). It rests `rest` s. Freezing or stunning it breaks the throw off. List it after the flying word. With `puffs` over 1 it faces you and spits that many from its mouth instead, in a row along the line to you, `gap` m apart, the middle one where you are (past you if you are closer than `gap`), each landing `apart` s after the one before: only one of a row can hurt you (each leaves its pool).',
+    doc: 'Within `range` m every `every` s or so, stops, turns its tail to you and lifts it for `windup` s (its lamp held lit), then lobs a glowing Shot from its tail in a slow, high arc (rising `peak` m over the straight line) that lands `flight` s later where you were when it threw; while it flies, a Warning circle and dome `radius` m round fill there. It lands as a Blast (`dmg`), then lies there as a glowing pool as big for `last` s, draining `drain` Health a second while you stand in it (jump it; overlapping pools add up; at most `most` at once, the oldest fades first). It rests `rest` s. Freezing or stunning it breaks the throw off. List it after the flying word.',
     phases: { windup: 'build', rest: 'fire' }, thrown: true,   // how its attack moves (src/attack-motion.js)
-    props: { puffs: 1, gap: 0.24, apart: 0.25, range: 0.6, every: 8, windup: 0.45, flight: 1.2, peak: 0.2, radius: 0.14, dmg: 2, drain: 1, last: 10, most: 12, rest: 0.6 },
+    props: { range: 0.6, every: 8, windup: 0.45, flight: 1.2, peak: 0.2, radius: 0.14, dmg: 2, drain: 1, last: 10, most: 12, rest: 0.6 },
     make: (_, p) => ({
       init(e) { e.lobCd = 1 + Math.random() * 3; },
       tick(e, c, en) {
@@ -1151,7 +1183,7 @@ export const ENEMY_WORDS = {
         if (e.state === 'approach') {
           if (c.dist < p.range && e.lobCd <= 0 && live && !e.flyHeld && go(c)) { e.state = 'windup'; e.stateT = p.windup; e.flyHeld = true; e.faceLock = true; e.vel.set(0, 0, 0); en.lobWind(e, p.windup); }
         } else if (e.state === 'windup') {
-          const s = p.puffs > 1 ? 1 : -1; let d = Math.atan2(s * c.flatDir.x, s * c.flatDir.z) - e.root.rotation.y;   // its tail to you (its mouth, with puffs)
+          let d = Math.atan2(-c.flatDir.x, -c.flatDir.z) - e.root.rotation.y;   // its tail to you
           d = Math.atan2(Math.sin(d), Math.cos(d));
           e.root.rotation.y += d * (1 - Math.exp(-12 * c.dt));
           if ((e.stateT -= c.dt) <= 0) { en.lob(e, c, p); e.state = 'rest'; e.stateT = p.rest; e.firedT = 0.3; }
@@ -1160,6 +1192,43 @@ export const ENEMY_WORDS = {
         }
       },
     }),
+  },
+
+  'light-string': {
+    doc: 'Within `range` m every `every` s or so, faces you and draws back to `before` m from you over `windup` s, its light swelling, then flies straight through where you were at `speed` m/s for `length` m, hanging `lights` lights evenly in the air behind it, `high` m over the ground. They hang for `hold` s after the last; then a spark runs down them the way it flew and each bursts in turn, `apart` s after the one before: a Blast `radius` m round where it hangs, `dmg`. One string can hurt you only once. No Warning: the lights are the sign. It rests `rest` s. A wall, or being frozen, stunned or killed, cuts the string short: what hangs there still goes off. List it after the flying word.',
+    phases: { windup: 'build', string: 'swing', rest: 'recoil' }, span: { string: (p) => p.length / p.speed },   // how its attack moves (src/attack-motion.js)
+    props: { range: 0.8, every: 4, windup: 0.5, before: 0.42, length: 0.84, speed: 0.76, lights: 8, high: 0.05, hold: 0.55, apart: 0.11, radius: 0.062, dmg: 3, rest: 0.6 },
+    make: (_, p, where) => {
+      if (!(Number.isInteger(p.lights) && p.lights >= 2)) throw new Error(`${where}: light-string lights= must be a whole number, 2 or more`);
+      return {
+      init(e) { e.stringCd = 1 + Math.random() * 3; e.stringDir = new THREE.Vector3(); },
+      tick(e, c, en) {
+        const live = c.slow > 0 ? 1 : 0;   // frozen or stunned: it stays put
+        e.stringCd -= c.dt;
+        if (e.state === 'windup' && !live) { e.state = 'approach'; e.flyHeld = false; e.faceLock = false; e.stringCd = 1.5; }   // broken off
+        if (e.state === 'approach') {
+          if (c.dist < p.range && e.stringCd <= 0 && live && !e.flyHeld && go(c)) { e.state = 'windup'; e.stateT = p.windup; e.flyHeld = true; e.faceLock = true; en.stringWind(e, p.windup); }
+        } else if (e.state === 'windup') {
+          let d = Math.atan2(c.flatDir.x, c.flatDir.z) - e.root.rotation.y;   // faces you
+          d = Math.atan2(Math.sin(d), Math.cos(d));
+          e.root.rotation.y += d * (1 - Math.exp(-12 * c.dt));
+          e.vel.lerp(_spot.copy(c.flatDir).multiplyScalar(Math.max(-0.7, Math.min(0.7, (c.flat - p.before) * 6))), 1 - Math.exp(-10 * c.dt));
+          en.move(e, e.vel, c.dt);
+          if ((e.stateT -= c.dt) <= 0) { e.state = 'string'; e.stringDir.copy(c.flatDir); e.stringLeft = p.length; e.stringN = 0; e.string = en.lightStrings.start(e, p); en.stringGo(e); }   // it goes where you are now, and doesn't turn again
+        } else if (e.state === 'string') {
+          const step = Math.min(e.stringLeft, p.speed * c.dt), y = en.landAt(e.pos.x, e.pos.z, e.pos.y);
+          e.vel.copy(e.stringDir).multiplyScalar(p.speed).setY(Math.max(-0.5, Math.min(0.5, (y + p.high + 0.12 - e.pos.y) * 5)));
+          const x = e.pos.x, z = e.pos.z; if (live) en.move(e, e.vel, step / p.speed);
+          e.stringLeft -= step;
+          if (e.stringN < p.lights && p.length - e.stringLeft >= (e.stringN + 0.5) * p.length / p.lights) { e.stringN++; en.lightStrings.hang(e.string, _spot.set(e.pos.x, y + p.high, e.pos.z)); }
+          if (!live || e.stringLeft <= 0 || Math.hypot(e.pos.x - x, e.pos.z - z) < step * 0.3) { e.state = 'rest'; e.stateT = p.rest; e.string = null; }   // done, or something is in its way
+        } else if (e.state === 'rest') {
+          e.vel.multiplyScalar(Math.exp(-4 * c.dt)); en.move(e, e.vel, c.dt * live);
+          if ((e.stateT -= c.dt * live) <= 0) { e.state = 'approach'; e.flyHeld = false; e.faceLock = false; e.stringCd = p.every; }
+        }
+      },
+      };
+    },
   },
 
   bleeds: {
@@ -1175,7 +1244,7 @@ export const ENEMY_WORDS = {
   },
 
   'on-beat': {
-    doc: 'Keeps time with the song: it pulses on every beat, and the attack words listed after it that wind up (leap, ball-charge, poke, whirlwind, swat, charge-shot, whip, dive, bite, lob, prism, burrow) only start on every `every`th beat (4: on the bar), so its attacks go off with the music.',
+    doc: 'Keeps time with the song: it pulses on every beat, and the attack words listed after it that wind up (leap, ball-charge, poke, whirlwind, swat, charge-shot, whip, dive, bite, lob, light-string, prism, sand-devil, burrow) only start on every `every`th beat (4: on the bar), so its attacks go off with the music.',
     props: { every: 1 },
     make: (_, p, where) => {
       if (!(Number.isInteger(p.every) && p.every >= 1)) throw new Error(`${where}: on-beat every= must be a whole number of beats, 1 or more`);

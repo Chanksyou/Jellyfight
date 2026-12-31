@@ -24,6 +24,7 @@ import { GlowPools } from './glow-pools.js';
 import { PrismBalls } from './prism-balls.js';
 import { SandDevils } from './sand-devils.js';
 import { SnapBubbles } from './snap-bubbles.js';
+import { LightStrings } from './light-strings.js';
 import { EnergyBalls } from './energy-ball.js';
 import { attackClock, beginFrame, newAttack, WORK } from './attack-motion.js';
 
@@ -360,8 +361,9 @@ export class Enemies {
     this.swatMarks = [];     // the Warning before a swat that has one (mark)
     this.gasBells = new GasBells(scene, fx, this.projectiles);   // diving bell spiders' bells in flight (the bell word)
     this.prismBalls = new PrismBalls(scene, fx, world);   // butterflies' prism balls in flight and the rings of bolts they fire (the prism word)
-    this.sandDevils = new SandDevils(scene, fx, world, this.prismBalls, (p, fallback) => this.floorBelow(p, fallback, 0.3, 0.08));   // lacewings' sand devils (prism, devil)
-    this.snapBubbles = new SnapBubbles(scene, fx, (p, fallback) => this.floorBelow(p, fallback, 0.6, 0.05));   // mantis shrimps' bubbles and their circles (burrow, bubble)
+    this.sandDevils = new SandDevils(scene, fx, world, (p, fallback) => this.floorBelow(p, fallback, 0.3, 0.08));   // lacewings' sand devils (the sand-devil word)
+    this.lightStrings = new LightStrings(scene, fx);   // sea fireflies' strings of lights (the light-string word)
+    this.snapBubbles = new SnapBubbles(scene, fx, (p, fallback) => this.floorBelow(p, fallback, 0.6, 0.05));   // mantis shrimps' bubbles (burrow, bubble)
     // a web ball: a fluffy white wad of silk with loose strands sticking out (the spider's spit)
     const wad = new THREE.IcosahedronGeometry(0.009, 2), wp = wad.attributes.position;
     for (let i = 0; i < wp.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(wp, i); v.multiplyScalar(0.8 + 0.4 * Math.abs(Math.sin(v.x * 900 + v.y * 1300 + v.z * 700))); wp.setXYZ(i, v.x, v.y, v.z); }
@@ -945,7 +947,7 @@ export class Enemies {
     this.missiles = [];
     for (const w of this.whirls || []) if (w.live) this.endWhirl(w);
     this.pull = null;
-    this.glowPools.clear(); this.sandDevils.clear(); this.snapBubbles.clear();
+    this.glowPools.clear(); this.sandDevils.clear(); this.snapBubbles.clear(); this.lightStrings.clear();
     this.gasBells.clear(); this.skipEggs.clear(); this.boilShots.clear();
     this.prismBalls.clear();
   }
@@ -1700,7 +1702,14 @@ export class Enemies {
     if (!this.fx.low()) this.fx.splat(e.pos, BURROW.crack, e.r * 1.8, 'scorch');
   }
   // it locks (the hush): cracks run out to the Warning's edge
-  burrowLock(e, radius) { sfx.burrowLock(); this.fx.splat(e.burrowAt, BURROW.crack, radius, 'scorch'); }
+  burrowLock(e, radius) { sfx.burrowLock(); if (radius) this.fx.splat(e.burrowAt, BURROW.crack, radius, 'scorch'); }
+  // a mantis shrimp's heap, heaving under you (heaves): one, two, three, each a heavier thump that throws the sand further, the last as far as the punch will reach
+  burrowCount(e, n, p) {
+    const at = e.burrowAt, k = (n + 1) / p.heaves, sand = LOOK.color('shrimp-sand', '#a08278');
+    sfx.shrimpHeave(k);
+    for (let i = 0; i < 2 + n; i++) { const a = e.phase + i * 2.4 + n; this.fx.puff(S.spot.set(at.x + Math.cos(a) * e.r * k, at.y + 0.012, at.z + Math.sin(a) * e.r * k), sand, e.r * (0.8 + 0.5 * k), 0.4, 0.5); }
+    this.fx.burst(S.spot.copy(at).setY(at.y + e.r * (0.6 + k)), BURROW.floor, this.fx.low() ? 4 : 5 + 4 * n, 0.004, p.radius * 3.2 * k, at.y);
+  }
   // the swell: pebbles hop inside the circle (not on Low)
   burrowSwell(e, radius, secs) {
     sfx.burrowSwell(secs);
@@ -1714,7 +1723,7 @@ export class Enemies {
     if (p.bubble) this.snapBubbles.stand(e, p, p.bubble * c.spb);
     sfx[e.sounds?.burrowBurst || 'burrowBurst']();
     this.fx.impact(S.o.set(at.x, at.y + 0.015, at.z).clone(), col, radius * 0.45, 16);
-    this.fx.ring(S.spot.set(at.x, at.y + 0.003, at.z), col, radius * 1.05, 0.4);
+    if (!p.heaves) this.fx.ring(S.spot.set(at.x, at.y + 0.003, at.z), col, radius * 1.05, 0.4);
     this.fx.puff(S.spot.set(at.x, at.y + 0.015, at.z), 0xb8a890, radius * 0.9, 0.5);
     const n = this.fx.low() ? BURROW.chunks >> 1 : BURROW.chunks;
     this.fx.burst(at.clone().setY(at.y + 0.01), BURROW.floor, n, 0.006, 0.7, at.y);   // a ring of floor chunks thrown out
@@ -1745,6 +1754,7 @@ export class Enemies {
       }
       if (e.dead || !e.under || !e.burrowLocked) continue;
       const w = e.T.words.find((x) => x.burrowRadius);
+      if (!w) continue;   // (it heaves instead: burrowCount)
       let M = this.burrowMarks[n];
       if (!M) {
         const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new TeleMaterial(hostile('cicada'), 'circle'));
@@ -1779,19 +1789,16 @@ export class Enemies {
   lobWind(e, dur) { sfx.glowWind(dur); }
   // the throw: from the tip of its lamp (behind it), at the floor under where you are now
   lob(e, c, p) {
-    if (p.puffs > 1) return this.seaPuffs(e, c, p);
     const k = e.mesh.scale.x, a = e.root.rotation.y, floor = this.floorBelow(c.foot, c.foot.y);
     const from = S.spot.set(e.pos.x - Math.sin(a) * k * 1.5, e.pos.y + k * 0.3, e.pos.z - Math.cos(a) * k * 1.5);
     this.glowPools.throw(from, S.away.set(c.foot.x, floor, c.foot.z), p, e.id, e.type);
     this.shotRecoil(e, c.foot.x - from.x, c.foot.z - from.z, 1.15, 0.55);
   }
-  // a sea firefly's: out of its mouth, a row of them along the line to you, the middle one where you are, landing one after another. On open hills it looks down from the hill, so none lands inside one
-  seaPuffs(e, c, p) {
-    const k = e.mesh.scale.x, a = e.root.rotation.y, dx = c.foot.x - e.pos.x, dz = c.foot.z - e.pos.z, far = Math.hypot(dx, dz) || 1, near = Math.max(0, far - p.gap * (p.puffs - 1) / 2), row = { hit: false, n: 0, down: 0 };
-    const from = S.away.set(e.pos.x + Math.sin(a) * k * 1.2, e.pos.y + k * 0.1, e.pos.z + Math.cos(a) * k * 1.2);
-    for (let i = 0; i < p.puffs; i++) { const d = near + i * p.gap, at = S.want.set(e.pos.x + dx / far * d, c.foot.y, e.pos.z + dz / far * d); if (this.crawl) at.y = Math.max(at.y, this.crawl.land(at.x, at.z)); at.y = this.floorBelow(at, at.y, 3, 0.15); this.glowPools.throw(from, at, p, e.id, e.type, row, i * p.apart); }
-    this.shotRecoil(e, dx, dz, 1.15, 0.55);
-  }
+  // ---------------------------------------------------------------- the sea firefly (light-string)
+  stringWind(e, dur) { sfx.glowWind(dur); }
+  stringGo(e) { sfx.seaDart(); this.fx.impact(this.center(e, S.spot), hostile(e.type), 0.014, 6); }
+  // the ground at (x, z), looked for from the hill there on open hills (y: from there indoors)
+  landAt(x, z, y) { const at = S.spot.set(x, this.crawl ? this.crawl.land(x, z) : y, z); return this.floorBelow(at, at.y, 3, 0.15); }
   // ---------------------------------------------------------------- the diving bell spider (bell)
   bellWind(e, dur) { sfx.bellWind(dur); }
   // the throw: off its back, at the floor under `at`
@@ -1877,18 +1884,21 @@ export class Enemies {
     for (let i = n; i < this.cageMarks.length; i++) this.cageMarks[i].floor.visible = this.cageMarks[i].vol.visible = false;
   }
   // ---------------------------------------------------------------- the butterfly (prism)
-  prismWind(e, dur, devil = false) { if (devil) sfx.devilWind(dur); else sfx.prismWind(dur); }
+  prismWind(e, dur) { sfx.prismWind(dur); }
   // the fling: from between its forelegs, at the floor under where you are now
   prism(e, c, p) {
     const k = e.mesh.scale.x, a = e.root.rotation.y, floor = this.floorBelow(c.foot, c.foot.y);
-    if (p.devil) {   // a lacewing's: where its streamers struck, on the ground a little before it
-      const at = S.away.set(e.pos.x + Math.sin(a) * k * 2.2, e.pos.y, e.pos.z + Math.cos(a) * k * 2.2); at.y = this.floorBelow(at, floor, 0.9, 0.1);
-      this.sandDevils.throw(at, c.foot, p, e.id, e.type, this.beat ?? this.now * 2);
-      return this.shotRecoil(e, c.foot.x - at.x, c.foot.z - at.z, 1.2, 0.6);
-    }
     const from = S.spot.set(e.pos.x + Math.sin(a) * k * 0.75, e.pos.y - k * 0.2, e.pos.z + Math.cos(a) * k * 0.75);
     this.prismBalls.throw(from, S.away.set(c.foot.x, floor, c.foot.z), p, e.id, e.type, this.beat ?? this.now * 2);
     this.shotRecoil(e, c.foot.x - from.x, c.foot.z - from.z, 1.2, 0.6);
+  }
+  // ---------------------------------------------------------------- the ribbon-winged lacewing (sand-devil)
+  devilWind(e, dur) { sfx.devilWind(dur); }
+  // where its streamers struck, on the ground a little before it
+  whipDevil(e, c, p) {
+    const k = e.mesh.scale.x, a = e.root.rotation.y, at = S.away.set(e.pos.x + Math.sin(a) * k * 2.2, 0, e.pos.z + Math.cos(a) * k * 2.2); at.y = this.landAt(at.x, at.z, e.pos.y);
+    this.shotRecoil(e, c.foot.x - at.x, c.foot.z - at.z, 1.2, 0.6);
+    return this.sandDevils.throw(at, c.foot, e, p);
   }
   // a mosquito's bite (the bite word): it draws back with its whine climbing, darts in with a zip, and
   // its bite pricks where its mouth meets you (enemies.js landed then answers if the hit got through)
@@ -2322,9 +2332,10 @@ export class Enemies {
     this.gasBells.update(dt, player, t);
     this.skipEggs.update(dt, player, t);
     this.boilShots.update(dt, player, t, this.list, this.boilTail);
-    this.sandDevils.update(dt, player, this.beat ?? t * 2);
+    this.sandDevils.update(dt, player);
+    this.lightStrings.update(dt, player);
     this.prismBalls.update(dt, player, this.beat ?? t * 2);
-    this.snapBubbles.update(dt, player, t, this.list);
+    this.snapBubbles.update(dt, player, t);
     this.drawSparkBalls();
     this.drawLeaps(t);
     this.drawPokes(t);

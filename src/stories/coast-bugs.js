@@ -1,10 +1,11 @@
 // Stories: the Morrowstrand's own bugs (src/coast-bugs.js, content/worlds/wild.kdl bug … in="coast"), played on coast number 7. Shared helpers are in ./kit.js. After the other coast stories
 // in src/stories.js: coast/the-scenery-sits-back-from-a-fight compares pictures, and passes only while no fight has been stepped on its page before it.
-import { G, V, fresh, ok, record, step, story, stub, tp } from './kit.js';
+import { G, V, fresh, ok, record, spy, step, story, stub, tp } from './kit.js';
 import { PLAYER } from '../events.js';
 import { compileEnemies } from '../content.js';
 import { parse } from '../kdl.js';
 import { LOOK } from '../look.js';
+import { sfx } from '../sfx.js';
 
 const coast = () => G().APT.jungle;
 // a dry, nearly level spot with nothing standing near, the same every time
@@ -51,99 +52,98 @@ story('coast/its-own-bugs', {
   },
 });
 
-// a sea firefly spits at you standing still; act(s since the spit) may move you
-function row(act = null) {
-  const e = meet('firefly', 0.42, 0, 0.12, { lobCd: 0.3 }), { enemies, player } = G(), K = enemies.glowPools, log = record('damage_taken'), at = player.position.clone();
-  const seen = { marks: 0, spots: [], face: 0, order: true, flew: 0, downs: [] }; let was = 0;
+// every Warning there is that these three could show, on the ground or in the air
+const warnings = () => { let n = 0; G().APT.scene.traverseVisible((o) => { if (/^(TeleMaterial|VolumeMaterial)$/.test(o.material?.constructor.name)) n++; }); return n; };
+
+// a sea firefly strings its lights through you; act(s since the first hung, where you were) may move you
+function strung(act = null) {
+  const e = meet('firefly', 0.42, 0, 0.12, { stringCd: 0.3 }), { enemies, player } = G(), K = enemies.lightStrings, log = record('damage_taken'), at = player.position.clone();
+  const seen = { lights: 0, near: 9, pops: [], order: true, warned: 0 }; let t = -1, down = 0;
   step(60 * 9, () => {
-    if (e.state === 'windup') seen.face = Math.cos(e.root.rotation.y - Math.atan2(player.position.x - e.pos.x, player.position.z - e.pos.z));
-    const n = K.lobs.length;
-    if (n) { e.lobCd = 99; act?.(seen.flew, at); seen.flew += 1 / 60; if (!seen.marks) { seen.marks = K.marks.filter((m) => m.busy).length; seen.spots = K.lobs.map((l) => +flat(l.to, at).toFixed(3)); } const p = K.lobs.map((l) => l.mark.floor.material.progress); seen.order &&= p.every((x, i) => !i || x < p[i - 1]); }
-    if (n < was) seen.downs.push(+seen.flew.toFixed(2)); was = n;
-    return seen.flew > 0 && !n;
+    const s = K.list[0]; if (!s?.lights.length) return t >= 0;
+    if (t < 0) t = 0; else t += 1 / 60;
+    e.stringCd = 99; act?.(t, at); seen.lights = Math.max(seen.lights, s.lights.length); seen.warned = Math.max(seen.warned, warnings());
+    seen.near = Math.min(seen.near, ...s.lights.map((l) => Math.hypot(l.at.x - at.x, l.at.z - at.z)));
+    const n = s.lights.filter((l) => l.done).length; if (n > down) {   // (the last goes, and the string with it)
+      seen.pops.push(+t.toFixed(2)); seen.order &&= s.lights.every((l, i) => l.done === i < n); down = n;
+    }
   });
   step(3);
-  return { ...seen, hits: took(log, 'firefly'), pools: K.pools.length, busy: K.marks.filter((m) => m.busy).length };
+  return { ...seen, hits: took(log, 'firefly'), pools: enemies.glowPools.pools.length, left: G().run.fx.orbs.filter((o) => o.alive).length };
 }
-story('coast/a-sea-firefly-spits-a-row', {
-  about: 'A Sea firefly turns to you and spits three glowing puffs in a row, the middle one where you are. Each has its circle, and they burst one after another, each leaving a burning pool. Stand there and it hurts you once, for 3; swim across the row and it misses.',
+story('coast/a-sea-firefly-hangs-a-string-of-lights', {
+  about: 'A Sea firefly flies straight through where you are, hanging eight lights in the air behind it, then a spark runs down them and each bursts in turn. Stand there and one hurts you, once, for 3; swim off the line and none does. The first bursts over a second after it is hung, no Warning is drawn, and nothing stays behind.',
   coast: true,
   setup() { meet('firefly', 0.42, 0, 0.12); },
   play() {
-    const hit = row(), miss = row((s, at) => stand(at.x, at.z + Math.min(0.4, s * 0.35)));
-    return ok(hit.hits.join() === '3' && !miss.hits.length && [hit, miss].every((x) => x.face > 0.9 && x.marks === 3 && x.spots[1] < 0.03 && x.order && x.downs.length === 3 && x.pools === 3 && !x.busy), { hit, miss });
+    const hit = strung(), miss = strung((t, at) => stand(at.x, at.z + Math.min(0.3, t * 0.42)));
+    return ok(hit.hits.join() === '3' && !miss.hits.length && [hit, miss].every((x) => x.lights === 8 && x.pops.length === 7 && x.pops[0] > 1 && x.order && x.near < 0.07 && !x.warned && !x.pools && !x.left), { hit, miss });
   },
 });
 
-// a lacewing whips up a sand devil; act(devil) may move you each frame
-function devil(act = null, prep = null) {
-  const e = meet('butterfly', 0.5, 0, 0.16, { prismCd: 0.3 }), { enemies, player } = G(), D = enemies.sandDevils, B = enemies.prismBalls, log = record('damage_taken');
-  const seen = { walked: 0, far: 0, rings: 0, near: 9, stood: 0, off: 0, filled: 0, life: 0, level: 0 }; let from = null, was = null, last = 0, live = null;
-  prep?.(e);
-  step(60 * 9, () => {
-    const d = D.list[0];
-    if (d) {
-      e.prismCd = 99; live = d; from ||= d.at.clone(); if (was) { const s = flat(d.at, was); seen.walked += s; if (d.mark.floor.material.progress > 0.78) seen.stood = Math.max(seen.stood, s); }
-      was = d.at.clone(); seen.life += 1 / 60; seen.near = Math.min(seen.near, flat(d.at, player.position)); seen.filled = Math.max(seen.filled, d.mark.floor.material.progress);
-      seen.off = Math.max(seen.off, flat(d.mark.floor.position, d.at), Math.abs(d.at.y - coast().land.at(d.at.x, d.at.z)));
-      if (d.ring > last) { last = d.ring; seen.rings++; for (const b of B.bolts) seen.level = Math.max(seen.level, Math.abs(b.v.y) / b.v.length()); }
-      act?.(d, seen);
-    }
-    return seen.life > 0 && !d;
+// a lacewing sends its sand devil out; act(devil, e) may move you each frame
+function devil(act = null) {
+  const e = meet('butterfly', 0.45, 0, 0.16, { devilCd: 0.3 }), { enemies, player } = G(), K = enemies.sandDevils, log = record('damage_taken');
+  const seen = { ways: [], lean: 9, told: [], off: 0, home: 9, warned: 0, tall: 0 }; let was = '', up = 0, last = null;
+  step(60 * 12, () => {
+    const d = K.list[0]; if (!d) return !!was;
+    e.devilCd = 99; last = d; act?.(d, e); seen.warned = Math.max(seen.warned, warnings()); seen.tall = Math.max(seen.tall, d.tall);
+    seen.off = Math.max(seen.off, Math.abs(d.at.y - coast().land.at(d.at.x, d.at.z)));
+    if (d.st !== was) { was = d.st; seen.ways.push(was); if (was === 'out' || was === 'back') { seen.told.push(+up.toFixed(2)); seen.lean = Math.min(seen.lean, d.lean.x * d.dir.x + d.lean.y * d.dir.z); } up = 0; } else up += 1 / 60;
   });
-  if (from && was) seen.far = flat(from, was); const grit = B.bolts.length; const hits = took(log, 'butterfly'); step(60 * 3);
-  return { ...seen, grit, hits, left: B.bolts.length, busy: B.marks.filter((m) => m.busy).length, spare: D.spare.length, pace: seen.walked / Math.max(0.01, seen.life) };
+  if (last && !e.dead) seen.home = flat(last.at, e.pos);
+  const r = { ...seen, hits: took(log, 'butterfly') }; step(60 * 2); return { ...r, state: e.state, spare: K.spare.length };
 }
-story('coast/a-lacewings-sand-devil', {
-  about: "A Ribbon-winged lacewing whips up a sand devil. It wanders toward you over the ground with its circle under it, throws a turn of nearly level grit on every beat, 1 damage a chip, stands still, and goes in a Blast for 3 as wide as its circle. Be away from it and the Blast misses.",
+story('coast/a-lacewings-sand-devil-comes-home', {
+  about: "A Ribbon-winged lacewing whips up a sand devil that leans the way it will go, runs out through where you were, leans back toward its owner and runs home to it. It hurts for 3 each way if you are in it. Stand beside its line both times and it misses. No Warning is drawn. Kill the lacewing and its devil falls apart at the turn.",
   coast: true,
-  setup() { meet('butterfly', 0.5, 0, 0.16); },
+  setup() { meet('butterfly', 0.45, 0, 0.16); },
   play() {
-    let put = false;
-    const caught = devil((d, seen) => { if (!put && seen.filled > 0.985) { put = true; G().enemies.prismBalls.bolts.forEach((b) => (b.t = 0)); stand(d.at.x + 0.05, d.at.z); G().player.invuln = 0; } });
-    const away = devil((d) => stand(d.at.x - 0.55, d.at.z));
-    return ok(caught.hits.includes(3) && caught.hits.every((h) => h === 1 || h === 3) && !away.hits.includes(3) && [caught, away].every((x) => x.rings >= 5 && x.walked > 0.12 && x.pace < 0.2 && x.stood < 0.0008 && x.off < 0.02 && x.level < 0.4 && x.grit >= 12 && !x.left && !x.busy), { caught, away });
+    const { enemies, player } = G(), caught = devil((d) => { player.invuln = 0; });
+    const aside = (d) => { const l = d.st === 'up' ? d.t > 0.65 : true; if (!l) return; const P = player.position, off = (P.x - d.at.x) * -d.dir.z + (P.z - d.at.z) * d.dir.x; if (Math.abs(off) < 0.16) stand(P.x - d.dir.z * 0.007 * (off < 0 ? -1 : 1), P.z + d.dir.x * 0.007 * (off < 0 ? -1 : 1)); };   // (0.42 m/s: a new jelly's swim)
+    const away = devil(aside), orphan = devil((d, e) => { if (d.st === 'out' && !e.dead) enemies.kill(e); });
+    return ok(caught.hits.join() === '3,3' && !away.hits.length && orphan.ways.join() === 'up,out,turn' && [caught, away].every((x) => x.ways.join() === 'up,out,turn,back' && x.told[0] > 0.8 && x.told[1] > 0.5 && x.lean > 0.4 && x.home < 0.2 && x.off < 0.02 && x.tall === 1 && !x.warned && x.state === 'approach'), { caught, away, orphan });
   },
 });
 
 // a mantis shrimp beside you digs in; act(phase, e, s in that phase) may move you: 'locked', then 'bubble'
 function punch(act = null) {
-  const e = meet('cicada', 0.3, 0, 0.02, { burrowCd: 0 }), { enemies } = G(), K = enemies.snapBubbles, log = record('damage_taken'), seen = { early: 0, wide: 0, inner: 0, ends: 0, stands: 0, dazed: 0, back: 9 }; let ph = '', t = 0;
+  const e = meet('cicada', 0.3, 0, 0.02, { burrowCd: 0 }), { enemies } = G(), K = enemies.snapBubbles, log = record('damage_taken'), thumps = spy(sfx, 'shrimpHeave'), seen = { locked: 0, tops: [], stands: 0, wide: 0, warned: 0, dazed: 0 }; let ph = '', t = 0, top = 0, n = 0;
+  const mound = e.root.getObjectByName('mound');
   step(60 * 14, () => {
     const now = e.under && e.burrowLocked ? 'locked' : K.list.length ? 'bubble' : ph ? 'after' : '';
     if (now !== ph) { ph = now; t = 0; } else t += 1 / 60;
-    if (ph === 'locked') { const M = e.snapMark, I = enemies.burrowMarks.find((m) => m.floor.visible); if (M && I) { seen.early += 1 / 60; seen.wide = M.floor.scale.x; seen.inner = I.floor.scale.x; seen.back = Math.min(seen.back, I.floor.material.progress - M.floor.material.progress + 0.001); } }
-    if (ph === 'bubble') { seen.stands += 1 / 60; seen.ends = K.list[0].mark.floor.material.progress; }
+    if (ph) seen.warned = Math.max(seen.warned, warnings());
+    if (ph === 'locked') { seen.locked += 1 / 60; if (thumps.length !== n) { n = thumps.length; top = 0; seen.tops.push(0); } top = Math.max(top, mound.scale.y); if (n) seen.tops[n - 1] = +top.toFixed(2); }
+    if (ph === 'bubble') { seen.stands += 1 / 60; seen.wide = Math.max(seen.wide, K.list[0].m.scale.x); }
     if (e.state === 'dazed') { seen.dazed += 1 / 60; e.burrowCd = 99; }
     if (ph) act?.(ph, e, t);
     return ph === 'after' && e.state === 'approach';
   });
-  return { ...seen, hits: took(log, 'cicada').filter((d) => d > 1), left: K.list.length, busy: K.marks.filter((m) => m.busy).length };
+  return { ...seen, hits: took(log, 'cicada').filter((d) => d > 1), left: K.list.length };
 }
-story('coast/a-mantis-shrimp-punches-twice', {
-  about: 'A Mantis shrimp digs in and comes after you under the sand, then locks: a small circle and a big one round it fill. It bursts out punching for 3 in the small one, and a beat later the bubble it leaves pops for 2 on the ground in the big one. Jump and the wave goes under you; outside both, nothing hits. Then it is dazed.',
+story('coast/a-mantis-shrimp-counts-to-four', {
+  about: 'A Mantis shrimp digs in and comes after you under the sand, then stops: its heap heaves three times, each higher, and on the fourth beat it bursts out punching for 3. The bubble it leaves swells until it is as wide as it hurts, and two beats after the punch it snaps for 2. Out of both, nothing hits. No Warning is drawn. Then it is dazed.',
   coast: true,
   setup() { meet('cicada', 0.3, 0, 0.02); },
   play() {
-    const at = (dx, up = 0) => (ph, e) => stand(e.burrowAt.x + dx, e.burrowAt.z, up);
-    const both = punch((ph, e, s) => { if (ph === 'locked' || ph === 'bubble' && s > 0.3) { at(ph === 'locked' ? 0.05 : 0.2)(ph, e); G().player.invuln = 0; } });
-    const second = punch((ph, e) => ph !== 'after' && at(0.22)(ph, e)), jumped = punch((ph, e) => ph !== 'after' && at(0.22, ph === 'bubble' ? 0.1 : 0)(ph, e)), clear = punch((ph, e) => ph !== 'after' && at(0.42)(ph, e));
-    return ok(both.hits.join() === '3,2' && second.hits.join() === '2' && !jumped.hits.length && !clear.hits.length
-      && [both, second, jumped, clear].every((x) => x.early > 0.7 && x.wide > x.inner + 0.08 && x.back > 0 && x.stands > 0.35 && x.ends > 0.9 && x.dazed > 1.4 && !x.left && !x.busy), { both, second, jumped, clear });
+    const at = (dx) => (ph, e) => { if (ph !== 'after') { stand(e.burrowAt.x + dx, e.burrowAt.z); G().player.invuln = 0; } };
+    const both = punch(at(0.08)), second = punch(at(0.2)), clear = punch(at(0.27));
+    return ok(both.hits.join() === '3,2' && second.hits.join() === '2' && !clear.hits.length
+      && [both, second, clear].every((x) => x.locked > 1.2 && x.tops.length === 3 && x.tops[1] > x.tops[0] * 1.2 && x.tops[2] > x.tops[1] * 1.2 && x.stands > 0.85 && Math.abs(x.wide - 0.2) < 0.005 && x.dazed > 1.4 && !x.warned && !x.left), { both, second, clear });
   },
 });
-story('coast/a-warning-goes-with-the-bug', {
-  about: "Clear the coast while a Mantis shrimp is locked in the sand, a sand devil is walking and puffs are in the air, and none of their Warnings, nor the devil or the bubble, is left behind.",
+story('coast/an-attack-goes-with-the-bugs', {
+  about: "Clear the coast while a Mantis shrimp's bubble stands, a sand devil runs and a string of lights hangs, and none of them is left behind.",
   coast: true,
   setup() { meet('cicada', 0.3, 0, 0.02); },
   play() {
-    const { enemies } = G(), out = {};
-    const busy = () => enemies.snapBubbles.marks.concat(enemies.prismBalls.marks, enemies.glowPools.marks).filter((m) => m.busy).length;
-    for (const [id, up, cd, when] of [['cicada', 0.02, 'burrowCd', () => enemies.snapBubbles.marks.some((m) => m.busy)], ['cicada', 0.02, 'burrowCd', () => enemies.snapBubbles.list.length], ['butterfly', 0.16, 'prismCd', () => enemies.sandDevils.list.length], ['firefly', 0.12, 'lobCd', () => enemies.glowPools.lobs.length]]) {
-      meet(id, 0.35, 0, up, { [cd]: 0 }); step(60 * 12, () => !!when()); const was = busy(); enemies.clear(); step(2);
-      out[id + (out[id] ? '2' : '')] = { was, now: busy(), left: enemies.snapBubbles.list.length + enemies.sandDevils.list.length + enemies.glowPools.lobs.length };
+    const { enemies, run } = G(), out = {}, K = { cicada: enemies.snapBubbles, butterfly: enemies.sandDevils, firefly: enemies.lightStrings };
+    for (const [id, up, cd] of [['cicada', 0.02, 'burrowCd'], ['butterfly', 0.16, 'devilCd'], ['firefly', 0.12, 'stringCd']]) {
+      meet(id, 0.35, 0, up, { [cd]: 0 }); step(60 * 12, () => K[id].list.length && (id !== 'firefly' || K[id].list[0].lights.length > 3)); const was = K[id].list.length; enemies.clear(); step(2);
+      out[id] = { was, left: K[id].list.length + run.fx.orbs.filter((o) => o.alive).length };
     }
-    return ok(Object.values(out).every((x) => x.was > 0 && !x.now && !x.left), out);
+    return ok(Object.values(out).every((x) => x.was > 0 && !x.left), out);
   },
 });
 
@@ -153,7 +153,7 @@ story('coast/its-bugs-build-no-shaders', {
   setup() { meet('cicada', 0.3, 0, 0.02); },
   play() {
     const { APT, GAME, enemies } = G(), P = APT.renderer.info.programs, out = {}, seen = {};
-    const looks = { firefly: [0.12, 'lobCd', () => enemies.glowPools.pools.length], butterfly: [0.16, 'prismCd', () => enemies.prismBalls.bolts.length], cicada: [0.02, 'burrowCd', () => enemies.snapBubbles.list.length] };
+    const looks = { firefly: [0.12, 'stringCd', () => enemies.lightStrings.list[0]?.fuse > 0.8], butterfly: [0.16, 'devilCd', () => enemies.sandDevils.list[0]?.st === 'back'], cicada: [0.02, 'burrowCd', () => enemies.snapBubbles.list.length] };
     for (const [id, [up, cd, done]] of Object.entries(looks)) {
       meet(id, 0.42, 0, up, { [cd]: 0.1 }); GAME.render(); const had = new Set(P);
       seen[id] = false; for (let i = 0; i < 90 && !seen[id]; i++) { step(8); GAME.render(); seen[id] = !!done(); }
@@ -161,20 +161,5 @@ story('coast/its-bugs-build-no-shaders', {
     }
     enemies.clear(); GAME.render();
     return ok(Object.values(seen).every(Boolean) && Object.values(out).every((x) => !x.length), { seen, out });
-  },
-});
-story('coast/a-bubble-hits-where-its-circle-lies', {
-  about: 'On a steep dune a Mantis shrimp\'s wave ends where its circle does: ground more than 10 cm above or below its middle has neither.',
-  coast: true,
-  setup() { meet('cicada', 0.3, 0, 0.02); },
-  play() {
-    meet('cicada', 0.5, 0.5, 0.02); const K = G().enemies.snapBubbles, L = coast().land, P = G().player, p = { wide: 0.26, low: 0.06 }, n = { in: 0, out: 0 }, bad = [], M = K.mark(), cut = M.floor.material.uniforms.uCut.value; K.unmark(M);
-    for (let x = -2.4; x <= 2.4; x += 0.2) for (let z = -2.4; z <= 2.4; z += 0.2) for (let a = 0; a < 6; a++) {
-      if (!a) G().world.focus(V(x, L.at(x, z), z), 0.6);
-      const at = V(x, L.at(x, z), z), q = V(x + Math.cos(a) * 0.2, 0, z + Math.sin(a) * 0.2), y = L.at(q.x, q.z), off = Math.abs(y - at.y); if (Math.abs(off - cut) < 0.01) continue;
-      P.position.set(q.x, y + 0.002, q.z); if (Math.abs(K.ground(P.position, y) - y) > 0.004) continue;   // (on a rock)
-      const hit = K.caught(at, p, { position: P.position, radius: P.cfg.radius }); n[off < cut ? 'in' : 'out']++; if (hit !== off < cut) bad.push([x, z, a, off]);
-    }
-    return ok(!bad.length && n.in > 200 && n.out > 20, { n, cut, bad: bad.slice(0, 5) });
   },
 });
