@@ -1,7 +1,8 @@
 // Packs the new world's Treasure drawings (assets/ui/wild/<id>.svg, one per Treasure) into the paired icon
 // sheets assets/ui/wild-full.webp (136 px cells) and wild-hud.webp (74 px), in the order of the 'wild'
 // sheet in src/icons.js. To change one icon: edit its SVG, then run this. A new Treasure: add its SVG and its
-// key to that list (cells are row-major, 12 a row).
+// key to that list (cells are row-major, 12 a row; a new row also needs .ui-art--wild's
+// background-size in src/ui-kit.css, 100% per column and row).
 // Needs the tools' dev dependencies: cd tools && npm install && npx playwright install chromium
 import { chromium } from 'playwright';
 import fs from 'fs';

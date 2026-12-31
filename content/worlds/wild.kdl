@@ -280,13 +280,13 @@ upgrade "slamDunk" name="Cliff Slam" icon="🗻" {
     swap "into furniture" "into a rock or tree"
 }
 upgrade "backboard" name="Canyon Echo" icon="🏜️" {
-    swap "the wall behind" "the ground, rock or tree behind"
+    swap "go on to the wall behind and bounce off it at" "bounce off the ground, rock or tree behind at"
 }
 upgrade "mirrorGlitter" {
     swap "reaches a wall goes off once more, off the wall" "reaches a rock or tree goes off once more, off it"
 }
 upgrade "treasureMap" {
-    swap "in the room" "in the land"
+    swap " in the room" ""
 }
 jelly "wind" {
     swap "shoved into furniture" "shoved into rocks or trees"

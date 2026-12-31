@@ -1241,7 +1241,7 @@ story('vocabulary/no-retired-words', {
 // The new world's Treasure names (content/worlds/wild.kdl) are whole and clean, and the game as shipped never reads them.
 // The new world's own pictures (assets/ui/wild/, tools/wild-icons.mjs): one for every Treasure it names or keeps.
 story('vocabulary/world-icons', {
-  about: 'Every Treasure the new world names or keeps, and every Attack upgrade it names, has its own drawing in assets/ui/wild and a cell on the wild icon sheets; the shipped game still shows the apartment\'s pictures.',
+  about: 'Every Treasure the new world names or keeps, and every Attack upgrade it names, has its own drawing in assets/ui/wild and a cell on the wild icon sheets, which the CSS cuts at the right size; the shipped game still shows the apartment\'s pictures.',
   setup() {},
   async play() {
     const file = 'content/worlds/wild.kdl', world = compileWorld(parse(await (await fetch(`/${file}`)).text(), file), TREASURES, file), bad = [];
@@ -1252,6 +1252,13 @@ story('vocabulary/world-icons', {
       if (!svg.ok || !(await svg.text()).includes('viewBox="0 0 512 512"')) bad.push(`${id}: no drawing`);
     }
     const sheets = await Promise.all(['full', 'hud'].map((n) => fetch(`/assets/ui/wild-${n}.webp`).then((r) => r.ok)));
+    // the CSS cuts the sheet into the cells it was packed in (136 px, 74 px small), or every icon is squashed
+    for (const [small, name, cell] of [[false, 'full', 136], [true, 'hud', 74]]) {
+      const img = new Image(); img.src = `/assets/ui/wild-${name}.webp`; await img.decode();
+      const el = document.createElement('i'); el.className = `ui-art ui-art--wild${small ? ' ui-art--small' : ''}`; document.body.append(el);
+      const size = getComputedStyle(el).backgroundSize, want = `${img.naturalWidth / cell * 100}% ${img.naturalHeight / cell * 100}%`; el.remove();
+      if (size !== want) bad.push(`wild-${name}: background-size ${size}, the sheet needs ${want} (src/ui-kit.css)`);
+    }
     if (sheets.includes(false)) bad.push('a wild sheet is missing (node tools/wild-icons.mjs)');
     if (!CONTENT.world && !art('treasures', 'legoBrick', '?').includes('ui-art--discoveries')) bad.push('the shipped game lost the apartment picture');
     return ok(!bad.length, bad.slice(0, 6).join('; ') || 'all drawn');
