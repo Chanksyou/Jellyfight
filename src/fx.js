@@ -18,6 +18,7 @@ import { corruption, GlowPoints, TeleMaterial, VolumeMaterial, volumeGeometry, s
 const WHITE = new THREE.Color(1, 1, 1);
 const _ahead = new THREE.Vector3();   // scratch: which way a Shot is flying
 const NUMBER_ACCENTS = { fire: '· ˙', ice: '◇ ·', lightning: 'ϟ', acid: '•', wind: '〰', glitter: '✧ ·' };
+const RING_UP = new THREE.Vector3();
 // write a style only when it differs from what this number last wrote there (nothing else writes these)
 const styleOnce = (n, el, prop, value) => { const k = el === n.el ? prop : (el === n.flare ? 'f-' : 'a-') + prop; if (n.wrote[k] !== value) el.style[prop] = n.wrote[k] = value; };
 
@@ -290,7 +291,17 @@ export class Fx {
     }
     Object.assign(r, { alive: true, t: 0, life, r: radius });
     r.m.visible = true;
-    r.m.position.copy(pos);
+    r.m.position.copy(pos); r.m.quaternion.identity();
+    r.y = pos.y; r.lift = 0;
+    const C = this.crawl;
+    if (C && Math.abs(pos.y - C.at(pos.x, pos.z)) < 0.03) {   // open hills: flat to the slope, as a splat, and rising as it grows so the bumps under its edge don't bury it
+      const up = RING_UP.set(0, 1, 0).applyQuaternion(r.m.quaternion.copy(C.flat(pos.x, pos.z, radius)));
+      for (let i = 0; i < 16; i++) {
+        const dx = Math.cos(i * Math.PI / 8) * radius, dz = Math.sin(i * Math.PI / 8) * radius;
+        r.lift = Math.max(r.lift, C.at(pos.x + dx, pos.z + dz) - pos.y + (up.x * dx + up.z * dz) / up.y);
+      }
+      r.lift = Math.min(r.lift, radius * 0.3);   // (a cliff beside it: only so far)
+    }
     r.m.userData.color.set(color);
     r.m.scale.setScalar(radius * 0.2);
     r.m.userData.opacity = 0.9;
@@ -464,6 +475,7 @@ export class Fx {
       const k = r.t / r.life;
       if (k >= 1) { r.alive = false; r.m.visible = false; continue; }
       r.m.scale.setScalar(r.r * (0.2 + 0.8 * Math.sqrt(k)));
+      r.m.position.y = r.y + r.lift * Math.sqrt(k);
       r.m.userData.opacity = 0.9 * (1 - k);
     }
     let activeNumbers = 0; for (const n of this.nums) if (n.alive) activeNumbers++;

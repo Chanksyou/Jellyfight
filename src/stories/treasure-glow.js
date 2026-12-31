@@ -40,18 +40,16 @@ story('treasure-glow/soft-hits-same-damage', {
 });
 
 story('treasure-glow/aura-sting-flashes-soft', {
-  about: 'The aura\'s sting is a soft hit: same amount as before, the glow flashes (uPulse) the frame it stings and settles in 0.25 s, the stick circles the bell brighter with charge, and sparks fizz off the rim only at full charge.',
+  about: 'The aura\'s sting is a soft hit: same amount as before, the glow flashes (uPulse) the frame it stings and settles in 0.25 s, the stick circles the bell, and sparks fizz off the rim, standing still or swimming.',
   setup() { ready('glowStick'); },
   play() {
     const { run, fx } = G(), g = run.gadgets, u = g.aura.material.uniforms, log = record('damage_taken'), bug = roachAt(0.05, 0);
     g.t.aura = 0; g.update(1 / 60, ctx()); bug.dead = true;   // (gone after the first sting: later glows are only the rim's sparks)
-    const hit = log.find((d) => d.source === 'aura'), pulsed = u.uPulse.value >= 0 && u.uPulse.value < 0.2, still = u.uCharge.value;
-    const dim = g.stick.userData.opacity, sparks0 = fx.glow.count;
+    const hit = log.find((d) => d.source === 'aura'), pulsed = u.uPulse.value >= 0 && u.uPulse.value < 0.2;
+    const sparks0 = fx.glow.count;
     for (let i = 0; i < 60; i++) g.update(1 / 60, ctx());
-    const settled = u.uPulse.value === -1, noSparks = fx.glow.count <= sparks0;
-    for (let i = 0; i < 200; i++) g.update(1 / 60, ctx(true));
-    const full = u.uCharge.value, bright = g.stick.userData.opacity > dim + 0.3, sparks = fx.glow.count > sparks0;
-    return ok(hit?.feedback?.soft && pulsed && settled && still === 0 && full === 1 && g.stick.visible && bright && sparks && noSparks, { pulsed, settled, full, bright, sparks });
+    const settled = u.uPulse.value === -1, sparks = fx.glow.count > sparks0;
+    return ok(hit?.feedback?.soft && pulsed && settled && g.stick.visible && sparks, { pulsed, settled, sparks });
   },
 });
 

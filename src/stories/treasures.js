@@ -519,32 +519,18 @@ story('treasures/ring-slow', {
   },
 });
 story('treasures/reflect', {
-  about: 'reflect (Hand Mirror): the first hit bounces back, the frame after, at the bug that dealt it for 8x your power, you take none of it and can\'t be hurt for 1 s; another hit within 8 s lands as usual.',
-  setup() { setupFight({ hurt: true, bubbles: false, lash: false }); give('handMirror'); roachAt(0.1, 0); },
+  about: 'reflect (Hand Mirror): the first hit bounces back, the frame after, at the bug that dealt it for 1000% Attack damage, however big the hit was, you take none of it and can\'t be hurt for 1 s; a bug beside it is untouched; another hit within 10 s lands as usual.',
+  setup() { setupFight({ hurt: true, bubbles: false, lash: false }); give('handMirror'); roachAt(0.1, 0); roachAt(0.05, 0.05); },
   play() {
     const { run, enemies } = G(), e = enemies.list[0], log = record('damage_taken');
     run.health = 20;
     bus.emit('damage_taken', { targetId: PLAYER, amount: 3, source: 'story', from: e.id });
     const h1 = run.health, inv = run.iFrames; step(1); const back = dmgBy(log, 'reflect');   // (it goes back the frame after)
-    step(69);                                                   // past the 1 s, well inside the 8 s
+    step(69);                                                   // past the 1 s, well inside the 10 s
     bus.emit('damage_taken', { targetId: PLAYER, amount: 3, source: 'story', from: e.id });
     const p = run.stage.power || 1, h2 = run.health;
-    return ok(back.length === 1 && back[0].targetId === e.id && back[0].amount === run.power * run.mods.reflect.dmg && h1 === 20 && inv === 1 && Math.abs(h2 - (20 - 3 * p)) < 1e-6 && dmgBy(log, 'reflect').length === 1,
+    return ok(back.length === 1 && back[0].targetId === e.id && Math.abs(back[0].amount / run.S.bubbleDamage - 10) < 0.001 && run.reflectAt - run.t > 8 && h1 === 20 && inv === 1 && Math.abs(h2 - (20 - 3 * p)) < 1e-6 && dmgBy(log, 'reflect').length === 1,
       { back: back.map((d) => d.amount), h1, inv, h2 });
-  },
-});
-story('treasures/reflect-shockwave', {
-  about: 'reflect burst (Hand Mirror): as the bounce goes off, a shockwave hits every bug within 15 cm for 3x your power and throws it back; a bug farther off is untouched.',
-  setup() { setupFight({ hurt: true, bubbles: false, lash: false }); give('handMirror'); roachAt(0.05, 0); roachAt(-0.08, 0.04); roachAt(0.5, 0.5); },
-  play() {
-    const { run, enemies } = G(), [e, close, far] = enemies.list, log = record('damage_taken'), shoves = record('knockback');
-    run.health = 20;
-    bus.emit('damage_taken', { targetId: PLAYER, amount: 3, source: 'story', from: e.id });
-    const R = run.mods.reflect, by = (x) => dmgBy(log, 'reflect').filter((d) => d.targetId === x.id).map((d) => d.amount);
-    const pushed = (x) => shoves.some((k) => k.targetId === x.id);
-    step(2); const shell = run.gadgets.mirrorShell.visible;
-    return ok(by(e)[0] === run.power * R.dmg && by(close)[0] === run.power * R.burstDmg && !by(far).length && pushed(close) && pushed(e) && !pushed(far) && shell,
-      { attacker: by(e), close: by(close), far: by(far), shell });
   },
 });
 story('treasures/death-save', {
@@ -574,9 +560,19 @@ story('treasures/heal-on-kill', {
   play() { const e = G().enemies.list[0]; step(300, () => e.dead); return ok(e.dead && G().run.health === 10.2, { health: G().run.health }); },
 });
 story('treasures/burst-on-kill', {
-  about: 'burst-on-kill (Bath Salt): bugs you finish off burst and hurt their neighbours.',
-  setup() { setupFight({ lash: false }); give('bathSalt'); G().run.stats.bubbles = 1; spawn('hair', near(0, -0.12), { still: true, hp: 12 }); spawn('hair', near(0.035, -0.12), { still: true, hp: 9999 }); },   // small bugs, so the neighbour sits well inside the 3.5 cm burst
-  play() { const log = record('damage_taken'); step(400, () => dmgBy(log, 'burst').length > 0); return ok(dmgBy(log, 'burst').length > 0, { bursts: dmgBy(log, 'burst').length }); },
+  about: 'burst-on-kill (Bath Salt): a bug that dies explodes for 180% Attack damage at level 1, 270% at level 2 and 360% at level 3, on a bug and on an Elite beside it.',
+  setup() {},
+  play() {
+    const out = [];
+    for (let n = 1; n <= 3; n++) {
+      setupFight({ bubbles: false, lash: false }); for (let i = 0; i < n; i++) give('bathSalt');
+      const { run, enemies } = G(), log = record('damage_taken'), got = [], a = roachAt(0, -0.2, { still: true, hp: 1 }), b = roachAt(0.05, -0.2);
+      enemies.addProxy({ position: a.pos.clone().add(V(0, 0, 0.05)), r: 0.03, damage: (x) => got.push(x) });
+      bus.emit('damage_taken', { targetId: a.id, amount: 999, source: 'story' }); step(2);
+      const hit = dmgBy(log, 'burst'); out.push({ on: hit.length, bug: hit.some((d) => d.targetId === b.id), elite: got.length, pct: Math.round(hit[0]?.amount / run.S.bubbleDamage * 100) });
+    }
+    return ok(out.every((o, i) => o.on === 2 && o.bug && o.elite === 1 && o.pct === [180, 270, 360][i]), out);
+  },
 });
 story('treasures/xp-reach', {
   about: 'xp-reach (Fridge Magnet): XP flies to you from much farther away.',
@@ -1112,9 +1108,18 @@ story('treasures/beam', {
   play() { const log = record('damage_taken'); step(60); return ok(dmgBy(log, 'beam').length >= 3, { burns: dmgBy(log, 'beam').length }); },
 });
 story('treasures/aura', {
-  about: 'aura (Glow Stick): a glow around you stings anything inside it.',
-  setup() { setupFight({ bubbles: false, lash: false }); give('glowStick'); roachAt(0.06, 0); },
-  play() { const log = record('damage_taken'); step(90); return ok(dmgBy(log, 'aura').length >= 2, { stings: dmgBy(log, 'aura').length }); },
+  about: 'aura (Glow Stick): a glow of one size, moving or still, hits what is inside it for 40%, 60% and 80% of Attack damage a second by level, within 11, 12 and 14 cm.',
+  setup() {},
+  play() {
+    const out = [];
+    for (let n = 1; n <= 3; n++) {
+      setupFight({ bubbles: false, lash: false }); for (let i = 0; i < n; i++) give('glowStick');
+      const { run } = G(), g = run.gadgets, reach = (m) => m.scale.x * m.material.uniforms.uGrow.value, log = record('damage_taken'), bug = roachAt(0.06, 0), ctx = (moving) => ({ mods: run.mods, feet: G().player.position, center: G().player.position.clone().setY(G().player.position.y + 0.045), power: run.power, moving, pulse() {} });
+      const sizes = []; for (const moving of [false, true]) { for (let i = 0; i < 240; i++) g.update(1 / 60, ctx(moving)); sizes.push(+run.mods.aura.radius.toFixed(3), +reach(g.aura).toFixed(3)); }
+      out.push({ sizes, rate: +(dmgBy(log, 'aura').filter((d) => d.targetId === bug.id).reduce((s, d) => s + d.amount, 0) / run.S.bubbleDamage / 8).toFixed(2) });
+    }
+    return ok(out.every((o, i) => o.sizes.every((x) => x === [0.11, 0.12, 0.14][i]) && Math.abs(o.rate - [0.4, 0.6, 0.8][i]) < 0.06), out);
+  },
 });
 
 story('treasures/upgrades-show-current-effect-once', {
@@ -1432,28 +1437,26 @@ story('treasures/health-drain', {
   },
 });
 story('treasures/pocket-vacuum', {
-  about: 'on-attack + whirl dmg= (Pocket Vacuum): an attack that rolls under 1 in 10 sets off a tornado at the nearest bug; one that rolls over sets off none. It sucks two bugs 25 cm apart into a huddle (under 10 cm) within 2 s, stings the bugs in it every 0.5 s, keeps to 3 at once and is gone after 4 s.',
+  about: 'on-attack every= + whirl dmg= (Pocket Vacuum): every 10th attack sets off a tornado at the nearest enemy (8th at level 2, 6th at level 3). It sucks two bugs 25 cm apart into a huddle (under 10 cm) within 2 s, hits what is in it for 50% Attack damage a second, an Elite too, which it doesn\'t pull, keeps to 3 at once and is gone after 4 s. With only an Elite about, it rises there.',
   setup() { setupFight({ lash: false, bubbles: false }); give('pocketVacuum'); },
   play() {
-    const { run } = G(), Gd = run.gadgets, log = record('damage_taken'), real = Math.random;
+    const { run, enemies } = G(), Gd = run.gadgets, log = record('damage_taken'), got = [], pulled = record('knockback');
+    const lone = enemies.addProxy({ position: near(0, -0.3), r: 0.03, damage: (n) => got.push(n) }), attack = (n) => { for (let i = 0; i < n; i++) run.attacked(); return Gd.whirls?.length || 0; };
+    const none = attack(9), one = attack(1); step(62); const alone = got.length; Gd.whirls.length = 0; log.length = 0;
     const a = roachAt(0, -0.2), b = roachAt(0.25, -0.2);
-    let none, one, capped;
-    try {
-      Math.random = () => 0.5; run.attacked(); none = Gd.whirls?.length || 0;
-      Math.random = () => 0.05; run.attacked(); one = Gd.whirls.length;
-      for (let i = 0; i < 5; i++) run.attacked();
-      capped = Gd.whirls.length;
-    } finally { Math.random = real; }
+    const capped = attack(50); Gd.whirls.length = 1;
     const d0 = b.pos.distanceTo(a.pos);
     step(120);
-    const d1 = b.pos.distanceTo(a.pos), stung = new Set(dmgBy(log, 'whirl').map((d) => d.targetId)).size;
+    const d1 = b.pos.distanceTo(a.pos), mine = dmgBy(log, 'whirl').filter((d) => d.targetId === a.id), rate = mine.reduce((n, d) => n + d.amount, 0) / run.S.bubbleDamage / 2;
     step(130);
-    const gone = Gd.whirls.length === 0;
-    return ok(none === 0 && one === 1 && capped === 3 && d1 < 0.1 && stung === 2 && gone, { none, one, capped, d0, d1, stung, gone });
+    const gone = Gd.whirls.length === 0, levels = [];
+    for (let k = 0; k < 2; k++) { give('pocketVacuum'); run.growCount.attack = 0; let n = 0; while (!attack(1) && n < 20) n++; levels.push(n + 1); Gd.whirls.length = 0; }
+    return ok(none === 0 && one === 1 && alone >= 1 && capped === 3 && d1 < 0.1 && Math.abs(rate - 0.5) < 0.13 && gone && !pulled.some((k) => k.targetId === lone.id) && levels.join() === '8,6',
+      { none, one, alone, capped, d0, d1, rate, gone, levels });
   },
 });
 story('treasures/on-attack', {
-  about: 'on-attack rolls once per attack for every jelly type: Normal\'s volley of bubbles, an Element shot (Fire) and a round of tentacle stings each roll it, a Tentacle round of 3 stings only once.',
+  about: 'on-attack counts once per attack for every jelly type: Normal\'s volley of bubbles, an Element shot (Fire) and a round of tentacle stings each count, a Tentacle round of 3 stings only once.',
   setup() {},
   play() {
     const counts = {};
@@ -1561,7 +1564,7 @@ story('treasures/regen-mult', {
   },
 });
 story('treasures/espresso-cup-and-lucky-seven', {
-  about: 'Espresso Cup (stack-buff "crit" with extra-stacks) caps at +45% Fire rate (3 stacks) at level 1 and +75% (5 stacks) at level 2; Lucky Seven (an Epic, one of a kind) raises all 6 stats.',
+  about: 'Espresso Cup (stack-buff "crit" with extra-stacks) caps at +45% Fire rate (3 stacks) at level 1 and +75% (5 stacks) at level 2; Lucky Seven (a Legendary) raises all 6 stats.',
   setup() { setupFight({ lash: false, bubbles: false }); },
   play() {
     const { run } = G(), base = run.stats.fireRate, rate = () => run.S.fireRate / base;

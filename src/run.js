@@ -190,7 +190,7 @@ export class Run {
     this.adorn = new Adornments(ctx.scene, ctx.player, { ...ctx.cfg, height: ctx.cfg.height * drawScale() });          // what evolutions add to the jelly's look
     this.bubbles.onBlow = () => { this.player.avatar?.pulse?.(0.6); attackSfx.blow(); attackSfx.whiz(); };   // the bell squeezes as it blows
     this.lash.onLash = () => this.player.avatar?.pulse?.(0.3);   // and twitches as its tentacles whip out
-    this.bubbles.onAttack = this.lash.onAttack = () => this.attacked();   // on-attack rolls (Pocket Vacuum)
+    this.bubbles.onAttack = this.lash.onAttack = () => this.attacked();   // on-attack (Pocket Vacuum)
     this.bubbles.onWindCharge = k => this.player.avatar?.pulse?.(0.15 + k * 0.55);
     this.bubbles.onWindRelease = () => this.player.avatar?.pulse?.(1);
     this.bubbles.onElementRelease = () => this.player.avatar?.pulse?.(0.75);   // the bell squeezes as an element shot leaves
@@ -318,6 +318,10 @@ export class Run {
         if (this.gadgets.launchRocket(this._procOrigin, this.player.facing, this.S.bubbleDamage * Mi.dmg, Mi.speed, Mi.turn, Mi.life)) this.player.avatar?.pulse?.(0.18);   // the bell kicks as it goes
       }
     });
+    const flashOn = ({ pos, feedback }) => {   // idle-flash (Camera Flash): your next hit once it is full, on a bug, an Elite or the Boss
+      if (this.flashFull && feedback && !feedback.tick && !feedback.pass && ['bubble', 'tentacle', 'splash'].includes(feedback.dealtBy)) { this.flashAt = pos.clone(); this.flashT = 0; this.flashFull = false; }
+    };
+    bus.on('enemy_hit', flashOn); bus.on('elite_hit', flashOn);
     bus.on('elite_defeated', ({ elite }) => this.eliteDefeated(elite));
     bus.on('big_splash', ({ kills }) => { this.buff('big-splash'); this.wish(kills); });
     bus.on('vent_ride', () => { this.ventHintSeen(); sfx.ventGust(); juice.feel('vent'); juice.fovKick(LOOK.num('feel-fov-vent', 2.2)); });   // (the vent's own gust is vent-air.js's)
@@ -520,7 +524,7 @@ export class Run {
     this.rushT = 0; this.rushK = 0;  // and one that hits nothing (Second Wind)
     this.wallSpringAt = 0; this.wallSpeedT = 0; this.wallSpeedK = 0;   // wall-spring (Doorstop): ready again at, and its speed burst
     this.hotHandT = 0;                // Hot Hand (a Wanted kill): seconds left
-    this.flashT = 0; this.flashFull = false;   // idle-flash (Camera Flash): seconds charged, and whether it has rung full
+    this.flashT = 0; this.flashFull = false; this.flashAt = null;   // idle-flash (Camera Flash): seconds charged, and whether it has rung full
     this.polypT = 0;                  // rebirth: seconds left as a polyp (Immortal Jelly)
     this.rebornThisAct = false;       // rebirth is once an act: a later act starts fresh
     this.onceUsed = new Set();        // when-hit once-per-act: the ones that have gone off this act (a later act starts fresh)
@@ -1008,6 +1012,7 @@ export class Run {
       this.enemies.shotHits(_mid.copy(P.position).setY(P.position.y + this.cfg.height * 0.5), this.cfg.radius);
     }
     for (const b of this.bursts.splice(0)) this.burst(b);
+    if (this.flashAt) { this.cameraFlash(this.flashAt); this.flashAt = null; }
 
     // --- treasure effects that tick here (timed and area ones run in gadgets.js)
     if (s.regen > 0 && this.phase !== 'intro') this.heal(s.regen * dt, true, false, 'regen');   // health regen (cards, treasures; S.regen already scaled by regenMult)
@@ -1464,22 +1469,14 @@ export class Run {
       this.mirrorUntil=this.t+M.reflect.invuln;
       const P = this.player.position, at = P.clone().setY(P.y + this.cfg.height * 0.5);
       const R = M.reflect, power = this.power;
-      this.gadgets.mirrorState(at,false,true);this.gadgets.mirrorBurst(at,P,R.burst);
+      this.gadgets.mirrorState(at,false,true);this.gadgets.mirrorBurst(at);
       sfx.gadgetMirror(true);this.player.avatar?.pulse(.3);
       this.fx.number(at.clone().setY(at.y + 0.04), 'REFLECT', '#cfe8ff', 22);
       const by = this.hitter(from);
       // next frame, not now: killing a Boss, or pushing it into its next part, from inside its own attack pulls that attack's lists from under it
       this.answer = () => {
         const e = by && !by.dead && !by.proxy?.immune ? by : null;
-        if (e) { this.gadgets.looks.streak(at,this.enemies.center(e),this.gadgets.looks.silver,.0025,.22);this.fx.impact(this.enemies.center(e), this.friendly, 0.025, 10); bus.emit('damage_taken', { targetId: e.id, amount: Math.max(amount, power * R.dmg), color: '#cfe8ff', source: 'reflect' }); }
-        // the shockwave: everything close is hit and thrown back (the attacker already took its bounce)
-        if (R.burst) for (const n of this.gadgets.near(at, R.burst)) {
-          if (n === e) continue;
-          if (R.burstDmg) bus.emit('damage_taken', { targetId: n.id, amount: power * R.burstDmg, color: '#cfe8ff', source: 'reflect' });
-          if (R.push) bus.emit('knockback', { targetId: n.id, dir: n.pos.clone().sub(P).setY(0).normalize(), force: R.push });
-          this.gadgets.looks.streak(at,this.enemies.center(n),this.gadgets.looks.silver,.0012,.16);
-        }
-        if (e && R.push) bus.emit('knockback', { targetId: e.id, dir: e.pos.clone().sub(P).setY(0).normalize(), force: R.push });
+        if (e) { this.gadgets.looks.streak(at,this.enemies.center(e),this.gadgets.looks.silver,.0025,.22);this.fx.impact(this.enemies.center(e), this.friendly, 0.025, 10); bus.emit('damage_taken', { targetId: e.id, amount: power * R.dmg, color: '#cfe8ff', source: 'reflect' }); }
       };
       return;
     }
@@ -1515,15 +1512,14 @@ export class Run {
     this.hurt(amount, false, from, contact, knock, at);
   }
 
-  // on-attack (Pocket Vacuum): each attack you make rolls each on-attack's chance, and doing its { block }
+  // on-attack (Pocket Vacuum): every `every`th attack you make does its { block }
   attacked() {
     this.tether.attacked();   // tether (Tether Current): every Nth attack
-    if (this.mods.idleFlash) this.cameraFlash();
     const L = this.mods.onAttack;
     if (!L?.length) return;
     const P = this.player.position, center = P.clone().setY(P.y + this.cfg.height * 0.5);
     const ctx = { feet: P, center, facing: this.player.facing, power: this.power, mods: this.mods, pulse: (k) => this.player.avatar?.pulse(k) };
-    for (const A of L) if (Math.random() < A.chance) for (const ef of A.effects) this.gadgets.fire(ef, ctx);
+    for (const A of L) if (this.nth('attack', A.every)) for (const ef of A.effects) this.gadgets.fire(ef, ctx);
   }
 
   // health-drain (Bloody Fangs): Health (never the Shield) seeps away, never below its least, red drops falling off the bell
@@ -1984,8 +1980,7 @@ export class Run {
     const n = this.stompChain = (this.stompChain || 0) + 1, k = Math.min(T.most, T.dmg + T.step * (n - 1));
     const at = this.enemies.center(best).setY(top), friendly = LOOK.color('friendly', '#5ff0ff');
     bus.emit('damage_taken', { targetId: best.id, amount: this.power * k, color: friendly, source: 'stomp' });
-    if (!best.proxy) {   // Elites and the boss are neither Stunned nor give a safe moment
-      bus.emit('status_applied', { targetId: best.id, status: 'stun', duration: T.stun });
+    if (!best.proxy) {   // Elites and the boss are neither squashed nor give a safe moment
       bus.emit('status_applied', { targetId: best.id, status: 'squash', duration: LOOK.num('stomp-squash-time', 0.3) });
       this.iFrames = Math.max(this.iFrames, T.safe);
     } else if (best.proxy.def?.touch) this.touchAt.set(best.proxy.kind, this.t + this.cfg.touchGap);   // (springing off a corrupted Elite is not touching it)
@@ -2043,7 +2038,7 @@ export class Run {
     if (!B) return;
     sfx.gadgetSalt(this.gadgets.bursts.salt(c,B.radius));
     for (const e of this.enemies.list) {
-      if (e.dead || e.proxy || e.under) continue;
+      if (e.dead || e.proxy?.immune || e.under) continue;
       if (this.enemies.center(e).distanceTo(c) < B.radius + e.r) {this.gadgets.looks.contact(this.enemies.center(e),this.gadgets.looks.silver,.006);bus.emit('damage_taken', { targetId: e.id, amount: this.power * B.dmg, color: '#bfe8ff', source: 'burst' });}
     }
   }
@@ -2287,41 +2282,38 @@ export class Run {
       sfx.cameraReady();
       this.fx.glow.emit(bell, this.flashColor(), 0.03, 0.005, 0.25, 1);
     }
-    if (this.flashT >= F.min && !this.stillScreen() && !this.fx.low()) this.fx.glow.hold(bell, this.flashColor(), 0.016 + 0.034 * k, 0.4 + 0.6 * k);   // the bell holds the light it has gathered
+    if (this.flashT > 0 && !this.stillScreen() && !this.fx.low()) this.fx.glow.hold(bell, this.flashColor(), 0.016 + 0.034 * k, 0.4 + 0.6 * k);   // the bell holds the light it has gathered
   }
   flashColor() { return (this._flashCol ||= new THREE.Color(LOOK.color('treasure-cameraFlash', '#f4fdff'))); }
-  // The flash, on the attack that spends the charge (less than `min` charged: nothing, and it starts again; nothing within
-  // the radius, as when a long Range fires first: the charge is kept for a later attack): every bug within the radius takes its share of the damage, a Stun and a shove; a
-  // shutter flash at the bell and a ring out to the real edge
-  cameraFlash() {
-    const F = this.mods.idleFlash, t = this.flashT;
-    if (t < F.min) { this.flashT = 0; return; }
-    const k = Math.min(1, t / F.charge), E = this.enemies, P = this.player, col = this.flashColor();
-    const at = _flashAt.copy(P.position).setY(P.position.y + this.cfg.height * 0.5);
+  // The flash, where the hit that spent the full charge landed (the frame after it: never a hit inside a hit): every enemy
+  // within the radius takes the damage, a Stun and a shove; a shutter flash there and a ring out to the real edge
+  cameraFlash(hit) {
+    const F = this.mods.idleFlash, E = this.enemies, P = this.player, col = this.flashColor();
+    if (!F) return;
+    const at = _flashAt.copy(hit), floor = E.floorBelow(at, at.y);
     const lit = E.list.filter((e) => !e.dead && !e.under && !e.proxy?.immune && E.center(e, _flashBug).distanceTo(at) - e.r <= F.radius);
-    if (!lit.length) return;
-    this.flashT = 0; this.flashFull = false;
-    const dmg = this.S.bubbleDamage * F.dmg * k, calm = this.stillScreen();
-    this.fx.impact(at, col, 0.03 + 0.03 * k, calm ? 4 : 14);
-    this.fx.glow.emit(at, col, F.radius * 0.6 * k, F.radius * 0.2, 0.12, calm ? 0.35 : 1);   // the flash itself (dimmer under Reduce effects: no full-screen strobe)
-    this.fx.ring(_flashFloor.copy(P.position).setY(P.position.y + 0.003), col, F.radius, LOOK.num('flash-ring-life', 0.32));
+    const dmg = this.S.bubbleDamage * F.dmg, calm = this.stillScreen();
+    this.fx.impact(at, col, 0.06, calm ? 4 : 14);
+    this.fx.glow.emit(at, col, F.radius * 0.6, F.radius * 0.2, 0.12, calm ? 0.35 : 1);   // the flash itself (dimmer under Reduce effects: no full-screen strobe)
+    this.fx.ring(_flashFloor.copy(at).setY(floor + 0.003), col, F.radius, LOOK.num('flash-ring-life', 0.32));
     P.avatar?.pulse?.(0.85);
-    juice.feel(k > 0.6 ? 'impact' : 'hit');
-    sfx.cameraFlash(k);
+    juice.feel('impact');
+    sfx.cameraFlash(1);
     for (const e of lit) {
       if (e.dead) continue;   // (another's hit just killed it)
       const c = E.center(e, _flashBug);
       const dir = c.clone().sub(at).setY(0);
-      if (dir.lengthSq() > 1e-8) dir.normalize();
+      if (dir.lengthSq() < 1e-6) dir.copy(c).sub(P.position).setY(0);   // the one it landed on: straight on from you
+      dir.normalize();
       this.gadgets.looks?.contact?.(c, col, 0.012);
       bus.emit('damage_taken', { targetId: e.id, amount: dmg, color: '#f4fdff', source: 'flash', feedback: { dir } });
-      if (F.stun > 0 && !e.dead) bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: F.stun * k });
+      if (F.stun > 0 && !e.dead) bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: F.stun });
       if (!e.dead && !e.proxy && !e.T.fly) bus.emit('knockback', { targetId: e.id, dir, force: knockFor(dmg) });
     }
-    if (k >= 0.95) this.fx.number(_flashAt.clone().setY(at.y + this.cfg.height), 'FLASH', '#f4fdff', 16);
+    this.fx.number(at.clone().setY(at.y + this.cfg.height), 'FLASH', '#f4fdff', 16);
     if (!calm && !this.fx.low()) for (let i = 0; i < 10; i++) {   // aftermath: motes settling round the rim
       const a = i / 10 * Math.PI * 2;
-      this.fx.glow.emit(_flashBug.set(P.position.x + Math.cos(a) * F.radius, P.position.y + 0.03, P.position.z + Math.sin(a) * F.radius), col, 0.008, 0.002, 0.6, 0.6, _flashDown);
+      this.fx.glow.emit(_flashBug.set(at.x + Math.cos(a) * F.radius, floor + 0.03, at.z + Math.sin(a) * F.radius), col, 0.008, 0.002, 0.6, 0.6, _flashDown);
     }
   }
 
