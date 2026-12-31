@@ -83,5 +83,5 @@ export const BUGS = {   // by land (stages.js WORLDS)
 // `s` is the memory with this death in it (remember), or null for a run that isn't kept. `bug`: whether a bug did it, not a hazard
 export function lineFor(s, bug) {
   const by = s?.last[0]?.by;
-  return LINES[s?.n] || KILLERS[by] || (bug && s.by[by] === 1 && BUGS[s.last[0].place]) || LINES[1];
+  return LINES[s?.n] || KILLERS[by] || (bug && s?.by[by] === 1 && BUGS[s.last[0].place]) || LINES[1];
 }
