@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1383 makes the second and third phases of the Farbell far fiercer. It now fights in set combos, seven in each phase: attacks run straight on into each other on the beat of its song, some with a second attack laid over them, such as a pale one hurling itself across the flat while the great arms sweep, or rings running out while the drowned fall. Its Warnings are shorter, its Skips, grasps and stamps come in longer rows, and every other blow goes for where you are heading. After each combo it sinks down, spent, for a second and a half and takes more damage (in the third phase its heart hangs low). No hit costs more Health than before. This makes the fight harder: it is measured with +30% Move speed.
+
 v1382 starts the Farbell's reflection in the wet sand at its true size: once you hurt it the giant shows underneath, and it grows as the first Health bar runs out, whole by stage 2.
 
 v1381 lowers every attack of the Tanglecrown by 1 Health, and what each ring of the Veilcrane's Waltz steps takes from 3 Health to 2 (its stamping feet still take 3).

@@ -280,7 +280,7 @@ Covers: (stages 1 and 2): how they look, bend, break the floor and hit
 `src/farbell-arms.js` (`Arms`: `take`, `pool`, `splash`;
 one arm's `pose`, `swims`, `breaks`, `sink`, `touches`), what they do `src/farbell-attacks.js` (`strike`: `sweep`, `slap`, `grab`, `hand`, `fling`;
 `watches`: what they do between;
-`FOLLOWS`, `plan`: which attack follows which);
+`FOLLOWS`, `plan`: which attack follows which in stage 1);
 numbers `content/bosses.kdl` (`boss "farbell"`: `pairs`, `arms`, `slap`, `grasp`, `swipe`), look `--farbell-arm-…` in `content/look.css`;
 stories `coast/farbell-arms-…`, `-grasp-goes-where-you-go`, `-skip-ends-in-a-slap`, `-lash-after-a-drop-has-its-arms`, `-a-mark-can-be-walked-out-of`, `-one-attack-calls-the-next`
 
@@ -295,11 +295,14 @@ Covers: (the Morrowstrand's Boss): what it does and when, its four parts and the
 `src/farbell.js` (`Farbell`: `left`, `bar`, `health`: `hp` counts all four bars together, `bars` in the kdl shares it out, and `damage` never takes more than what is left of one;
 the HUD draws them from `boss_health`'s `bars` and `cells`;
 `rest`, `mirror`, `reach`, `stalk`, `square` move it as the jelly moves;
-`chances` and `pick` choose;
-`onBeat` keeps an attack in the song's time;
+`chances` and `pick` choose in stage 1;
+in stages 2 and 3 it fights in set combos: `strings` takes the next one, `next` plays it step by step, `limp` is the opening at its end;
+`onBeat` keeps an attack in the song's time, `landing` puts a blow of stage 2 on a beat or half beat;
 `sideWith`, `lose`, `stand` keep the others;
 `sign`, `struck` are its Warnings and hits),
 `src/farbell-attacks.js` (`ATTACKS`: stages 1 and 2, with what only the crowd does, `rush`, `rank` and `among`;
+`lays` and `overlay`: a second attack over the one going on;
+`ahead`: where the jelly will be;
 `spokes`: wedges all round in one draw;
 and `Mark`: one of the others as a target),
 `src/farbell-last.js` (`LAST`: stage 3, every blow of it on a beat (`toll`, `march`, `drowned`, `undertow`, `longwave`;
@@ -318,6 +321,8 @@ Its music is the recording `music-farbell` alone (`track` in `block()` of `src/f
 The crowd is the player's own dead (`pastSelves` in `src/deaths.js`;
 `own` in `crowd`), the rest nobody's;
 stories `coast/farbell-the-others-are-your-dead`, `-reads-how-the-run-left-them`, with `withDead` in `src/stories/kit.js`.
+The combos are plain text, `combos` of `boss "farbell"` (`a+b`: b laid over a), how long it lies open after one `spent`, how close together the laid-over blows come `laid`.
+Its combos and their pace are guarded by `coast/farbell-fights-in-combos-on-the-beat`, `-keeps-coming`, and `-crowd-can-be-dodged`, `-bell-can-be-dodged` and `-wild-bell-can-be-dodged` (every attack of them, with +30% Move speed).
 Stories `coast/farbell-…` (`src/stories/farbell.js`;
 `bellFight`, `startBell` and `beatBell` in `src/stories/kit.js`)
 

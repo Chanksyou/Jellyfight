@@ -6,6 +6,7 @@
 //            jumps too, and you meet over the light (`meet`): it drops, and is Stunned
 //   part 2   the pale ones on the sea floor stand up (`call`). Some go with it, some with the jelly: `sides`
 //   part 3   what was only its reflection stands up (`stands`), a bell of sea, and the small one is its heart
+//   In parts 2 and 3 it fights in combos (`combos` in content/bosses.kdl): attacks that run straight on into each other, some with another laid over them (`lays`), and after the last it is spent (`limp`)
 //   part 4   the bell comes down over everything (`swallow`), and in there the small one hangs in the middle (farbell-inside.js)
 //
 // Each part has a Health bar of its own (`bars`): when it is empty that part is over, and the next begins with a full one. `hp` counts all of them, for the score and the run log
@@ -26,11 +27,12 @@ import { LOOK } from './look.js';
 import { bus, PLAYER } from './events.js';
 import { TeleMaterial, hostile } from './vfx.js';
 import { juice } from './juice.js';
-import { caughtUp, onBeat } from './on-beat.js';
+import { caughtUp, halfBeat, onBeat, ranBy } from './on-beat.js';
 
 const { sin, cos, hypot, max, min, exp, atan2, PI } = Math, smooth = (a, b, x) => { x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, clamp = (x) => max(0, min(1, x));
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _d = V(), _dir = V(), _push = V(), _where = V();
 export const turn = (a) => atan2(sin(a), cos(a));                  // an angle, -PI..PI
+const CROWD = new Set(['rush', 'rank', 'among']);                  // what takes all of the pale ones
 export const MOST = 14;                                            // the past selves in its crowd
 
 export class Farbell {
@@ -40,7 +42,7 @@ export class Farbell {
     Object.assign(this, { scene, enemies, fx, B, world, coast: B.coast, tide: B.tide, throws: ctx.jelly, record: ctx.selves || [] });
     this.kind = 'farbell'; this.music = null; this.def = CONTENT.bosses.farbell; this.hp = this.maxHp = this.def.hp; this.color = hostile('farbell'); this.y0 = B.tide.y;
     this.model = B.tide.soldier; this.selves = B.tide.selves ||= new Selves(this.coast); this.sea = B.tide.standing ||= new Standing(this.coast); this.inner = B.tide.inner ||= new Inner(this.coast); this.arms = B.tide.arms ||= new Arms(this.coast); this.armsAwake(); this.core = V(); this.model.awake();
-    this.pos = V(); this.r = 0.055; this.P = V(); this.t = this.st = this.was = this.dt = 0; this.state = 'comes'; this.part = 1; this.A = {}; this.lately = []; this.since = {}; this.last = {}; this.hurtT = 0; this.met = -99; this.tolls = 0;
+    this.pos = V(); this.r = 0.055; this.P = V(); this.t = this.st = this.was = this.dt = 0; this.state = 'comes'; this.part = 1; this.A = {}; this.lately = []; this.last = {}; this.hurtT = 0; this.met = -99; this.tolls = 0;
     this.warn = []; this.signs = []; this.shots = []; this.bites = []; this.fans = []; this.waves = new SlapRipples(this.coast.land, scene, this.color); this.caught = (w) => this.struck(w.dmg, _b.set(w.x, this.y0, w.z), w.knock, w.what); this.passing = (w, x, z) => { if (Math.random() < 0.3) this.coast.ripples?.push(x, z, 0.03, 0.5); };
     this.sides = [0, 1, 2, 3].map(() => ({ near: 0, tall: 1, dark: 0 })); this.S3 = { x: 0, v: 0, low: 0, torn: 0, wide: 0, hem: 0, burn: 0, hot: 0, lx: 0, lz: 0 }; this.to3 = { ...REST3 }; this.view = { ...B.view }; this.camera = { ...B.view, over: false }; this.outro = true; this.crowd();
     this.sea.show(false); this.nearest(_a.set(0, this.y0, 1));
@@ -57,7 +59,7 @@ export class Farbell {
   get immune() { return this.dead || this.changing || this.away || this.state === 'comes' || this.state === 'ends' || (this.state === 'inside' && !this.reached()); }
   get angry() { return this.part > 1; }
   skill(name) { return this.def.skills[name]; }
-  wind(S) { return S.windup * (1 - (1 - this.def.skills.rest.quicker) * (this.part - 1) / 2); }
+  wind(S) { const R = this.def.skills.rest; return S.windup * (this.part > 2 ? R.third : this.part > 1 ? R.second : 1); }
 
   // how much more a hit does now: while it lies Stunned, while it brakes, and on its heart
   get soft() { const S = this.def.skills.soft; return 1 + (this.open ? S.stun : this.brakes ? S.brake : 0) + (this.part > 2 && this.onHeart ? S.heart : 0); }
@@ -118,11 +120,12 @@ export class Farbell {
 
   // ---------------------------------------------------------------- the fight
   update(dt, player) {
-    if (this.song) dt = caughtUp(this.song, this.enemies, dt); const P = player.position, M = this.model, W = M.want; this.dt = dt; this.t += dt; if (this.tide.t < this.tide.long + 1) this.tide.at(min(this.tide.long + 1, this.tide.t + dt)); this.was = this.st; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
+    ranBy(this, dt, player.position); if (this.enemies.timeScale(this) < 1) this.song = null; if (this.song) dt = caughtUp(this.song, this.enemies, dt); const P = player.position, M = this.model, W = M.want; this.dt = dt; this.t += dt; if (this.tide.t < this.tide.long + 1) this.tide.at(min(this.tide.long + 1, this.tide.t + dt)); this.was = this.st; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
     this.floats = P.y - this.y0; Object.assign(W, { lean: 0, low: 0, spread: 0, gather: 0, lids: 1, stun: 0, pale: 0, dim: 0, big: this.part < 3 && !this.dead ? this.def.skills.look.big : 1, look: P, rage: this.dead ? 0 : clamp((1 - this.hp / this.maxHp) / 0.7) }); M.ribs = 0; M.likeness.size += (this.under - M.likeness.size) * (1 - exp(-3 * dt)); this.open = this.brakes = this.onHeart = false; this.pull = 0;
     this.tide.mirror.uDraw.value *= exp(-4 * dt);      // (what draws on the water says so anew each frame: 0 Health can cut any of it short)
     Object.assign(this.to3, REST3); if (!this.dead && this.crossing(P)) this.go('meet');
-    this[this.state](dt, P); W.rage *= 1 - W.pale; this.flying(dt); this.fansOn(dt, P); this.waves.update(dt, P, this.body, this.caught, this.passing); this.strikesOn(dt, P); this.stand(dt, P); M.update(dt); this.selves.update(dt); if (this.part > 2 || this.state === 'stands') this.bell(dt); this.nearest(P); this.look(dt); this.walls(dt);
+    if (dt || this.st) this[this.state](dt, P);      // (stunned just as an attack begins, it begins it once)
+    this.overlay(P); this.crowdOn(dt, P); W.rage *= 1 - W.pale; this.flying(dt); this.fansOn(dt, P); this.waves.update(dt, P, this.body, this.caught, this.passing); this.strikesOn(dt, P); this.stand(dt, P); M.update(dt); this.selves.update(dt); if (this.part > 2 || this.state === 'stands') this.bell(dt); this.nearest(P); this.look(dt); this.walls(dt);
     if (!this.dead || this.st < 1.6) bus.emit('boss_health', { name: this.dead && this.st > 1.2 ? null : this.B.name, ...this.health(), shielded: (this.changing || (this.inside_ && !this.open_)) && !this.dead, shieldText: this.changing ? 'CHANGING' : 'IT CLOSES UP' });
     return { push: this.carry(player) };
   }
@@ -133,9 +136,17 @@ export class Farbell {
   get changes() { const S = this.def.skills; return this.state === 'swallow' ? S.swallow.windup : S[this.state].time; }
   // it keeps the song's time: Q s to a beat, and `first(least)` s from now to the first beat at least `least` s away. Asked once, as an attack begins: every blow of it is then a whole or half Q on (on-beat.js)
   onBeat() { this.song = { beat: this.enemies.beat, t: 0 }; return onBeat(this.enemies); }
+  // the same for the soldier's own blows once it fights in combos: s from now to the first beat or half beat at least `least` s away, and s in a beat
+  landing(least) { return this.part > 1 ? halfBeat(this.enemies, least).at : least; }
+  get stringing() { return this.chain > 0 || this.part > 1; }       // it does not stop after this attack
+  get beatLong() { return onBeat(this.enemies).Q; }
   now(t) { return this.st >= t && this.was < t; }                  // (`was` is 0 on a state's first frame, and only there)
-  go(state) { this.withdraw(); for (const w of this.signs) this.unmark(w); this.signs.length = 0; this.A = {}; this.song = null; this.state = state; this.st = this.was = 0; }
-  next() { this.go(this.follow() || 'rest'); }
+  go(state) { this.withdraw(); for (const w of this.signs) this.unmark(w); this.signs.length = 0; this.A = {}; this.song = null; if (state !== this.state) this.lays(null); if (CROWD.has(state)) this.callBack(); this.state = state; this.st = this.was = 0; }
+  // what comes now: a howl, if one is due; the next attack of its combo; or a breath, and then a new one
+  next() {
+    const n = this.owed(); if (n) { this.howls = n; this.go('howl'); return; } if (this.part < 2) { this.go(this.follow() || 'rest'); return; }
+    const step = this.combo?.shift(); if (!step) { this.go('rest'); return; } if (step[0] !== 'limp') this.note(step[0]); this.go(step[0]); if (this.part === 2 && !CROWD.has(this.state)) this.onBeat(); this.lays(step[1]);
+  }
   // it walks in from the dawn, and only then looks up
   comes(dt, P) {
     const S = this.def.skills.rest, T = this.tide.walks ?? 0, M = this.model; if (this.st <= T + dt) this.tide.walkIn(this.st); M.want.look = this.st < T ? null : P;
@@ -146,7 +157,7 @@ export class Farbell {
   rest(dt, P) {
     const S = this.def.skills.rest; if (this.part > 2) this.hover(dt, P); else this.mirror(dt, P, S);
     if (this.st < [S.one, S.two, S.three][this.part - 1] || (this.part < 3 && this.at.y > this.y0 + 0.02)) return;
-    this.go(this.pick(P));
+    const what = this.pick(P); if (what) this.go(what); else this.next();
   }
   mirror(dt, P, S) {
     const d = hypot(P.x, P.z) || 1e-3, r = max(S.near, min(S.far, d)); this.reach(dt, -P.x / d * r, -P.z / d * r, S.speed); this.square(dt, P, 8);
@@ -162,19 +173,29 @@ export class Farbell {
   square(dt, P, rate) { const M = this.model; M.face += max(-rate * dt, min(rate * dt, turn(atan2(P.x - M.at.x, P.z - M.at.z) - M.face))); }
   grounded(dt) { this.at.y = max(this.y0, this.at.y - 2.4 * dt); this.model.air = this.at.y > this.y0 + 0.01; }
 
-  // what next: one of what fits this part and where the jelly is, by weight, never the same twice running
+  // what next in the first part: one of what fits where the jelly is, by weight, never the same twice running
   chances(P) {
-    const d = hypot(P.x - this.at.x, P.z - this.at.z), C = {};
-    if (this.part < 3) { C.volley = d > 0.5 ? 1.2 : 0.5; C.skip = d > 0.35 ? 1.2 : 0.3; C.drop = 1; C.lash = d < 1.1 ? 1.8 : 0.5; C.grasp = d > 0.6 ? 1.5 : 1; }
-    if (this.part === 2) { const { rush, rank, among } = this.since; C.rush = rush === undefined ? 40 : rush > 2 ? 4 : 0; C.rank = rank === undefined ? (rush !== undefined ? 12 : 0) : rank > 2 ? 3.6 : 0; C.among = among === undefined ? (rank !== undefined ? 12 : 0) : among > 2 ? 3.4 : 0; }      // (what only the crowd does comes first, one after the other, and then most often)
-    if (this.part === 3) { C.toll = 1.2; C.march = 1.5; C.drowned = 1.1; C.undertow = d < 1.2 ? 1 : 1.3; C.longwave = this.since.longwave > 1 || this.since.longwave === undefined ? 1.3 : 0; }
+    const d = hypot(P.x - this.at.x, P.z - this.at.z), C = {}; { C.volley = d > 0.5 ? 1.2 : 0.5; C.skip = d > 0.35 ? 1.2 : 0.3; C.drop = 1; C.lash = d < 1.1 ? 1.8 : 0.5; C.grasp = d > 0.6 ? 1.5 : 1; }
     if (this.lately[0]) C[this.lately[0]] = 0; if (this.lately[1]) C[this.lately[1]] *= 0.5; return C;
   }
   pick(P) {
+    if (this.part > 1) { this.combo = this.strings(); this.say('rage', this.at, 1); return null; }
     let what = null; { const C = this.chances(P); let all = 0; for (const k in C) all += C[k]; let r = Math.random() * all; for (const k in C) { if (!C[k]) continue; what = k; if ((r -= C[k]) <= 0) break; } }
     this.plan(what); return this.note(what);
   }
-  note(what) { for (const k in this.since) this.since[k]++; this.since[what] = 0; this.lately.unshift(what); this.lately.length = min(3, this.lately.length); return what; }
+  // the next combo of the second part or the third: as they are written, and then any but the last one that does not begin with what it did last
+  strings() {
+    const all = this.def.combos[this.part > 2 ? 'third' : 'second'], n = this.round?.part === this.part ? this.round.n + 1 : 0, can = all.filter((c) => c !== this.round?.combo && c[0][0] !== this.lately[0]), combo = n < all.length ? all[n] : can[Math.floor(Math.random() * can.length)];
+    this.round = { part: this.part, n, combo }; return combo.slice();
+  }
+  // spent after a combo: it sinks down, dark, where it is, and a hit does more; the great bell lets its heart hang where the jelly can reach it
+  limp(dt, P) {
+    const S = this.skill('spent'), T = this.part > 2 ? S.third : S.second, t = this.st, k = smooth(0, 0.3, t) * smooth(T, T - 0.35, t), W = this.model.want; this.brakes = true; if (this.was === 0) { this.say('skid'); if (this.part < 3) this.settle(); }
+    if (this.part > 2) Object.assign(this.to3, { low: t < T - 0.4 ? 1 : 0, x: 1 - 0.16 * k, lean: 0.3 - 0.15 * k, gape: 0.5 + 0.2 * sin(t * 6), burn: 0.6 - 0.45 * k, roll: 0.12 * k, stance: 1 + 0.15 * k, w: 5 });
+    else { this.grounded(dt); this.square(dt, P, 3); W.low = 0.9 * k; W.lean = 0.45 * k; W.spread = 0.6 * k; W.lids = 1 - 0.65 * k; W.stun = 0.3 * k; }
+    if (t >= T) this.next();
+  }
+  note(what) { this.lately.unshift(what); this.lately.length = min(3, this.lately.length); return what; }
 
   // ---------------------------------------------------------------- the light in the middle
   // is the jelly in the air over the Well now, having jumped there? It copies that, whatever it was about to do
@@ -189,7 +210,7 @@ export class Farbell {
     this.lie(dt, t - S.leaps, S.stun);
   }
   // Stunned: it drops where it is and lies there, open, for `secs`
-  lie(dt, on, secs) { const M = this.model; this.at.y = max(this.y0, this.at.y - (0.4 + 3 * on) * dt); M.air = this.at.y > this.y0 + 0.01; M.want.stun = smooth(0, 0.12, on) * smooth(secs, secs - 0.3, on); M.want.lids = 0.4; this.open = on < secs; if (on > secs) this.next(); }
+  lie(dt, on, secs) { const M = this.model; this.at.y = max(this.y0, this.at.y - (0.4 + 3 * on) * dt); M.air = this.at.y > this.y0 + 0.01; M.want.stun = smooth(0, 0.12, on) * smooth(secs, secs - 0.3, on); M.want.lids = 0.4; this.open = on < secs; if (on > secs) { if (this.state === 'found' && this.combo?.[0]?.[0] === 'limp') this.combo.shift(); this.next(); } }
 
   // ---------------------------------------------------------------- the crowd
   // the past selves, lying out on the sea floor till they are called. `side`: -1 its, 0 nobody's, 1 the jelly's.
