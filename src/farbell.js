@@ -119,13 +119,15 @@ export class Farbell {
   // ---------------------------------------------------------------- the fight
   update(dt, player) {
     if (this.song) dt = caughtUp(this.song, this.enemies, dt); const P = player.position, M = this.model, W = M.want; this.dt = dt; this.t += dt; if (this.tide.t < this.tide.long + 1) this.tide.at(min(this.tide.long + 1, this.tide.t + dt)); this.was = this.st; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
-    this.floats = P.y - this.y0; Object.assign(W, { lean: 0, low: 0, spread: 0, gather: 0, lids: 1, stun: 0, pale: 0, dim: 0, big: this.part < 3 && !this.dead ? this.def.skills.look.big : 1, look: P, rage: this.dead ? 0 : clamp((1 - this.hp / this.maxHp) / 0.7) }); M.ribs = 0; M.likeness.size += (this.def.skills.look.size - M.likeness.size) * (1 - exp(-3 * dt)); this.open = this.brakes = this.onHeart = false; this.pull = 0;
+    this.floats = P.y - this.y0; Object.assign(W, { lean: 0, low: 0, spread: 0, gather: 0, lids: 1, stun: 0, pale: 0, dim: 0, big: this.part < 3 && !this.dead ? this.def.skills.look.big : 1, look: P, rage: this.dead ? 0 : clamp((1 - this.hp / this.maxHp) / 0.7) }); M.ribs = 0; M.likeness.size += (this.under - M.likeness.size) * (1 - exp(-3 * dt)); this.open = this.brakes = this.onHeart = false; this.pull = 0;
     this.tide.mirror.uDraw.value *= exp(-4 * dt);      // (what draws on the water says so anew each frame: 0 Health can cut any of it short)
     Object.assign(this.to3, REST3); if (!this.dead && this.crossing(P)) this.go('meet');
     this[this.state](dt, P); W.rage *= 1 - W.pale; this.flying(dt); this.fansOn(dt, P); this.waves.update(dt, P, this.body, this.caught, this.passing); this.strikesOn(dt, P); this.stand(dt, P); M.update(dt); this.selves.update(dt); if (this.part > 2 || this.state === 'stands') this.bell(dt); this.nearest(P); this.look(dt); this.walls(dt);
     if (!this.dead || this.st < 1.6) bus.emit('boss_health', { name: this.dead && this.st > 1.2 ? null : this.B.name, ...this.health(), shielded: (this.changing || (this.inside_ && !this.open_)) && !this.dead, shieldText: this.changing ? 'CHANGING' : 'IT CLOSES UP' });
     return { push: this.carry(player) };
   }
+  // how big the wet sand shows it, times its size: true to it till it is hurt, then what it has become rises under it, whole when the first bar is empty (`from`: as big there as the body over it. Below that the great one would be the smaller of the two)
+  get under() { const S = this.def.skills.look, lost = 1 - this.bar; return this.part > 1 ? S.size : lost < S.stirs ? 1 : S.from + (S.size - S.from) * lost; }
   // what its bar shows: the one of this part, and while it changes the next one filling up
   health() { const n = min(4, this.part + this.changing), fills = this.changing ? smooth(0.35, 0.95, this.st / this.changes) : this.bar; return { hp: this.dead ? 0 : fills, maxHp: 1, bars: [n, 4], cells: n > 3 ? this.def.skills.bars.hits : 0 }; }
   get changes() { const S = this.def.skills; return this.state === 'swallow' ? S.swallow.windup : S[this.state].time; }

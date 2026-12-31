@@ -165,7 +165,7 @@ export const ATTACKS = {
     }
     if (t < hit) {
       if (!A.w) { A.w = this.sign('disc', A.x, A.z, { r: S.radius, height: S.radius, wash: S.wash }); this.strike('hand', A.x, A.z, { T: hit - t, S, what: 'drop' }); } const k = (t - falls) / (hit - falls); A.w.set(k); M.air = true; M.ribs = 1; W.low = 0.4; W.look = _c.set(A.x, this.y0, A.z);
-      this.at.set(A.x, this.y0 + S.high * (1 - k ** 3), A.z); M.likeness.size = 2 + (this.def.skills.look.size - 2) * k * k; return;
+      this.at.set(A.x, this.y0 + S.high * (1 - k ** 3), A.z); M.likeness.size = 2 + (max(this.def.skills.look.from, this.under) - 2) * k * k; return;
     }
     if (this.now(hit)) {
       this.unsign(A.w); this.at.y = this.y0; this.thud(A.x, A.z, 1.6); this.say('drop', this.at, 1); this.shake('drop', 0.4); juice.feel('impact-big'); if (blastHits(_a.set(A.x, this.y0, A.z), S.radius, P, this.body)) this.lands({ S, what: 'drop' }, A.x, A.z, 0.12); else this.wave(A.x, A.z, S.radius * 0.6, this.part === 2 ? S.wide : S.ring, S, 'drop');

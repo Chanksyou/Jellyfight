@@ -53,11 +53,11 @@ tideStory('sea-comes-home', 'At the end the walls go down and the sea comes in a
   let off = 0; for (let k = 0; k < T.was.length; k++) if (T.r[k] > ARENA + 0.65) off = max(off, abs(M.land.H[k] - T.was[k])); return ok(sank < 0.02 && up < 1e-6 && off < 1e-6 && M.sea.mesh.visible, round({ sank, up, off, sea: M.sea.mesh.visible }));
 });
 
-tideStory('walks-in', 'It gets up from among the lights out toward the dawn and has walked in after 4 s, to half a metre beyond the Well, over open floor all the way and without a jump; and its likeness is there first, and far too big.', () => {
-  const B = bellFight(), T = B.tide, S = T.soldier, P = G().player.position; let last = null, fast = 0, shut = 0, big = 0, bigAt = 0, came = false; const start = V(0, 0, 0);
-  for (let i = 0; i <= 240; i++) { const t = i / 60; came = T.walkIn(t); if (!i) start.copy(S.at); if (last) fast = max(fast, S.at.distanceTo(last) * 60); last = S.at.clone(); if (!T.open(S.at.x, S.at.z) && hypot(S.at.x, S.at.z) > 2.5) shut++; if (S.likeness.show * S.likeness.size > big + 1e-3) { big = S.likeness.show * S.likeness.size; bigAt = t; } }
-  const out = { from: hypot(start.x, start.z), end: hypot(S.at.x, S.at.z), fast, shut, big, bigAt, came, gap: S.at.distanceTo(P), toDawn: start.x * T.toDawn.x + start.z * T.toDawn.z };
-  return ok(out.from > 2 && out.toDawn > 1.5 && out.end > 0.6 && out.end < 1.75 && fast < 2.5 && !shut && big > 5 && bigAt < 3 && came, round(out));
+tideStory('walks-in', 'It gets up from among the lights out toward the dawn and has walked in after 4 s, to half a metre beyond the Well, over open floor all the way and without a jump; and what the wet sand shows of it is its own size.', () => {
+  const B = bellFight(), T = B.tide, S = T.soldier, P = G().player.position; let last = null, fast = 0, shut = 0, big = 0, came = false; const start = V(0, 0, 0);
+  for (let i = 0; i <= 240; i++) { const t = i / 60; came = T.walkIn(t); if (!i) start.copy(S.at); if (last) fast = max(fast, S.at.distanceTo(last) * 60); last = S.at.clone(); if (!T.open(S.at.x, S.at.z) && hypot(S.at.x, S.at.z) > 2.5) shut++; big = max(big, S.likeness.size); }
+  const out = { from: hypot(start.x, start.z), end: hypot(S.at.x, S.at.z), fast, shut, big, shown: S.likeness.show, came, gap: S.at.distanceTo(P), toDawn: start.x * T.toDawn.x + start.z * T.toDawn.z };
+  return ok(out.from > 2 && out.toDawn > 1.5 && out.end > 0.6 && out.end < 1.75 && fast < 2.5 && !shut && big === 1 && out.shown === 1 && came, round(out));
 });
 
 tideStory('costs-on-a-phone', 'The arena, seen all round with its walls standing, running in and lying over the flat, stays under 160 draws and 330,000 triangles, and nothing is built for it once the game has loaded.', () => {

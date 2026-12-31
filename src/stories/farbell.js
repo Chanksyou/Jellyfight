@@ -197,7 +197,7 @@ fbStory('throws-what-you-throw', "Its Shots take after the jelly's own Element: 
 fbStory('comes-down-on-its-reflection', 'It goes straight up out of sight, where nothing can hit it, and what the wet sand holds of it grows under the jelly till it lands there. Then a ring runs out: hop it.', () => {
   const B = startBell('drop'), log = record('damage_taken'), P = G().player.position; let high = 0, away = 0, small = 9, big = 0, w = null; through(B, 60 * 6, () => { high = max(high, B.at.y - B.y0); away = max(away, +B.away); if (B.A.w && B.warn.includes(B.A.w)) { w = B.A.w; small = min(small, B.model.likeness.size); big = max(big, B.model.likeness.size); } });
   const stood = hits(log, 'drop').length, off = w && hypot(w.x - P.x, w.z - P.z); const C = startBell('drop'), log2 = record('damage_taken'); step(60 * 4, () => C.A.w); const l = C.A.w; at(C, l.x + 0.42, l.z); holdJelly(); through(C); const beside = hits(log2).map((d) => d.from); const D = startBell('drop'), log3 = record('damage_taken'); step(60 * 4, () => D.A.w); at(D, D.A.w.x + 0.42, D.A.w.z, 0.1); holdJelly(); through(D);
-  return ok(high > 2 && away && small < 3.5 && big > 7 && off < 0.1 && stood === 1 && beside.join() === 'farbell-drop-ring' && !hits(log3).length, { high: r3(high), small: r3(small), big: r3(big), off: r3(off), stood, beside, hopped: hits(log3).length });
+  return ok(high > 2 && away && small < 2.5 && big > 3.2 && off < 0.1 && stood === 1 && beside.join() === 'farbell-drop-ring' && !hits(log3).length, { high: r3(high), small: r3(small), big: r3(big), off: r3(off), stood, beside, hopped: hits(log3).length });
 });
 
 fbStory('lash-is-jumped', 'A great arm three times, from the left, from the right, and one from each side; in the second part from the left and the right once more before that. A jelly in front of it is hit by each; one that hops as they come by, or is out of their reach, by none.', () => {
@@ -251,6 +251,13 @@ fbStory('rush-is-a-beat-each', "They hurl themselves across the flat, each down 
 
 fbStory('rush-hits-in-its-lane', 'A jelly that stands still is hit again and again; one that sees each lane 0.25 s after it shows and walks out of it at its own plain speed comes through nearly all of it untouched, wherever it began: about two blows in three rushes.', () => {
   const B = bellFight({ part: 2 }), stood = [], log = record('damage_taken'); for (const d of [0.5, 1.3]) { startBell('rush', { B, z: d }); log.length = 0; through(B, 60 * 20); stood.push(hits(log, 'rush').length); } const w = caughtOften(B, 'rush', [0.4, 1.0, 1.6], 10, 60 * 20); return ok(stood[0] + stood[1] >= 8 && w.hits <= w.runs * 1.05 && w.most <= 4, { stood, ...w });
+});
+
+fbStory('reflection-grows-as-it-is-hurt', 'What the wet sand shows of it is its true reflection till it is hurt. Then the giant shows under it, no smaller than the body over it, and grows as the first bar runs out: whole in the second part, and no shader is built for it on the way.', () => {
+  const B = bellFight(), M = B.model, { APT, GAME } = G(), built = () => APT.renderer.info.programs.length, out = {}; at(B, 0.42, 0.95); holdJelly(); GAME.render(); const was = built();
+  const look = (k) => { B.hp = B.maxHp * barAt(B, 1, k); step(180); GAME.render(); return { size: r3(M.likeness.size), great: M.meshes.great.visible, own: M.meshes.likeness.visible, wide: r3(M.great.K / M.size) }; };
+  for (const k of [1, 0.9, 0.5, 0.05]) out[k] = look(k); const C = bellFight({ part: 2 }); step(180); out.second = r3(C.model.likeness.size); out.built = built() - was;
+  return ok(abs(out[1].size - 1) < 0.01 && out[1].own && !out[1].great && [0.9, 0.5, 0.05].every((k) => out[k].great && !out[k].own && out[k].wide > 1) && out[0.9].wide < out[0.5].wide && out[0.5].wide < out[0.05].wide && out[0.05].wide > 3 && abs(out.second - SK().look.size) < 0.05 && !out.built, out);
 });
 
 fbStory('one-reflection-is-wrong', 'It steps back into the crowd and looks like one of them; only its reflection is still far too big. Hit it, and the crowd steps back and it lies Stunned. Hit one of the others till it breaks, and one more goes over to the Boss.', () => {
