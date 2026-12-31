@@ -1,9 +1,9 @@
 // The last 5 versions in one short sentence each, newest first, for the title screen's version (main.js `.ver-log`).
 // The build bot rewrites this file (tools/number-build.mjs) from each note's `Short:` line (changes/README.md).
 export const VERSIONS = [
+  ["v1410", "Elites in the new world cast real shadows, wings and all."],
   ["v1409", "The Loomwalker pounces with its whole body, on legs you can see."],
   ["v1408", "Beat a Boss and the win is yours, even if you close the page."],
   ["v1407", "The jungle's little turtles no longer slide a foot on steep banks."],
-  ["v1406", "The Wickmother breathes real fire, from her mouth, in one sweep."],
-  ["v1405", "Bugs in the new world cast real shadows, legs, wings and all."]
+  ["v1406", "The Wickmother breathes real fire, from her mouth, in one sweep."]
 ];
