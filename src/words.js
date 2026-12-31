@@ -1649,9 +1649,9 @@ export const ATTACK_WORDS = {
   },
 };
 
-// stack-buff's events: a kill, a hit by your attack, a lightning arc, a splash that kills 3 or more, a crit, an Elite kill, a level-up, or what you do with a little jelly
+// stack-buff's events: a kill, a hit by your attack, a lightning arc, a splash that kills, a crit, an Elite kill, a level-up, or what you do with a little jelly
 export const GROW_LOOKS = ['envelope'];   // grow-on-kills look=: a gain with its own flight to the jelly (luck-looks.js)
-export const BUFF_EVENTS = ['kill', 'hit', 'arc', 'big-splash', 'level-up', 'crit', 'elite-kill', 'turret-touch', 'turret-stayed', 'turret-absorb'];   // turret-*: your little jellies (turrets.js): touched (once each), out for `after` s (once each), stood on for 3 s and absorbed
+export const BUFF_EVENTS = ['kill', 'hit', 'arc', 'splash-kill', 'level-up', 'crit', 'elite-kill', 'turret-touch', 'turret-stayed', 'turret-absorb'];   // turret-*: your little jellies (turrets.js): touched (once each), out for `after` s (once each), stood on for 3 s and absorbed
 
 // When a `while` holds (Run.S checks it each time the stats are read)
 // the extra pieces adorn can add (src/adornments.js builds each)
@@ -2003,7 +2003,7 @@ export const TREASURE_WORDS = {
     },
   },
   'stack-buff': {
-    doc: 'On each `event` (kill, hit, arc, big-splash, level-up, crit, elite-kill, turret-touch, turret-stayed or turret-absorb), a stat rises by `amount` (a % of its starting value with percent=#true) for `time` s, up to `stacks` at once; each new one restarts the time. With `extra-stacks`, each level past the first raises the stack cap by `extra-stacks` instead of adding a buff. Stat names as in `stat`. turret-stayed fires once for each little jelly that has been out `after` s.',
+    doc: 'On each `event` (kill, hit, arc, splash-kill, level-up, crit, elite-kill, turret-touch, turret-stayed or turret-absorb), a stat rises by `amount` (a % of its starting value with percent=#true) for `time` s, up to `stacks` at once; each new one restarts the time. With `extra-stacks`, each level past the first raises the stack cap by `extra-stacks` instead of adding a buff. Stat names as in `stat`. turret-stayed fires once for each little jelly that has been out `after` s.',
     args: ['event', 'name', 'amount'],
     props: { time: 3, stacks: 5, percent: false, 'extra-stacks': 0, after: 0 },
     make: ([event, name, amount], p, where) => {
@@ -2649,7 +2649,7 @@ export const REACH_BY = {
   'element-up': ({ props: p }) => (Object.keys(p).every((k) => k === 'collision') ? 'bugs' : undefined),   // a Gust shoves only bugs
   'shield-recharge': ({ props: p }) => (p.near ? 'all' : undefined),   // counts a Chilled Elite or Boss
   per: ({ props: p }) => (p.of === 'burning-nearby' ? 'all' : undefined),
-  'stack-buff': ({ args }) => (args[0] === 'big-splash' ? 'all' : undefined),
+  'stack-buff': ({ args }) => (args[0] === 'splash-kill' ? 'all' : undefined),
   'wanted-up': ({ props: p }) => (p.elites ? 'no-boss' : undefined),
 };
 // The part of a card that is only for bugs, as it says it ("hits enemies ... and shoves bugs")

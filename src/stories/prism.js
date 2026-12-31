@@ -186,12 +186,13 @@ story('types/prism-backboard-bounces', {
 });
 
 story('types/prism-split-spectrum', {
-  about: 'Split Spectrum: a Crit splits into 4 rays, not 2, each reaching 50% farther (27 cm, not 18 cm).',
+  about: 'Split Spectrum: a Crit splits into 4 rays, not 2, each reaching 50% farther (27 cm, not 18 cm), and Crit chance is 15% higher.',
   setup: () => setup(),
   play() {
+    const chance = () => G().run.mods.hits.bubbles.crit.chance, c0 = chance();
     take('splitSpectrum');
-    const p = P();
-    return ok(p.rays === 4 && close(p.rayReach, 0.27), { rays: p.rays, reach: p.rayReach });
+    const p = P(), crit = chance() - c0;
+    return ok(close(crit, 0.15) && p.rays === 4 && close(p.rayReach, 0.27), { crit, rays: p.rays, reach: p.rayReach });
   },
 });
 

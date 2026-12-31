@@ -199,11 +199,11 @@ story('treasures/wish', {
     withWords('wish 10');
     const lv = () => run.level + 0;
     const l0 = lv();
-    bus.emit('big_splash', { pos: near(0, 0), kills: 9 });
+    bus.emit('splash_kill', { pos: near(0, 0), kills: 9 });
     const l9 = lv();
-    bus.emit('big_splash', { pos: near(0, 0), kills: 10 });
+    bus.emit('splash_kill', { pos: near(0, 0), kills: 10 });
     const l10 = lv();
-    bus.emit('big_splash', { pos: near(0, 0), kills: 12 });
+    bus.emit('splash_kill', { pos: near(0, 0), kills: 12 });
     return ok(l9 === l0 && l10 === l0 + 1 && lv() === l10 && !!mistake('wish 2'), { l0, l9, l10, again: lv() });
   },
 });
@@ -277,13 +277,13 @@ const SAYS = {
   prism: (m) => m.splashShots.some((S) => S.min === 0 && S.count === 3 && S.dmg === 0.3),
   rainbow: (m) => m.randomStatus?.statuses.join(' ') === 'burning chilled stunned' && m.randomStatus.time === 1.5,
   luckySparkle: (m) => m.hits.splash.crit?.chance === 0.15 && m.hits.splash.crit.mult === 2,
-  confettiPop: (m) => m.killsOf.some((K) => K.by === 'splash' && K.effects[0].kind === 'splash' && K.effects[0].dmg === 0.5),
+  confettiPop: (m) => m.killsOf.some((K) => K.by === 'splash' && K.effects[0].kind === 'splash' && K.effects[0].dmg === 1),
   midasTouch: (m) => m.gild?.chance === 0.05 && m.gild.time === 3 && m.gild.bombs === 5,
   discoBomb: (m) => m.timed.some((T) => T.every === 4 && T.effects[0].kind === 'next-attack' && T.effects[0].width === 3),
   mirrorGlitter: (m) => m.splashReflect === true,
-  wish: (m) => m.wish?.kills === 10,
+  wish: (m) => m.wish?.kills === 3,
   jackpot: (m) => m.jackpot?.chance === 0.02,
-  hotStreak: (m) => m.buffs.some((b) => b.event === 'big-splash' && b.stat === 'bubbleSize' && b.amount === 75 && b.percent && b.stacks === 3),
+  hotStreak: (m) => m.buffs.some((b) => b.event === 'splash-kill' && b.stat === 'bubbleSize' && b.amount === 40 && b.time === 8 && b.percent && b.stacks === 3),
   partyPopper: (m) => m.nth.some((N) => N.every === 8 && N.random && N.effects[0].kind === 'big' && N.effects[0].dmg === 3),
   starBurst: (m) => m.splashShots.some((S) => S.min === 5 && S.dmg === 0.5),
 };

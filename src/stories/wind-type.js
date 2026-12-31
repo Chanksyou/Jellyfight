@@ -233,7 +233,7 @@ const SAYS = {
   crosswind: (m) => m.element.wind.count === 1 && m.element.wind.angle === 30,
   eyeOfTheStorm: (m) => m.timed.some((T) => T.every === 2 && T.effects[0].kind === 'ring' && T.effects[0].radius === 0.1 && T.effects[0].push === 0.06 && T.effects[0].dmg === 0.5),
   slamDunk: (m) => m.element.wind.collision === 3,
-  secondWind: (m) => m.onHurt.some((H) => H.oncePerAct && H.lowHealth === 0.3 && H.effects[0].kind === 'ring' && H.effects[1].kind === 'dash' && H.effects[1].speed === 0.5 && H.effects[1].time === 5),
+  secondWind: (m) => m.onHurt.some((H) => !H.oncePerAct && H.cooldown === 45 && H.lowHealth === 0.3 && H.effects[0].kind === 'ring' && H.effects[1].kind === 'dash' && H.effects[1].speed === 0.5 && H.effects[1].time === 5),
   jetStream: (m) => Math.abs(m.element.wind.speed - 1.5 * 1.6 / 0.57) < 1e-9 && m.element.wind.range === 1.5,
   glide: (m) => m.glide?.fall === 0.2 && m.glide.push === 2,
 };
