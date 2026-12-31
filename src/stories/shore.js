@@ -1,6 +1,6 @@
 // Stories: the Paleshore itself (src/shore.js, its land, salt, brine and the river's coming), played on shore number 7. Its parts have files of their own (./shore-*.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import * as THREE from 'three';
-import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp, scannedGround } from './kit.js';
+import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp, scannedGround, calmScenery } from './kit.js';
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { LOOK } from '../look.js';
@@ -253,3 +253,5 @@ story('shore/wasps-nest-in-the-dead-trees', {
     return ok(all.length >= 2 && !bad.length && before === 0 && hung.length === 2 && spots === 2 && hung.every((e) => e.maxHp === 750) && wasps >= 2, { spots: all.length, bad, before, hung: hung.map((e) => e.maxHp), wasps });
   },
 });
+
+story('shore/its-colours-sit-back-from-a-fight', calmScenery('shore', [[2.15, 1.47, 0.6], [-2.35, 1.11, 2.7]]));

@@ -6,7 +6,7 @@ import { fallsOf } from '../jungle-falls.js';
 import { currentOf } from '../jungle-current.js';
 import { Banks } from '../jungle-bank.js';
 import * as THREE from 'three';
-import { G, V, asPlayer, cameraOnHills, fresh, give, ok, poolGap, record, sim, restore, spawn, startCrane, startLamp, startLoom, step, story, stub, tp, toWorld, withElement } from './kit.js';
+import { G, V, asPlayer, cameraOnHills, fresh, give, ok, poolGap, record, sim, restore, spawn, startCrane, startLamp, startLoom, step, story, stub, tp, toWorld, withElement, calmScenery } from './kit.js';
 import { PLAYER, bus } from '../events.js';
 import { stageBugs } from '../run.js';
 import { LOOK } from '../look.js';
@@ -1918,3 +1918,5 @@ for (const [world, A] of [['jungle', STAGE1], ['mire', STAGE2], ['shore', STAGE3
     return ok(kinds.join() === night(A).join() && !same.length && S.nests?.count === A.nests?.count && S.nests?.from === A.nests?.from && hits.join() === [10 * A.power, 10 * A.power, 10 * boss, 10 * others].join(), { kinds, differs: same, hits, bugs: A.power, boss, others });
   },
 });
+
+story('jungle/its-colours-sit-back-from-a-fight', calmScenery('jungle', [[2.15, 1.47, 0.6], [-2.35, 1.11, 2.7]]));
