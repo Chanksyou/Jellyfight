@@ -267,7 +267,8 @@ a pale Farbell is drawn as one of them
 `want.rage` 0 to 1: how angry it stands;
 `want.big`: how many times its own size it stands (`look big` of `boss "farbell"` in `content/bosses.kdl`, stages 1 and 2);
 `likeness`: its size under the floor, and from about 2 up the great one, `Great`, with arms of its own;
-in the fight `under` in `src/farbell.js` sets it: a true reflection at first, then the great one, growing as the first bar runs out (`look from`, `stirs`, `size`; story `coast/farbell-reflection-grows-as-it-is-hurt`);
+in the fight `under` in `src/farbell.js` sets it: a true reflection at first, then the great one, growing as the first bar runs out (`look from`, `stirs`, `size`;
+story `coast/farbell-reflection-grows-as-it-is-hurt`);
 `Selves`: `list`, where `own` is one's own colours, shown while it has no side and when it is `freed`);
 `content/look.css` (`--farbell-ivory`, `--farbell-glass`, `--farbell-pearl`, `--farbell-look`, `--farbell-pale`, `--farbell-selves`, `--farbell-selves-size`, `--farbell-selves-own`, `--farbell-horn`, `--farbell-abyss`, `--farbell-size`, `--farbell-likeness-size`, `--farbell-likeness-look`);
 stories `coast/farbell-stands-over-you-in-the-duel` (`src/stories/farbell.js`) and, in `src/stories/farbell-body.js`: `coast/farbell-costs-little`, `-moves-alike-at-any-frame-rate`, `-never-jumps`, `-feet-stay-where-they-are-put`, `-is-hit-where-it-is-drawn`, `-lash-reaches-65-cm`, `-great-one-stays-under-the-floor`, `-past-selves-are-whole-bells`, `-a-pale-one-is-known-only-by-the-floor`
