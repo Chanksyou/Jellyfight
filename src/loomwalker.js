@@ -6,7 +6,7 @@
 // (legs II) tapping the ground ahead, and when it is alarmed it bobs. What it does depends on where you are (`pick`):
 //   spear  it rears up on its back legs and drives its two front legs into the ground where you are, two circles.
 //          They stick there for stuck= s while it tugs them free: your moment to hit it (one at least every third attack)
-//   snap   close in front: it drops low and its palps and fangs snap at the ground before it, a wedge, snaps= times
+//   snap   close in front: it folds down on its legs and pounces, fangs first, a wedge, snaps= times
 //   pluck  you are on one of its threads: it hooks it with a front leg, draws it up taut and lets go; the whole thread
 //          whips up into a ringing wall
 //   tune   further off, and now and then: it taps its threads one after another, a beat each, and leaves two out: those are
@@ -25,6 +25,7 @@ import { TeleMaterial, hostile, laneHits, blastHits, coneHits } from './vfx.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
+import { IS_TOUCH } from './touch.js';
 import { Life } from './loomwalker-life.js';
 import { onBeat } from './on-beat.js';
 import { SilkMaterial } from './loomwalker-silk.js';
@@ -67,7 +68,8 @@ export class Loomwalker {
     this.model = new LoomwalkerModel(this.jungle, this.home);
     this.pose = { ...STAND }; this.base = { ...STAND }; this.from = { ...STAND };
     this.feet = this.model.feet.map((f, i) => Object.assign(f, { i, t: 1, long: 1, x0: 0, z0: 0, x1: 0, z1: 0, u0: 0, high: 0, held: false, lands: null }));
-    this.camera = null; this.below = 0.08;
+    const ph = IS_TOUCH ? '-phone' : '', cam = (n, d) => LOOK.num(`loomwalker-camera-${n}${ph}`, d);
+    this.camera = { distance: cam('distance', 0.8), pitch: cam('tilt', 0.68), ahead: cam('ahead', 0.24) }; this.below = 0.08;   // its fight view (elites.js `view`): in the player's own, its body was at the top edge of the screen
     this.reset();
   }
   reset() {
@@ -75,7 +77,7 @@ export class Loomwalker {
     this.met = this.healed = false; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.count = 0; this.since = 0; this.last = null; this.force = null;
     this.bob = 0; this.jig = this.jigV = 0; this.owed = this.skip = 0; this.fidget = 1.5; this.groom = 6; this.probes = [{ t: 9, d: 0, a: 0, f: 0.3 }, { t: 9, d: 0, a: 0, f: 0.3 }]; this.eager = 0; this.gust = 0; this.going = true; this.sway = { y: 0, v: 0 }; this.lastSet = 0; this.setAt = -9; this.life = null; this.stuck = null;
     this.sy = { y: HIGH, v: 0 }; this.sp = { y: 0, v: 0 }; this.sr = { y: 0, v: 0 }; this.stiff = 1;
-    this.marks = []; this.tunes = []; this.cone = null; this.lane = null; this.th = -1;
+    this.marks = []; this.tunes = []; this.cone = this.leap = null; this.lane = null; this.th = -1;
     for (const th of this.model.threads) { th.well = 0; th.hot = 0; th.lift = 0; th.ring = 0; }
     this.play('alone', 9e9, {});
     for (const f of this.feet) { this.wants(f.i, _a); f.x = _a.x; f.z = _a.z; f.t = f.long = 1; f.up = f.curl = 0; f.held = false; f.lands = null; f.landed = -9; }
@@ -181,7 +183,7 @@ export class Loomwalker {
     this.far = hypot(dx, dz); this.near = this.far < 2;
     for (const T of this.model.threads) T.hot = max(0, T.hot - dt * 1.6);
     let free = true, go = 0;
-    if (e.state === 'windup') { free = this.move === 'pluck' || this.move === 'snap' || this.move === 'tune'; if (this[this.move](S[this.move])) this.rest(S); }
+    if (e.state === 'windup') { free = this.move === 'pluck' || this.move === 'tune' || (this.move === 'snap' && !this.leap); if (this[this.move](S[this.move])) this.rest(S); }
     else if (!awake) go = this.alone(dt);
     else {
       if (!this.met) { this.met = true; this.play('startle', STARTLE.secs, STARTLE.keys); this.say('alarm'); this.bob = 1.6; sfx.loomBob(); e.cool = max(e.cool, STARTLE.secs - 0.3); }
@@ -227,12 +229,12 @@ export class Loomwalker {
   begin(name) { this.stage = 0; this.round = 0; this[name + 'Start'](this.e.def.skills[name]); }
   rest(S) {
     const e = this.e;
-    e.clearTele(); e.state = 'idle'; e.locked = false; this.marks = []; this.cone = this.lane = null; this.stiff = 1;
+    e.clearTele(); e.state = 'idle'; e.locked = false; this.marks = []; this.cone = this.lane = this.leap = null; this.stiff = 1;
     if (this.move !== 'spear') { e.cool = S[this.move].rest; this.letAll(); this.play('stand', 9e9, {}); return; }
     e.cool = e.angry ? S.spear.angryStuck : S.spear.stuck;           // the opening: its front legs are stuck in the ground
     this.play('stuck', e.cool, stuckKeys(e.cool)); this.tugT = 0.35;
   }
-  cancel() { this.marks = []; this.cone = this.lane = null; this.stiff = 1; this.clearPrints(); for (const f of this.feet) f.lands = null; this.letAll(); this.play('stand', 9e9, {}); }   // you left its ground (its Warnings are gone with e.tele)
+  cancel() { this.marks = []; this.cone = this.lane = this.leap = null; this.stiff = 1; this.clearPrints(); for (const f of this.feet) f.lands = null; this.letAll(); this.play('stand', 9e9, {}); }   // you left its ground (its Warnings are gone with e.tele)
 
   alone(dt) {
     const d = hypot(this.x, this.z);
@@ -333,32 +335,60 @@ export class Loomwalker {
     return t >= this.secs && last?.done;
   }
 
-  // Snap: it drops low, lunges, and its palps and fangs snap at the ground before it; snaps= times, turning to you between
+  // Snap: it sinks back on its folded legs, front legs raised, and springs: off the ground, long as it can stretch, and
+  // down on you with fangs shut and all its legs splayed; snaps= times, turning to you between. Its feelers stay up as it lands: they are solid, and would catch you past the wedge
   snapStart(S) {
-    const n = this.snaps = this.e.angry ? S.angrySnaps : S.snaps, w = S.windup, end = w + (n - 1) * S.every + 0.45;
-    const K = { y: [[0, HIGH], [w * 0.7, 0.085, 'out'], [w, 0.08]], pitch: [[0, 0], [w * 0.7, -0.3], [w, -0.32]], ahead: [[0, 0], [w * 0.7, -0.03], [w, -0.035]], palp: [[0, 0.2], [w * 0.8, 1.2, 'back']], chel: [[0, 0], [w * 0.8, 1]], feel: [[0, 0.3], [w, 0.9]], splay: [[0, 1], [w, 1.15]], eye: [[0, 1.2], [w, 1.7]] };
-    for (let k = 0; k < n; k++) { const h = w + k * S.every; K.ahead.push([h, 0.06, 'in'], [h + 0.08, 0.055], [h + S.every * 0.7, -0.03]); K.palp.push([h, 2, 'in'], [h + S.every * 0.6, 1.1]); K.chel.push([h, 0, 'in'], [h + S.every * 0.6, 1]); K.pitch.push([h, -0.42, 'in'], [h + S.every * 0.7, -0.3]); }
-    K.ahead.push([end, 0]); K.palp.push([end, 0.2]); K.chel.push([end, 0]); K.pitch.push([end, 0]); K.y.push([end - 0.2, 0.09], [end, HIGH]); K.splay.push([end, 1]);
-    this.play('snap', end, K); this.cone = null; this.done = 0; sfx.loomRear();
+    const n = this.snaps = this.e.angry ? S.angrySnaps : S.snaps, w = S.windup, f = S.fly, end = w + (n - 1) * S.every + 0.5;
+    const K = { y: [[0, HIGH], [w * 0.22, 0.165, 'out']], pitch: [[0, 0], [w * 0.22, -0.12]], ahead: [[0, 0], [w * 0.22, 0.015]], abd: [[0, 0]], palp: [[0, 0.2]], chel: [[0, 0]], feel: [[0, 0.3], [w * 0.5, 1.1, 'back']], splay: [[0, 1]], eye: [[0, 1.2], [w, 1.9]] };
+    for (let k = 0; k < n; k++) {
+      const h = w + k * S.every, up = h - f, low = up - (k ? 0.08 : w * 0.25);   // lands, leaves the ground, is folded down
+      K.y.push([low, 0.07], [up, 0.056], [up + f * 0.55, 0.165, 'out'], [h, 0.075, 'in'], [h + 0.07, 0.05], [h + 0.2, 0.125, 'back']);
+      K.pitch.push([low, 0.3], [up, 0.36], [up + f * 0.5, 0.2], [h, -0.46, 'in'], [h + 0.09, -0.4], [h + 0.22, 0.06]);
+      K.ahead.push([low, -0.055], [up, -0.075], [up + f * 0.6, 0.03, 'out'], [h, 0.05], [h + 0.2, -0.015]);
+      K.abd.push([low, -0.5], [up, -0.6], [h, 0.9, 'in'], [h + 0.22, 0]);
+      K.palp.push([low, 1.2, 'back'], [up, 1.3], [h, 2, 'in'], [h + 0.22, 0.9]); K.chel.push([low, 1], [up, 1], [h, 0, 'in'], [h + 0.22, 0.4]);
+      K.feel.push([up, 1.1], [h + 0.22, 1.1]); K.splay.push([low, 0.94], [up, 0.94], [h, 1.16], [h + 0.22, 1]);
+    }
+    for (const [c, v] of [['y', HIGH], ['pitch', 0], ['ahead', 0], ['palp', 0.2], ['chel', 0]]) K[c].push([end, v]);
+    this.play('snap', end, K); this.cone = this.leap = null; this.done = 0; this.stiff = 2.2; sfx.loomRear();
   }
   snap(S) {
-    const t = this.t, R = S.radius, w = S.windup, k = this.done;
-    if (k < this.snaps) {
-      const h = w + k * S.every, born = k ? h - S.every : 0;
-      if (t < born + (h - born) * S.lock) this.turnTo(atan2(this.px - this.x, this.pz - this.z), 12, this.dt, TURN * 4);
-      const dir = _dir.set(sin(this.yaw), 0, cos(this.yaw)), ax = this.x + dir.x * 0.03, az = this.z + dir.z * 0.03;
-      this.cone ||= this.warn('cone', ax, az, this.coneGeo(S.half), this.tele('wedge', S.half), _s.set(R, 1, R), _c.set(R * Math.tan(S.half), R * Math.tan(S.half), R), this.yaw);
-      this.place(this.cone, ax, az, this.yaw); this.fill(this.cone, (t - born) / (h - born));
-      if (this.now(h) || t > h) {
-        this.done++; this.unwarn(this.cone); this.cone = null;
-        const apex = this.spot(ax, az); sfx.loomSnap(); juice.feel('impact'); this.bounce(2.5);
-        if (coneHits(apex, dir, R, S.half, this.P, this.jelly)) this.struck(S.dmg, apex, S.knock);
-        const m = this.model.mouth; this.owner.fx.impact(_b.copy(m), this.color, 0.028, 10);
-        for (let i = 0; i < 4; i++) { const a = this.yaw + (i / 3 - 0.5) * 1.4 * S.half, r = R * 0.75, x = this.x + sin(a) * r, z = this.z + cos(a) * r; this.dust(x, z, 2, 0.003, 0.45); this.streak(this.spot(x, z, _c, 0.015), sin(a) * 0.8, 0.1, cos(a) * 0.8, 0.012); }
-        this.quake(ax + dir.x * R * 0.5, az + dir.z * R * 0.5, 1);
+    const t = this.t, R = S.radius, k = this.done; if (k >= this.snaps) return t >= this.secs;
+    const h = S.windup + k * S.every, up = h - S.fly, born = k ? h - S.every + 0.06 : 0, y = this.yaw;
+    if (t < min(up, born + (h - born) * S.lock)) this.turnTo(atan2(this.px - this.x, this.pz - this.z), 12, this.dt, TURN * 4);
+    if (t < born) return false;
+    if (t < up - 1e-7 || !this.leap) {                                    // folded down, front legs up and apart, ready
+      const dir = [sin(this.yaw), cos(this.yaw)], x = this.x + dir[0] * 0.03, z = this.z + dir[1] * 0.03, raise = smooth(born, born + (up - born) * 0.6, t);
+      this.cone ||= this.warn('cone', x, z, this.coneGeo(S.half), this.tele('wedge', S.half), _s.set(R, 1, R), _c.set(R * Math.tan(S.half), R * Math.tan(S.half), R), this.yaw);
+      this.place(this.cone, x, z, this.yaw); this.apex = [x, z];
+      for (const q of [0, 1]) { const s = q ? 1 : -1; this.hold(q, this.x + dir[0] * 0.2 + dir[1] * s * 0.19, this.z + dir[1] * 0.2 - dir[0] * s * 0.19, (0.31 + 0.012 * sin(t * 21 + q * 2)) * raise, 13, 0.5); }
+    }
+    this.fill(this.cone, (t - born) / (h - born));
+    if (t >= up - 1e-7) {
+      if (!this.leap) {                                                   // off the ground: it comes down just short of you
+        const go = clamp(this.far - 0.1, 0.03, S.leap), x = this.x, z = this.z; this.keepIn(x + sin(y) * go, z + cos(y) * go);
+        this.leap = { x0: x, z0: z, x1: this.x, z1: this.z }; this.x = x; this.z = z; sfx.loomBob();
+        for (const F of this.feet) F.off = [F.x, F.z, F.up];
+        for (const i of [4, 5, 6, 7]) this.dust(this.feet[i].x, this.feet[i].z, 2, 0.003, 0.4);
+      }
+      const L = this.leap, u = clamp((t - up) / S.fly, 0, 1); this.x = mix(L.x0, L.x1, u); this.z = mix(L.z0, L.z1, u);
+      // its front legs come down either side of you, inside the wedge; the others trail behind it, then swing under and land with it
+      for (const i of WALKERS) {
+        const front = i < 2, [a, f] = front ? [LEGS[i].side * 0.09, 0.15] : LEGS[i].at, back = front ? 0 : sin(PI * min(1, u * 1.15)) * (i < 6 ? 0.1 : 0.16), wide = front ? 1 : 1.16, F = this.feet[i], q = smooth(0, 1, u);
+        const gx = L.x1 + (cos(y) * a + sin(y) * f) * wide, gz = L.z1 + (-sin(y) * a + cos(y) * f) * wide;
+        F.held = true; F.t = 1; F.x = mix(F.off[0], gx, q) - sin(y) * back; F.z = mix(F.off[1], gz, q) - cos(y) * back;
+        F.up = front ? mix(F.off[2], 0, u * u) : 0.075 * sin(PI * u); F.curl = (front ? 0.5 : 0.8) * (1 - u);
       }
     }
-    return t >= this.secs;
+    if (t < h - 1e-7) return false;
+    const [ax, az] = this.apex, dir = _dir.set(sin(y), 0, cos(y)), at = this.spot(ax, az);
+    this.done++; this.unwarn(this.cone); this.cone = this.leap = null; sfx.loomSnap(); juice.feel('impact'); this.bounce(3);
+    if (coneHits(at, dir, R, S.half, this.P, this.jelly)) this.struck(S.dmg, at, S.knock);
+    for (const i of WALKERS) { const F = this.feet[i]; F.held = false; F.up = 0; F.landed = this.clock + (i < 2 ? 0.3 : 0); this.dust(F.x, F.z, i < 2 ? 5 : 2, 0.004, 0.5); }   // (all its feet down at once; its front ones stay in the wedge a moment)
+    this.owner.fx.impact(_b.copy(this.model.mouth), this.color, 0.034, 12); this.owner.fx.splat(this.spot(ax + dir.x * R * 0.6, az + dir.z * R * 0.6), LOOK.color('loomwalker-scar', '#221a14'), 0.035, 'dust');
+    for (let i = 0; i < 5; i++) { const a = y + (i / 2 - 1) * S.half, x = ax + sin(a) * R * 0.8, z = az + cos(a) * R * 0.8; this.dust(x, z, 2, 0.003, 0.5); this.streak(this.spot(x, z, _c, 0.015), sin(a) * 0.8, 0.12, cos(a) * 0.8, 0.013); }
+    this.quake(ax + dir.x * R * 0.5, az + dir.z * R * 0.5, 1.3);
+    return false;
   }
   coneGeo(half) { return (this.geos ||= {})[half] ||= new THREE.CircleGeometry(1, 24, -half, 2 * half).rotateX(-PI / 2).rotateY(-PI / 2); }
 
@@ -473,7 +503,7 @@ export class Loomwalker {
 
   // ---- beaten: it isn't broken, it's well
   beaten() {
-    this.clearPrints(); this.healed = true; this.cone = this.lane = null; this.marks = []; this.stiff = 1; this.letAll();
+    this.clearPrints(); this.healed = true; this.cone = this.lane = this.leap = null; this.marks = []; this.stiff = 1; this.letAll();
     this.play('heal', HEAL.secs, HEAL.keys); this.life = null;
   }
   // for the rest of the run (elites.js decor): once it has risen, its own life (src/loomwalker-life.js)

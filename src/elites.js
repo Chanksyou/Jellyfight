@@ -703,7 +703,7 @@ function gloamwingModel(spec) {
 // the Wickmother (wickmother-model.js): the same, low and long
 function wickmotherModel(spec) {
   const brain = new spec.brain(spec);
-  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.05, 0), r: 0.13, barY: 0.2, hitAt: new THREE.Vector3(0, 0.04, 0) };
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.05, 0), r: 0.13, barY: 0.25, hitAt: new THREE.Vector3(0, 0.04, 0) };
 }
 // the Saltwright (saltwright-model.js): the same, low and long
 function saltwrightModel(spec) {
@@ -718,7 +718,7 @@ function lampbackModel(spec) {
 // the Loomwalker (loomwalker-model.js): the same, its body slung high between its legs (hit at its belly, in a new jelly's Range)
 function loomwalkerModel(spec) {
   const brain = new spec.brain(spec);
-  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.15, 0), r: 0.12, barY: 0.36, hitAt: new THREE.Vector3(0, 0.07, 0) };
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.15, 0), r: 0.12, barY: 0.38, hitAt: new THREE.Vector3(0, 0.07, 0) };
 }
 // the Shellwarden (shellwarden-model.js): the same, low among her arms
 function shellwardenModel(spec) {

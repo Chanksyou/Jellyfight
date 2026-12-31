@@ -54,6 +54,42 @@ bbStory('snap-hits-in-front-and-misses-beside', "The snap is the fastest strike 
   return ok(stood.length >= 1 && stood[0] === S.dmg && !hits(b).length && side === S.snaps && n / 60 < 1.9, say({ stood, side: hits(b).map((d) => d.amount), at, secs: n / 60 }));
 });
 
+bbStory('snap-comes-from-its-whole-body', "Behind each snap goes its whole weight: it rocks back on its hind legs, front up, then they shove, their feet skidding back in the mud, and the shell is thrown forward and down over its front feet, and settles.", () => {
+  const S = SK().snap, e = startBarrow('snap', { at: [0, 0.28] }), B = e.brain, M = B.model, out = []; let r = null, end = null;
+  whole(e, () => {
+    if (B.move !== 'snap' || !B.when) return; const { w, h } = B.when, t = B.t, o = M.pose;
+    if (r?.round !== B.round) out.push(r = { round: B.round, back: 0, nose: 0, fore: 0, dip: 0, skid: 0, caught: 0 });
+    if (t < w) { r.back = Math.min(r.back, B.base.ahead); r.nose = Math.max(r.nose, o.pitch); r.z = B.feet[2].x * Math.sin(B.yaw) + B.feet[2].z * Math.cos(B.yaw); }
+    if (t >= w && t < h + 0.14) { r.fore = Math.max(r.fore, B.base.ahead); r.dip = Math.min(r.dip, o.pitch); r.skid = Math.max(r.skid, r.z - B.feet[2].x * Math.sin(B.yaw) - B.feet[2].z * Math.cos(B.yaw)); r.caught = Math.max(r.caught, Math.min(B.feet[0].up, B.feet[1].up)); }
+  });
+  step(30); end = Math.abs(B.base.ahead) + Math.abs(B.base.pitch);
+  return ok(out.length === S.snaps && out.every((q) => q.back < -0.04 && q.nose > 0.12 && q.fore > 0.045 && q.dip < -0.05 && q.skid > 0.015 && q.caught > 0.01) && end < 0.01, say({ out, end }));
+});
+
+bbStory('spit-heaves-up-through-its-shell', "Each gob comes from deep: a swelling runs up under its shell from tail to neck and out along its neck, its front rearing with it, before its head throws the gob.", () => {
+  const S = SK().spit, e = startBarrow('spit', { at: [0, 0.6] }), B = e.brain, g = B.model.uniforms.uGob.value, runs = []; let r = null, up = -9, down = 9;
+  whole(e, () => {
+    if (B.move !== 'spit') return; up = Math.max(up, B.model.pose.pitch); down = Math.min(down, B.model.pose.pitch);
+    if (B.base.gob > 0.02) { if (!r) runs.push(r = { from: g.y, to: g.y, big: 0, neck: 0, back: 0, last: B.base.gob }); if (B.base.gob < r.last - 1e-6 && r.last < 0.9) r.back++; r.last = B.base.gob; r.big = Math.max(r.big, g.x); if (g.x > 0.05) r.to = g.y; r.neck = Math.max(r.neck, B.base.gob); } else r = null;
+  });
+  return ok(runs.length === S.spits && runs.every((q) => q.from < -0.1 && q.to > 0.05 && q.big > 0.25 && q.neck > 0.9 && !q.back) && up > 0.12 && down < -0.05, say({ runs, up, down }));
+});
+
+bbStory('is-never-still-between-attacks', "Between attacks it rocks from foot to foot, weaves its head at you and rakes the mud with one front foot, then the other. None of it hurts you, and it stays where it is.", () => {
+  const e = startBarrow(null, { at: [0, 0.36] }), B = e.brain, log = record('damage_taken'), x = B.x, z = B.z, rakes = [0, 0]; step(90); let lo = 9, hi = -9, was = [1, 1];
+  for (let n = 0; n < 360; n++) { step(1); const q = B.model.pose.roll; lo = Math.min(lo, q); hi = Math.max(hi, q); for (const i of [0, 1]) { if (B.feet[i].t < 1 && was[i] >= 1 && B.feet[i].high > 0.03) rakes[i]++; was[i] = B.feet[i].t; } }
+  return ok(hi - lo > 0.07 && rakes.every((n) => n >= 2) && !hits(log).length && Math.hypot(B.x - x, B.z - z) < 0.03, say({ sway: hi - lo, rakes, moved: Math.hypot(B.x - x, B.z - z) }));
+});
+
+bbStory('is-all-on-the-screen', "Its fight view: its head, its back and all four feet stay on the screen while it snaps, and while it spits from further off.", () => {
+  const out = {}, cam = G().APT.camera;
+  for (const [name, at] of [['snap', 0.28], ['spit', 0.6]]) {
+    const e = startBarrow(name, { at: [0, at] }), B = e.brain, M = B.model, v = M.headAt.clone(), r = out[name] = { far: 0 };
+    whole(e, () => { cam.updateMatrixWorld(); for (const p of [M.headAt, M.backAt, ...B.feet.map((f) => B.spot(f.x, f.z))]) { v.copy(p).project(cam); r.far = Math.max(r.far, Math.abs(v.x), Math.abs(v.y)); } });
+  }
+  return ok(Object.values(out).every((o) => o.far < 0.95), say(out));
+});
+
 bbStory('heave-can-be-jumped', "The heave's circle is a low wall: stand in it as it lands and it hits each time, jump as it lands and it doesn't, stand out of the widest and it doesn't.", () => {
   const S = SK().heave, out = {};
   for (const [name, d, up] of [['in', 0.22, 0], ['jumping', 0.22, 0.09], ['out', S.radius * S.grow ** (S.slams - 1) + 0.1, 0]]) {
