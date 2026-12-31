@@ -75,7 +75,9 @@ Covers: the governor's pixel ratio, and how a phone changes it without making ne
 Change it with `gfx.setRatio(ratio, top)` and read it with `gfx.drawnRatio`: the canvas's own ratio can be higher.
 A pass that reads a play buffer reads its corner (`part`, `last`);
 point sprites sized in pixels multiply by `DRAWN.part`.
-Stories `engine/a-phone-changes-sharpness-without-new-buffers`, `engine/governor-*`
+While frames run long, `askGpu` in `src/main.js` asks the graphics chip (a WebGL fence) whether it had the frame drawn early: if so the browser holds the pace (Chrome's Energy Saver, iPhone Low Power Mode) and the sharpness stays.
+A chip that can't say gets the old test: fewer pixels for about 2 s, undone if frames got no faster.
+Stories `engine/a-long-frame-asks-the-graphics-chip`, `engine/a-phone-changes-sharpness-without-new-buffers`, `engine/governor-*`
 
 ## The loading warm-up
 

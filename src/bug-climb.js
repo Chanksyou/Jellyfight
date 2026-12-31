@@ -65,7 +65,7 @@ export class Climb {
       for (let j = 0; j < L.nz; j++) { for (let i = 0; i < L.nx; i++) this.markTop(T, j * L.nx + i); await pause(); }
       for (let j = 0; j < L.nz; j++) { for (let i = 0; i < L.nx; i++) N.markEdges(T, i, j); await pause(); }
       N.markSteps(T, 0, 0, L.nx - 1, L.nz - 1);
-      this.markLinks(T, 0, 0, L.nx - 1, L.nz - 1);
+      for (const _ of this.markLinks(T, 0, 0, L.nx - 1, L.nz - 1));
     }
   }
 
@@ -81,15 +81,17 @@ export class Climb {
     T.floor[k] = y;
   }
 
-  // links in the squares i0..i1, j0..j1: a floor square to a neighbour's top it can go straight up to
-  markLinks(T, i0, j0, i1, j1) {
+  // links in the squares i0..i1, j0..j1: a floor square to a neighbour's top it can go straight up to. It yields after each square
+  *markLinks(T, i0, j0, i1, j1) {
     const L = T.base, W = this.nav.world, nx = L.nx;
     for (let s = 0; s < SIZES.length; s++) {
       const U = T.up[s], Dn = T.down[s], FS = L.steps[s], TS = T.steps[s];
-      for (let j = Math.max(0, j0 - 1); j <= Math.min(L.nz - 1, j1 + 1); j++) for (let i = Math.max(0, i0 - 1); i <= Math.min(nx - 1, i1 + 1); i++) { U[j * nx + i] = 0; Dn[j * nx + i] = 0; }
       for (let j = Math.max(0, j0 - 1); j <= Math.min(L.nz - 1, j1 + 1); j++) for (let i = Math.max(0, i0 - 1); i <= Math.min(nx - 1, i1 + 1); i++) {
         const f = j * nx + i;
+        U[f] = 0;
+        for (let m = 0; m < 4; m++) { const ti = i + DX[m], tj = j + DZ[m]; if (ti >= 0 && tj >= 0 && ti < nx && tj < L.nz) Dn[tj * nx + ti] &= ~(1 << (m ^ 1)); }   // (only its own ways back: a top's others belong to squares that may lie outside i0..j1)
         if (!FS[f]) continue;
+        yield;
         const fy = L.floor[f], fx = L.x0 + (i + 0.5) * CELL, fz = L.z0 + (j + 0.5) * CELL;
         for (let m = 0; m < 4; m++) {
           const ti = i + DX[m], tj = j + DZ[m];
@@ -106,11 +108,11 @@ export class Climb {
   }
 
   // again round a moved piece (bug-nav.js markBox: the same squares)
-  markBox(T, i0, j0, i1, j1) {
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.markTop(T, j * T.nx + i);
-    for (let j = Math.max(0, j0 - 1); j <= j1; j++) for (let i = Math.max(0, i0 - 1); i <= i1; i++) this.nav.markEdges(T, i, j);
+  *markBox(T, i0, j0, i1, j1) {
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { this.markTop(T, j * T.nx + i); yield; }
+    for (let j = Math.max(0, j0 - 1); j <= j1; j++) for (let i = Math.max(0, i0 - 1); i <= i1; i++) { this.nav.markEdges(T, i, j); yield; }
     this.nav.markSteps(T, i0 - 2, j0 - 2, i1 + 1, j1 + 1);
-    this.markLinks(T, i0 - 2, j0 - 2, i1 + 1, j1 + 1);
+    yield* this.markLinks(T, i0 - 2, j0 - 2, i1 + 1, j1 + 1);
     this.key = -2;
   }
 
