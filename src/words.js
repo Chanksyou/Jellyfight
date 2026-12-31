@@ -153,7 +153,7 @@ export const ENEMY_WORDS = {
   },
 
   climbs: {
-    doc: 'Climbs after you: while you are up on furniture it walks to a side it can climb (the floor map\'s climb links, src/bug-climb.js) and goes straight up it at `speed` m/s, its body flat to the side and its legs walking, then over onto the top. While climbing it can be hit and still hurts to touch, but can\'t start an attack; knocked off the side it falls, and ground-locked it can\'t climb (it lets go). List it after the walking word and before its attack word. With `wall` (0 to 1), that share of its arrivals (content/waves.kdl arrive) come down a wall instead, in view: it starts 30 to 50 cm up a wall near the floor spot it would have come to, goes head-down at this speed (2 to 3 s), can be hit and hurts to touch, but starts no attack until it is on the floor. With `drop` (0 to 1), that share instead lower on a silk thread: it starts out of view up in the air above a floor spot and slides down the thread at the look value spider-drop-speed, hurting to touch and open to hits, starting no attack until it lands, when it lets go and walks.',
+    doc: 'Climbs after you: while you are up on furniture it walks to a side it can climb (the floor map\'s climb links, src/bug-climb.js) and goes straight up it at `speed` m/s, its body flat to the side and its legs walking, then over onto the top. While climbing it can be hit and still hurts to touch, but can\'t start an attack; knocked off the side it falls. List it after the walking word and before its attack word. With `wall` (0 to 1), that share of its arrivals (content/waves.kdl arrive) come down a wall instead, in view: it starts 30 to 50 cm up a wall near the floor spot it would have come to, goes head-down at this speed (2 to 3 s), can be hit and hurts to touch, but starts no attack until it is on the floor. With `drop` (0 to 1), that share instead lower on a silk thread: it starts out of view up in the air above a floor spot and slides down the thread at the look value spider-drop-speed, hurting to touch and open to hits, starting no attack until it lands, when it lets go and walks.',
     args: ['speed'],
     props: { wall: 0, drop: 0 },
     make: ([speed], p) => ({
@@ -164,7 +164,7 @@ export const ENEMY_WORDS = {
         if (K) {
           c.wait = true; c.gapped = false; c.speed = 0;   // no attack starts on a side (and it holds no place in the attack gap)
           const off = Math.hypot(e.pos.x - K.x, e.pos.z - K.z) > 0.012;   // knocked off the side
-          if (off || e.groundLocked) { en.letGo(e); return; }
+          if (off) { en.letGo(e); return; }
           const s = speed * c.slow * c.dt;
           e.vel.set(K.dx * speed * c.slow * (K.down ? -1 : 1), 0, K.dz * speed * c.slow * (K.down ? -1 : 1)); e.vy = 0;   // (its legs walk at the climbing speed)
           if (K.drop) {   // a thread arrival: down the silk to the floor, body upright, then it lets go and walks
@@ -191,7 +191,7 @@ export const ENEMY_WORDS = {
           const a = e.r + 0.02;
           if (!C.onTop(e.pos.x + c.dir.x * a, e.pos.y, e.pos.z + c.dir.z * a)) c.speed = 0;
         }
-        if (!C || e.groundLocked || c.lured || !e.grounded || e.state !== 'approach' || e.aimT > 0) return;
+        if (!C || c.lured || !e.grounded || e.state !== 'approach' || e.aimT > 0) return;
         if (c.realFoot.y - e.pos.y < 0.1) return;   // you aren't up above it
         const way = C.step(e, _want);
         if (way === 1) { c.dir.copy(_want); c.speed = (e.walkSpeed || speed) * c.slow; return; }
@@ -221,7 +221,7 @@ export const ENEMY_WORDS = {
           e.stateT -= c.dt * live;
           e.leapCd -= c.dt;
           if (e.state === 'approach') {
-            if (c.flat < p.range && e.grounded && e.leapCd <= 0 && live && !e.groundLocked && go(c)) { e.state = 'crouch'; e.stateT = p.windup; target(e, c, en); }
+            if (c.flat < p.range && e.grounded && e.leapCd <= 0 && live && go(c)) { e.state = 'crouch'; e.stateT = p.windup; target(e, c, en); }
           } else if (e.state === 'crouch') {
             c.speed = 0;
             e.leapK = 1 - Math.max(0, e.stateT) / p.windup;
@@ -1279,7 +1279,6 @@ export function newMods() {
     bombOnHit: null,                 // bomb-on-hit: { every, dmg, fuse, radius } (run.js -> gadgets)
     missileOnHit: null,              // missile-on-hit: { every, dmg, speed, turn, life } (run.js -> gadgets)
     cooldownScale: 1,                // cooldown-scale: multiplies Treasure cooldowns and timer periods (0.75 = 25% shorter)
-    groundLock: [],                  // ground-lock: statuses whose bugs can't jump, fly up or climb (enemies.js)
     slideOnHit: [],                  // slide-on-hit: { status, distance } (bubbles.js strike)
     percentDots: [],                 // percent-dot: { status, share, boss } (bubbles.js effects)
     spreadInRange: [],               // spread-in-range: { status, radius } a bug passes its status on to bugs within radius (bubbles.js effects)
@@ -1381,9 +1380,9 @@ export const ELEMENT_BASE = {
   common: { rate: 0.75, dmg: 0.6, count: 0, pierce: 0, speed: 1, range: 1 },
   fire: { burn: 1, burnTime: 3, spread: 0.06, burnStacks: 1, spreadMore: 1 },        // burn dps x, seconds, how far a death spreads it, Burns one bug can hold at once, burn dps x on the bugs a death spreads it to
   lightning: { chain: 3, bolt: 1, stun: 0.5, chainRange: 0.16, rate: 1.1, revisit: 0, stunFirst: 0, eliteBolt: 1 },   // arcs, arc damage x, stun s, arc reach m, arcs may return to a bug already hit (1), arcs go to Stunned bugs first (1), arc damage x on Elites and the boss
-  ice: { chill: 2, frost: 0, slowedMul: 1, rate: 1, dmg: 2, speed: 0.5, frostbite: 0, chillPierce: 0, grow: 0 },   // chill s, frost: chills the whole splash, slowed enemies take x, frostbite: Chill hurts for this share of the hit a second, chillPierce: shards fly through bugs already Chilled, grow: a shard grows this much with each bug it hits
+  ice: { chill: 2, frost: 0, slowedMul: 1, rate: 1, dmg: 2, speed: 0.5, frostbite: 0, chillPierce: 0, grow: 0, chillSpread: 0 },   // chill s, frost: chills the whole splash, slowed enemies take x, frostbite: Chill hurts for this share of the hit a second, chillPierce: shards fly through bugs already Chilled, grow: a shard grows this much with each bug it hits, chillSpread: a hit Chills enemies this far (m) off too
   acid: { puddleDmg: 1, puddleSize: 1, puddleTime: 3.5, puddles: 6, rate: 1.05 },   // puddle damage x, size x, seconds, most at once
-  wind: { push: 0.6, pierce: 1, speed: 1.6 / 0.57, rate: 0.88, dmg: 1.5, windup: 0.28, collision: 1, falloff: 0, angle: 0 }, // half base bubble rate; windup s, scenery collision damage x; falloff: damage lost per bug a gust goes through, angle: degrees a second gust fires off to the side
+  wind: { push: 0.6, pierce: 1, speed: 1.6 / 0.57, rate: 0.88, dmg: 1.5, windup: 0.28, collision: 1, falloff: 0, angle: 0 }, // half base bubble rate; windup s, scenery collision damage x; falloff: damage lost per bug a gust goes through past the 3rd, angle: degrees a second gust fires off to the side
   glitter: { width: 0.08 / 0.026, splash: 1, slow: 0, rate: 1.05, speed: 0.4 / 0.57 },            // splash width x, splash damage x, slow s
   // the Poison jelly's blob (docs/jelly-types/types/poison.md): its burst, a 5 cm sphere (width, as glitter's), does no
   // damage but adds a Poison stack; each stack does `poison` x 20% of Attack damage a second for poisonTime s, up to poisonStacks
@@ -1405,7 +1404,7 @@ export const ELEMENT_BASE = {
   prism: { beam: 1, far: 0.1, rays: 2, rayDmg: 0.45, rayReach: 0.18, rayAngle: 28, bounce: 0, bounceReach: 0.25, bounceMore: 0.3, farthest: 0, killRays: 0, linger: 0, lingerDps: 0.8, lingerTick: 0.2, burst: 0, burstEvery: 0, burstDmg: 0.6, burstGap: 0.1, dazzle: 0, dazzleStun: 0.8 },
 };
 // element-up numbers that add (the rest multiply)
-export const ELEMENT_ADD = new Set(['rays', 'far', 'bounce', 'farthest', 'killRays', 'linger', 'burst', 'burstEvery', 'dazzle', 'count', 'pierce', 'chain', 'burnTime', 'puddleTime', 'puddles', 'frost', 'slow', 'slowedMul', 'frostbite', 'chillPierce', 'grow', 'falloff', 'angle', 'revisit', 'stunFirst']);
+export const ELEMENT_ADD = new Set(['rays', 'far', 'bounce', 'farthest', 'killRays', 'linger', 'burst', 'burstEvery', 'dazzle', 'count', 'pierce', 'chain', 'burnTime', 'puddleTime', 'puddles', 'frost', 'slow', 'slowedMul', 'frostbite', 'chillPierce', 'grow', 'chillSpread', 'falloff', 'angle', 'revisit', 'stunFirst']);
 // What each of those numbers is, for the balance editor
 export const ELEMENT_HINTS = {
   rate: 'shots a second', dmg: 'damage per hit (× attack damage)', count: 'extra shots at once', pierce: 'enemies each shot goes through',
@@ -1415,9 +1414,9 @@ export const ELEMENT_HINTS = {
   slowedMul: 'extra damage slowed enemies take', puddleDmg: 'puddle damage', puddleSize: 'puddle size',
   puddleTime: 'seconds a puddle lasts', puddles: 'most puddles at once', push: 'how far it pushes',
   windup: 'wind-up before each shot (s)', collision: 'damage when a pushed enemy hits furniture',
-  falloff: 'damage each gust loses on every bug it goes through (0.2 = 20%)', angle: 'degrees an extra gust fires off to the side',
+  falloff: 'damage each gust loses on every bug it goes through past the 3rd (0.2 = 20%)', angle: 'degrees an extra gust fires off to the side',
   width: 'splash width', splash: 'splash damage', slow: 'slow seconds',
-  frostbite: 'Chill damage a second, as a share of the hit', chillPierce: 'shards fly through already Chilled bugs (1 = on)', grow: 'how much a shard grows with each bug it hits',
+  frostbite: 'Chill damage a second, as a share of the hit', chillPierce: 'shards fly through already Chilled bugs (1 = on)', grow: 'how much a shard grows with each bug it hits', chillSpread: 'how far (m) a hit Chills other enemies',
   poison: 'Poison damage a second', poisonTime: 'seconds a Poison stack lasts', poisonStacks: 'Poison stacks one bug can hold',
   bounce: 'times a Light Beam bounces off a wall', bounceReach: 'how far from the wall it finds a bug (m)', bounceMore: 'extra damage after a bounce', farthest: 'aims at the farthest bug (1 = on)', killRays: 'rays all round on a Crit kill',
   linger: 'seconds a beam hangs in the air', lingerDps: 'hanging beam damage a second (x the hit)', burst: 'beams in a burst', burstEvery: 'every Nth volley is a burst', burstDmg: 'each burst beam\'s share of the hit', dazzle: 'Crit Stun radius (m)', dazzleStun: 'Crit Stun seconds',
@@ -1686,7 +1685,7 @@ export const TREASURE_WORDS = {
   'golden-bubble': { doc: 'Every `every`th attack (a bubble, an Element shot or a tentacle sting) is golden and does `mult` times damage; a bug a golden attack finishes off drops a big gold XP gem worth `coin` times its XP (0 for none).', props: { every: 10, mult: 5, coin: 0 }, make: (_, p) => (m) => { m.bubbles.golden = p; m.hits.tentacles.golden = p; } },
   'giant-bubble': { doc: 'Every `every`th bubble also blows a giant one: `size` times bigger, `dmg` times the damage, `speed` times as fast.', props: { every: 6, size: 2.5, dmg: 4, speed: 0.6 }, make: (_, p) => (m) => { m.bubbles.giant = p; } },
   'element-up': {
-    doc: 'Upgrades one element attack (its base treasure must be owned to be offered: needs="…" on the treasure). Any of its numbers (ELEMENT_BASE in words.js): count, pierce, chain, burnTime, puddleTime, puddles, frost, slow, slowedMul, frostbite, chillPierce, grow, revisit, stunFirst, and the Light Beam\'s rays, far, bounce, farthest, killRays, linger, burst, burstEvery and dazzle add; the rest multiply. E.g. element-up "fire" burn=1.5 burnTime=2.',
+    doc: 'Upgrades one element attack (its base treasure must be owned to be offered: needs="…" on the treasure). Any of its numbers (ELEMENT_BASE in words.js): count, pierce, chain, burnTime, puddleTime, puddles, frost, slow, slowedMul, frostbite, chillPierce, grow, chillSpread, revisit, stunFirst, and the Light Beam\'s rays, far, bounce, farthest, killRays, linger, burst, burstEvery and dazzle add; the rest multiply. E.g. element-up "fire" burn=1.5 burnTime=2.',
     args: ['name'],
     props: Object.fromEntries([...new Set(Object.values(ELEMENT_BASE).flatMap((o) => Object.keys(o)))].map((k) => [k, null])),
     make: ([name], p) => {
@@ -1704,7 +1703,7 @@ export const TREASURE_WORDS = {
   'shot-speed': { doc: 'Your shots (bubbles and Element shots) fly `percent`% faster. Copies add.', args: ['percent'], make: ([n]) => (m) => { m.bubbles.speed = (m.bubbles.speed || 1) + n / 100; } },
   'rear-shot': { doc: 'Every volley also fires `count` more of your shots straight behind you, each for your full Attack damage (no side-by-side share).', args: ['count'], make: ([n]) => (m) => { m.bubbles.rear = (m.bubbles.rear || 0) + n; } },
   'extra-jumps': { doc: '`count` more jumps in mid-air.', args: ['count'], make: ([n]) => (m) => { m.extraJumps += n; } },
-  'landing-burn': { doc: 'Landing from a drop of at least `drop` m adds a Burn stack (your Fire attack\'s Burn, up to its stack limit) to every bug within `radius` m, lighting ones that were not Burning.', args: ['radius'], props: { drop: 0.04 }, make: ([r], p) => { if (!(r > 0)) throw new Error('landing-burn: radius must be above 0'); return (m) => { m.landingBurn = { radius: r, ...p }; }; } },
+  'landing-burn': { doc: 'Landing from a drop of at least `drop` m adds a Burn stack (your Fire attack\'s Burn, up to 1 past its stack limit) to every bug within `radius` m, lighting ones that were not Burning.', args: ['radius'], props: { drop: 0.04 }, make: ([r], p) => { if (!(r > 0)) throw new Error('landing-burn: radius must be above 0'); return (m) => { m.landingBurn = { radius: r, ...p }; }; } },
   'landing-shockwave': { doc: 'Landing from a drop of at least `drop` m sends out a ring of `radius` m that stings enemies on the ground (not in the air: enemies.js inAir) for `dmg` (none if 0) and, with `push` (m), blasts every bug in it that far away from you in a gust. Two of them (Cotton Ball and Updraft) make one ring: the larger radius, sting and push, the smaller drop.', args: ['radius'], props: { dmg: 2, drop: 0.04, push: 0 }, make: ([r], p) => (m) => { const o = m.landingShockwave; m.landingShockwave = o ? { radius: Math.max(o.radius, r), dmg: Math.max(o.dmg, p.dmg), drop: Math.min(o.drop, p.drop), push: Math.max(o.push, p.push) } : { radius: r, ...p }; } },
   'squeak-when-hit': { doc: 'When you get hit, enemies within `radius` m are pushed back `push` m, take `dmg` times your power (0 for none) and are Stunned for `stun` s (not Elites or the boss). Once every `cooldown` s. Several stack.', props: { radius: 0.09, push: 0.06, dmg: 0, stun: 0, cooldown: 5 }, make: (_, p) => (m) => { m.squeaks.push(p); } },
   'on-attack': {
@@ -2248,11 +2247,6 @@ export const TREASURE_WORDS = {
       return (m) => { m.chillFreeze = { hits: n, time: p.time }; };
     },
   },
-  'ground-lock': {
-    doc: 'A bug that is `status` can\'t jump, fly up or climb: it cannot start a leap, rises no higher in the air, and a step that would take a walking bug uphill does not happen.',
-    args: ['status'],
-    make: ([s]) => { const st = status(s, 'ground-lock'); return (m) => { if (!m.groundLock.includes(st)) m.groundLock.push(st); }; },
-  },
   'slide-on-hit': {
     doc: 'A hit on a bug that is `status` shoves it `distance` m along the hit, and every other bug it slides into is Chilled for `chill` s (the bug itself stays as it was).',
     args: ['status'],
@@ -2635,7 +2629,7 @@ export const REACH = {
     'burst-on-kill', 'whirl', 'charged-shot', 'homing', 'prism-node', 'turret-relay', 'element-up', 'burn-ramp', 'refresh-all', 'wish'],
   // ordinary bugs only: the card says "bug"
   bugs: ['puddle', 'grab', 'squeak-when-hit', 'toy-mouse', 'bug-speed', 'spread-statuses', 'night-light', 'bounty', 'ghosts',
-    'swat', 'decoy', 'status-damage', 'status-taken', 'chill-to-freeze', 'ground-lock', 'slide-on-hit', 'gild', 'pushed-hits', 'trap-on-hit', 'wanted', 'ink', 'glide'],
+    'swat', 'decoy', 'status-damage', 'status-taken', 'chill-to-freeze', 'slide-on-hit', 'gild', 'pushed-hits', 'trap-on-hit', 'wanted', 'ink', 'glide'],
   'no-boss': ['execute', 'percent-dot'],   // bugs and Elites: "Not the Boss." or "Elites too."
   // no enemy by itself: your stats and your attack's own numbers, XP and picks, or a block word (what is in the block says)
   none: ['reach-flare', 'xp', 'heal', 'next-crits', 'next-attack', 'golden-bubble', 'crit', 'shot-speed', 'extra-jumps', 'on-attack', 'distance-xp', 'health-drain', 'when-hit',

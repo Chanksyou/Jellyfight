@@ -843,13 +843,13 @@ function withWords(src) {
   return () => { delete run.mods; };
 }
 story('treasures/grow-on-kills', {
-  about: 'grow-on-kills (Bandage): every 18 bugs you clear, +1 max health for good (and it refills), up to +15 at level 1; with another cap (+0.2% Attack damage a bug, up to +100%) it stops at the cap.',
+  about: 'grow-on-kills (Bandage): every 10 bugs you clear, +1 max health for good (and it refills), up to +15 at level 1; with another cap (+0.2% Attack damage a bug, up to +100%) it stops at the cap.',
   setup() { setupFight({ bubbles: false, lash: false }); give('bandage'); },
   play() {
     const { run } = G(), max0 = run.S.health;
     const kill = () => bus.emit('enemy_killed', { type: 'roach', pos: near(0.05, 0, 0.02), floor: G().player.position.y, r: 0.02, xp: 1 });
     const health = (n) => { for (let i = 0; i < n; i++) kill(); return run.S.health - max0; };
-    const at17 = health(17), at18 = health(1), at270 = health(252), at400 = health(130);
+    const at9 = health(9), at10 = health(1), at150 = health(140), at280 = health(130);
     // with a cap (+0.2% Attack damage a bug, up to +100%): it stops at the cap
     const undo = withWords('grow-on-kills "bubble-damage" 0.2 kills=1 percent=#true cap=100');
     const pct = () => (run.S.bubbleDamage - run.stats.bubbleDamage) / BASE_STATS.bubbleDamage * 100;
@@ -858,8 +858,8 @@ story('treasures/grow-on-kills', {
     for (let i = 0; i < 800; i++) kill();
     const capped = pct(); undo();
     const same = (a, b) => Math.abs(a - b) < 1e-6;
-    return ok(at17 === 0 && at18 === 1 && at270 === 15 && at400 === 15 && same(part, 60) && same(capped, 100),
-      { max0, at17, at18, at270, at400, part: +part.toFixed(3), capped: +capped.toFixed(3) });
+    return ok(at9 === 0 && at10 === 1 && at150 === 15 && at280 === 15 && same(part, 60) && same(capped, 100),
+      { max0, at9, at10, at150, at280, part: +part.toFixed(3), capped: +capped.toFixed(3) });
   },
 });
 story('treasures/pause-lists-what-you-carry', {

@@ -2117,7 +2117,6 @@ export class Enemies {
     if (up && !this.wasUp) this.lostT = Math.max(this.lostT, CONTENT.waves?.loseTrack || 0);
     this.wasUp = up;
     this.lostT = Math.max(0, this.lostT - dt);
-    const locks = this.mods?.groundLock || [];
     const cam = this.fx?.camera, view = S.view, animFar = LOOK.num('bug-anim-far', 1.5);
     if (cam) view.setFromProjectionMatrix(S.viewProj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     beginFrame();
@@ -2177,9 +2176,6 @@ export class Enemies {
       c.speed = 0;
       c.dir.set(0, 0, 0);
       if (e.noticeT > 0) c.wait = true;
-      // ground-lock (Hoarfrost): a bug with the status can't start a leap, rise in the air or climb
-      const lock = locks.length > 0 && locks.some((k) => this.statuses[k](e)), y0 = e.pos.y, x0 = e.pos.x, z0 = e.pos.z;
-      e.groundLocked = lock;
       this.striking = real;
       if (!e.hold) for (const w of e.T.words) w.tick?.(e, c, this);
       this.striking = null;
@@ -2207,11 +2203,6 @@ export class Enemies {
         const dx = e.pos.x - z.x, dz = e.pos.z - z.z, d = Math.hypot(dx, dz), r = z.r + e.r;
         if (d < r && d > 1e-6 && (Math.abs(e.pos.y - z.y) < 0.15 || onPool(z.pool, e.pos, e.r, 0.15))) this.move(e, S.step.set(dx / d * (r - d), 0, dz / d * (r - d)));
       }
-      if (lock && !e.airborne && e.pos.y > y0 + 1e-5) {
-        if (e.T.fly) { e.pos.y = y0; e.vel.y = Math.min(0, e.vel.y); }
-        else { e.pos.set(x0, y0, z0); e.vel.x = e.vel.z = 0; }   // the step uphill doesn't happen
-      }
-
       // look at the player, pop when hit, grow in when spawned
       // turn smoothly toward the player (snapping every frame made them twitch up close)
       if (dist > e.r * 0.5 && !e.faceLock) {

@@ -163,29 +163,29 @@ treasure "iceCube" name="Ice Cube" icon="🧊" rarity="rare" attack=#true text="
     every 6 {
         puddle radius=0.25 last=5 skid=0 slow=0.5 most=4 dmg=1.1111
     }
-    level 2 text="Every 5 s: leaves an ice puddle for 10 s. Bugs on it are 50% slower, take 300% Attack damage and are Stunned for 1 s." {
+    level 2 text="Every 5 s: leaves an ice puddle for 8 s. Bugs on it are 50% slower, take 225% Attack damage and are Stunned for 1 s." {
         every 5 {
-            puddle radius=0.35 last=10 skid=1 slow=0.5 most=4 dmg=1.6667
+            puddle radius=0.35 last=8 skid=1 slow=0.5 most=4 dmg=1.25
         }
     }
-    level 3 text="Every 5 s: leaves an ice puddle for 15 s. Bugs on it are 50% slower, take 400% Attack damage and are Stunned for 1.5 s." {
+    level 3 text="Every 5 s: leaves an ice puddle for 10 s. Bugs on it are 50% slower, take 250% Attack damage and are Stunned for 1.5 s." {
         every 5 {
-            puddle radius=0.45 last=15 skid=1.5 slow=0.5 most=4 dmg=2.2222
+            puddle radius=0.45 last=10 skid=1.5 slow=0.5 most=4 dmg=1.3889
         }
     }
 }
-treasure "remote" name="TV Remote" icon="📺" rarity="rare" attack=#true text="Every 5 s: zaps the 3 nearest enemies for 350% Attack damage." {
+treasure "remote" name="TV Remote" icon="📺" rarity="rare" attack=#true text="Every 5 s: zaps the 3 nearest enemies for 250% Attack damage." {
     every 5 {
-        zap 3 range=0.45 dmg=1.9444
+        zap 3 range=0.45 dmg=1.3889
     }
-    level 2 text="Every 4 s: zaps the 4 nearest enemies for 450% Attack damage." {
+    level 2 text="Every 4 s: zaps the 4 nearest enemies for 325% Attack damage." {
         every 4 {
-            zap 4 range=0.45 dmg=2.5
+            zap 4 range=0.45 dmg=1.8056
         }
     }
-    level 3 text="Every 3 s: zaps the 5 nearest enemies for 550% Attack damage." {
+    level 3 text="Every 3 s: zaps the 5 nearest enemies for 400% Attack damage." {
         every 3 {
-            zap 5 range=0.5 dmg=3.0556
+            zap 5 range=0.5 dmg=2.2222
         }
     }
 }
@@ -277,8 +277,8 @@ treasure "sock" name="Odd Sock" icon="🧦" rarity="common" text="+8% Dodge. +5%
         dodge-cap 20
     }
 }
-treasure "bandage" name="Bandage" icon="🩹" rarity="rare" text="Every 18 kills: +{1|2} max Health, up to +{15|30}." levels=2 {
-    grow-on-kills health 1 kills=18 cap=15
+treasure "bandage" name="Bandage" icon="🩹" rarity="rare" text="Every 10 kills: +{1|2} max Health, up to +{15|30}." levels=2 {
+    grow-on-kills health 1 kills=10 cap=15
 }
 treasure "coffeeBean" name="Coffee Bean" icon="🌰" rarity="common" attack=#true text="+{15|30|45|60}% Fire rate. On a level-up: +{40|80|120|160}% Fire rate for 8 s." levels=4 {
     stat fire-rate 15 percent=#true
@@ -500,18 +500,18 @@ treasure "choreList" name="Chore List" icon="📋" rarity="common" text="Every 2
 }
 // Megabonk-inspired (Chan, Nov 14): XP for distance, a fast glass cannon that bleeds, a tornado on attack
 // Jelly Mould (Chan, Nov 25): a little jelly that sets on the floor and shoots with you (src/turrets.js)
-treasure "jellyMould" name="Jelly Mould" icon="🍮" rarity="rare" attack=#true not-for="tentacle" text="Every 8 s: summons a little jelly for 8 s. It has 25 Health and fires your attack for 50% of the hit." {
+treasure "jellyMould" name="Jelly Mould" icon="🍮" rarity="rare" attack=#true not-for="tentacle" text="Every 8 s: summons a little jelly for 8 s. It has 25 Health and fires your attack for 35% of the hit." {
     every 8 {
-        turret time=8 health=25 dmg=0.5
+        turret time=8 health=25 dmg=0.35
     }
-    level 2 text="Every 6 s: summons a little jelly for 12 s. It has 50 Health and fires your attack for 65% of the hit." {
+    level 2 text="Every 6 s: summons a little jelly for 9 s. It has 50 Health and fires your attack for 50% of the hit." {
         every 6 {
-            turret time=12 health=50 dmg=0.65
+            turret time=9 health=50 dmg=0.5
         }
     }
-    level 3 text="Every 4 s: summons a little jelly for 16 s. It has 75 Health and fires your attack for 80% of the hit." {
+    level 3 text="Every 4 s: summons a little jelly for 10 s. It has 75 Health and fires your attack for 60% of the hit." {
         every 4 {
-            turret time=16 health=75 dmg=0.8
+            turret time=10 health=75 dmg=0.6
         }
     }
 }
