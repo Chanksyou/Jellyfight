@@ -218,16 +218,18 @@ Covers: (death, win, gifts, on to the next land) in each world's own words
 
 Story: `vocabulary/each-world-says-it-its-own-way`
 
-## A world's own names for Treasures
+## A world's own names for Treasures and Attack upgrades
 
 Covers: (the new world's, shown in the test worlds and `?world=wild`)
 
 `content/worlds/wild.kdl` (`treasure "id" name= icon=` with `swap "old" "new"` for its pick text;
-`keep` for names that already fit);
+`keep` for names that already fit;
+`upgrade "id"` the same for an Attack upgrade, with no `name=` when only its words change;
+`jelly "id"` for a jelly type's about);
 `compileWorld` and `applyWorld` in `src/content.js` lay it over the compiled content (other texts that name a renamed Treasure follow by themselves);
 `worldOf` in `src/experiments.js` picks the world,
 `src/boot.js` passes it to `loadContent`;
-its pictures are `assets/ui/wild/<id>.svg` (one hand-drawn SVG per Treasure;
+its pictures are `assets/ui/wild/<id>.svg` (one hand-drawn SVG per Treasure and renamed Attack upgrade;
 edit one, then `node tools/wild-icons.mjs` packs `assets/ui/wild-full.webp` and `wild-hud.webp` in the order of `sheet('wild', …)` in `src/icons.js`), and `worldArt` there shows them in place of the apartment's;
 `Run.ownerName` (`src/run.js`) and `SOURCE_TREASURES` (`src/end-screen.js`) name Treasures in toasts and the damage list
 

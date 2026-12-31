@@ -590,8 +590,12 @@ function owned(m, id, apply) {
 // replace the apartment's in what players read. Ids, numbers and effects never change, so saves, the Treasure Book
 // and the run log are the same in every world. A `bug` line gives one of a place's bugs another name, body and tip the
 // same way (its numbers stay enemies.kdl's, and its words too, unless the line has its own in { }: then those are all it does). compileWorld checks the sheet; applyWorld lays it over compiled content.
-export function compileWorld(nodes, treasures, file, enemies = CONTENT.enemies) {
-  const ids = new Set(treasures.map((t) => t.id)), out = { keep: new Set(), treasures: {}, bugs: {} };
+export function compileWorld(nodes, treasures, file, enemies = CONTENT.enemies, upgrades = CONTENT.upgrades, jellies = CONTENT.jellies) {
+  const ids = new Set(treasures.map((t) => t.id)), out = { keep: new Set(), treasures: {}, upgrades: {}, jellies: {}, bugs: {} };
+  const swapsOf = (n) => n.children.map((w) => {
+    if (w.name !== 'swap' || w.args.length !== 2 || !w.args.every((a) => typeof a === 'string')) throw new Error(`${file}:${w.line}: "${n.args[0]}" takes only swap "old words" "new words"`);
+    return w.args;
+  });
   const known = (id, where) => { if (!ids.has(id)) throw new Error(`${where}: there is no treasure called "${id}"`); if (out.keep.has(id) || out.treasures[id]) throw new Error(`${where}: "${id}" is named twice`); };
   for (const n of nodes) {
     const where = `${file}:${n.line}`;
@@ -606,33 +610,39 @@ export function compileWorld(nodes, treasures, file, enemies = CONTENT.enemies) 
       bugs[id] = { name, model, ...(tip && { tip }), ...(proof && { proof }), ...(n.children.length && behaviour(id, n.children, file, where)) };
       continue;
     }
-    if (n.name !== 'treasure') throw new Error(`${where}: expected "treasure", "keep" or "bug", got "${n.name}"`);
+    if (n.name === 'upgrade' || n.name === 'jelly') {   // an Attack upgrade's name and icon (or neither: only its words), a jelly type's about
+      const id = n.args[0], upgrade = n.name === 'upgrade', into = upgrade ? out.upgrades : out.jellies, { name, icon } = n.props;
+      if (!(upgrade ? upgrades.some((u) => u.id === id) : jellies[id])) throw new Error(`${where}: there is no ${upgrade ? 'Attack upgrade' : 'jelly type'} called "${id}"`);
+      if (into[id]) throw new Error(`${where}: "${id}" is named twice`);
+      if (upgrade ? typeof name !== typeof icon : name || icon) throw new Error(`${where}: "${id}" ${upgrade ? 'needs both name="…" and icon="…", or neither' : 'keeps its name and icon'}`);
+      into[id] = { name, icon, swaps: swapsOf(n) };
+      continue;
+    }
+    if (n.name !== 'treasure') throw new Error(`${where}: expected "treasure", "upgrade", "jelly", "keep" or "bug", got "${n.name}"`);
     const id = n.args[0];
     known(id, where);
     for (const k of ['name', 'icon']) if (typeof n.props[k] !== 'string') throw new Error(`${where}: "${id}" needs ${k}="…"`);
-    const swaps = n.children.map((w) => {
-      if (w.name !== 'swap' || w.args.length !== 2 || !w.args.every((a) => typeof a === 'string')) throw new Error(`${file}:${w.line}: "${id}" takes only swap "old words" "new words"`);
-      return w.args;
-    });
-    out.treasures[id] = { name: n.props.name, icon: n.props.icon, swaps };
+    out.treasures[id] = { name: n.props.name, icon: n.props.icon, swaps: swapsOf(n) };
   }
   return out;
 }
 export function applyWorld(world, c = CONTENT) {
   for (const [id, b] of Object.entries(world.bugs[world.place] || {})) if (c.enemies) Object.assign(c.enemies[id], b);
   const was = new Map(c.treasures.map((t) => [t.id, t.name]));
-  const renames = c.treasures.filter((t) => world.treasures[t.id]).map((t) => [t.name, world.treasures[t.id].name]).sort((a, b) => b[0].length - a[0].length);
+  const renamed = (list, names) => (list || []).filter((t) => names[t.id]?.name).map((t) => [t.name, names[t.id].name]);
+  const renames = [...renamed(c.treasures, world.treasures), ...renamed(c.upgrades, world.upgrades)].sort((a, b) => b[0].length - a[0].length);
   const say = (text) => (typeof text === 'string' ? renames.reduce((s, [a, b]) => s.replaceAll(a, b), text) : text);
-  for (const t of c.treasures) {
-    const w = world.treasures[t.id];
-    const fix = (text) => say(w ? w.swaps.reduce((s, [a, b]) => s.replaceAll(a, b), text) : text);
+  const fixer = (w) => (text) => say(w && typeof text === 'string' ? w.swaps.reduce((s, [a, b]) => s.replaceAll(a, b), text) : text);
+  const lay = (list, names) => { for (const t of list || []) {
+    const w = names[t.id], fix = fixer(w);
     t.text = fix(t.text);
     t.levelText = t.levelText.map(fix);
-    if (w) Object.assign(t, { name: w.name, icon: w.icon });
-  }
-  for (const u of c.upgrades || []) { u.text = say(u.text); u.levelText = u.levelText.map(say); }
+    if (w?.name) Object.assign(t, { name: w.name, icon: w.icon });
+  } };
+  lay(c.treasures, world.treasures);
+  lay(c.upgrades, world.upgrades);
   for (const e of c.evolutions || []) { e.text = say(e.text); e.levelText = e.levelText.map(say); }
-  for (const j of Object.values(c.jellies || {})) j.about = say(j.about);
+  for (const [id, j] of Object.entries(c.jellies || {})) j.about = fixer(world.jellies[id])(j.about);
   return was;
 }
 
@@ -660,6 +670,7 @@ export async function loadContent(base = null, world = null, place = null) {
     CONTENT.world.place = place;   // where in it this page plays (experiments.js placeOf): whose bugs
     applyWorld(CONTENT.world);
     worldArt(world, 'treasures', [...Object.keys(CONTENT.world.treasures), ...CONTENT.world.keep]);   // its own pictures, never the apartment's objects
+    worldArt(world, 'upgrades', Object.keys(CONTENT.world.upgrades).filter((id) => CONTENT.world.upgrades[id].name));
   }
   return CONTENT;
 }

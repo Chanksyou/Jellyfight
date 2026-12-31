@@ -425,7 +425,7 @@
   --treasure-humidifier-gap: 0.5;    /* Humidifier: least s between mist puffs */
   --treasure-potLid: #dfe6ee;        /* Pot Lid: silver sparks when the Shield soaks a hit */
   --treasure-goodieBag: #ffd45a;     /* Goodie Bag: the gold confetti arc between the two chests */
-  --shield-lid-glow: 0.2;            /* Pot Lid: how much brighter the Shield shell burns */
+  --shield-lid-glow: 0.5;            /* Pot Lid: how much brighter the Shield's outline burns */
   --treasure-toyRocket: #7ce8ff;     /* Toy Rocket: bright cyan homing rocket */
   --treasure-rocket-scale: 3;           /* Toy Rocket: drawn this many times its true size */
   --treasure-rocket-rise: 0.4;          /* Toy Rocket: seconds it climbs straight up before homing */
@@ -465,7 +465,7 @@
   --buff-juice: #a8ff8a;             /* Juice Box: the citrus-mint orb from the bug that was crit */
   --buff-slash-width: 0.002;         /* the thin slashes: Pizza Cutter's slash, Letter Opener's cut, Laser Pointer's glint lines, Pocket Watch's hand (m) */
   --buff-bite-size: 0.012;           /* Plastic Fangs: the bite glint on the bug (m) */
-  --shield-full-glow: 0.35;          /* Oven Mitt (shield-full-damage): how much brighter the full Shield burns */
+  --shield-full-glow: 0.9;           /* Oven Mitt (shield-full-damage): how much brighter the full Shield's outline burns */
   --treasure-disco-0: #d8beff;      /* Disco Ball: the four pastels its light steps through on the beat (lilac, pink, ice, mint) */
   --treasure-disco-1: #ffc2e8;
   --treasure-disco-2: #b8f0ff;
@@ -1715,13 +1715,16 @@
   --shield-opacity: 1;          /* how strong the whole shell is; it flashes brighter when it's full again */
   --shield-flash: 1;            /* and by how much */
   --shield-panels: 3;           /* how fine its hex panels are (3 = 92 of them, 4 = 162) */
+  --shield-rest: 0.55;          /* the thin outline that is all you see of it between hits (0: nothing) */
+  --shield-hold: 0.5;           /* s the whole dome stays once it is full again */
+  --shield-fade: 0.7;           /* s it then takes to fade to its outline */
+  --shield-hit: 1.4;            /* how bright the panels a hit lights are */
   --shield-seam: 0.5;           /* how bright the seams between panels are */
-  --shield-rim: 0.8;            /* how solid its outline is */
+  --shield-rim: 0.8;            /* how solid the dome's edge is while it shows */
   --shield-film: 0.05;          /* how solid its middle is, in front of the jelly */
   --shield-back: 0.35;          /* how much of the far wall shows through it */
   --shield-gloss: 0.5;          /* the window highlight on its shoulder */
   --shield-glow: 1.35;          /* how much light it gives off, over what it covers */
-  --shield-sweep: 0.5;          /* the slow band of light that climbs it (still with Reduce effects) */
   --shield-bar-base: 14;        /* the Shield bar's length in px with 1 Shield is base + per */
   --shield-bar-per: 3;          /* px more for every point of Shield (it stops at 45% of the row) */
   --jelly-face-height: 0.82;   /* fraction of the head available to the whole expression */

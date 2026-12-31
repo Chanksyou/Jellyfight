@@ -1241,16 +1241,24 @@ story('vocabulary/no-retired-words', {
 // The new world's Treasure names (content/worlds/wild.kdl) are whole and clean, and the game as shipped never reads them.
 // The new world's own pictures (assets/ui/wild/, tools/wild-icons.mjs): one for every Treasure it names or keeps.
 story('vocabulary/world-icons', {
-  about: 'Every Treasure the new world names or keeps has its own drawing in assets/ui/wild and a cell on the wild icon sheets; the shipped game still shows the apartment\'s pictures.',
+  about: 'Every Treasure the new world names or keeps, and every Attack upgrade it names, has its own drawing in assets/ui/wild and a cell on the wild icon sheets, which the CSS cuts at the right size; the shipped game still shows the apartment\'s pictures.',
   setup() {},
   async play() {
     const file = 'content/worlds/wild.kdl', world = compileWorld(parse(await (await fetch(`/${file}`)).text(), file), TREASURES, file), bad = [];
-    for (const id of [...Object.keys(world.treasures), ...world.keep]) {
-      if (!art('wild/treasures', id, '?').includes('ui-art--wild')) bad.push(`${id}: no cell on the wild sheet`);
+    const upgrades = Object.keys(world.upgrades).filter((id) => world.upgrades[id].name);
+    for (const [family, id] of [...[...Object.keys(world.treasures), ...world.keep].map((id) => ['treasures', id]), ...upgrades.map((id) => ['upgrades', id])]) {
+      if (!art(`wild/${family}`, id, '?').includes('ui-art--wild')) bad.push(`${id}: no cell on the wild sheet`);
       const svg = await fetch(`/assets/ui/wild/${id}.svg`);
       if (!svg.ok || !(await svg.text()).includes('viewBox="0 0 512 512"')) bad.push(`${id}: no drawing`);
     }
     const sheets = await Promise.all(['full', 'hud'].map((n) => fetch(`/assets/ui/wild-${n}.webp`).then((r) => r.ok)));
+    // the CSS cuts the sheet into the cells it was packed in (136 px, 74 px small), or every icon is squashed
+    for (const [small, name, cell] of [[false, 'full', 136], [true, 'hud', 74]]) {
+      const img = new Image(); img.src = `/assets/ui/wild-${name}.webp`; await img.decode();
+      const el = document.createElement('i'); el.className = `ui-art ui-art--wild${small ? ' ui-art--small' : ''}`; document.body.append(el);
+      const size = getComputedStyle(el).backgroundSize, want = `${img.naturalWidth / cell * 100}% ${img.naturalHeight / cell * 100}%`; el.remove();
+      if (size !== want) bad.push(`wild-${name}: background-size ${size}, the sheet needs ${want} (src/ui-kit.css)`);
+    }
     if (sheets.includes(false)) bad.push('a wild sheet is missing (node tools/wild-icons.mjs)');
     if (!CONTENT.world && !art('treasures', 'legoBrick', '?').includes('ui-art--discoveries')) bad.push('the shipped game lost the apartment picture');
     return ok(!bad.length, bad.slice(0, 6).join('; ') || 'all drawn');
@@ -1258,39 +1266,40 @@ story('vocabulary/world-icons', {
 });
 
 story('vocabulary/world-names', {
-  about: 'Every Treasure has a new-world name or is kept as it is; the new names are short, all different and new, no apartment or retired word is left in their names or pick text, every swap still finds its words, no text anywhere still names a renamed Treasure, and the game as shipped keeps today\'s names.',
+  about: 'Every Treasure has a new-world name or is kept as it is; the new names (some Attack upgrades have one too) are short, all different and new, no apartment or retired word is left in their names or pick text, every swap still finds its words, no text anywhere still names a renamed Treasure, and the game as shipped keeps today\'s names.',
   setup() {},
   async play() {
     const get = async (f) => (await fetch(f)).text();
     const N = CONTENT.nodes, jellies = compileJellies(N.jellies);
     const c = { treasures: compileTreasures(N.treasures), evolutions: compileEvolutions(N.evolutions), upgrades: compileUpgrades(N.upgrades, jellies), jellies };
-    const before = new Map(c.treasures.map((t) => [t.id, { name: t.name, texts: [t.text, ...t.levelText] }]));
+    const before = new Map([...c.treasures, ...c.upgrades].map((t) => [t.id, { name: t.name, texts: [t.text, ...t.levelText] }]));
+    for (const j of Object.values(jellies)) before.set(`jelly ${j.id}`, { name: j.name, texts: [j.about] });
     const file = 'content/worlds/wild.kdl', world = compileWorld(parse(await get(`/${file}`), file), c.treasures, file);
     applyWorld(world, c);
     const live = c.treasures.filter((t) => !t.retired), bad = [];
     for (const t of live) if (!world.treasures[t.id] && !world.keep.has(t.id)) bad.push(`${t.id}: not named or kept`);
     // the swaps: each finds its words in the apartment's text
-    for (const [id, w] of Object.entries(world.treasures)) for (const [a] of w.swaps) if (!before.get(id).texts.some((x) => x.includes(a))) bad.push(`${id}: swap "${a}" finds nothing`);
+    for (const [id, w] of [...Object.entries(world.treasures), ...Object.entries(world.upgrades), ...Object.entries(world.jellies).map(([id, w]) => [`jelly ${id}`, w])]) for (const [a] of w.swaps) if (!before.get(id).texts.some((x) => x.includes(a))) bad.push(`${id}: swap "${a}" finds nothing`);
     // names: short, all different, none an old name or another thing's name
-    const renamed = Object.keys(world.treasures), oldNames = renamed.map((id) => before.get(id).name);
-    const others = [...c.upgrades, ...c.evolutions].map((x) => x.name).concat(Object.values(CONTENT.enemies).map((e) => e.name), Object.values(CONTENT.elites).map((e) => e?.name), Object.values(CONTENT.bosses).map((b) => b.name), Object.values(jellies).map((j) => j.name));
+    const ups = c.upgrades.filter((u) => world.upgrades[u.id]?.name), renamed = [...Object.keys(world.treasures), ...ups.map((u) => u.id)], oldNames = renamed.map((id) => before.get(id).name);
+    const others = [...c.upgrades.filter((u) => !ups.includes(u)), ...c.evolutions].map((x) => x.name).concat(Object.values(CONTENT.enemies).map((e) => e.name), Object.values(CONTENT.elites).map((e) => e?.name), Object.values(CONTENT.bosses).map((b) => b.name), Object.values(jellies).map((j) => j.name));
     const seen = new Set();
-    for (const t of live) {
+    for (const t of [...live, ...ups]) {
       if (seen.has(t.name)) bad.push(`${t.id}: "${t.name}" twice`);
       seen.add(t.name);
-      if (!world.treasures[t.id]) continue;
+      if (!world.treasures[t.id] && !ups.includes(t)) continue;
       if (t.name.length > 18) bad.push(`${t.id}: "${t.name}" is too long for a pick card`);
       if (oldNames.includes(t.name) || others.includes(t.name)) bad.push(`${t.id}: "${t.name}" is already a name`);
       if (NEWER_THAN_EMOJI_12(t.icon)) bad.push(`${t.id}: ${t.icon} is a blank box on Windows 10`);
     }
     // words: no apartment word or retired word left in what the new world shows of its Treasures, and no old name anywhere
     const avoid = [...(await get('/GLOSSARY.md')).matchAll(/^_Avoid_:(.*)$/gm)].flatMap((m) => m[1].replace(/\([^)]*\)/g, '').split(',')).map((w) => w.trim()).filter(Boolean);
-    const words = ['room', 'furniture', 'apartment', 'floor', 'house', 'kitchen', ...avoid].map((w) => [w, new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i')]);
-    for (const t of live) for (const [w, re] of words) if (re.test([t.name, t.text, ...t.levelText].join(' · '))) bad.push(`${t.id}: "${w}"`);
+    const words = ['room', 'wall', 'furniture', 'apartment', 'floor', 'house', 'kitchen', ...avoid].map((w) => [w, new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i')]);
+    for (const t of [...live, ...c.upgrades, ...Object.values(jellies)]) for (const [w, re] of live.includes(t) ? words : words.slice(0, 7)) if (re.test([t.name, t.text, ...(t.levelText || []), t.about].join(' · '))) bad.push(`${t.id}: "${w}"`);
     const texts = [...live.map((t) => [t.id, [t.text, ...t.levelText]]), ...c.upgrades.map((u) => [u.id, [u.text, ...u.levelText]]), ...c.evolutions.map((e) => [e.id, [e.text]]), ...Object.values(jellies).map((j) => [j.id, [j.about]])];
     for (const [id, list] of texts) for (const old of oldNames) if (list.some((x) => x?.includes(old))) bad.push(`${id}: still says "${old}"`);
     // the game as shipped (this page has no ?world) reads today's names
-    const shipped = !CONTENT.world && TREASURES.every((t) => t.name === before.get(t.id).name);
+    const shipped = !CONTENT.world && [...TREASURES, ...CONTENT.upgrades].every((t) => t.name === before.get(t.id).name);
     return ok(renamed.length > 90 && !bad.length && shipped, { renamed: renamed.length, kept: world.keep.size, shipped, bad: bad.slice(0, 12) });
   },
 });
@@ -1302,7 +1311,7 @@ story('vocabulary/world-bugs', {
     const roach = (place) => { const c = { treasures: [], enemies: compileEnemies(CONTENT.nodes.enemies) }; applyWorld({ ...world, place }, c); return [c.enemies.roach.name, c.enemies.roach.model, c.enemies.roach.hp, c.enemies.spider.name].join(); };
     for (const place of [null, 'bog']) if (roach(place) !== 'Cockroach,roach,20,House spider') bad.push(`${place}: ${roach(place)}`);
     if (roach('jungle') !== 'Tiger beetle,tigerbeetle,20,House spider') bad.push(roach('jungle'));
-    for (const [line, want] of [['bug "nobody" in="x" name="A" model="b"', 'no bug called'], ['bug "roach" in="x" name="A"', 'needs model='], ['bug "ants" in="x" name="A" model="b"', 'its own tip'], ['bug "roach" in="x" name="A" model="b" tip="c"', 'no tip to replace'], ['bug "roach" in="x" name="A" model="b"\nbug "roach" in="x" name="A" model="b"', 'named twice']]) {
+    for (const [line, want] of [['bug "nobody" in="x" name="A" model="b"', 'no bug called'], ['bug "roach" in="x" name="A"', 'needs model='], ['bug "ants" in="x" name="A" model="b"', 'its own tip'], ['bug "roach" in="x" name="A" model="b" tip="c"', 'no tip to replace'], ['upgrade "nobody" name="A" icon="b"', 'no Attack upgrade called'], ['upgrade "popcorn" name="A"', 'or neither'], ['jelly "wind" name="A"', 'keeps its name'], ['bug "roach" in="x" name="A" model="b"\nbug "roach" in="x" name="A" model="b"', 'named twice']]) {
       let said = ''; try { compileWorld(parse(line, 'w'), [], 'w'); } catch (err) { said = err.message; }
       if (!said.includes(want)) bad.push(`${line}: "${said}"`);
     }
