@@ -268,7 +268,7 @@ story('shield/only-an-outline-until-something-happens', {
 });
 
 story('shield/breaks-into-panels-and-builds-back', {
-  about: 'A broken Shield throws its panels apart where it broke, not on the jelly as it moves on, and they are gone within a second. The dome shows while it refills, is on the jelly again, and has faded to its outline 2 s after it is full. A death or a new run mid-break leaves nothing behind.',
+  about: 'A broken Shield throws its panels apart where it broke, not on the jelly as it moves on, and they are gone within a second. The dome shows while it refills, is on the jelly again, and has faded to its outline 2 s after it is full. A new run mid-break leaves nothing behind.',
   setup,
   play() {
     const { run, player } = G(), U = S().shell.material.uniforms, where = () => S().group.getWorldPosition(V(0, 0, 0));

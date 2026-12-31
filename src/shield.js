@@ -84,7 +84,8 @@ export class Shield {
     this.show = this.charging ? Math.min(1, this.show + dt / 0.15) : U.uFullT.value < LOOK.num('shield-hold', 0.5) ? 1 : Math.max(0, this.show - dt / LOOK.num('shield-fade', 0.7));
     U.uShow.value = this.show * this.show * (3 - 2 * this.show);
     this.rim = max > 0 && this.full && run.mods.shield.fullDamage > 0;   // shield-full-damage holds: the shell burns brighter (buff-looks.js's sign)
-    m.opacity = LOOK.num('shield-opacity', 1) + this.flash * LOOK.num('shield-flash', 1) + (this.rim ? LOOK.num('shield-full-glow', 0.35) : 0) + (max > 0 && run.mods.shield.fromHealth ? LOOK.num('shield-lid-glow', 0.2) : 0);
+    m.opacity = LOOK.num('shield-opacity', 1) + this.flash * LOOK.num('shield-flash', 1) 
+      + ((this.rim ? LOOK.num('shield-full-glow', 0.9) : 0) + (max > 0 && run.mods.shield.fromHealth ? LOOK.num('shield-lid-glow', 0.5) : 0)) * (1 - 0.7 * U.uShow.value);   // mostly on the outline: the dome is bright already
   }
 
   // full again, or new Shield: the dome flashes once with a band of light up it, holds a moment and fades to its outline
@@ -105,7 +106,7 @@ export class Shield {
     if (this.hp <= 1e-8) {
       this.hp = 0;
       this.state = 'broken';
-      if (silent) this.shell.material.hit(null);   // (a drain comes from nowhere: the panels fly out evenly)
+      if (silent) this.shell.material.hit(null, 0);   // (a drain comes from no side: the panels fly out evenly)
       this.shatter();
       run.fx.burst(at, [this.color, '#ffffff'], 10, 0.0025, 0.22, run.player.position.y);   // glints among the thrown panels
       const bursts = run.mods.shield.bursts, sleep = run.mods.shield.invuln;

@@ -51,7 +51,7 @@ export class ShellMaterial extends THREE.ShaderMaterial {
         uHit: { value: new THREE.Vector3(0, 1, 0) }, uHitT: { value: 9 },   // where the last hit landed (on the unit shell), and how long ago
         uFullT: { value: 9 }, uBreakT: { value: -1 }, uCalm: { value: 0 },    // since it was full again; since it broke (under 0: whole)
         uRest: num('shield-rest', 0.55), uSeam: num('shield-seam', 0.5), uRim: num('shield-rim', 0.8), uFilm: num('shield-film', 0.05),
-        uBack: num('shield-back', 0.35), uGloss: num('shield-gloss', 0.5), uGlow: num('shield-glow', 1.35), uHitLight: num('shield-hit', 1),
+        uBack: num('shield-back', 0.35), uGloss: num('shield-gloss', 0.5), uGlow: num('shield-glow', 1.35), uHitLight: num('shield-hit', 1.4),
       },
       // premultiplied, as the bubble's film: it tints a pale floor behind it and still glows over a dark one
       transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true,
@@ -74,7 +74,7 @@ export class ShellMaterial extends THREE.ShaderMaterial {
           vLock = vUp * exp(-max(late, 0.0) * 9.0);
           // the hit reaches this panel: at once where it landed, later and weaker further off
           float far = acos(clamp(dot(mid, uHit), -1.0, 1.0)), since = uHitT - far * 0.13;
-          vLit = smoothstep(0.0, 0.035, since) * exp(-max(since, 0.0) * 5.5) * exp(-far * far * 1.1);
+          vLit = smoothstep(0.0, 0.035, since) * exp(-max(since, 0.0) * 4.2) * exp(-far * far * 0.65);
           p -= mid * vLit * 0.07 * (1.0 - uCalm);                                    // pressed in for a moment
           if (uBreakT >= 0.0 && uCalm < 0.5) {
             float t = uBreakT, a = panel.w * 6.2832;
@@ -115,13 +115,14 @@ export class ShellMaterial extends THREE.ShaderMaterial {
             // at rest: a thin outline, fainter the less Shield is left
             float thin = pow(edge, 9.0);
             a = thin * uRest * mix(0.45, 1.0, uProgress);
+            a += (thin * 0.9 + pow(edge, 3.5) * 0.25) * exp(-uHitT * 6.0) * uHitLight;                        // a hit runs round the whole outline
             // the dome, while it shows
             float h = normalize(vAt).y * 0.5 + 0.5, climb = (h - uFullT * 2.6 + 0.15) * 5.0, band = exp(-climb * climb);
             float rim = pow(edge, 3.5) * 0.75 + pow(edge, 10.0) * 0.6;
             float dome = (line * 0.8 + glow * 0.28) * uSeam * clear * (1.0 + band * 2.0) + uFilm + edge * edge * 0.2 + rim * uRim + band * (0.05 + 0.12 * vOwn);
             float ghost = (line * 0.12 * clear + rim * 0.12) * (1.0 - vUp);                                   // where a panel is still to come
             a = max(a, (dome * vUp + ghost) * uShow);
-            float lock = vLock * uShow * (1.0 - smoothstep(0.93, 1.0, uProgress));
+            float lock = vLock * uShow * (1.0 - smoothstep(0.975, 1.0, uProgress));
             a += lock * (0.14 + line * 0.55 + glow * 0.25) * mix(0.6, 1.0, edge);
             // a hit: each panel it reaches fills with light and its seams burn; a white heart where it landed
             float heart = exp(-uHitT * 9.0) * exp(-6.0 * (1.0 - dot(normalize(vAt), uHit)));
@@ -138,7 +139,8 @@ export class ShellMaterial extends THREE.ShaderMaterial {
     });
   }
   // a hit landed: `from`, in the shell's own space (its top when the hit doesn't say)
-  hit(from) { const U = this.uniforms; if (from) U.uHit.value.copy(from).normalize(); else U.uHit.value.set(0, 1, 0); U.uHitT.value = 0; }
+  // a bug bites from the ground, where the play camera sees least of the dome: its light is kept on the shoulder
+  hit(from, up = 1) { const U = this.uniforms; if (from) { const v = U.uHit.value.copy(from).normalize(); v.y = Math.max(v.y, 0.25); v.normalize(); } else U.uHit.value.set(0, up, 0); U.uHitT.value = 0; }
   get opacity() { return this.uniforms ? this.uniforms.uOpacity.value : 1; }
   set opacity(v) { if (this.uniforms) this.uniforms.uOpacity.value = v; }
   get progress() { return this.uniforms.uProgress.value; }
