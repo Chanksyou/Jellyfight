@@ -49,7 +49,7 @@ export function tube(points, who, seed, sides, lobes = 0) {
 
 // what all three share: where a pulse is, how sick a root is, and staying out of the jelly's sight
 const COMMON = /* glsl */`
-uniform float uBeat, uBloom; uniform vec3 uHeal, uLong; uniform vec4 uTouch, uEgg; uniform float uShow;
+uniform float uBeat, uBloom; uniform vec3 uHeal, uLong; uniform vec4 uTouch, uEgg; uniform float uShow, uSpent;
 float healed(float who) { return who < 0.5 ? uHeal.x : who < 1.5 ? uHeal.y : uHeal.z; }
 float longOf(float who) { return who < 0.5 ? uLong.x : who < 1.5 ? uLong.y : uLong.z; }
 // sick towards an Elite's end; as it heals the sound part grows from that end inward
@@ -71,7 +71,7 @@ export class Elder {
   constructor(root, shared, land, random) {
     this.land = land; this.heal = land.roads.map(() => 1); this.bloom = 1; this.beat = 0; this.beats = 0; this.touched = 0; this.since = 9; this.inside = false;
     const y0 = this.y = land.at(0, 0);
-    this.uniforms = { ...shared, uBeat: { value: 0 }, uTouch: { value: new THREE.Vector4(0, 0, 0, 9) }, uEgg: { value: new THREE.Vector4() }, uShow: { value: 0 }, uGive: { value: new THREE.Vector3() }, uDetail: { value: closeUp() }, uCrust: { value: lit('jungle-rim-lichen', '#7c897c') }, uMossA: { value: lit('jungle-moss-a', '#2b3a2c') }, uMossB: { value: lit('jungle-moss-b', '#667654') }, uBloom: { value: 1 }, uHeal: { value: new THREE.Vector3(1, 1, 1) }, uLong: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector3(0, y0 + BASE, 0) }, uSick: { value: lit('jungle-corrupt', '#ff1a0c') }, uBell: { value: lit('jungle-elder', '#8fe6d6') }, uBellHeart: { value: lit('jungle-elder-heart', '#e6a9d8') }, uRootA: { value: lit('jungle-bark-a', '#2b211c') }, uRootB: { value: lit('jungle-elder-root', '#8f8370') } };
+    this.uniforms = { ...shared, uBeat: { value: 0 }, uTouch: { value: new THREE.Vector4(0, 0, 0, 9) }, uEgg: { value: new THREE.Vector4() }, uSpent: { value: -1 }, uHusk: { value: lit('jungle-elder-spent', '#6d7f86') }, uShow: { value: 0 }, uGive: { value: new THREE.Vector3() }, uDetail: { value: closeUp() }, uCrust: { value: lit('jungle-rim-lichen', '#7c897c') }, uMossA: { value: lit('jungle-moss-a', '#2b3a2c') }, uMossB: { value: lit('jungle-moss-b', '#667654') }, uBloom: { value: 1 }, uHeal: { value: new THREE.Vector3(1, 1, 1) }, uLong: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector3(0, y0 + BASE, 0) }, uSick: { value: lit('jungle-corrupt', '#ff1a0c') }, uBell: { value: lit('jungle-elder', '#8fe6d6') }, uBellHeart: { value: lit('jungle-elder-heart', '#e6a9d8') }, uRootA: { value: lit('jungle-bark-a', '#2b211c') }, uRootB: { value: lit('jungle-elder-root', '#8f8370') } };
     const roots = [], light = { at: [], way: [], ix: [] };
     land.roads.forEach((road, who) => {
       const [fx, fz] = stepOut(road), l = Math.hypot(fx, fz), ux = fx / l, uz = fz / l, under = [0.1, 0.2, 0.3, 0.4];
@@ -163,8 +163,8 @@ export class Elder {
         gl_FragColor = vec4(mix(uBell * (0.075 + 0.02 * uBloom + 0.26 * p), uSick * (0.09 + 0.03 * sin(uT * 3.0 - s * 9.0)), sick) * soft * (0.45 + 1.1 * g) * uEmit * vAir, 0.0);${OUT}`,
     }, 'the roots\' light', -1);
 
-    put(this.bell(), {
-      ...LIGHT, side: THREE.DoubleSide,
+    put(this.bell(), {   // (light only too, but for the husk, which shades what is behind it: its alpha)
+      ...LIGHT, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, side: THREE.DoubleSide,
       vertexShader: `${HEAD}attribute vec3 aWay; varying vec3 vAt, vN, vWay; varying float vAir; uniform vec3 uMid, uGive;
         ${SHARED}${COMMON}
         void main() {
@@ -177,34 +177,37 @@ export class Elder {
         vec3 off = uMid + p - uTouch.xyz; p += uGive * exp(-dot(off, off) * 70.0 - uTouch.w * 4.0) * cos(uTouch.w * 15.0);
         vAt = uMid + p; vN = normal; vWay = aWay;
         vec4 mvPosition = viewMatrix * vec4(vAt, 1.0); vAir = 1.0 - hazeAt(-mvPosition.z) * 0.55; gl_Position = projectionMatrix * mvPosition;${TAIL}`,
-      fragmentShader: `${PIXEL}varying vec3 vAt, vN, vWay; varying float vAir; uniform vec3 uBell, uBellHeart;
+      fragmentShader: `${PIXEL}varying vec3 vAt, vN, vWay; varying float vAir; uniform vec3 uBell, uBellHeart, uHusk;
         ${SHARED}${COMMON}
         void main() {
         #include <logdepthbuf_fragment>
         float see = clearOf(vAt); if (see < 0.02) discard;
         float u = vWay.x, a = vWay.z, rim = 1.0 - abs(dot(normalize(vN), normalize(cameraPosition - vAt))), flow = pulseAt(u * 0.5) * (1.3 - 0.8 * uShow), g = texture2D(uNoise, vec2(a * 0.32, u * 0.55)).g;
-        vec3 c;
+        vec3 c; float husk = 0.0;
         if (vWay.y < 0.5) {                                          // the bell: glass, with canals running down it that branch near the rim, and a freckled crown
           float w = abs(fract(a * ${(16 / TAU).toFixed(4)}) - 0.5), split = abs(fract(a * ${(32 / TAU).toFixed(4)} + 0.25) - 0.5);
           float canal = smoothstep(0.09, 0.0, w) + smoothstep(0.09, 0.0, split) * smoothstep(0.45, 0.8, u) * 0.7, hem = smoothstep(0.9, 1.0, u);
           float freckle = smoothstep(0.62, 0.72, texture2D(uNoise, vec2(a * 0.95493, u * 1.3)).b) * smoothstep(0.7, 0.2, u);
           c = uBell * (0.03 + rim * rim * 0.55 + canal * (0.34 + 0.9 * flow) * (0.5 + g) + hem * 0.55) + uBellHeart * (freckle * 0.5 + 0.09 * (1.0 - u));
-        } else if (vWay.y < 1.5) c = mix(uBellHeart, uBell, u * 0.4) * (0.05 + rim * rim * 0.45 + 0.35 * flow + 0.3 * g * g) * (1.0 + 0.35 * uEgg.w * smoothstep(0.13, 0.03, distance(vAt, uEgg.xyz + vec3(0.0, 0.03, 0.0))));      // its heart: four lobes, one of them alight while it holds the jelly (jungle-birth.js)
-        else c = mix(uBellHeart, uBell, u) * (0.06 + 0.2 * g + 0.5 * pulseAt(u * 0.9)) * (1.0 - u * u) * (0.35 + rim);     // the frilled arms under it
+        } else if (vWay.y < 1.5) {
+          c = mix(uBellHeart, uBell, u * 0.4) * (0.05 + rim * rim * 0.45 + 0.35 * flow + 0.3 * g * g) * (1.0 + 0.35 * uEgg.w * smoothstep(0.13, 0.03, distance(vAt, uEgg.xyz + vec3(0.0, 0.03, 0.0))));
+          husk = step(abs((vWay.y - 1.0) * 10.0 - uSpent), 0.5);
+          c = mix(c, uHusk * (0.03 + rim * rim * 0.4 + 0.12 * smoothstep(0.5, 0.75, g)), husk);      // its heart: four lobes, one of them alight while it holds the jelly, and the one the last run fell from only a husk (jungle-birth.js)
+        } else c = mix(uBellHeart, uBell, u) * (0.06 + 0.2 * g + 0.5 * pulseAt(u * 0.9)) * (1.0 - u * u) * (0.35 + rim);     // the frilled arms under it
         // and light runs out over it from there, as over water
         float to = distance(vAt, uTouch.xyz), ring = (to - uTouch.w * 0.5) / 0.035, second = (to - uTouch.w * 0.5 + 0.11) / 0.03;
         c += mix(uBellHeart, uBell, 0.5) * ((exp(-ring * ring) + 0.5 * exp(-second * second)) * (0.55 + 0.6 * g) + 0.7 * exp(-to * to * 140.0 - uTouch.w * 3.0)) * exp(-uTouch.w * 2.0) * step(uTouch.w, 3.0);
-        gl_FragColor = vec4(c * see * vAir * uEmit * (0.6 + 0.4 * uBloom), 0.0);${OUT}`,
+        gl_FragColor = vec4(c * see * vAir * uEmit * (0.6 + 0.4 * uBloom), husk * 0.5 * see);${OUT}`,
     }, 'the Elderbell', 2);
   }
 
-  // aWay: (how far down or along 0..1, 0 the bell · 1 its heart · 2 an arm, the angle round it)
+  // aWay: (how far down or along 0..1, 0 the bell · 1 to 1.3 its heart's four lobes · 2 an arm, the angle round it)
   bell() {
     const at = [], way = [], ix = [];
     const sheet = (nu, nv, f, kind) => { const from = at.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = i / nu, v = j / nv, p = f(u, v); at.push(p[0], p[1], p[2]); way.push(u, kind, p[3]); if (i && j) { const k = from + i * (nv + 1) + j; ix.push(k, k - 1, k - nv - 1, k - 1, k - nv - 2, k - nv - 1); } } };
     const dome = (R, H, low, folds) => (u, v) => { const a = v * TAU, q = u * 1.72, r = R * Math.sin(Math.min(q, 1.5708 + (q - 1.5708) * 0.6)) * (1 + folds * u ** 6 * Math.sin(a * 8)); return [Math.cos(a) * r, low + H * Math.cos(q), Math.sin(a) * r, a]; };
     sheet(18, 96, dome(WIDE, TALL, 0.03, 0.035), 0);
-    for (let q = 0; q < 4; q++) { const c = dome(0.085, 0.1, 0.1, 0), a = q * TAU / 4 + 0.4; sheet(7, 12, (u, v) => { const p = c(u, v); return [p[0] + Math.cos(a) * 0.1, p[1], p[2] + Math.sin(a) * 0.1, p[3]]; }, 1); }
+    for (let q = 0; q < 4; q++) { const c = dome(0.085, 0.1, 0.1, 0), a = q * TAU / 4 + 0.4; sheet(7, 12, (u, v) => { const p = c(u, v); return [p[0] + Math.cos(a) * 0.1, p[1], p[2] + Math.sin(a) * 0.1, p[3]]; }, 1 + q * 0.1); }
     for (let q = 0; q < 9; q++) {
       const a = q * TAU / 9 + 0.2, R = q % 3 ? 0.36 : 0.13, len = q % 3 ? 0.22 + 0.05 * (q % 4) : 0.3, w = q % 3 ? 0.008 : 0.03;
       sheet(34, 2, (u, v) => { const s = (v * 2 - 1) * w * (1 - u) ** 0.7 * (1 + 0.35 * Math.sin(u * 17 + q) + 0.15 * Math.sin(u * 31 + q * 2)), t = a + 0.9 * Math.sin(u * 5 + q); return [Math.cos(a) * (R + 0.012 * Math.sin(u * 7 + q)) - Math.sin(t) * s, 0.03 - len * 0.62 * u, Math.sin(a) * (R + 0.012 * Math.cos(u * 6 + q)) + Math.cos(t) * s, a]; }, 2);

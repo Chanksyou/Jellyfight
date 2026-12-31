@@ -1,3 +1,3 @@
-Short: Every Elite in the new world now holds a piece of the story.
+Short: The heart you last fell from hangs dark in the Elderbell.
 
-adds ten story pieces to Again, Little Light, eighteen in all, each with its own picture. Beating any of its Elites for the first time finds one (the Lampback's now takes one win instead of three). The Pieces page has a second ring to hold them.
+each run in Again, Little Light now falls from a different one of the four spheres in the Elderbell's heart than the run before, and the one the last run fell from hangs dark above you.

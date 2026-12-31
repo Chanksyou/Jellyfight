@@ -1,5 +1,6 @@
 // How a run in the jungle opens: the camera hovers in over the land (Flight, src/act-opening.js), and the Elderbell makes its soldier. The jelly hangs in one of the four lobes of its heart, a ball of light yet (`Ball`), the bell
 // beats and lets it go, it drifts down, the light fading into the jelly on the way, and play starts where it lands, under the bell in the widest gap between the three roots.
+// The lobe the last run fell from hangs dark, and it is never that one twice running (deaths.js `fallFrom`).
 //
 // main.js holds the run while it is `on` (no clock, no bugs, no attacks) and draws it from `frame`: the flight, then a low view up at the heart that
 // flows into wherever the play camera already is, so there is no cut. The opening pick comes once it is down.
@@ -10,6 +11,7 @@ import { smooth } from './jungle-land.js';
 import { lit } from './jungle-shader.js';
 import { BASE, BEAT } from './jungle-elder.js';
 import { Flight, hurried } from './act-opening.js';
+import { fallFrom } from './deaths.js';
 
 const FLY = 1.7, WAIT = 0.9, FALL = 3.6;       // s of flight before it is close to the heart, s more curled up in there (the flight's end), s to come down
 export const LAND = 0.2;                       // m from the middle that it comes down
@@ -19,9 +21,10 @@ const LOBES = 4, FIRST = 0.4, OUT = 0.1;       // the heart's lobes: the first o
 export class Birth {
   constructor({ elder, land, weave, start, stage, root }) {
     Object.assign(this, { elder, land, weave, root });
-    const a = Math.atan2(start.z, start.x), q = Math.round((a - FIRST) / (Math.PI * 2 / LOBES)), b = FIRST + q * Math.PI * 2 / LOBES;
+    const a = Math.atan2(start.z, start.x), at_ = (a - FIRST) / (Math.PI * 2 / LOBES), q = Math.round(at_);
+    this.near = [q, q + (at_ < q ? -1 : 1)].map((i) => (i + LOBES) % LOBES);   // the lobes nearest to where it lands
     this.end = new THREE.Vector3(start.x, land.at(start.x, start.z), start.z);
-    this.egg = new THREE.Vector3(Math.cos(b) * OUT, elder.y + BASE + 0.1, Math.sin(b) * OUT);   // its feet, curled up in the lobe
+    this.egg = new THREE.Vector3(); this.hold(this.near[0]);
     // from outside the bell and below its rim, a little to one side, clear of the ground
     const at = (r, w) => [Math.cos(a) * r - Math.sin(a) * w, Math.sin(a) * r + Math.cos(a) * w], [x, z] = at(0.41, 0.13);
     this.eye = new THREE.Vector3(x, Math.max(elder.y + 0.2, land.at(x, z) + 0.07), z);
@@ -32,7 +35,11 @@ export class Birth {
     this.ball = new Ball(root); this.pace = hurried(this);
   }
 
-  begin(player, calm, world) {
+  // its feet, curled up in lobe `i`
+  hold(i) { const b = FIRST + i * Math.PI * 2 / LOBES; this.egg.set(Math.cos(b) * OUT, this.elder.y + BASE + 0.1, Math.sin(b) * OUT); }
+
+  begin(player, calm, world, keep = false) {
+    const { from, dark } = fallFrom(this.near, keep); this.hold(from); this.elder.uniforms.uSpent.value = dark ?? -1;
     this.on = true; this.ran = 0; this.t = calm ? 0 : -FLY; this.world = world; this.flight.way = undefined; this.hurried = false; this.calm = calm; this.let = false;
     this.elder.cradle(this.egg, 1); this.elder.beat = BEAT / 2;   // (between two beats)
     this.place(player, 0);

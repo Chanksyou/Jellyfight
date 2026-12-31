@@ -164,6 +164,21 @@ story('wild/every-elite-has-a-piece', {
   }),
 });
 
+story('wild/the-one-you-fell-from-hangs-dark', {
+  about: 'Each run falls from another lobe of the Elderbell\'s heart than the run before it, one of the two nearest to where it lands, and the last run\'s hangs dark. The first run finds none dark, and a dev run remembers nothing.',
+  jungle: true,
+  setup() { fresh({ elites: false }); },
+  play: () => anew(() => {
+    const { run, player, APT } = G(), B = APT.jungle.opening, dark = B.elder.uniforms.uSpent, seen = [];
+    const open = (keep) => { run.start(); B.begin(player, true, G().world, keep); const at = [0, 1, 2, 3].map((i) => { const was = B.egg.clone(); B.hold(i); const d = B.egg.distanceTo(was); B.egg.copy(was); return d; }); B.finish(); return [at.indexOf(Math.min(...at)), dark.value]; };
+    try {
+      const dev = open(false), none = deaths().fell === null; for (let i = 0; i < 3; i++) seen.push(open(true));
+      const [a, b] = B.near;
+      return ok(a !== b && none && dev.join() === [a, -1].join() && seen.join(' ') === [[a, -1], [b, a], [a, b]].join(' '), { near: B.near, dev, none, seen });
+    } finally { dark.value = -1; run.start(); fresh(); }
+  }),
+});
+
 story('vocabulary/each-world-says-it-its-own-way', {
   about: 'The new world\'s words at a run\'s turns hold none of the apartment\'s, and the apartment\'s are as they always were.',
   setup() {},

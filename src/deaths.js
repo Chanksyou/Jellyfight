@@ -2,9 +2,9 @@
 // is kept in this browser (DEATHS_KEY, backed up like the rest): how many, where, to what, and the last few whole: the jelly type and
 // look, so that the dead a Boss holds can be the player's own (`pastSelves`). Never a dev run's, never the apartment's.
 //
-//   { n, at: { mire: 2 }, by: { tanglecrown: 1 }, last: [{ t, place, by, jelly, look }], reached: ['coast'], pieces: ['lights'] }
+//   { n, at: { mire: 2 }, by: { tanglecrown: 1 }, last: [{ t, place, by, jelly, look }], reached: ['coast'], pieces: ['lights'], fell: 2 }
 //
-// `last` is newest first. `by` is the bug, Elite or Boss that landed the last hit (run.killedBy.unit).
+// `last` is newest first. `by` is the bug, Elite or Boss that landed the last hit (run.killedBy.unit). `fell`: which lobe of the Elderbell's heart the last run fell from (jungle-birth.js).
 
 export const DEATHS_KEY = 'jellyrun.deaths';
 export const KEEP = 14;                    // whole ones kept: as many as the Farbell's crowd (farbell.js MOST)
@@ -13,7 +13,7 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 // a save as it should be, whatever was in it
 const tidy = (v) => {
   const s = isObj(v) ? v : {}, count = (o) => Object.fromEntries(Object.entries(isObj(o) ? o : {}).map(([k, n]) => [k, n | 0]).filter(([, n]) => n > 0)), ids = (l) => (Array.isArray(l) ? l.filter((x) => typeof x === 'string') : []);
-  return { n: Math.max(0, s.n | 0), at: count(s.at), by: count(s.by), last: (Array.isArray(s.last) ? s.last : []).filter((d) => isObj(d) && Number.isFinite(d.t) && typeof d.jelly === 'string').slice(0, KEEP), reached: ids(s.reached), pieces: ids(s.pieces) };
+  return { n: Math.max(0, s.n | 0), at: count(s.at), by: count(s.by), last: (Array.isArray(s.last) ? s.last : []).filter((d) => isObj(d) && Number.isFinite(d.t) && typeof d.jelly === 'string').slice(0, KEEP), reached: ids(s.reached), pieces: ids(s.pieces), fell: [0, 1, 2, 3].includes(s.fell) ? s.fell : null };
 };
 export function deaths() { try { return tidy(JSON.parse(localStorage.getItem(DEATHS_KEY))); } catch { return tidy(null); } }
 export function saveDeaths(s) { try { localStorage.setItem(DEATHS_KEY, JSON.stringify(s)); } catch {} }
@@ -29,6 +29,14 @@ export function remember({ place, by, jelly, look }) {
 // a land come to for the first time
 export function reach(place) { const s = deaths(); if (!s.reached.includes(place)) { s.reached.push(place); saveDeaths(s); } }
 
+// a run begins: which of the heart's lobes it falls from. `near`: the two nearest to where it lands, the nearer first; never the one the last run fell from.
+// Returns { from, dark: the last run's, or null }. keep false (a dev run): nothing is remembered
+export function fallFrom(near, keep = true) {
+  const s = deaths(), dark = s.fell, from = near[0] === dark ? near[1] : near[0];
+  if (keep) { s.fell = from; saveDeaths(s); }
+  return { from, dark };
+}
+
 // The player's own dead a Boss holds (its `kind`, and its land's id: stages.js WORLDS), at most `most`: those it killed first, then those who fell in its
 // land, then the rest, newest first in each. Fewer than `most` (none, before a first death) leaves the others as nobody's.
 // `last`: the very last to die comes before them all.
@@ -41,7 +49,7 @@ export function pastSelves(kind, place, most = KEEP, last = false) {
 export function joinDeaths(a, b) {
   const x = tidy(a), y = tidy(b), most = (p, q) => Object.fromEntries([...new Set([...Object.keys(p), ...Object.keys(q)])].map((k) => [k, Math.max(p[k] || 0, q[k] || 0)]));
   const last = [...new Map([...x.last, ...y.last].map((d) => [d.t, d])).values()].sort((p, q) => q.t - p.t).slice(0, KEEP);
-  return { n: Math.max(x.n, y.n), at: most(x.at, y.at), by: most(x.by, y.by), last, reached: [...new Set([...x.reached, ...y.reached])], pieces: [...new Set([...x.pieces, ...y.pieces])] };
+  return { n: Math.max(x.n, y.n), at: most(x.at, y.at), by: most(x.by, y.by), last, reached: [...new Set([...x.reached, ...y.reached])], pieces: [...new Set([...x.pieces, ...y.pieces])], fell: x.fell ?? y.fell };
 }
 
 // What the Elderbell says as it makes you again: the one line on the new world's death screen. By how many times you have died (LINES: each
