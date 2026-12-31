@@ -44,3 +44,18 @@ story('shore/life-gives-a-great-fight-room', {
     return ok(!minded && before[0] > 0.2 && before[1] > 0.7 && fight[0] === 0 && fight[1] < 0.3 && after[0] > 0.2 && after[1] > 0.7 && bossFight[0] === 0 && bossFight[1] < 0.3, { minded, before, fight, after, bossFight });
   },
 });
+
+story('shore/small-fliers-go-gently', {
+  about: 'Birds, moths and Glasswings are calm scenery: while the jelly stands still the Saltlings pour by at about a quarter of a metre a second, and Rosewades, Glasswings and moths on the wing never hurry.',
+  shore: true,
+  setup() { fresh({ elites: false, bubbles: false }); shore().awake.set(1, 1, 1); },
+  play() {
+    const S = shore(), part = (f) => S.parts.find(f), F = part((p) => p.trail), B = part((p) => p.flocks && p.birds), C = part((p) => p.crater).crater, A = part((p) => p.moths), v = { saltling: [], rosewade: [], glasswing: [], moth: [] };
+    const list = () => [...(F.state === 'up' && !F.pin.on ? Array.from({ length: F.many }, (_, i) => (F.doing[i] === 1 ? ['saltling', i, F.x[i], F.z[i]] : null)) : []), ...B.birds.map((b, i) => (b.mode === 'fly' && !(b.wait > 0) ? ['rosewade', i, b.x, b.z] : null)), ...C.flock.map((m, i) => (m.up ? ['glasswing', i, m.x, m.z] : null)), ...A.moths.map((m, i) => (m.sit > 0 ? null : ['moth', i, m.x, m.z]))].filter(Boolean);
+    const r = shore().land.roads.flat().reduce((a, b) => (Math.hypot(b[0] - C.place.x, b[1] - C.place.z) < Math.hypot(a[0] - C.place.x, a[1] - C.place.z) ? b : a)); tp(r[0], shore().land.at(r[0], r[1]) + 0.01, r[1]);
+    step(120); B.together(); for (const m of C.flock) if (!m.up) C.lift(m); let was = new Map();
+    step(60 * 25, () => { if (F.state === 'down') F.lift(r[0], r[1], 0.5); else if (F.state === 'away') F.wait = 0; const now = new Map(); for (const [k, i, x, z] of list()) { now.set(k + i, [x, z]); const w = was.get(k + i); if (w) { const d = Math.hypot(x - w[0], z - w[1]) * 60; if (d < 5) v[k].push(d); } } was = now; });
+    const mid = Object.fromEntries(Object.entries(v).map(([k, a]) => [k, +(a.sort((x, y) => x - y)[a.length >> 1] ?? 9).toFixed(3)]));
+    return ok(mid.saltling > 0.15 && mid.saltling < 0.4 && mid.rosewade > 0.3 && mid.rosewade < 0.65 && mid.glasswing < 0.36 && mid.moth < 0.13, mid);
+  },
+});

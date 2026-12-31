@@ -26,6 +26,7 @@ import { upload } from './batch.js';
 
 const TAU = Math.PI * 2, STIRS = 6, PUFFS = 64, SEEDS = 9, SQUADS = 4, MOTHS = SQUADS * 4, LONG = 26;   // (LONG: steps along a streamer)
 const SIDE = 16, SQUARE = 0.14;                      // the veil: how many squares a side, and how big one is (m)
+const WILD = LOOK.nums('shore-wild-pace', [0.5, 0.62, 0.6, 0.65])[3];      // how fast the moths' clock goes
 const NEAR = 2.3;                                    // m from what the camera looks at: past this none of it is worth moving
 
 const AIR = /* glsl */`
@@ -92,7 +93,7 @@ class Air {
   }
 
   // --- Gusts. A front goes over the land, a line as wide as the picture, down the wind: how it goes is one number (uGust.z), and everything works out from where it stands what it does
-  makeGusts() { const [from, to, speed, still] = LOOK.nums('shore-gust', [8, 15, 0.7, 0.4]); this.gust = { from, to, speed, still, on: false, wait: 3, t: 0, hard: 0, over: false }; }
+  makeGusts() { const [from, to, speed, still] = LOOK.nums('shore-gust', [8, 15, 0.45, 0.4]); this.gust = { from, to, speed, still, on: false, wait: 3, t: 0, hard: 0, over: false }; }
   // how hard one blows at (x, z), 0..1: the shader's gustAt
   gustAt(x, z) {
     const G = this.U.uGust.value; if (G.w <= 0) return 0; const { data, width: n } = this.U.uNoise.value.image, u = x * WANDERS[1] * n - 0.5, v = z * WANDERS[1] * n - 0.5, i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j, at = (a, b) => data[(((b % n) + n) % n * n + ((a % n) + n) % n) * 4];
@@ -136,10 +137,10 @@ class Air {
         m = 0.24 * (1.0 - exp(-6.0 * mistAt(vP, 0.0, lies) * uVeil.z * smoothstep(0.34, 0.72, n1 * 0.7 + wisp * 0.3))) * (1.0 - 0.75 * g); turned = clamp(0.45 + 2.6 * (n1 - n2), 0.0, 1.0); }
       // the salt a gust lifts: combed out along the way it goes, thickest just behind its front; and on water no salt, but the light on it broken up small
       float d = 0.0, paws = 0.0;
-      if (g > 0.004) { vec2 l = vec2(dot(p, uGust.xy), dot(p, vec2(-uGust.y, uGust.x))); float s1 = texture2D(uNoise, vec2(l.x * 0.42 - uT * 0.36, l.y * 1.5 + vHigh * 0.4)).g, s2 = texture2D(uNoise, vec2(l.x * 0.8 - uT * 0.7, l.y * 3.7)).r;
+      if (g > 0.004) { vec2 l = vec2(dot(p, uGust.xy), dot(p, vec2(-uGust.y, uGust.x))); float s1 = texture2D(uNoise, vec2(l.x * 0.42 - uT * 0.23, l.y * 1.5 + vHigh * 0.4)).g, s2 = texture2D(uNoise, vec2(l.x * 0.8 - uT * 0.45, l.y * 3.7)).r;
         d = g * uVeil.w * (0.16 + 0.84 * smoothstep(0.36, 0.66, s1 * 0.6 + s2 * 0.4)) * (1.0 - wet) * (1.0 - 0.8 * smoothstep(0.2, 0.6, texture2D(uKind, onMap(p)).b)) * mix(1.0, 0.6, vHigh);
         float n3 = texture2D(uNoise, l * vec2(1.9, 1.3) - vec2(uT * 0.2, 0.0)).r, n4 = texture2D(uNoise, l * vec2(3.1, 5.3)).g;
-        paws = wet * (1.0 - vHigh) * g * 0.24 * smoothstep(0.3, 1.0, 0.5 + 0.5 * sin(l.x * 330.0 - uT * 13.0 + 30.0 * n3 + 9.0 * n4)) * smoothstep(0.4, 0.62, n4 * 0.5 + s1 * 0.5); }
+        paws = wet * (1.0 - vHigh) * g * 0.24 * smoothstep(0.3, 1.0, 0.5 + 0.5 * sin(l.x * 330.0 - uT * 8.0 + 30.0 * n3 + 9.0 * n4)) * smoothstep(0.4, 0.62, n4 * 0.5 + s1 * 0.5); }
       m *= soft_ * room; d *= soft_ * room; paws *= room; float a = (1.0 - (1.0 - m) * (1.0 - d) * (1.0 - paws)) * vOn.w * (1.0 - vAir);
       vec3 col = (m * (vMoist * (0.62 + 0.2 * vHigh) + uMoon * turned * mix(0.16, 0.3, vHigh)) + d * vLight + paws * (uSky * 1.1 + uMoon * 0.3)) / max(1e-4, m + d + paws);`, `uniform highp sampler2D uLand; uniform vec4 uStir[${STIRS}], uVeil; varying vec3 vP, vMoist; varying float vHigh;\n${SALT}`), -0.6);
   }
@@ -174,8 +175,8 @@ class Air {
         put(at + normalize(cameraPosition - at) * 0.022);      // (drawn a little nearer than it lies, or every bump in the ground would show through it)
       }`.replace('void main', 'varying float vRun;\nvoid main'), /* glsl */`
       // strands of it, running faster than it goes itself, fraying to nothing at either side
-      float x = vOn.x, u = vRun * 0.34 - uT * 0.16, s = vOn.z * 7.0, frays = 1.0 - x * x;
-      float n1 = texture2D(uNoise, vec2(u, x * 0.11 + s)).g, n2 = texture2D(uNoise, vec2(u * 0.7 + 0.3, x * 0.13 + s * 1.7)).r, n3 = texture2D(uNoise, vec2(vRun * 0.55 - uT * 0.1, s * 0.6 + x * 0.05)).r;
+      float x = vOn.x, u = vRun * 0.34 - uT * 0.1, s = vOn.z * 7.0, frays = 1.0 - x * x;
+      float n1 = texture2D(uNoise, vec2(u, x * 0.11 + s)).g, n2 = texture2D(uNoise, vec2(u * 0.7 + 0.3, x * 0.13 + s * 1.7)).r, n3 = texture2D(uNoise, vec2(vRun * 0.55 - uT * 0.065, s * 0.6 + x * 0.05)).r;
       // (never one solid thing: strands of it, and whole lengths where there is next to none)
       float hairs = 0.1 + 0.9 * smoothstep(0.34, 0.62, n1 * 0.5 + n2 * 0.5 + 0.16 * (frays - 0.5)), a = min(0.55, hairs * (0.15 + 0.85 * smoothstep(0.32, 0.5, n3)) * frays * vOn.w * uThick) * (1.0 - vAir); vec3 col = vLight * (0.95 + 0.45 * n2);`, 'varying float vRun; uniform float uThick;\n'));
   }
@@ -189,7 +190,7 @@ class Air {
       if (!s.live) {
         if (tries-- <= 0) continue;
         const a = random() * TAU, r = NEAR * 0.95 * Math.sqrt(random()), x = eye.x + Math.cos(a) * r, z = eye.z + Math.sin(a) * r, k = wind.at(x, z); if (k < 0.42 + 0.2 * random() || this.loose(x, z) < 0.2) continue;
-        const turn = (random() - 0.5) * 0.3, c = Math.cos(turn), q = Math.sin(turn); Object.assign(s, { live: true, x, z, on: 0, long: 0.55 + 0.75 * random(), wide: 0.03 + 0.055 * random() ** 1.5, seed: random(), wx: wind.x * c - wind.z * q, wz: wind.x * q + wind.z * c, go: 0.5 + 0.35 * random(), run: random() * 9 });
+        const turn = (random() - 0.5) * 0.3, c = Math.cos(turn), q = Math.sin(turn); Object.assign(s, { live: true, x, z, on: 0, long: 0.55 + 0.75 * random(), wide: 0.03 + 0.055 * random() ** 1.5, seed: random(), wx: wind.x * c - wind.z * q, wz: wind.x * q + wind.z * c, go: 0.32 + 0.23 * random(), run: random() * 9 });
       }
       const k = wind.at(s.x, s.z), far = Math.hypot(s.x - eye.x, s.z - eye.z), want = smooth(0.15, 0.4, k) * this.loose(s.x, s.z) * smooth(NEAR + 0.5, NEAR - 0.3, far), step = s.go * (0.45 + 0.75 * k) * dt;
       s.x += s.wx * step; s.z += s.wz * step; s.run += step; s.on += (want - s.on) * Math.min(1, dt * (want > s.on ? 3 : 0.75));
@@ -366,7 +367,7 @@ class Air {
       const g = wind.at(s.x, s.z), y = land.at(s.x, s.z), far = Math.hypot(s.x - eye.x, s.z - eye.z), hang = s.thread ? 0.05 : 0.012;
       if (s.lies > 0) { s.lies -= dt * (1 + 6 * g); if (s.lies <= 0) { if (random() < 0.45) s.lies = -1; else { s.lies = 0; s.vy = 0.16 + 0.12 * random(); } } }
       else if (s.lies === 0) {
-        const k = Math.min(1, dt * 1.5); s.vx += (wind.x * (0.1 + 0.3 * g) + 0.05 * Math.sin(this.t * 0.9 + s.seed * 30) - s.vx) * k; s.vz += (wind.z * (0.1 + 0.3 * g) + 0.05 * Math.cos(this.t * 0.7 + s.seed * 50) - s.vz) * k; s.vy += (-0.035 + 0.05 * g + 0.02 * Math.sin(this.t * 1.7 + s.seed * 20) - s.vy) * k;
+        const k = Math.min(1, dt * 1.5); s.vx += (wind.x * (0.07 + 0.19 * g) + 0.05 * Math.sin(this.t * 0.9 + s.seed * 30) - s.vx) * k; s.vz += (wind.z * (0.07 + 0.19 * g) + 0.05 * Math.cos(this.t * 0.7 + s.seed * 50) - s.vz) * k; s.vy += (-0.035 + 0.05 * g + 0.02 * Math.sin(this.t * 1.7 + s.seed * 20) - s.vy) * k;
         s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; if (s.y < y + hang) { s.y = y + hang; if (g < 0.3) { s.lies = 4 + 7 * random(); s.vx = s.vz = s.vy = 0; } else s.vy = 0.1; }
       }
       s.on += ((s.lies < 0 || far > NEAR ? 0 : 1) - s.on) * Math.min(1, dt * 1.4); if (s.on < 0.02 && (s.lies < 0 || far > NEAR)) { s.out = true; continue; }
@@ -405,7 +406,7 @@ class Air {
     }
   }
   flutter(dt, P) {
-    const { land, random, t, stirs } = this, A = this.mothAt.array, B = this.mothHow.array, C = this.card.array, D = this.sort.array;
+    dt *= WILD; const { land, random, stirs } = this, t = this.t * WILD, A = this.mothAt.array, B = this.mothHow.array, C = this.card.array, D = this.sort.array;
     for (let i = 0; i < MOTHS; i++) {
       const m = this.moths[i], q = m.seed * 40; let near = P, dj = Math.hypot(P.x - m.x, P.z - m.z); for (let k = 1; k < STIRS; k++) { const b = stirs[k].who?.pos; if (b) { const d = Math.hypot(b.x - m.x, b.z - m.z); if (d < dj) { dj = d; near = b; } } }
       const off = 0.6 * smooth(0.55, 0.25, dj) / (dj + 0.05);      // (off: how far it keeps to the side away from the jelly, or from a bug)

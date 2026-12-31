@@ -130,7 +130,7 @@ story('shore/birds-up-on-a-dead-tree', {
     const B = birds(), own = B.perches.slice(), a = B.birds[0], F = a.flock; let perch = null;
     wake(0, 1, 2); B.flown = true; for (const b of B.birds) { b.fed = 99; b.dozes = false; b.mode = 'feed'; } B.next = 1e9; for (const q of B.flocks) q.rest = 1e9; pass(1);
     for (let i = 0; i < 40 && a.mode !== 'fly'; i++) { const b = i * 0.7, x = F.x + Math.sin(b) * (0.7 + i * 0.02), z = F.z + Math.cos(b) * (0.7 + i * 0.02); perch = { x, y: shore().land.at(x, z) + 0.45, z }; B.perches.push(perch); if (!B.off(a, perch, 0, true)) B.perches.pop(); }
-    pass(40, () => a.mode === 'perched'); const up = a.mode, foot = a.feet[a.leg]; pass(3); const off = Math.hypot(foot.x - perch.x, foot.y - perch.y, foot.z - perch.z), one = a.v[AT.lift0 + 1 - a.leg]; B.perches.splice(B.perches.indexOf(perch), 1); pass(0.2); const gives = a.mode; pass(50, () => a.mode === 'feed');
+    pass(65, () => a.mode === 'perched'); const up = a.mode, foot = a.feet[a.leg]; pass(3); const off = Math.hypot(foot.x - perch.x, foot.y - perch.y, foot.z - perch.z), one = a.v[AT.lift0 + 1 - a.leg]; B.perches.splice(B.perches.indexOf(perch), 1); pass(0.2); const gives = a.mode; pass(80, () => a.mode === 'feed');
     B.perches.length = 0; B.perches.push(...own);
     return ok(up === 'perched' && off < 0.012 && one > 0.8 && gives === 'fly' && a.mode === 'feed' && !a.perch, { up, off, one, gives, then: a.mode });
   },
@@ -142,7 +142,7 @@ story('shore/birds-fly-round-together', {
   setup() { night(); },
   play() {
     const B = birds(), L = shore().land, n = B.birds.length; B.next = 1e9; for (const F of B.flocks) F.rest = 1e9; wake(0, 1, 2); pass(16); for (const a of B.birds) a.fed = 60; const before = B.flights, round = B.birds.map(() => 0), was = B.birds.map((a) => [a.x, a.y, a.z]); let jump = 0, high = 0, under = 0, hit = 0, open = 0, all = 0, down = 0; const flying = B.birds.map(() => false);
-    const t = pass(80, (t) => {
+    const t = pass(130, (t) => {
       B.birds.forEach((a, i) => {
         const p = was[i]; jump = Math.max(jump, Math.hypot(a.x - p[0], a.y - p[1], a.z - p[2]));
         if (a.mode === 'fly') { round[i] += Math.atan2(p[0] * a.z - p[2] * a.x, p[0] * a.x + p[2] * a.z); high = Math.max(high, a.y); open = Math.max(open, a.v[AT.open0]); under = Math.max(under, L.at(a.x, a.z) - a.y); if (a.y < L.at(a.x, a.z) + 0.3) for (const r of B.rooted) if (far(a, r.x, r.z) < r.r) hit++; for (const r of B.trees) if (far(a, r.x, r.z) < r.thick + 0.08 && a.y < r.y + r.tall) hit++; }
@@ -152,7 +152,7 @@ story('shore/birds-fly-round-together', {
       all = Math.max(all, modes().filter((m) => m === 'fly').length); return B.flown && t > 12 && modes().every((m) => m !== 'fly');
     });
     const flew = B.flights - before;
-    return ok(flew >= n - 1 && flew <= n && all >= n - 1 && t < 79 && jump < 0.09 && high > 1.2 && under < 0.02 && hit === 0 && open > 0.9 && down === flew && round.filter((r) => Math.abs(r) > 6).length === flew, { n, flew, all, t, jump, high, under, hit, open, down, round });
+    return ok(flew >= n - 1 && flew <= n && all >= n - 1 && t < 129 && jump < 0.09 && high > 1.2 && under < 0.02 && hit === 0 && open > 0.9 && down === flew && round.filter((r) => Math.abs(r) > 6).length === flew, { n, flew, all, t, jump, high, under, hit, open, down, round });
   },
 });
 
