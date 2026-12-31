@@ -36,13 +36,13 @@ function waltz(at, lead, hold, angry = false) {
   const e = startCrane('steps', { at, angry, hold: false }), B = e.brain, log = record('damage_taken'), own = B.stamp, late = []; step(200, () => B.move === 'steps'); const x = B.px, z = B.pz;
   B.stamp = function (...a) { late.push(offBeat()); return own.apply(this, a); };
   const hop = lead === null ? () => {} : hopper(B.marks.filter((m) => !m.pair).map((m) => m.at + B.Q - lead), hold);
-  whole(e, () => { if (B.move === 'steps') hop(B.t); }); B.stamp = own; G().input.keys = new Set(); return { hits: hits(log).length + (lead === null ? 0 : log.filter((d) => d.touch).length), moved: Math.hypot(B.px - x, B.pz - z), stamps: late.length, late: Math.max(...late) };
+  whole(e, () => { if (B.move === 'steps') hop(B.t); }); B.stamp = own; G().input.keys = new Set(); return { took: hits(log).map((d) => d.amount), hits: hits(log).length + (lead === null ? 0 : log.filter((d) => d.touch).length), moved: Math.hypot(B.px - x, B.pz - z), stamps: late.length, late: Math.max(...late) };
 }
-crStory('waltz-steps-are-jumped-and-stood-still', "Waltz steps: every bar a ring runs out of the first stamp, and both feet land either side of you two beats later. Stand still and each ring catches you, the feet never do. Hop each ring, a tap or a long jump, and nothing does. Every foot lands on a beat of the song, and standing between them it never shoulders you aside.", () => {
+crStory('waltz-steps-are-jumped-and-stood-still', "Waltz steps: every bar a ring runs out of the first stamp, and both feet land either side of you two beats later. Stand still and each ring catches you for its own `ringDmg`, the feet never do. Hop each ring, a tap or a long jump, and nothing does. Every foot lands on a beat of the song, and standing between them it never shoulders you aside.", () => {
   const S = SK().steps, out = {}, stood = [waltz([0, 0.34], null), waltz([0.2, 0.34], null)]; let moved = 0; out.stood = stood;
   for (const [lead, hold] of [[0.14, 0.05], [0.2, 0.05], [0.2, 0.15], [0.3, 0.15], [0.16, 0.4], [0.4, 0.4]]) { const r = waltz([0, 0.34], lead, hold); out[`${lead} ${hold}`] = r.hits; moved = Math.max(moved, r.moved); }
   out.aside = waltz([0.2, 0.34], 0.2, 0.1).hits; step(60 * 5); out.left = crane().brain.prints.length;
-  return ok(moved < 0.03 && stood.every((r) => r.hits === S.strides && r.stamps === S.strides * 3 && r.late < 2) && Object.entries(out).every(([k, v]) => k === 'stood' || v === 0), say({ ...out, moved }));
+  return ok(moved < 0.03 && stood.every((r) => r.hits === S.strides && r.took.every((n) => n === S.ringDmg) && r.stamps === S.strides * 3 && r.late < 2) && Object.entries(out).every(([k, v]) => k === 'stood' || v === 0), say({ ...out, moved }));
 });
 
 crStory('heartbroken-it-stamps-twice', 'Under 65% Health the Waltz steps ring on ONE and on TWO, a beat apart. One long jump clears both; standing still, they catch you.', () => {

@@ -185,7 +185,7 @@ elite "headphones" name="The Headphones" icon="🎶" hp=800 aggro=1.5 angry=0.65
 // test=#true: it lives only in the test world (?jungle=1), so the Treasure book doesn't list it. It fights as one
 // dance, always in this order, then bows:
 //   steps: a waltz of strides= bars (angry: angryStrides=), three beats each, on the song's beat. ONE: a foot stamps beside= m from you, round= rad
-//          round from where it stood, a Warning of radius= for warn= beats, height= tall, and a low ring ringHeight= high runs out of it to ring= m, reaching
+//          round from where it stood, a Warning of radius= for warn= beats, height= tall, and a low ring ringHeight= high runs out of it to ring= m for ringDmg= Health, reaching
 //          you on TWO: jump it. THREE: both feet land apart= m either side of where you were on ONE: stand still. It leaves the ground hop= s before, and
 //          swings its foot for swing= s; stand= is how far off its body is then. No further than reach= from it. Each footprint stays stay= s: standing in
 //          it costs sour= Health every sting= s. angry: it stamps on TWO as well, a second ring a beat behind the first: one long jump clears both
@@ -197,7 +197,7 @@ elite "headphones" name="The Headphones" icon="🎶" hp=800 aggro=1.5 angry=0.65
 //          fall. Then it bows for bow= s (angry: it stumbles for stumble= s): nothing comes, hit it
 // settle= is how long each takes to come to rest, rest= the breath before the next
 elite "veilcrane" name="The Veilcrane" icon="🦢" hp=300 aggro=1.25 angry=0.65 touch=2 test=#true tip="The Veilcrane's waltz sweeps a wide ring. Stay in close to its feet, or well away." proof="veilcrane/turn-is-safe-close-in-and-far-out" {
-    steps dmg=3 strides=3 angryStrides=4 warn=2 beside=0.42 round=0.6 ring=0.6 ringHeight=0.028 apart=0.135 radius=0.08 height=0.2 stand=0.21 swing=0.44 hop=0.42 reach=0.75 knock=0.5 stay=2 sour=1 sting=0.9 rest=1.1
+    steps dmg=3 ringDmg=2 strides=3 angryStrides=4 warn=2 beside=0.42 round=0.6 ring=0.6 ringHeight=0.028 apart=0.135 radius=0.08 height=0.2 stand=0.21 swing=0.44 hop=0.42 reach=0.75 knock=0.5 stay=2 sour=1 sting=0.9 rest=1.1
     reach dmg=4 windup=0.62 angryWindup=0.5 lock=0.62 strike=0.09 stuck=0.62 settle=0.45 width=0.085 height=0.14 from=0.06 reach=0.42 knock=1.0 rest=0.2
     turn dmg=3 windup=0.9 turns=2 angryTurns=1.5 time=2.5 reach=0.48 height=0.2 drift=0.12 gap=0.9 knock=0.9 settle=0.5 rest=0.25
     leap dmg=5 windup=0.5 air=1.35 lock=0.55 drop=0.2 radius=0.2 settle=0.35 knock=1.2 bow=2.4 stumble=1.4 rest=0
