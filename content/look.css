@@ -1258,12 +1258,13 @@
   --wrackhound-rim: 1.2;         --wrackhound-well: 1.35;       --wrackhound-shade: 0.55;   --wrackhound-ghost-deep: 0.8;
   --wrackhound-pack-size: 0.92 1.15 0.92;  --wrackhound-pack-glow: 0.1 1.25 0.32;   /* the rows of its reflection, up out of the floor: how much larger than life (across, tall, long); how bright inside and at their edges, and how solid inside (0 to 1) */
   --wrackhound-flash: 0.14;      --wrackhound-splash: #dfe9f4 #8fa6c0 #c8d4e2;   --wrackhound-wood: #7d7264;   --wrackhound-thaw: 45;   /* how white it goes when hit; the salt water it throws up; its driftwood; s the salt round its dead takes to thin once it is well */
-  /* the Wickmother (wickmother-model.js): her skin, its mottling, belly and freckles; mouth, gills, eyes; the jelly of her eggs; the tips of her flames, and her flames once she is well */
-  --wickmother-skin: #262d38;    --wickmother-mottle: #566678;  --wickmother-belly: #5b5560;  --wickmother-freckle: #cdb98a;
+  /* the Wickmother (wickmother-model.js): her skin, its mottling, belly and the big pale marks she is known by; mouth, gills, eyes; the jelly of her eggs; the tips of her flames, and her flames once she is well */
+  --wickmother-skin: #262d38;    --wickmother-mottle: #566678;  --wickmother-belly: #857a72;  --wickmother-mark: #f0c96a;
   --wickmother-maw: #7a3448;     --wickmother-gill: #a03a50;    --wickmother-eye: #d8a840;    --wickmother-egg: #8fa0a0;
-  --wickmother-flame: #ff6408;   --wickmother-flame-tip: #ffd98a; --wickmother-flame-well: #63cdb9;
+  --wickmother-flame-deep: #a01204; --wickmother-flame: #ff6408;   --wickmother-flame-tip: #ffd98a; --wickmother-flame-well: #63cdb9;
   --wickmother-rim: 1.4;           /* how brightly her outline burns in the bog's mark (--mire-corrupt-edge) while she is sick */
-  --wickmother-squares-flame: 1.1; /* how bright each flame of her squares is: they stand between you and the camera */
+  --wickmother-breath: 0.62;       /* how bright the stream of fire out of her mouth is */
+  --wickmother-squares-flame: 0.8; /* how bright each flame of her squares is: they stand between you and the camera */
   --wickmother-flash: 0.14;        /* (how white she goes when hit) */
   --wickmother-sparks: #ff5a1a #ffd98a; --wickmother-mud: #2a2418 #3d3a22 #4a3a24; --wickmother-gas: #5a5a48;   /* what flies off her fire, the mud she throws, the gas before it is lit */
   --wrackhound-camera-distance: 0.95;  --wrackhound-camera-tilt: 0.68;  --wrackhound-camera-ahead: 0.28;   /* its fight view: back, flatter and aimed ahead, so its face, you and a whole lane are in it */

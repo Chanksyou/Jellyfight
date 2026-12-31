@@ -1,0 +1,3 @@
+Short: The Wickmother breathes real fire, from her mouth, in one sweep.
+
+reworks the Wickmother so her body does the work. She is a quarter bigger and wears the bright marks of a fire salamander, so she stands out from the dark ground and from her own flames. Her breath is now one stream of fire that pours out of her mouth and swings across the cone with her head, one way and then the other; it burns you only where it passes, and lasts 0.62 s instead of 0.4. Her tail beats run through her whole body from head to tail, her squares are bright only round you, and their flames no longer stand between you and her. Her ring goes up as a whirl of flames that lean the way she ran.

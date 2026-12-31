@@ -73,6 +73,7 @@ export class TeleMaterial extends THREE.ShaderMaterial {
         uFlow: { value: shape === 'circle' ? 1 : -1 },   // stripes run in to the middle of a circle, out along a wedge or strip
         uGlow: { value: LOOK.num('warning-floor-glow', 1.45) },
         uPlain: { value: new THREE.Vector4(LOOK.num('warning-line', 0.004), LOOK.num('warning-fill', 0.04), LOOK.num('warning-filled', 0.07), LOOK.num('warning-front', 0.45)) },   // (without a wash) how wide its outline is (m), and how strong the inside, what has filled and the filling edge are
+        uSpot: { value: new THREE.Vector4() },   // on open hills, with a far end: bright only round a spot of the map (x, z), whole up to z from it and nearly dark past w (lightRound)
         uCut: { value: 0 },    // over 0, on open hills: none of it is drawn where the ground is further than this (m) above or below its middle. The hit has to end there too
         ...(hills.map && { uHills: { value: hills.map }, uHillsMap: { value: new THREE.Vector2(hills.scale, hills.offset) } }),
       },
@@ -97,7 +98,7 @@ export class TeleMaterial extends THREE.ShaderMaterial {
         }`,
       fragmentShader: /* glsl */`
         ${LOGF_PARS}
-        uniform vec3 uColor; uniform float uProgress, uTime, uShape, uHalf, uOpacity, uFlow, uGlow, uWash, uRing, uLanes, uCut; uniform vec4 uPlain;
+        uniform vec3 uColor; uniform float uProgress, uTime, uShape, uHalf, uOpacity, uFlow, uGlow, uWash, uRing, uLanes, uCut; uniform vec4 uPlain, uSpot;
         varying vec2 vUv, vSize;
         // a line along an edge that is d metres away: uPlain.x wide, never thinner than two pixels
         float thinLine(float d) { float px = max(1e-6, fwidth(d)); return 1.0 - smoothstep(0.0, px, d - max(uPlain.x, 2.0 * px)); }
@@ -162,6 +163,9 @@ export class TeleMaterial extends THREE.ShaderMaterial {
             if (uLanes > 0.0) a += uWash * 0.8 * step(r, uProgress);   // (and what has filled is a little stronger)
             col = uColor; shown = uOpacity;
           }
+          #ifdef HILLS
+          if (uSpot.w > 0.0) shown *= mix(1.0, 0.04, smoothstep(uSpot.z, uSpot.w, distance(vOn.xy, uSpot.xy)));
+          #endif
           float al = clamp(a, 0.0, 1.0) * shown;
           gl_FragColor = vec4(col * al * uGlow, al);   // premultiplied and boosted: lights up a dark stove, still covers a pale floor
         }`,
@@ -184,6 +188,8 @@ export class TeleMaterial extends THREE.ShaderMaterial {
   get progress() { return this.uniforms.uProgress.value; }
   set progress(v) { this.uniforms.uProgress.value = v; }
   clone() { const m = new TeleMaterial(this.uniforms.uColor.value, this.shape, this.uniforms.uHalf.value); m.opacity = this.opacity; for (const k of ['uWash', 'uRing', 'uGlow', 'uCut', 'uPlain']) m.uniforms[k].value = this.uniforms[k].value; return m; }
+  // a wide one, bright only round `p` (world): whole up to `from` m, nearly dark past `to`
+  lightRound(p, from, to) { const k = hills.scale; this.uniforms.uSpot.value.set(p.x * k + hills.offset, p.z * k + hills.offset, from * k, to * k); }
   onBeforeRender() { this.uniforms.uTime.value = performance.now() / 1000; }
 }
 
