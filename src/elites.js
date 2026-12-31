@@ -718,7 +718,7 @@ function lampbackModel(spec) {
 // the Loomwalker (loomwalker-model.js): the same, its body slung high between its legs (hit at its belly, in a new jelly's Range)
 function loomwalkerModel(spec) {
   const brain = new spec.brain(spec);
-  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.15, 0), r: 0.12, barY: 0.42, hitAt: new THREE.Vector3(0, 0.07, 0) };
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.15, 0), r: 0.12, barY: 0.38, hitAt: new THREE.Vector3(0, 0.07, 0) };
 }
 // the Shellwarden (shellwarden-model.js): the same, low among her arms
 function shellwardenModel(spec) {

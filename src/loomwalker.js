@@ -336,7 +336,7 @@ export class Loomwalker {
   }
 
   // Snap: it sinks back on its folded legs, front legs raised, and springs: off the ground, long as it can stretch, and
-  // down on you with fangs shut and all its legs splayed; snaps= times, turning to you between. It lands where it leapt to
+  // down on you with fangs shut and all its legs splayed; snaps= times, turning to you between. Its feelers stay up as it lands: they are solid, and would catch you past the wedge
   snapStart(S) {
     const n = this.snaps = this.e.angry ? S.angrySnaps : S.snaps, w = S.windup, f = S.fly, end = w + (n - 1) * S.every + 0.5;
     const K = { y: [[0, HIGH], [w * 0.22, 0.165, 'out']], pitch: [[0, 0], [w * 0.22, -0.12]], ahead: [[0, 0], [w * 0.22, 0.015]], abd: [[0, 0]], palp: [[0, 0.2]], chel: [[0, 0]], feel: [[0, 0.3], [w * 0.5, 1.1, 'back']], splay: [[0, 1]], eye: [[0, 1.2], [w, 1.9]] };
@@ -347,7 +347,7 @@ export class Loomwalker {
       K.ahead.push([low, -0.055], [up, -0.075], [up + f * 0.6, 0.03, 'out'], [h, 0.05], [h + 0.2, -0.015]);
       K.abd.push([low, -0.5], [up, -0.6], [h, 0.9, 'in'], [h + 0.22, 0]);
       K.palp.push([low, 1.2, 'back'], [up, 1.3], [h, 2, 'in'], [h + 0.22, 0.9]); K.chel.push([low, 1], [up, 1], [h, 0, 'in'], [h + 0.22, 0.4]);
-      K.feel.push([up, 1.1], [h, 0.1, 'in'], [h + 0.22, 0.9]); K.splay.push([low, 0.94], [up, 0.94], [h, 1.16], [h + 0.22, 1]);
+      K.feel.push([up, 1.1], [h + 0.22, 1.1]); K.splay.push([low, 0.94], [up, 0.94], [h, 1.16], [h + 0.22, 1]);
     }
     for (const [c, v] of [['y', HIGH], ['pitch', 0], ['ahead', 0], ['palp', 0.2], ['chel', 0]]) K[c].push([end, v]);
     this.play('snap', end, K); this.cone = this.leap = null; this.done = 0; this.stiff = 2.2; sfx.loomRear();
@@ -372,9 +372,9 @@ export class Loomwalker {
         for (const i of [4, 5, 6, 7]) this.dust(this.feet[i].x, this.feet[i].z, 2, 0.003, 0.4);
       }
       const L = this.leap, u = clamp((t - up) / S.fly, 0, 1); this.x = mix(L.x0, L.x1, u); this.z = mix(L.z0, L.z1, u);
-      // its front legs reach out ahead and come down either side of you; the others trail behind it, then swing under and land with it
+      // its front legs come down either side of you, inside the wedge; the others trail behind it, then swing under and land with it
       for (const i of WALKERS) {
-        const [a, f] = LEGS[i].at, front = i < 2, back = front ? 0 : sin(PI * min(1, u * 1.15)) * (i < 6 ? 0.1 : 0.16), wide = front ? 1.05 : 1.16, F = this.feet[i], q = smooth(0, 1, u);
+        const front = i < 2, [a, f] = front ? [LEGS[i].side * 0.09, 0.15] : LEGS[i].at, back = front ? 0 : sin(PI * min(1, u * 1.15)) * (i < 6 ? 0.1 : 0.16), wide = front ? 1 : 1.16, F = this.feet[i], q = smooth(0, 1, u);
         const gx = L.x1 + (cos(y) * a + sin(y) * f) * wide, gz = L.z1 + (-sin(y) * a + cos(y) * f) * wide;
         F.held = true; F.t = 1; F.x = mix(F.off[0], gx, q) - sin(y) * back; F.z = mix(F.off[1], gz, q) - cos(y) * back;
         F.up = front ? mix(F.off[2], 0, u * u) : 0.075 * sin(PI * u); F.curl = (front ? 0.5 : 0.8) * (1 - u);
@@ -384,7 +384,7 @@ export class Loomwalker {
     const [ax, az] = this.apex, dir = _dir.set(sin(y), 0, cos(y)), at = this.spot(ax, az);
     this.done++; this.unwarn(this.cone); this.cone = this.leap = null; sfx.loomSnap(); juice.feel('impact'); this.bounce(3);
     if (coneHits(at, dir, R, S.half, this.P, this.jelly)) this.struck(S.dmg, at, S.knock);
-    for (const i of WALKERS) { const F = this.feet[i]; F.held = false; F.up = 0; F.landed = this.clock; this.dust(F.x, F.z, i < 2 ? 5 : 2, 0.004, 0.5); }   // (all its feet down at once)
+    for (const i of WALKERS) { const F = this.feet[i]; F.held = false; F.up = 0; F.landed = this.clock + (i < 2 ? 0.3 : 0); this.dust(F.x, F.z, i < 2 ? 5 : 2, 0.004, 0.5); }   // (all its feet down at once; its front ones stay in the wedge a moment)
     this.owner.fx.impact(_b.copy(this.model.mouth), this.color, 0.034, 12); this.owner.fx.splat(this.spot(ax + dir.x * R * 0.6, az + dir.z * R * 0.6), LOOK.color('loomwalker-scar', '#221a14'), 0.035, 'dust');
     for (let i = 0; i < 5; i++) { const a = y + (i / 2 - 1) * S.half, x = ax + sin(a) * R * 0.8, z = az + cos(a) * R * 0.8; this.dust(x, z, 2, 0.003, 0.5); this.streak(this.spot(x, z, _c, 0.015), sin(a) * 0.8, 0.12, cos(a) * 0.8, 0.013); }
     this.quake(ax + dir.x * R * 0.5, az + dir.z * R * 0.5, 1.3);

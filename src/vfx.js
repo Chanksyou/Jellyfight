@@ -396,13 +396,14 @@ export const shotHits = (pos, size, feet, body) => blastHits(pos, size, feet, bo
 // The hit rule for a cone (see CONE_RISE): anything of the jelly over its floor wedge (apex, unit
 // `dir` along the floor, `len` long, `half` its half-angle), under the drawn cone's top: CONE_RISE
 // times its half-width as far out as the jelly's body reaches, so it is low near the muzzle (jump
-// over it there) and too tall to jump further out; stepping out of the wedge clears it too.
+// over it there) and too tall to jump further out; stepping out of the wedge clears it too, past its round
+// end as well as its sides.
 // `tall`: the half-angle its height goes by, for a narrow stream that sweeps a wider cone.
 export function coneHits(apex, dir, len, half, feet, body, tall = half) {
   const dx = feet.x - apex.x, dz = feet.z - apex.z;
   const along = dx * dir.x + dz * dir.z, across = Math.abs(dx * dir.z - dz * dir.x);
   const top = apex.y + CONE_RISE * Math.min(len, along + body.radius) * Math.tan(tall);
-  return along > 0 && along < len + body.radius && across < along * Math.tan(half) + body.radius / Math.cos(half)
+  return along > 0 && Math.hypot(dx, dz) < len + body.radius && across < along * Math.tan(half) + body.radius / Math.cos(half)
     && feet.y > apex.y - body.height && feet.y < top;
 }
 // A cone volume (kind 'cone') from `apex` along `heading` (rad, like the floor wedge's rotation.y),

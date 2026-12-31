@@ -89,6 +89,17 @@ lwStory('snap-is-a-pounce', "Its Snap is its whole body: it folds down low with 
   return ok(r.low < y0 * 0.62 && r.arms > 0.2 && r.fewest === 0 && r.high > r.low + 0.05 && r.land.length === S.snaps && r.land.every((n) => n === 6) && r.gone[0] > 0.08 && r.sunk < y0 * 0.7 && r.near > 0.08, say(r));
 });
 
+lwStory('snap-spares-you-outside-its-wedge', "Back out of the wedge before it lands and nothing of it hurts you, neither the bite nor a leg or feeler coming down past it.", () => {
+  const out = [], S = SK().snap;
+  for (const from of [0.14, 0.2, 0.26]) for (const way of [-0.4, -0.2, 0, 0.2, 0.4]) {
+    const e = startLoom('snap', { at: [0, from] }), B = e.brain, log = record('damage_taken');
+    // (it has stopped turning: you are a jelly's width past the end of the wedge, and stay there while its feet come down)
+    for (let n = 0, after = 0; n < 200 && after < 14; n++) { step(1); if (B.done) after++; if (B.move === 'snap' && (B.leap || B.done)) putAt(e, B.apex[0] + Math.sin(B.yaw + way) * (S.radius + 0.06), B.apex[1] + Math.cos(B.yaw + way) * (S.radius + 0.06)); }
+    out.push({ from, way, done: B.done, hurt: log.filter((h) => h.targetId === PLAYER).map((h) => (h.touch ? 'touch' : h.source)) });
+  }
+  return ok(out.every((o) => o.done === 1 && !o.hurt.length), say(out));
+});
+
 lwStory('all-of-it-is-on-the-screen', "Its fight view, on a phone: its body and all eight knees stay on the screen while it stands, spears, snaps and plays its Tune.", () => {
   const out = {}, cam = G().APT.camera;
   for (const [name, at] of [['spear', 0.32], ['snap', 0.2], ['tune', 0.5]]) {
