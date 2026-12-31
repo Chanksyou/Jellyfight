@@ -318,9 +318,10 @@ export class Run {
         if (this.gadgets.launchRocket(this._procOrigin, this.player.facing, this.S.bubbleDamage * Mi.dmg, Mi.speed, Mi.turn, Mi.life)) this.player.avatar?.pulse?.(0.18);   // the bell kicks as it goes
       }
     });
-    bus.on('enemy_hit', ({ pos, feedback }) => {   // idle-flash (Camera Flash): your next hit once it is full
-      if (this.flashFull && !feedback.tick && !feedback.pass && ['bubble', 'tentacle', 'splash'].includes(feedback.dealtBy)) { this.flashAt = pos.clone(); this.flashT = 0; this.flashFull = false; }
-    });
+    const flashOn = ({ pos, feedback }) => {   // idle-flash (Camera Flash): your next hit once it is full, on a bug, an Elite or the Boss
+      if (this.flashFull && feedback && !feedback.tick && !feedback.pass && ['bubble', 'tentacle', 'splash'].includes(feedback.dealtBy)) { this.flashAt = pos.clone(); this.flashT = 0; this.flashFull = false; }
+    };
+    bus.on('enemy_hit', flashOn); bus.on('elite_hit', flashOn);
     bus.on('elite_defeated', ({ elite }) => this.eliteDefeated(elite));
     bus.on('big_splash', ({ kills }) => { this.buff('big-splash'); this.wish(kills); });
     bus.on('vent_ride', () => { this.ventHintSeen(); sfx.ventGust(); juice.feel('vent'); juice.fovKick(LOOK.num('feel-fov-vent', 2.2)); });   // (the vent's own gust is vent-air.js's)

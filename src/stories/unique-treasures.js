@@ -211,16 +211,23 @@ story('treasures/attack-scale', {
 });
 
 story('treasures/idle-flash', {
-  about: 'idle-flash (Camera Flash): with nothing in range the charge fills to 3 s; the next hit flashes where it lands: that bug, one 20 cm from it and an Elite there take 5x Attack damage and the bugs are Stunned 1.2 s, one 40 cm from it is untouched, and the charge starts again; part charged, a hit flashes nothing and keeps what it has; the slow Prism Jelly fighting nonstop never charges; charge 0 is a mistake.',
+  about: 'idle-flash (Camera Flash): with nothing in range the charge fills to 3 s; the next hit flashes where it lands: that bug, one 20 cm from it and an Elite there take 5x Attack damage and the bugs are Stunned 1.2 s, one 40 cm from it is untouched, and the charge starts again; an Elite hit on its own sets it off too; part charged, a hit flashes nothing and keeps what it has; the slow Prism Jelly fighting nonstop never charges; charge 0 is a mistake.',
   setup() { setupFight({ types: 'normal', lash: false }); give('cameraFlash'); step(2); },
   play() {
-    const { run, enemies } = G(), log = record('damage_taken'), flashes = () => log.filter((d) => d.source === 'flash'), got = [];
+    let log = record('damage_taken');
+    const { run, enemies } = G(), flashes = () => log.filter((d) => d.source === 'flash'), got = [];
     step(260);
     const full = +run.flashT.toFixed(2);
     const a = roachAt(0, -0.2), beside = roachAt(0.2, -0.2), far = roachAt(0.45, -0.2);
     enemies.addProxy({ position: a.pos.clone().add(V(0, 0, -0.1)), r: 0.03, damage: (n) => got.push(n) });
     step(120, () => flashes().length > 0);
     const hit = flashes().map((d) => d.targetId), dmg = +(flashes()[0]?.amount / run.S.bubbleDamage).toFixed(3), stun = +beside.stunT.toFixed(2), after = run.flashT;
+    // an Elite alone: a hit on it sets it off too
+    setupFight({ types: 'normal', lash: false }); give('cameraFlash'); step(2); run.flashT = 3; step(2);
+    const solo = { position: a.pos.clone(), r: 0.03, hp: 1e5, maxHp: 1e5, damage(n) { this.hp -= n; } }, eliteAt = enemies.addProxy(solo); log = record('damage_taken');
+    step(200, () => flashes().length > 0);
+    const elite = flashes().length === 1 && flashes()[0].targetId === eliteAt.id;
+    setupFight({ types: 'normal', lash: false }); give('cameraFlash'); step(2); roachAt(0, -0.2); log = record('damage_taken');
     // part of a charge: nothing yet, and it is kept
     log.length = 0; run.flashT = 1.5; step(90);
     const part = { hits: log.filter((d) => d.source === 'bubble').length, flashes: flashes().length, kept: run.flashT };
@@ -228,9 +235,9 @@ story('treasures/idle-flash', {
     setupFight({ types: 'prism', lash: false }); give('cameraFlash'); roachAt(0, -0.15); step(2);
     let most = 0;
     step(360, () => { most = Math.max(most, run.flashT); });
-    return ok(full === 3 && hit.includes(a.id) && hit.includes(beside.id) && !hit.includes(far.id) && got.length > 0 && dmg === 5 && stun >= 1.1 && after < 0.1
+    return ok(full === 3 && hit.includes(a.id) && hit.includes(beside.id) && !hit.includes(far.id) && got.length > 0 && elite && dmg === 5 && stun >= 1.1 && after < 0.1
       && part.hits > 0 && !part.flashes && part.kept >= 1.5 && most < 0.25 && !!mistake('idle-flash charge=0') && !!mistake('idle-flash radius=0'),
-    { full, hit: hit.length, got, dmg, stun, after, part, most: +most.toFixed(3) });
+    { full, hit: hit.length, got, elite, dmg, stun, after, part, most: +most.toFixed(3) });
   },
 });
 

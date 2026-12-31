@@ -585,7 +585,7 @@ treasure "goodieBag" name="Goodie Bag" icon="🛍️" rarity="legendary" text="E
 treasure "racket" name="Badminton Racket" icon="🏸" rarity="legendary" attack=#true not-for="prism" text="Attacks swat Shots back at their shooter for 500% Attack damage. Not Shots from Elites or the Boss." {
     swat back=2.7778 reach=0.02
 }
-treasure "pogoStick" name="Pogo Stick" icon="🤸" rarity="legendary" attack=#true text="On landing on an enemy: hits it for 180% Attack damage. Each stomp in a row adds 180%, up to 720%." {
+treasure "pogoStick" name="Pogo Stick" icon="🤸" rarity="legendary" attack=#true text="On landing on an enemy: hits it for 180% Attack damage and springs you up. Each stomp in a row adds 180%, up to 720%." {
     stomp dmg=1 step=1 most=4 safe=0.3 reach=0.02 drop=0.03
 }
 treasure "juiceBox" name="Juice Box" icon="🧃" rarity="rare" attack=#true text="+{5|10|15|20}% Crit chance. On a Crit: +{1|1.25|1.5|1.75} Health." levels=4 {

@@ -40,7 +40,7 @@ const jungle = () => G().APT.jungle;
 // put the jelly at (x, z) and let the last pulses die
 const stand = (x, z) => { tp(x, jungle().land.at(x, z) + 0.01, z, 0); step(5); jungle().weave.clear(); jungle().blooms.length = 0; for (const h of jungle().hearts) h.full = h.ready = 0; };
 story('jungle/an-effect-ring-lies-on-the-slope', {
-  jungle: true, about: 'A ring that spreads from a hit (Flash Bloom, a landing) lies along the slope of a hill, so none of it is buried; one up in the air stays level.',
+  jungle: true, about: 'A ring that spreads from a hit (Flash Bloom, a landing) lies along the slope of a hill, and rises over the bumps, so hardly any of it is buried at full size (under 15% over a spread of places; lying level it is over 40%); one up in the air stays level.',
   setup() { fresh(); stand(1.6, 0.4); },
   play() {
     const { fx } = G(), J = jungle(), up = (y) => { fx.ring(V(x, y, z), 0xffffff, 0.3, 5); return V(0, 1, 0).applyQuaternion(fx.rings.filter((r) => r.alive).at(-1).m.quaternion); };
@@ -51,7 +51,16 @@ story('jungle/an-effect-ring-lies-on-the-slope', {
     }
     fx.rings.forEach((r) => { r.alive = false; });
     const n = up(J.land.at(x, z) + 0.003), high = up(J.land.at(x, z) + 0.5);
-    return ok(n.y < 0.99 && n.x * dx + n.z * dz < 0 && high.y > 0.9999, { tilt: n.toArray(), slope: [dx, dz], high: high.y });
+    let under = 0, all = 0, worst = 0;   // the outer edge at full size, over a spread of places
+    for (let a = -1.5; a <= 1.5; a += 0.3) for (let b = -1.5; b <= 1.5; b += 0.3) {
+      fx.rings.forEach((r) => { r.alive = false; }); x = a; z = b; up(J.land.at(a, b) + 0.003);
+      const r = fx.rings.find((q) => q.alive); r.t = r.life * 0.999; fx.update(1e-6);
+      r.m.updateMatrixWorld(true); let low = 0;
+      for (let i = 0; i < 36; i++) { const p = V(Math.cos(i * Math.PI / 18), 0, Math.sin(i * Math.PI / 18)).applyMatrix4(r.m.matrixWorld); if (p.y < J.land.at(p.x, p.z)) low++; }
+      under += low; all += 36; worst = Math.max(worst, low);
+    }
+    fx.rings.forEach((r) => { r.alive = false; r.m.visible = false; });
+    return ok(under / all < 0.15 && n.y < 0.99 && n.x * dx + n.z * dz < 0 && high.y > 0.9999, { tilt: n.toArray(), slope: [dx, dz], high: high.y, under: under / all, worst });
   },
 });
 const glow = (x, z) => { const W = jungle().weave; return W.read(W.glow, x, z); };
