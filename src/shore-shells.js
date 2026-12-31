@@ -739,7 +739,7 @@ const SLEEPERS_FRAGMENT = /* glsl */`
 varying vec3 vC; uniform float uEmit;
 void main() {
   #include <logdepthbuf_fragment>
-  vec2 q = gl_PointCoord * 2.0 - 1.0; gl_FragColor = vec4(vC * uEmit * smoothstep(1.0, 0.35, dot(q, q)), 1.0);
+  vec2 q = gl_PointCoord * 2.0 - 1.0; float a = smoothstep(1.0, 0.35, dot(q, q)); gl_FragColor = vec4(vC * uEmit * a, a);
 ${FOOT}`;
 const SPARKS_VERTEX = /* glsl */`
 attribute vec4 aAt, aHow;       // where its string stands (x, z), how high its first dot is over the water, which cloud's (-1: an answer) · which dot, the beat its string sets off on (an answer: when it was lit, and how high the water lies), a number of its own, 1 the one seen in the water
@@ -765,7 +765,7 @@ void main() {
   #include <logdepthbuf_fragment>
   // small and crisp, and a breath of its light on the air round it
   vec2 q = gl_PointCoord * 2.0 - 1.0; q.x *= 1.0 + 0.8 * vFlat; float d = length(q), core = smoothstep(0.27, 0.13, d) * (1.0 - 0.5 * vFlat), halo = max(0.0, exp(-d * d * 5.0) - 0.007) * 0.26;
-  gl_FragColor = vec4((mix(uSpark, vec3(1.0), 0.1 + 0.3 * vOn.y) * core * 1.5 + uSpark * halo * 1.6) * vOn.x * uEmit * uSparkLight, 1.0);
+  gl_FragColor = vec4((mix(uSpark, vec3(1.0), 0.1 + 0.3 * vOn.y) * core * 1.5 + uSpark * halo * 1.6) * vOn.x * uEmit * uSparkLight, min(1.0, core + halo));
 ${FOOT}`;
 
 export class Brood {
@@ -809,7 +809,7 @@ export class Brood {
     this.first = at.length / 4; for (let i = 0; i < ANSWERS * 2; i++) { at.push(0, 0, 0, -1); how.push(0, -99, 0, i % 2); }
     const f = (a) => new THREE.Float32BufferAttribute(a, 4), points = (name, a, b, more, vertexShader, fragmentShader, order) => {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(a[1].length / 4 * 3), 3)); g.setAttribute(a[0], f(a[1])); g.setAttribute(b[0], f(b[1]));
-      const m = new THREE.Points(g, new THREE.ShaderMaterial({ name, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...uniforms, ...own, ...more }, vertexShader, fragmentShader })); m.name = name; m.frustumCulled = false; m.renderOrder = order; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); return m;
+      const m = new THREE.Points(g, new THREE.ShaderMaterial({ name, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, uniforms: { ...uniforms, ...own, ...more }, vertexShader, fragmentShader })); m.name = name; m.frustumCulled = false; m.renderOrder = order; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); return m;
     };
     this.scale = { value: 400 }; this.size = new THREE.Vector2(); const vec = () => Array.from({ length: CLOUDS }, () => new THREE.Vector4()), own = { uScale: this.scale, uCloud: { value: vec() }, uBrood: { value: vec() } }; this.at = own.uCloud.value; this.how = own.uBrood.value;
     this.specks = points('sleepers', ['aFrom', from], ['aTo', to], { uSleeper: { value: colours('shore-sleeper', ['#ffdcb4', '#efd6a2']) }, uDust: { value: lit('shore-sleeper-dust', '#bfe3e6') } }, SLEEPERS_VERTEX, SLEEPERS_FRAGMENT, -1.4);

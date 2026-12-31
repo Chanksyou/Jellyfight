@@ -28,7 +28,7 @@ export class Beams {
     this.beams = { value: Array.from({ length: this.n }, () => new THREE.Vector4(0, 0, 0, 0)) };   // (w is how lit it is: none until the first update)
     const v = (name, d) => ({ value: LOOK.num(name, d) });
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      name: 'jungle beams', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, defines: { N: this.n },
+      name: 'jungle beams', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, defines: { N: this.n },
       uniforms: { uT: uniforms.uT, uMoon: uniforms.uMoon, uMoonDir: uniforms.uMoonDir, uLand: uniforms.uLand, uNoise: uniforms.uNoise, uBeams: this.beams, uReach: this.reach, uLight: v('jungle-beam-light', 0.24), uWidth: v('jungle-beam-width', 0.34) },
       vertexShader: `#include <common>
         #include <logdepthbuf_pars_vertex>
@@ -66,7 +66,7 @@ export class Beams {
           float above = vAt.y - texture2D(uLand, vAt.xz * ${(1 / (2 * HALF)).toFixed(6)} + 0.5).r;
           a = side * side * smoothstep(0.24, 0.8, ray) * smoothstep(0.0, 0.14, above) * smoothstep(0.0, 0.12, vUv.y) * (1.0 - smoothstep(0.22, 1.0, vUv.y)) * smoothstep(0.25, 0.9, distance(cameraPosition, vAt));
         }
-        gl_FragColor = vec4(vC * a, 1.0);
+        gl_FragColor = vec4(vC * a, a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }`,
