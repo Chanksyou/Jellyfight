@@ -248,7 +248,8 @@ for (const [world, act] of [['jungle', 1], ['coast', 4]]) story(`${world === 'ju
     run.carry = null; run.start(); const first = run.carryOver();
     start(carry()); const real = !run.dev && run.wildRun, kind = beat(run);
     const early = act !== 4 || deepOpen(run.jelly); if (act === 4) { run.phase = 'won'; run.settleWin(); }   // (open as the Boss falls: a page closed during the ending keeps it)
-    run.flushFeats(act === 4 ? { runs: 1, wins: 1 } : {}); run.recordRun(act === 4 ? 'won' : 'next-act');
+    if (act === 4) run.bankRun(true); else run.flushFeats();   // (the end screen: the win was banked as the Boss fell, and is not again)
+    run.recordRun(act === 4 ? 'won' : 'next-act');
     const L = lifetime(), row = rows.at(-1), d = row?.details || {}, boss = run.stage.boss.kind;
     const paid = 3 + 10 + 25 + 4 + (act === 4 ? 5 + 20 : 0);   // an Elite, a Boss and its first time, 41 bugs, a run ended and won
     const pearls = bank().pearls, counts = L[`elite_${kind}`] === 1 && L.elites === 1 && L.kills === 41 && isFound('bosses', boss) && isFound('elites', kind) && pearls === paid;
