@@ -3062,7 +3062,7 @@ export class Run {
     if (!this.wild) sfx.deathDry();
     // the new world remembers it, and the Elderbell says its one line (deaths.js)
     const memory = this.wild && !this.dev ? remember({ place: pageWorld(), by: this.killedBy?.unit, jelly: this.jelly, look: this.playerLook?.() }) : null;
-    const finish = () => this.endRun(this.say.died, this.wild ? `<i class="jf-said">“${lineFor(memory)}”</i>` : this.say.diedSub, 'Try again');
+    const finish = () => this.endRun(this.say.died, this.wild ? `<i class="jf-said">“${lineFor(memory, !!CONTENT.enemies[this.killedBy?.unit])}”</i>` : this.say.diedSub, 'Try again');
     if (this.driedOut.pulse) this.driedOut.pulse.play(finish);
     else this.later(finish, 700);
   }

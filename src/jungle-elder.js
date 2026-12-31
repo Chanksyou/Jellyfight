@@ -197,7 +197,7 @@ export class Elder {
         // and light runs out over it from there, as over water
         float to = distance(vAt, uTouch.xyz), ring = (to - uTouch.w * 0.5) / 0.035, second = (to - uTouch.w * 0.5 + 0.11) / 0.03;
         c += mix(uBellHeart, uBell, 0.5) * ((exp(-ring * ring) + 0.5 * exp(-second * second)) * (0.55 + 0.6 * g) + 0.7 * exp(-to * to * 140.0 - uTouch.w * 3.0)) * exp(-uTouch.w * 2.0) * step(uTouch.w, 3.0);
-        gl_FragColor = vec4(c * see * vAir * uEmit * (0.6 + 0.4 * uBloom), husk * 0.5 * see);${OUT}`,
+        gl_FragColor = vec4(c * see * vAir * uEmit * (0.6 + 0.4 * uBloom), husk * 0.5 * see * smoothstep(1.0, 0.7, rim));${OUT}`,
     }, 'the Elderbell', 2);
   }
 
@@ -207,7 +207,7 @@ export class Elder {
     const sheet = (nu, nv, f, kind) => { const from = at.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = i / nu, v = j / nv, p = f(u, v); at.push(p[0], p[1], p[2]); way.push(u, kind, p[3]); if (i && j) { const k = from + i * (nv + 1) + j; ix.push(k, k - 1, k - nv - 1, k - 1, k - nv - 2, k - nv - 1); } } };
     const dome = (R, H, low, folds) => (u, v) => { const a = v * TAU, q = u * 1.72, r = R * Math.sin(Math.min(q, 1.5708 + (q - 1.5708) * 0.6)) * (1 + folds * u ** 6 * Math.sin(a * 8)); return [Math.cos(a) * r, low + H * Math.cos(q), Math.sin(a) * r, a]; };
     sheet(18, 96, dome(WIDE, TALL, 0.03, 0.035), 0);
-    for (let q = 0; q < 4; q++) { const c = dome(0.085, 0.1, 0.1, 0), a = q * TAU / 4 + 0.4; sheet(7, 12, (u, v) => { const p = c(u, v); return [p[0] + Math.cos(a) * 0.1, p[1], p[2] + Math.sin(a) * 0.1, p[3]]; }, 1 + q * 0.1); }
+    for (let q = 0; q < 4; q++) { const c = dome(0.085, 0.1, 0.1, 0), a = q * TAU / 4 + 0.4; sheet(14, 36, (u, v) => { const p = c(u, v); return [p[0] + Math.cos(a) * 0.1, p[1], p[2] + Math.sin(a) * 0.1, p[3]]; }, 1 + q * 0.1); }
     for (let q = 0; q < 9; q++) {
       const a = q * TAU / 9 + 0.2, R = q % 3 ? 0.36 : 0.13, len = q % 3 ? 0.22 + 0.05 * (q % 4) : 0.3, w = q % 3 ? 0.008 : 0.03;
       sheet(34, 2, (u, v) => { const s = (v * 2 - 1) * w * (1 - u) ** 0.7 * (1 + 0.35 * Math.sin(u * 17 + q) + 0.15 * Math.sin(u * 31 + q * 2)), t = a + 0.9 * Math.sin(u * 5 + q); return [Math.cos(a) * (R + 0.012 * Math.sin(u * 7 + q)) - Math.sin(t) * s, 0.03 - len * 0.62 * u, Math.sin(a) * (R + 0.012 * Math.cos(u * 6 + q)) + Math.cos(t) * s, a]; }, 2);

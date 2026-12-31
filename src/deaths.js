@@ -53,7 +53,7 @@ export function joinDeaths(a, b) {
 }
 
 // What the Elderbell says as it makes you again: the one line on the new world's death screen. By how many times you have died (LINES: each
-// said once, at its death); else by what put you out: an Elite's or a Boss's own line (KILLERS), or, the first time that bug (or plant, or beast) does, its land's (BUGS).
+// said once, at its death); else by what put you out: an Elite's or a Boss's own line (KILLERS), or, the first time that kind of bug does, its land's (BUGS).
 // Between them it is always the first.
 export const LINES = { 1: 'Again, little light.', 2: 'I have another. I always have another.', 5: 'That one I felt.', 10: 'Do you count them? I do.', 20: 'If you stop, it is my turn.' };
 export const KILLERS = {
@@ -66,11 +66,11 @@ export const KILLERS = {
   gloamwing: 'It only wanted to be near your light. So do I.',
   underbell: 'You were so close to her. Did she sound like me?',
   wrackhound: 'It carried you off before I could call. It always tries.',
-  saltwright: 'It shuts every crack. You are how I get in.',
+  saltwright: 'It shuts every crack I could reach you through.',
   shellwarden: 'She had a shell picked out for you.',
   stillclaw: 'It thinks you are resting. I need you awake.',
   nightmantle: 'It eats what it is afraid of. You were very bright.',
-  holdfast: 'That was your own hurt, given back. I felt it too.',
+  holdfast: 'It has kept every hurt it was given. It let you feel one.',
   broodkeeper: 'He counts his. I count mine.',
   farbell: 'That was my first. What did it tell you?',
 };
@@ -80,8 +80,8 @@ export const BUGS = {   // by land (stages.js WORLDS)
   shore: 'They keep everything out there. They can\'t keep you.',
   coast: 'You were nearly at the sea. I could hear it.',
 };
-// `s` is the memory with this death in it (remember), or null for a run that isn't kept
-export function lineFor(s) {
+// `s` is the memory with this death in it (remember), or null for a run that isn't kept. `bug`: whether a bug did it, not a hazard
+export function lineFor(s, bug) {
   const by = s?.last[0]?.by;
-  return LINES[s?.n] || KILLERS[by] || (s?.by[by] === 1 && BUGS[s.last[0].place]) || LINES[1];
+  return LINES[s?.n] || KILLERS[by] || (bug && s.by[by] === 1 && BUGS[s.last[0].place]) || LINES[1];
 }

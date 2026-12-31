@@ -68,7 +68,7 @@ const CSS = `
 .pc-read p { margin: 0; min-height: 4.2em; font: italic 400 calc(var(--ui-size-body) * 1.1)/1.4 var(--worlds-serif); text-wrap: balance; }
 .pc-read p.deed { font: 400 var(--ui-size-body)/1.4 var(--ui-font-text); color: var(--ui-ink-dim); }
 @media (max-aspect-ratio: 1/1) { .pc-body { grid-template-columns: 1fr; } }
-@media (max-height: 520px) { .jf-modal .jf-pieces { max-height: 96vh; } .pc-ring { width: min(100%, 64vh); max-height: none; } .pc-read { gap: var(--ui-space-1); } .pc-read img, .pc-none { width: 27vh; } .pc-read p { min-height: 4.2em; } }
+@media (max-height: 520px) { .jf-modal .jf-pieces { max-height: 96vh; } .pc-ring { width: min(100%, max(64vh, 264px)); max-height: none; } .pc-read { gap: var(--ui-space-1); } .pc-read img, .pc-none { width: 27vh; } .pc-read p { min-height: 4.2em; } }
 body.calm .pc-slot.new { animation: none; }
 @media (prefers-reduced-motion: reduce) { .pc-slot.new { animation: none; } }
 `;

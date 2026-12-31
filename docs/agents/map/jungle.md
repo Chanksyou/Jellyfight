@@ -99,7 +99,7 @@ plants, spores and mist read `wind(p)` in their shaders, Glimmers, Skeins and th
 
 `src/jungle-elder.js` (the Elderbell, the glowing jellyfish in the middle, and its three roots),
 `src/jungle-birth.js` (how a run opens: the Elderbell lets the jelly go, a ball of light (`Ball`, `--birth-ball*`) that fades into it on the way down;
-it is never the lobe of its heart the last run fell from, which hangs dark all that run: `fallFrom` in `src/deaths.js`, `--jungle-elder-spent`, story `wild/the-one-you-fell-from-hangs-dark`;
+it is never the lobe of its heart the last run fell from, which hangs dark until the page is reloaded: `fallFrom` in `src/deaths.js`, `--jungle-elder-spent`, story `wild/the-one-you-fell-from-hangs-dark`;
 drawn in place of the run by `stepOpening` in `src/main.js`)
 
 ## The test jungle's animals and the bugs' corruption

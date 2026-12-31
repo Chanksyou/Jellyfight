@@ -50,10 +50,10 @@ story('wild/her-line-fits-what-put-you-out', {
   jungle: true,
   setup() {},
   play: () => anew(() => {
-    const at = (place, by) => lineFor(remember({ place, by, jelly: 'fire', look: null }));
+    const at = (place, by) => lineFor(remember({ place, by, jelly: 'fire', look: null }), !!CONTENT.enemies[by]);
     const set = [at('jungle', 'veilcrane'), at('jungle', 'veilcrane')].join() === [LINES[1], LINES[2]].join();
     const elite = at('jungle', 'veilcrane') === KILLERS.veilcrane, boss = at('mire', 'underbell') === KILLERS.underbell, five = at('coast', 'farbell') === LINES[5];
-    const bug = at('mire', 'housefly') === BUGS.mire, again = at('mire', 'housefly') === LINES[1], none = at('mire', null) === LINES[1] && lineFor(null) === LINES[1];
+    const bug = at('mire', 'housefly') === BUGS.mire, again = at('mire', 'housefly') === LINES[1], /* a hazard is no bug */ none = at('mire', 'sour') === LINES[1] && at('mire', null) === LINES[1] && lineFor(null) === LINES[1];
     const all = [...Object.values(KILLERS), ...Object.values(BUGS)], short = all.every((l) => l.length <= 60 && !APARTMENT_WORDS.test(l)) && new Set(all).size === 20;
     return ok(set && elite && boss && five && bug && again && none && short, { set, elite, boss, five, bug, again, none, short });
   }),
