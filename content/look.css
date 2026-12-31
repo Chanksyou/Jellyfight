@@ -425,7 +425,7 @@
   --treasure-humidifier-gap: 0.5;    /* Humidifier: least s between mist puffs */
   --treasure-potLid: #dfe6ee;        /* Pot Lid: silver sparks when the Shield soaks a hit */
   --treasure-goodieBag: #ffd45a;     /* Goodie Bag: the gold confetti arc between the two chests */
-  --shield-lid-glow: 0.2;            /* Pot Lid: how much brighter the Shield shell burns */
+  --shield-lid-glow: 0.5;            /* Pot Lid: how much brighter the Shield's outline burns */
   --treasure-toyRocket: #7ce8ff;     /* Toy Rocket: bright cyan homing rocket */
   --treasure-rocket-scale: 3;           /* Toy Rocket: drawn this many times its true size */
   --treasure-rocket-rise: 0.4;          /* Toy Rocket: seconds it climbs straight up before homing */
@@ -465,7 +465,7 @@
   --buff-juice: #a8ff8a;             /* Juice Box: the citrus-mint orb from the bug that was crit */
   --buff-slash-width: 0.002;         /* the thin slashes: Pizza Cutter's slash, Letter Opener's cut, Laser Pointer's glint lines, Pocket Watch's hand (m) */
   --buff-bite-size: 0.012;           /* Plastic Fangs: the bite glint on the bug (m) */
-  --shield-full-glow: 0.35;          /* Oven Mitt (shield-full-damage): how much brighter the full Shield burns */
+  --shield-full-glow: 0.9;           /* Oven Mitt (shield-full-damage): how much brighter the full Shield's outline burns */
   --treasure-disco-0: #d8beff;      /* Disco Ball: the four pastels its light steps through on the beat (lilac, pink, ice, mint) */
   --treasure-disco-1: #ffc2e8;
   --treasure-disco-2: #b8f0ff;
@@ -1258,12 +1258,13 @@
   --wrackhound-rim: 1.2;         --wrackhound-well: 1.35;       --wrackhound-shade: 0.55;   --wrackhound-ghost-deep: 0.8;
   --wrackhound-pack-size: 0.92 1.15 0.92;  --wrackhound-pack-glow: 0.1 1.25 0.32;   /* the rows of its reflection, up out of the floor: how much larger than life (across, tall, long); how bright inside and at their edges, and how solid inside (0 to 1) */
   --wrackhound-flash: 0.14;      --wrackhound-splash: #dfe9f4 #8fa6c0 #c8d4e2;   --wrackhound-wood: #7d7264;   --wrackhound-thaw: 45;   /* how white it goes when hit; the salt water it throws up; its driftwood; s the salt round its dead takes to thin once it is well */
-  /* the Wickmother (wickmother-model.js): her skin, its mottling, belly and freckles; mouth, gills, eyes; the jelly of her eggs; the tips of her flames, and her flames once she is well */
-  --wickmother-skin: #262d38;    --wickmother-mottle: #566678;  --wickmother-belly: #5b5560;  --wickmother-freckle: #cdb98a;
+  /* the Wickmother (wickmother-model.js): her skin, its mottling, belly and the big pale marks she is known by; mouth, gills, eyes; the jelly of her eggs; the tips of her flames, and her flames once she is well */
+  --wickmother-skin: #262d38;    --wickmother-mottle: #566678;  --wickmother-belly: #857a72;  --wickmother-mark: #f0c96a;
   --wickmother-maw: #7a3448;     --wickmother-gill: #a03a50;    --wickmother-eye: #d8a840;    --wickmother-egg: #8fa0a0;
-  --wickmother-flame: #ff6408;   --wickmother-flame-tip: #ffd98a; --wickmother-flame-well: #63cdb9;
+  --wickmother-flame-deep: #a01204; --wickmother-flame: #ff6408;   --wickmother-flame-tip: #ffd98a; --wickmother-flame-well: #63cdb9;
   --wickmother-rim: 1.4;           /* how brightly her outline burns in the bog's mark (--mire-corrupt-edge) while she is sick */
-  --wickmother-squares-flame: 1.1; /* how bright each flame of her squares is: they stand between you and the camera */
+  --wickmother-breath: 0.62;       /* how bright the stream of fire out of her mouth is */
+  --wickmother-squares-flame: 0.8; /* how bright each flame of her squares is: they stand between you and the camera */
   --wickmother-flash: 0.14;        /* (how white she goes when hit) */
   --wickmother-sparks: #ff5a1a #ffd98a; --wickmother-mud: #2a2418 #3d3a22 #4a3a24; --wickmother-gas: #5a5a48;   /* what flies off her fire, the mud she throws, the gas before it is lit */
   --wrackhound-camera-distance: 0.95;  --wrackhound-camera-tilt: 0.68;  --wrackhound-camera-ahead: 0.28;   /* its fight view: back, flatter and aimed ahead, so its face, you and a whole lane are in it */
@@ -1715,13 +1716,16 @@
   --shield-opacity: 1;          /* how strong the whole shell is; it flashes brighter when it's full again */
   --shield-flash: 1;            /* and by how much */
   --shield-panels: 3;           /* how fine its hex panels are (3 = 92 of them, 4 = 162) */
+  --shield-rest: 0.55;          /* the thin outline that is all you see of it between hits (0: nothing) */
+  --shield-hold: 0.5;           /* s the whole dome stays once it is full again */
+  --shield-fade: 0.7;           /* s it then takes to fade to its outline */
+  --shield-hit: 1.4;            /* how bright the panels a hit lights are */
   --shield-seam: 0.5;           /* how bright the seams between panels are */
-  --shield-rim: 0.8;            /* how solid its outline is */
+  --shield-rim: 0.8;            /* how solid the dome's edge is while it shows */
   --shield-film: 0.05;          /* how solid its middle is, in front of the jelly */
   --shield-back: 0.35;          /* how much of the far wall shows through it */
   --shield-gloss: 0.5;          /* the window highlight on its shoulder */
   --shield-glow: 1.35;          /* how much light it gives off, over what it covers */
-  --shield-sweep: 0.5;          /* the slow band of light that climbs it (still with Reduce effects) */
   --shield-bar-base: 14;        /* the Shield bar's length in px with 1 Shield is base + per */
   --shield-bar-per: 3;          /* px more for every point of Shield (it stops at 45% of the row) */
   --jelly-face-height: 0.82;   /* fraction of the head available to the whole expression */
@@ -2927,6 +2931,10 @@
   --new-world-bubble-halo: 5;                --new-world-bubble-halo-light: 0.5;
   --new-world-bubble-wake-glow: 1.2;         /* (times that wider glow: a mine's is about a third wider than a bubble's, not five bubbles across) */
   /* its bugs stand on dark shadows, and a flyer's is seen from its height (how they are lit in their own colours: --jungle-bug-own) */
+  /* each bug throws its own outline along the land's low light (shadow-casts.js): how long for each metre of height (never longer than the light would), how dark, how dark right under it and
+     within how far of the ground (m), and the blur (px of 80) by its feet and high up */
+  --shadow-cast: 1;  --shadow-cast-long: 1.5;  --shadow-cast-dark: 0.88;  --shadow-cast-touch-dark: 0.9;  --shadow-cast-touch: 0.02;  --shadow-cast-sharp: 1;  --shadow-cast-soft: 3;
+  --shadow-cast-away: 0.15;   /* m up: a flyer higher than this has its shadow no further to the side, so the two still read as one */
   --new-world-bug-shadow: 0.95;              --new-world-bug-shadow-air-fade: 3;     --new-world-bug-shadow-air-widen: 1.5;
   --shower-curtain-opacity: 0.25; /* see-through fabric; the rod and rings stay solid */
   --boss-see-through: 0.15;     /* how solid what a boss arena sees through looks during its fight (a stage's boss `seeThrough`: the Clog's shower curtain) */

@@ -211,19 +211,23 @@ run them on other coasts too (`?coast=3`, `12`), its rock differs
 Covers: how it flies and swims in its dune, its seven attacks, how its head watches you and it stays out of the sand, the slide that buries it, its healing, and what it does once well
 
 `src/nightmantle.js` (the fight: `play` and the `keys` of each move, `FLOW`: the springs its body follows them on, `pick`: which attack, `landing` and `runs`: how its Warnings keep to its ground;
+`ahead`: where you will be, which every attack but its stars aims at on the even blows of a string;
+`undertow`: the ring it swims round you with a wall of sand behind it, `settling`: that wall falling;
+`soft`: its body is not solid while it goes through the sand;
 `firm`: when its skin is laid over the sand;
 `SIGN`: the shape its constellation makes),
 `src/nightmantle-sculpt.js` (its shape: wings, teeth, thorns, horns, brows, eyes, tail, and the three cuts of it drawn by how big it is on screen),
 `src/nightmantle-model.js` (the body, bent along where it has been: `uWing`, `uTail`;
 `uMove` and `uMore`: its neck, scowl, thorns, torn edge;
 its night skin, pearl plates, stars, gills, the light that leaks from it, its shadow),
-`src/nightmantle-sand.js` (what the sand does: `uMound` over it, `uCuts` furrows, `uDish`, `uPit` with its mouth in it, `uHeap`, the grains, the light it pours `pour`, the constellation that goes up `sign`, and the streaks off its wingtips `trail`),
+`src/nightmantle-sand.js` (what the sand does: `uMound` over it, `uCuts` furrows, `uDish`, `uPit` with its mouth in it, `uHeap`, the grains, the light it pours `pour`, the constellation that goes up `sign`, the wall it shuts you in with `wall`, and the streaks off its wingtips `trail`),
 `src/nightmantle-life.js` (`ACTS`: an entry for each thing it does once well), the brow it brings down `brow` and `shed` in `src/coast-slip.js`, sounds `mantle-…` in `src/coast-sound.js`, numbers `nightmantle` in `content/elites.kdl`, looks `--nightmantle-…` and `--hostile-nightmantle` in `content/look.css`
 
 Test only (`?coast=1`, its high ground is the great dune).
 Its body is one draw;
 the two patches of ground are drawn only while they move.
-Stories `coast/nightmantle-…` (`src/stories/nightmantle.js`)
+Stories `coast/nightmantle-…` (`src/stories/nightmantle.js`;
+`shut` plays one undertow against a jelly that swims by a rule you give it)
 
 ## The Broodkeeper, the Morrowstrand's sea dragon father Elite
 

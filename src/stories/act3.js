@@ -491,7 +491,7 @@ act3('dendi-finishes-the-shark', {
         const gp = d.group.position; onBed = gp.y > 0.55 && Math.hypot(gp.x - B.position.x, gp.z - B.position.z) < 0.6;
         d.group.getWorldPosition(v); v.y += 0.15; v.project(G().APT.camera); if (Math.abs(v.x) < 0.9 && Math.abs(v.y) < 0.9 && v.z < 1) onScreen = true;
       }
-      return B.dead && run.bossWon;
+      return B.dead && run.bossDeadT;
     });
     return ok(doomed && attacks === 0 && smacked && onBed && onScreen && B.dead && !d.group.visible, { doomed, attacks, smacked, onBed, onScreen, dead: B.dead, goneAfter: !d.group.visible });
   },
@@ -506,7 +506,7 @@ act3('beating-the-shark-goes-on-to-act-4', {
     let posted = null;
     stub(run, 'board', { status: 'online', keepBest: () => false, post: (e) => { posted = e; return Promise.resolve({ posted: true }); } });
     B.damage(B.hp + 1);
-    step(60 * 10, () => run.bossWon);                     // Dendi finishes it, then the run sees it beaten
+    step(60 * 10, () => run.bossDeadT);                     // Dendi finishes it, then the run sees it beaten
     step(5);
     await wait(2400);                                     // the metamorphosis comes a moment after
     const legendary = modal()?.innerText || '';

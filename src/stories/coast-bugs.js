@@ -55,9 +55,19 @@ story('coast/its-own-bugs', {
 // every Warning there is that these three could show, on the ground or in the air
 const warnings = () => { let n = 0; G().APT.scene.traverseVisible((o) => { if (/^(TeleMaterial|VolumeMaterial)$/.test(o.material?.constructor.name)) n++; }); return n; };
 
-// a sea firefly strings its lights through you; act(s since the first hung, where you were) may move you
-function strung(act = null) {
-  const e = meet('firefly', 0.42, 0, 0.12, { stringCd: 0.3 }), { enemies, player } = G(), K = enemies.lightStrings, log = record('damage_taken'), at = player.position.clone();
+// the top of a tall rock to stand on, near (x, z): the highest spot over the ground beside it
+function rockTop(x, z) {
+  const L = coast().land, { world } = G(); let best = null;
+  for (let i = 0; i < 49; i++) {
+    const p = V(x + (i % 7 - 3) * 0.04, 0, z + (Math.floor(i / 7) - 3) * 0.04), g = p.y = L.at(p.x, p.z); world.focus(p, 1);
+    const y = world.groundBelow(V(p.x, g + 0.6, p.z)); if (y !== null && (!best || y - g > best.over)) best = { x: p.x, y, z: p.z, over: y - g };
+  }
+  return best;
+}
+// a sea firefly strings its lights through you (standing on `on`, or on the sand); act(s since the first hung, where you were) may move you
+function strung(act = null, on = null) {
+  const e = meet('firefly', 0.42, 0, 0.12, { stringCd: 0.3 }); if (on) { tp(on.x, on.y + 0.01, on.z, 0); step(20); e.pos.set(on.x + 0.42, on.y + 0.12, on.z); }
+  const { enemies, player } = G(), K = enemies.lightStrings, log = record('damage_taken'), at = player.position.clone();
   const seen = { lights: 0, near: 9, pops: [], order: true, warned: 0 }; let t = -1, down = 0;
   step(60 * 9, () => {
     const s = K.list[0]; if (!s?.lights.length) return t >= 0;
@@ -71,13 +81,13 @@ function strung(act = null) {
   step(3);
   return { ...seen, hits: took(log, 'firefly'), pools: enemies.glowPools.pools.length, left: G().run.fx.orbs.filter((o) => o.alive).length };
 }
-story('coast/a-sea-firefly-hangs-a-string-of-lights', {
-  about: 'A Sea firefly flies straight through where you are, hanging eight lights in the air behind it, then a spark runs down them and each bursts in turn. Stand there and one hurts you, once, for 3; swim off the line and none does. The first bursts over a second after it is hung, no Warning is drawn, and nothing stays behind.',
+story('words/light-string', {
+  about: 'A Sea firefly flies straight through where you are, hanging eight lights in the air behind it, then a spark runs down them and each bursts in turn. Stand there and one hurts you, once, for 3; swim off the line and none does. The first bursts over a second after it is hung, no Warning is drawn, and nothing stays behind. Up on a rock the string hangs level with its top, so you are no safer there.',
   coast: true,
   setup() { meet('firefly', 0.42, 0, 0.12); },
   play() {
-    const hit = strung(), miss = strung((t, at) => stand(at.x, at.z + Math.min(0.3, t * 0.42)));
-    return ok(hit.hits.join() === '3' && !miss.hits.length && [hit, miss].every((x) => x.lights === 8 && x.pops.length === 7 && x.pops[0] > 1 && x.order && x.near < 0.07 && !x.warned && !x.pools && !x.left), { hit, miss });
+    const hit = strung(), miss = strung((t, at) => stand(at.x, at.z + Math.min(0.3, t * 0.42))), top = rockTop(-2.82, -1.32), up = strung(null, top);
+    return ok(hit.hits.join() === '3' && top.over > 0.3 && up.hits.includes(3) && !miss.hits.length && [hit, miss].every((x) => x.lights === 8 && x.pops.length === 7 && x.pops[0] > 1 && x.order && x.near < 0.07 && !x.warned && !x.pools && !x.left), { hit, miss, top, up });
   },
 });
 
@@ -94,7 +104,7 @@ function devil(act = null) {
   if (last && !e.dead) seen.home = flat(last.at, e.pos);
   const r = { ...seen, hits: took(log, 'butterfly') }; step(60 * 2); return { ...r, state: e.state, spare: K.spare.length };
 }
-story('coast/a-lacewings-sand-devil-comes-home', {
+story('words/sand-devil', {
   about: "A Ribbon-winged lacewing whips up a sand devil that leans the way it will go, runs out through where you were, leans back toward its owner and runs home to it. It hurts for 3 each way if you are in it. Stand beside its line both times and it misses. No Warning is drawn. Kill the lacewing and its devil falls apart at the turn.",
   coast: true,
   setup() { meet('butterfly', 0.45, 0, 0.16); },

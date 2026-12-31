@@ -200,7 +200,7 @@ act4('beating-the-encore-plays-its-defeat', {
       const slumped = M.heads.every((h) => h.rotation.x > 0.3), dark = !B.dead;
       step(60 * 2, () => B.dead);
       step(2);
-      return ok(falling && immune && slumped && dark && B.dead && run.bossWon && bursts >= 6, { falling, immune, slumped, dark, dead: B.dead, won: run.bossWon, bursts });
+      return ok(falling && immune && slumped && dark && B.dead && run.bossDeadT && bursts >= 6, { falling, immune, slumped, dark, dead: B.dead, won: run.bossDeadT, bursts });
     } finally { fx.impact = impact; }
   },
 });
@@ -215,7 +215,7 @@ act4('winning-swims-the-jelly-home-then-the-score', {
     let posted = null;
     stub(run, 'board', { status: 'online', mine: null, keepBest: () => false, qualifies: () => true, cutoff: () => 0, post: (e) => { posted = e; return Promise.resolve({ posted: true }); } });
     B.damage(B.hp + 1);
-    step(60 * 6, () => run.bossWon);
+    step(60 * 6, () => run.bossDeadT);
     step(5);
     await wait(2500);
     const V = run.victory, banner = document.querySelector('.jf-victory')?.innerText || '';

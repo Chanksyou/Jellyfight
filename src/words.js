@@ -1225,7 +1225,13 @@ export const ENEMY_WORDS = {
         e.devilCd -= c.dt;
         if (e.firedT > 0) e.firedT -= c.dt;
         if (e.state === 'windup' && !live) { e.state = 'approach'; e.flyHeld = false; e.faceLock = false; e.devilCd = 1.5; }   // broken off
-        if (e.state === 'approach') {
+        if (e.state === 'approach' && e.devil) {   // its devil is out: it flies round to have you between them, and waits for it
+          const D = e.devil; if (D.done) { e.flyHeld = false; e.devil = null; e.devilCd = p.every; return; }
+          if (D.st === 'back') { e.vel.multiplyScalar(Math.exp(-6 * c.dt)); en.move(e, e.vel, c.dt * live); return; }
+          _away.set(c.pc.x - D.end.x, 0, c.pc.z - D.end.z); if (_away.lengthSq() < 1e-6) _away.copy(D.dir).negate();
+          const to = _spot.copy(c.pc).addScaledVector(_away.normalize(), 0.42).setY(c.pc.y + 0.24).sub(e.pos).multiplyScalar(4).clampLength(0, 0.55 * live);
+          e.vel.lerp(to, 1 - Math.exp(-6 * c.dt)); en.move(e, e.vel, c.dt * live);
+        } else if (e.state === 'approach') {
           if (c.dist < p.range && e.devilCd <= 0 && live && !e.flyHeld && en.sandDevils.list.length < p.most && go(c)) { e.state = 'windup'; e.stateT = p.windup; e.flyHeld = true; e.faceLock = true; e.vel.set(0, 0, 0); en.devilWind(e, p.windup); }
         } else if (e.state === 'windup') {
           let d = Math.atan2(c.flatDir.x, c.flatDir.z) - e.root.rotation.y;   // turns to face you
@@ -1233,13 +1239,7 @@ export const ENEMY_WORDS = {
           e.root.rotation.y += d * (1 - Math.exp(-12 * c.dt));
           if ((e.stateT -= c.dt) <= 0) { e.devil = en.whipDevil(e, c, p); e.state = 'rest'; e.stateT = p.rest; e.firedT = 0.3; }
         } else if (e.state === 'rest') {
-          if ((e.stateT -= c.dt * live) <= 0) { e.state = 'call'; e.faceLock = false; }
-        } else if (e.state === 'call') {   // its devil is out: it flies round to have you between them, and waits for it
-          const D = e.devil; if (!D || D.done) { e.state = 'approach'; e.flyHeld = false; e.devil = null; e.devilCd = p.every; return; }
-          if (D.st === 'back') { e.vel.multiplyScalar(Math.exp(-6 * c.dt)); en.move(e, e.vel, c.dt * live); return; }
-          _away.set(c.pc.x - D.end.x, 0, c.pc.z - D.end.z); if (_away.lengthSq() < 1e-6) _away.copy(D.dir).negate();
-          const to = _spot.copy(c.pc).addScaledVector(_away.normalize(), 0.42).setY(c.pc.y + 0.24).sub(e.pos).multiplyScalar(4).clampLength(0, 0.55 * live);
-          e.vel.lerp(to, 1 - Math.exp(-6 * c.dt)); en.move(e, e.vel, c.dt * live);
+          if ((e.stateT -= c.dt * live) <= 0) { e.state = 'approach'; e.faceLock = false; if (!e.devil) { e.flyHeld = false; e.devilCd = p.every; } }
         }
       },
     }),
@@ -1310,7 +1310,7 @@ export const ENEMY_WORDS = {
   },
 
   'light-string': {
-    doc: 'Within `range` m every `every` s or so, faces you and draws back to `before` m from you over `windup` s, its light swelling, then flies straight through where you were at `speed` m/s for `length` m, hanging `lights` lights evenly in the air behind it, `high` m over the ground. They hang for `hold` s after the last; then a spark runs down them the way it flew and each bursts in turn, `apart` s after the one before: a Blast `radius` m round where it hangs, `dmg`. One string can hurt you only once. No Warning: the lights are the sign. It rests `rest` s. A wall, or being frozen, stunned or killed, cuts the string short: what hangs there still goes off. List it after the flying word.',
+    doc: 'Within `range` m every `every` s or so, faces you and draws back to `before` m from you over `windup` s, its light swelling, then flies straight through where you were at `speed` m/s for `length` m, hanging `lights` lights evenly in the air behind it, `high` m over the ground (or over the top of the rock you stand on). They hang for `hold` s after the last; then a spark runs down them the way it flew and each bursts in turn, `apart` s after the one before: a Blast `radius` m round where it hangs, `dmg`. One string can hurt you only once. No Warning: the lights are the sign. It rests `rest` s. A wall, or being frozen, stunned or killed, cuts the string short: what hangs there still goes off. List it after the flying word.',
     phases: { windup: 'build', string: 'swing', rest: 'recoil' }, span: { string: (p) => p.length / p.speed },   // how its attack moves (src/attack-motion.js)
     props: { range: 0.8, every: 4, windup: 0.5, before: 0.42, length: 0.84, speed: 0.76, lights: 8, high: 0.05, hold: 0.55, apart: 0.11, radius: 0.062, dmg: 3, rest: 0.6 },
     make: (_, p, where) => {
@@ -1329,9 +1329,9 @@ export const ENEMY_WORDS = {
           e.root.rotation.y += d * (1 - Math.exp(-12 * c.dt));
           e.vel.lerp(_spot.copy(c.flatDir).multiplyScalar(Math.max(-0.7, Math.min(0.7, (c.flat - p.before) * 6))), 1 - Math.exp(-10 * c.dt));
           en.move(e, e.vel, c.dt);
-          if ((e.stateT -= c.dt) <= 0) { e.state = 'string'; e.stringDir.copy(c.flatDir); e.stringLeft = p.length; e.stringN = 0; e.string = en.lightStrings.start(e, p); en.stringGo(e); }   // it goes where you are now, and doesn't turn again
+          if ((e.stateT -= c.dt) <= 0) { e.state = 'string'; e.stringDir.copy(c.flatDir); e.stringLeft = p.length; e.stringN = 0; e.string = en.lightStrings.start(e, p); en.stringGo(e); const top = en.groundUnder(c.pc), low = en.landAt(c.pc.x, c.pc.z, c.pc.y); e.stringTop = top !== null && top > low + 0.05 ? top : -Infinity; }   // it goes where you are now, and doesn't turn again. Up on a rock, the whole string hangs level with its top
         } else if (e.state === 'string') {
-          const step = Math.min(e.stringLeft, p.speed * c.dt), y = en.landAt(e.pos.x, e.pos.z, e.pos.y);
+          const step = Math.min(e.stringLeft, p.speed * c.dt), y = Math.max(en.landAt(e.pos.x, e.pos.z, e.pos.y), e.stringTop);
           e.vel.copy(e.stringDir).multiplyScalar(p.speed).setY(Math.max(-0.5, Math.min(0.5, (y + p.high + 0.12 - e.pos.y) * 5)));
           const x = e.pos.x, z = e.pos.z; if (live) en.move(e, e.vel, step / p.speed);
           e.stringLeft -= step;

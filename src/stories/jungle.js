@@ -499,7 +499,7 @@ story('jungle/the-river-has-real-banks', {
 });
 
 story('jungle/mossback-at-a-drop', {
-  about: "A Mossback turns away from a drop even with level ground beyond it. A foot over the brink cannot pull the shell down the wall, and is drawn in onto the ground under the shell, not into the air over it.",
+  about: "A Mossback turns away from a drop even with level ground beyond it. A foot over the brink cannot pull the shell down the wall, and is drawn in onto the ground under the shell, not into the air over it. A foot that is down never slides there: as the body climbs away from it over the top of a bank, it steps.",
   jungle: true,
   setup() { fresh({ bubbles: false }); },
   play() {
@@ -532,7 +532,22 @@ story('jungle/mossback-at-a-drop', {
       A.mossback(a, 1 / 60, { x: 1, z: 1 });
       for (const f of a.feet) if (!f.up) gap = Math.max(gap, Math.abs(f.y - A.land.at(f.x, f.z)));
     }
-    return ok(nearest < -0.025 && turn > 1 && reach < 0.04 && Math.abs(y) < 0.01 && Math.max(...step) < 0.0005 && gap < 0.0005 && a.z > 0.08, { nearest, turn, reach, y, step, gap, z: a.z });
+    const z = a.z;
+    // Over the top of a steep bank the body climbs away from the feet still on it. They step after it, one at a time.
+    A.land.at = (x, z) => Math.min(0, 1.6 * z);
+    let slip = 0, down = 4, over = 0;
+    for (const tread of [0, 0.25, 0.5, 0.75]) {
+      Object.assign(a, { x: 0, z: -0.02, tx: 0, tz: 0.2, yaw: 0, turn: 0, go: 0.022, wait: 10, pose: 1, tread, stands: false });
+      let was = null;
+      for (let i = 0; i < 240; i++) {
+        A.mossback(a, 1 / 60, { x: 1, z: 1 });
+        const now = a.feet.map(f => ({ ...f })), floor = A.land.at(a.x, a.z);
+        down = Math.min(down, now.filter(f => !f.up).length);
+        now.forEach((f, k) => { if (!f.up) over = Math.max(over, Math.abs(f.y - floor)); if (was && !f.up && !was[k].up) slip = Math.max(slip, Math.hypot(f.x - was[k].x, f.z - was[k].z)); });
+        was = now;
+      }
+    }
+    return ok(slip < 1e-9 && down >= 3 && over > 0.0351 && over < 0.045 && nearest < -0.025 && turn > 1 && reach < 0.04 && Math.abs(y) < 0.01 && Math.max(...step) < 0.0005 && gap < 0.0005 && z > 0.08, { slip, down, over, nearest, turn, reach, y, step, gap, z });
   },
 });
 

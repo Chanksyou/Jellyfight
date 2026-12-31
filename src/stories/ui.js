@@ -754,3 +754,19 @@ story('ui/feedback-from-title-and-pause', {
     }
   },
 });
+
+story('ui/no-notice-behind-a-pick', {
+  about: 'The notice of a Treasure just taken, and any other note, never shows behind a pick or a dialog that opens after it: hidden while one is up, there again if it closes in time. The pick just taken, on its way out, does not hide its own.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run, hud } = G(), pop = document.querySelector('.jf-pop'), note = document.querySelector('#hud .toast'), seen = () => [pop, note].map((e) => getComputedStyle(e).visibility === 'visible' && !e.hidden).join();
+    const t = TREASURES.find((x) => x.id === 'lemon'), u = CONTENT.upgrades.find((x) => x.jelly === run.jelly);
+    let taken = 0; const open = (list, then) => run.ui.choose('Pick', '', list, then);
+    open([t], () => { taken++; run.ui.treasure(t); hud.toast('A note', 60000); }); run.ui.modal.querySelector('.jf-card').click();
+    const leaving = seen(), closing = run.ui.closing;
+    open([u], () => {}); const pick = seen();
+    run.ui.message('Act 1 complete', '', [], [{ label: 'On', go: true, onClick() {} }]); const dialog = seen();
+    run.ui.close(); const after = seen(); hud.untoast();
+    return ok(taken === 1 && closing && leaving === 'true,true' && pick === 'false,false' && dialog === 'false,false' && after === 'true,true', { leaving, closing, pick, dialog, after });
+  },
+});

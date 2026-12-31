@@ -439,13 +439,14 @@ Stories: `src/stories/saltwright.js` (`shore/saltwright-*`)
 
 ## The Shellwarden, the Paleshore's octopus Elite
 
-Covers: how she moves, her three attacks, her stuck arms, her frenzy, her healing, her shell heap and the crabs she feeds from it
+Covers: how she moves, her four attacks, her stuck or knotted arms, her frenzy, her healing, her shell heap and the crabs she feeds from it
 
 `src/shellwarden.js` (`Shellwarden`: moves are keyframes, worn softly: `FLOW` is how fast each channel follows its keys and how long it swings after;
 `heave` throws her weight that way for a frame, `eyeOn` is where she looks, eyes first, then head, then body;
-`pick` chooses by where you are, every third the long Reach that leaves her stuck;
+`pick` chooses by where you are, the second and every third after it one that leaves her open, by turns: `thicket` (arms down in a knot) and the long Reach (arms stuck);
+`thicket` brings her arms up round the jelly, `foothold` finds each a place clear of rock, brink, heap and body, `fallLen` how far it can fall there: `shore/shellwarden-thicket-is-read-not-outrun` has a jelly that reads the floor (`reader`);
 `rope` sweeps one arm round like a clock's hand, hopped like the Saltwright's cracks: `shore/shellwarden-one-hop-clears-one-pass`),
-`src/shellwarden-arms.js` (`Arms`: eight arms with no joints, each a chain of points that walks, rears, slams, grabs or lies stuck),
+`src/shellwarden-arms.js` (`Arms`: eight arms with no joints, each a chain of points that walks, rears, slams, grabs, lies stuck, or goes under the ground and comes up elsewhere: `burrow`),
 `src/shellwarden-model.js` (her skin drawn along those chains in the vertex shader;
 a new channel is one entry in `REST`;
 `drawByEye` draws her and her shells in fewer triangles the smaller they are on screen, `--shellwarden-detail-*`),

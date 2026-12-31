@@ -1,9 +1,9 @@
 // The last 5 versions in one short sentence each, newest first, for the title screen's version (main.js `.ver-log`).
 // The build bot rewrites this file (tools/number-build.mjs) from each note's `Short:` line (changes/README.md).
 export const VERSIONS = [
-  ["v1400", "The Lampback walks upright, dances, and rolls like a pinball."],
-  ["v1399", "Bugs in the new world stand on real shadows and show their colors."],
-  ["v1398", "Stunning a Boss as it starts an attack no longer breaks the fight."],
-  ["v1397", "Thirteen weak Attack upgrades are stronger; Tape Measure is weaker."],
-  ["v1396", "The Loomwalker's web attack is calmer: three clear strips to avoid."]
+  ["v1408", "Beat a Boss and the win is yours, even if you close the page."],
+  ["v1407", "The jungle's little turtles no longer slide a foot on steep banks."],
+  ["v1406", "The Wickmother breathes real fire, from her mouth, in one sweep."],
+  ["v1405", "Bugs in the new world cast real shadows, legs, wings and all."],
+  ["v1404", "The Nightmantle circles you behind a wall of sand and aims ahead."]
 ];

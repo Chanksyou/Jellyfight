@@ -123,13 +123,17 @@ Covers: how she moves, her four attacks, the line of gas she lays and lights, be
 `src/wickmother.js` (`Wickmother`: moves are keyframes read over `STAND`, `ASLEEP`, `WAKE`, `FRENZY`, `spentKeys`, `HEAL` and each attack's own `Start`;
 `pick` chooses by where you are, every third the vigil;
 `go` walks her the way she faces, `lay`, `shape` and `burns` are the line, its drawn ribbon and what it hits;
-her squares are `TUNE`, `layBoard`, `over` and `blaze`;
+her squares are `TUNE`, `layBoard`, `over` and `blaze`, and their Warning is bright only round the jelly (`LIT`, and `lightRound` on a `TeleMaterial`);
 `src/elites.js` only decides when she may attack, through `e.brain`),
 `src/wickmother-life.js` (healed, she wanders to a new spot between acts, never one of her last two;
 a new thing for her to do is one entry in `ACTS`),
 `src/wickmother-model.js` (her body: one tube from tail to snout on a spine whose joints are drawn after each other, `drag`, and jaw, tongue, eyes, gills, legs, toes and eggs in the same mesh;
+it is laid out in smaller metres of her own and drawn `SIZE` times that, so only what goes in and out of it is in real ones;
+her pale marks are painted in its shader, `--wickmother-mark`;
 her flames are the bog's own `Flames`;
-a new channel is one entry in `REST`);
+a new channel is one entry in `REST`),
+`src/jet.js` (`Jet`: a stream of fire out of a mouth, one draw that turns to the camera, its far end lagging as the mouth swings;
+her breath is one, and `aim` in `src/wickmother.js` says which way it goes, for the picture and the hit alike);
 numbers in `content/elites.kdl` (`wickmother`);
 looks in `content/look.css` (`--wickmother-*`, `--hostile-wickmother`;
 her corruption is the bog's own `--mire-corrupt*`);
