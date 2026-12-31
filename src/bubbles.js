@@ -1374,12 +1374,12 @@ export class Bubbles {
   // restarts the time and, up to ep.burnStacks, adds a stack (each burns as hard); age is how
   // long it has kept burning (burn-ramp), from when it was first lit. A re-hit keeps the stronger
   // Burn, stack cap and time, so a weaker one (a polyp's, a little jelly's) never waters yours down
-  // over: stacks past the limit this one may add (landing-burn)
+  // over: stacks past the limit this one may add (landing-burn); the limit for other hits stays
   ignite(e, pw, ep = null, more = 1, over = 0) {
     const had = this.burning.get(e), lit = had?.t > 0;
-    let dps = pw * ELEMENT.burn * (ep?.burn ?? 1) * (ep?.lasting ?? 1) * more, t = ep?.burnTime ?? 3, most = Math.max(1, Math.round(ep?.burnStacks ?? 1)) + over;
+    let dps = pw * ELEMENT.burn * (ep?.burn ?? 1) * (ep?.lasting ?? 1) * more, t = ep?.burnTime ?? 3, most = Math.max(1, Math.round(ep?.burnStacks ?? 1));
     if (lit) { most = Math.max(most, had.most ?? 1); t = Math.max(t, had.t); if (had.dps > dps) ({ dps, pw, ep } = had); }
-    this.burning.set(e, { t, dps, pw, ep, most, tick: had?.tick ?? 0.25, flame: 0, n: Math.min(most, lit ? had.n + 1 : 1), age: lit ? had.age : 0, stoked: lit && had.stoked });
+    this.burning.set(e, { t, dps, pw, ep, most, tick: had?.tick ?? 0.25, flame: 0, n: lit ? Math.max(had.n, Math.min(most + over, had.n + 1)) : 1, age: lit ? had.age : 0, stoked: lit && had.stoked });
   }
 
   // spread-statuses (Domino): `to` takes `from`'s Burn, Poison and Frostbite as they stand (stacks, power, time left);
