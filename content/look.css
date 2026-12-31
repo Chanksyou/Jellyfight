@@ -2934,6 +2934,10 @@
   --new-world-bubble-halo: 5;                --new-world-bubble-halo-light: 0.5;
   --new-world-bubble-wake-glow: 1.2;         /* (times that wider glow: a mine's is about a third wider than a bubble's, not five bubbles across) */
   /* its bugs stand on dark shadows, and a flyer's is seen from its height (how they are lit in their own colours: --jungle-bug-own) */
+  /* each bug throws its own outline along the land's low light (shadow-casts.js): how long for each metre of height (never longer than the light would), how dark, how dark right under it and
+     within how far of the ground (m), and the blur (px of 80) by its feet and high up */
+  --shadow-cast: 1;  --shadow-cast-long: 1.5;  --shadow-cast-dark: 0.88;  --shadow-cast-touch-dark: 0.9;  --shadow-cast-touch: 0.02;  --shadow-cast-sharp: 1;  --shadow-cast-soft: 3;
+  --shadow-cast-away: 0.15;   /* m up: a flyer higher than this has its shadow no further to the side, so the two still read as one */
   --new-world-bug-shadow: 0.95;              --new-world-bug-shadow-air-fade: 3;     --new-world-bug-shadow-air-widen: 1.5;
   --shower-curtain-opacity: 0.25; /* see-through fabric; the rod and rings stay solid */
   --boss-see-through: 0.15;     /* how solid what a boss arena sees through looks during its fight (a stage's boss `seeThrough`: the Clog's shower curtain) */

@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1405 gives every bug in the jungle, bog, Salt Flats and Morrow Sands a shadow of its own shape, thrown the way the moon or the dawn throws it: crisp at the feet and softer further out, and it turns as the bug turns. Before, each was a soft round patch. Looks only.
+
 v1404 the Nightmantle shuts you in: it swims round and round you with one wing out of the dune, and the sand stands up behind it in a wall too high to jump that closes in on you. The way out is ahead of its jaws, and once it is hurt it turns about half way; stay, and the wall falls and it comes up through the middle, jaws first. Its furrows, folds, leaps, constellation and daybreak now come down where you are going, with every other blow where you are, so running in a circle no longer gets past them. Before it is hurt it folds twice; hurt, it folds three times and leaps up to three times. Shots down its mouth no longer do more damage.
 
 v1403 keeps the Shield off your jelly's own look: between hits it is only a thin blue outline, so hats, patterns and finishes show as you made them. A hit now lights its hex panels one after another out from where it landed; a break throws the panels apart, each spinning and falling; a refill locks them in from the floor up, and once full one band of light climbs the dome before it fades. How much it protects is unchanged.
