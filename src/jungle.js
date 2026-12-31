@@ -21,7 +21,7 @@ import { sfx } from './sfx.js';
 import { STAGE1 } from './stage1.js';
 import { CELL, FOOTING, HALF, N, PLAY, cut, lost, makeLand, noise, rng, smooth, trailTo } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
-import { jungleUniforms, SHARED, landMaterial, lit, wake } from './jungle-shader.js';
+import { CALM, calmOf, jungleUniforms, SHARED, landMaterial, lit, standsOut, wake } from './jungle-shader.js';
 import { WIND, Wind } from './jungle-wind.js';
 import { Rain } from './jungle-rain.js';
 import { along, litter, tread, wear } from './jungle-trails.js';
@@ -235,7 +235,7 @@ export function buildJungle(scene, seed) {
   const spots = thin(grow(random, here, (x, z) => banks.height(x, z), taken, crowd, company.settle(PLANTS, crowd))), wild = (kinds) => grow(rng(seed + 21), here, (x, z) => banks.height(x, z), (x, z, r) => taken(x, z, r) || relics.near(x, z, 0.05 + r), crowd, company.settle(kinds, crowd));
 
   // --- the light and shade the plants throw on the ground, painted once
-  const uniforms = jungleUniforms(weave), wind = new Wind(uniforms.uNoise.value);
+  const uniforms = Object.assign(jungleUniforms(weave), calmOf('jungle')), wind = new Wind(uniforms.uNoise.value);
   const bearing = uniforms.uMoonDir.value;
   uniforms.uForestWay = { value: new THREE.Vector2(bearing.x, bearing.z).normalize() };
   uniforms.uForestShade = { value: uniforms.uHaze.value.clone() };
@@ -401,7 +401,8 @@ class Jungle {
     this.bloom.mesh.name = 'afterbloom'; root.add(this.bloom.mesh);
     this.blooms = []; this.bloomed = 0;
 
-    this.sower = new TreasureSeed(root, uniforms, {
+    this.uniforms = { ...uniforms, ...standsOut() };      // (what fights here, and what is to be found, takes these: only the scenery is quieter)
+    this.sower = new TreasureSeed(root, this.uniforms, {
       ways: land.roads.map((road) => { const line = road.slice(road.indexOf(stepOut(road))), long = (i) => { let s = 0; for (let k = i + 1; k < line.length; k++) s += Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]); return s; }; return line.filter((_, i) => !i || long(i) > SICK); }),   // (each root from its foot out, as far as it is always sound)
       dims: [uniforms.uPulse.value, this.elder.uniforms.uBell.value], land, crawl: this.crawl, level: (x, z) => land.at(x, z) + land.water(x, z), ripples: this.ripples });
     this.stage = this.makeStage(); this.stage.leaving = new Leaving(this); this.opening = new Birth(this);
@@ -676,7 +677,7 @@ class Jungle {
         }`,
       fragmentShader: `#include <common>
         #include <logdepthbuf_pars_fragment>
-        uniform float uEmit; varying vec3 vC;
+        ${CALM}uniform float uEmit; varying vec3 vC;
         void main() {
         #include <logdepthbuf_fragment>
         float d = length(gl_PointCoord - 0.5) * 2.0;

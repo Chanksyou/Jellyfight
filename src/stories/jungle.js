@@ -6,7 +6,7 @@ import { fallsOf } from '../jungle-falls.js';
 import { currentOf } from '../jungle-current.js';
 import { Banks } from '../jungle-bank.js';
 import * as THREE from 'three';
-import { G, V, asPlayer, cameraOnHills, fresh, give, ok, poolGap, record, sim, restore, spawn, startCrane, startLamp, startLoom, step, story, stub, tp, toWorld, withElement } from './kit.js';
+import { G, V, asPlayer, cameraOnHills, fresh, give, ok, poolGap, record, sim, restore, spawn, startCrane, startLamp, startLoom, step, story, stub, tp, toWorld, withElement, calmScenery } from './kit.js';
 import { PLAYER, bus } from '../events.js';
 import { stageBugs } from '../run.js';
 import { LOOK } from '../look.js';
@@ -1754,7 +1754,7 @@ story('jungle/mist-takes-the-light-beneath-it', {
 });
 
 story('jungle/night-has-pools-of-light', {
-  about: 'The jungle is a dark night lit in pools: seen from above, the ground right round the jelly is far brighter (over 2.5 times) than open ground two metres off with nothing glowing on it, and even that dark ground is not black.',
+  about: 'The jungle is a dark night lit in pools: seen from above, the ground right round the jelly is far brighter (over 1.7 times, softened as the scenery is) than open ground two metres off with nothing glowing on it, and even that dark ground is not black.',
   jungle: true, readback: true,
   setup() {
     fresh({ bubbles: false });
@@ -1786,7 +1786,7 @@ story('jungle/night-has-pools-of-light', {
     const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length; far.sort((a, b) => a - b);
     const seen = { spot: this.spot.map((v) => +v.toFixed(2)), near: +mean(near).toFixed(4), far: +mean(far).toFixed(4), darkest: +far[Math.floor(far.length * 0.05)].toFixed(4), farPixels: far.length };
     seen.ratio = +(seen.near / seen.far).toFixed(2);
-    return ok(far.length > 2000 && seen.ratio > 2.5 && seen.darkest > 0.004, seen);
+    return ok(far.length > 2000 && seen.ratio > 1.7 && seen.darkest > 0.004, seen);
   },
 });
 
@@ -1933,3 +1933,5 @@ for (const [world, A] of [['jungle', STAGE1], ['mire', STAGE2], ['shore', STAGE3
     return ok(kinds.join() === night(A).join() && !same.length && S.nests?.count === A.nests?.count && S.nests?.from === A.nests?.from && hits.join() === [10 * A.power, 10 * A.power, 10 * boss, 10 * others].join(), { kinds, differs: same, hits, bugs: A.power, boss, others });
   },
 });
+
+story('jungle/its-colours-sit-back-from-a-fight', calmScenery('jungle', [[2.15, 1.47, 0.6], [-2.35, 1.11, 2.7]]));

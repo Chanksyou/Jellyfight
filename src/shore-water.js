@@ -78,7 +78,7 @@ void main() {
   // rafts of thin salt lie on it asleep, and a crust along its edge
   float raft = raftAt(p, deep, moved, c) * (1.0 - awake) * (1.0 - bog) * (1.0 - uTide), rim = smoothstep(0.0052 + 0.004 * uTide, 0.0012, deep + 0.003 * (c.g - 0.5)) * (1.0 - 0.8 * bog);
   col = mix(col, uRim * (light * 0.8 + 0.02) * (0.6 + 0.7 * c.g), max(raft * (0.55 + 0.35 * c.r), rim * 0.8));
-  col = mix(col, col * vec3(0.5, 0.4, 0.4), w.b) + uCorrupt * uBlight * w.b * w.b * 0.18 * specks;
+  col = mix(col, col * vec3(0.5, 0.4, 0.4), w.b) + uCorrupt * uBlight * w.b * w.b * 0.18 * specks; keeps = max(keeps, w.b * w.b * 1.6);
   float fog = clamp(mistAt(vW, 0.0, texture2D(uGlowMap, onMap(p)).a), 0.0, 1.0), cover = max(max(take, glance), max(max(raft, rim), fog)) * smoothstep(0.0, 0.0025, deep);
   col = mix(col, uMist * 0.8, fog * 0.6);
   gl_FragColor = vec4(mix(col, hazeOf(-v), vAir), 1.0);

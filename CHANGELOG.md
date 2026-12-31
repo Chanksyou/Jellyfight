@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1385 lowers what the jungle's Boss and three Elites take from you by about a quarter to a third: the Tanglecrown's attacks take 2 to 5 Health (they took 3 to 7), and the attacks of the Veilcrane, the Lampback and the Loomwalker are lowered as much, except the Veilcrane's rings, already lowered. Touching one still takes 2.
+
+v1384 quietens the scenery's colours in the four lands of the new world: the ground, plants, water and sky of each now lean to one muted tone and their brightest lights and hardest shadows are softened, with less glint on the leaves, while the jelly, the bugs and the corruption they leave on the ground, Elites, Bosses, Warnings, XP and everything that hurts keep their full colour.
+
 v1383 makes the second and third phases of the Farbell far fiercer. It now fights in set combos, seven in each phase: attacks run straight on into each other on the beat of its song, some with a second attack laid over them, such as a pale one hurling itself across the flat while the great arms sweep, or rings running out while the drowned fall. Its Warnings are shorter, its Skips, grasps and stamps come in longer rows, and every other blow goes for where you are heading. After each combo it sinks down, spent, for a second and a half and takes more damage (in the third phase its heart hangs low). No hit costs more Health than before. This makes the fight harder: it is measured with +30% Move speed.
 
 v1382 starts the Farbell's reflection in the wet sand at its true size: once you hurt it the giant shows underneath, and it grows as the first Health bar runs out, whole by stage 2.
