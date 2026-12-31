@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1407 a Mossback's foot that is down on a steep bank steps back under the shell when the body climbs away from it, one foot at a time. It used to slide there in a single frame, up to 2 cm.
+
 v1406 reworks the Wickmother so her body does the work. She is a quarter bigger and wears the bright marks of a fire salamander, so she stands out from the dark ground and from her own flames. Her breath is now one stream of fire that pours out of her mouth and swings across the cone with her head, one way and then the other; it burns you only where it passes, and lasts 0.62 s instead of 0.4. Her tail beats run through her whole body from head to tail, her squares are bright only round you, and their flames no longer stand between you and her. Her ring goes up as a whirl of flames that lean the way she ran.
 
 v1405 gives every bug in the jungle, bog, Salt Flats and Morrow Sands a shadow of its own shape, thrown the way the moon or the dawn throws it: crisp at the feet and softer further out, and it turns as the bug turns. Before, each was a soft round patch. Looks only.
