@@ -22,7 +22,7 @@ import { ShoreLeaving } from './shore-leaving.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
 import { Wind } from './jungle-wind.js';
-import { jungleUniforms, lightOpenAir, wake as wakeMist } from './jungle-shader.js';
+import { calmOf, jungleUniforms, lightOpenAir, standsOut, wake as wakeMist } from './jungle-shader.js';
 import { Ripples } from './jungle-water.js';
 import { rimLine } from './jungle-rim.js';
 import { Meadow } from './jungle-plants.js';
@@ -100,7 +100,7 @@ export function buildShore(scene, seed) {
   hills.map = new THREE.DataTexture(rise, N, N, THREE.RGFormat, THREE.HalfFloatType);
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
-  const moonAt = moonOver(land, rng(seed + 12)), stain = stainOf(land), uniforms = Object.assign(jungleUniforms(weave), saltUniforms(land, stain), skyUniforms(land, rng(seed + 7), moonAt), { uLand: { value: hills.map }, uHush: { value: LOOK.num('shore-quiet', 0.25) } }), wind = new Wind(uniforms.uNoise.value);
+  const moonAt = moonOver(land, rng(seed + 12)), stain = stainOf(land), uniforms = Object.assign(jungleUniforms(weave), calmOf('shore'), saltUniforms(land, stain), skyUniforms(land, rng(seed + 7), moonAt), { uLand: { value: hills.map }, uHush: { value: LOOK.num('shore-quiet', 0.25) } }), wind = new Wind(uniforms.uNoise.value);
   Object.assign(uniforms, wind.uniforms);
   uniforms.uViewHaze = { value: uniforms.uHaze.value.clone() };
   uniforms.uMoonDir.value.copy(moonAt);
@@ -222,7 +222,7 @@ class Shore {
     const { root, uniforms, spots, weave } = this;
     this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), SHORE_PLANTS);
     for (const K of this.meadow.kinds) suitShore(K.mesh.material, K.kind);
-    this.uniforms = { ...uniforms, uHush: { value: 0 } };      // (what fights here takes these: only the scenery is quieter)
+    this.uniforms = { ...uniforms, ...standsOut() };      // (what fights here takes these: only the scenery is quieter)
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff6a1c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.t = this.ran = 0;                       // s into the night
     this.awake = uniforms.uAwake.value; this.waking = [false, false, false];

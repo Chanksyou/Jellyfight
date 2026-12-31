@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { CELL, HALF, N, noise, rng, smooth } from './jungle-land.js';
 import { loadScans } from './jungle-textures.js';
-import { LIES, SHARED, SOFT_EDGE, closeUp, lit } from './jungle-shader.js';
+import { CALM, LIES, SHARED, SOFT_EDGE, closeUp, lit } from './jungle-shader.js';
 
 const TAU = Math.PI * 2, W = 512, HIGH = 320;   // the picture of the small things (px)
 const REACH = 12;                   // the window's radius, in squares of the land
@@ -319,7 +319,7 @@ void main() {
 const THINGS_FRAGMENT = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
-uniform sampler2D uBits, uNoise;
+${CALM}uniform sampler2D uBits, uNoise;
 uniform vec3 uHaze;
 varying vec2 vUv, vAir, vKind;
 varying vec3 vOne, vTwo, vMist;

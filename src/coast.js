@@ -21,7 +21,7 @@ import { WalkIn } from './act-opening.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
 import { Wind } from './jungle-wind.js';
-import { jungleUniforms, lightOpenAir, wake as wakeMist } from './jungle-shader.js';
+import { calmOf, jungleUniforms, lightOpenAir, standsOut, wake as wakeMist } from './jungle-shader.js';
 import { Ripples, waterUniforms } from './jungle-water.js';
 import { River } from './jungle-river.js';
 import { rimLine } from './jungle-rim.js';
@@ -140,7 +140,7 @@ export function buildCoast(scene, seed) {
   hills.map = new THREE.DataTexture(rise, N, N, THREE.RGFormat, THREE.HalfFloatType);
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
-  const from = lightFrom(land), uniforms = Object.assign(jungleUniforms(weave), sandUniforms(land), skyUniforms(land, rng(seed + 7)), { uLand: { value: hills.map }, uHush: { value: LOOK.num('coast-quiet', 0.12) } }), wind = new Wind(uniforms.uNoise.value, Math.atan2(land.wind.z, land.wind.x), 0);      // (it blows in off the sea, all night: the way its dunes lie)
+  const from = lightFrom(land), uniforms = Object.assign(jungleUniforms(weave), calmOf('coast'), sandUniforms(land), skyUniforms(land, rng(seed + 7)), { uLand: { value: hills.map }, uHush: { value: LOOK.num('coast-quiet', 0.12) } }), wind = new Wind(uniforms.uNoise.value, Math.atan2(land.wind.z, land.wind.x), 0);      // (it blows in off the sea, all night: the way its dunes lie)
   Object.assign(uniforms, wind.uniforms);
   uniforms.uViewHaze = { value: uniforms.uHaze.value.clone() };
   uniforms.uMoonDir.value.copy(from);                  // (what the shared shaders call the moon is here the light before the sun)
@@ -230,7 +230,7 @@ class Coast {
     const { root, uniforms, spots, weave } = this;
     this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), COAST_PLANTS);
     for (const K of this.meadow.kinds) suitCoast(K.mesh.material, K.kind, K.name);
-    this.uniforms = { ...uniforms, uHush: { value: 0 } };      // (what fights here takes these: only the scenery is quieter, as in shore.js)
+    this.uniforms = { ...uniforms, ...standsOut() };      // (what fights here takes these: only the scenery is quieter, as in shore.js)
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#f4e6d0')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.t = this.ran = 0;                       // s into the night
     this.freed = [0, 0, 0]; this.freeing = [false, false, false];       // how far each high ground's Elite has let go, 0..1

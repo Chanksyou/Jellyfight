@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
-import { SHARED } from './jungle-shader.js';
+import { SHARED, standsOut } from './jungle-shader.js';
 
 export const CLOD = 0, CHIP = 1, PUFF = 2, FLAKE = 3;
 export const SPREAD = 1.25;           // how many times its size a PUFF is to the eye at its widest
@@ -80,7 +80,7 @@ export class Spray {
     const each = (name, size) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MOST * size), size).setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
     this.data = [this.from, this.to, this.how, this.tint, this.hot] = [each('aFrom', 4), each('aTo', 4), each('aHow', 4), each('aTint', 4), each('aHot', 3)]; this.from.array.fill(-1e6);
     const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'spray', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      uniforms: { ...uniforms, uHush: { value: 0 }, uPuff: { value: LOOK.num('spray-puff', 0.6) } }, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
+      uniforms: { ...uniforms, ...standsOut(), uPuff: { value: LOOK.num('spray-puff', 0.6) } }, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
     m.name = 'spray'; m.frustumCulled = false; m.renderOrder = 2; m.visible = false; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m);
     m.onBeforeRender = () => { if (this.uT.value > this.until) m.visible = false; };
   }

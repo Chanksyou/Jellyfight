@@ -12,7 +12,7 @@ import { LOOK } from './look.js';
 import { bus, PLAYER } from './events.js';
 import { juice } from './juice.js';
 import { CELL, HALF, N, PLAY, rng } from './jungle-land.js';
-import { SHARED, lit } from './jungle-shader.js';
+import { SHARED, lit, standsOut } from './jungle-shader.js';
 import { SKY } from './coast-horizon.js';
 import { LONG, SWELL } from './coast-swell.js';
 
@@ -124,7 +124,7 @@ export class LongWave {
     this.at = at;
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = at.length / 4;
     g.setAttribute('aAt', new THREE.InstancedBufferAttribute(new Float32Array(at), 4)); g.setAttribute('aBit', new THREE.InstancedBufferAttribute(new Float32Array(bit), 4));
-    const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'coast wave', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...uniforms, uHush: { value: 0 }, uHopper: { value: lit('coast-hopper', '#8f8a80') } }, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
+    const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'coast wave', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...uniforms, ...standsOut(), uHopper: { value: lit('coast-hopper', '#8f8a80') } }, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
     m.name = 'the long wave'; m.visible = false; m.frustumCulled = false; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m);
     this.sleep();
   }

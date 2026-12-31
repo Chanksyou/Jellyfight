@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
-import { SHARED, closeUp, lit } from './jungle-shader.js';
+import { SHARED, closeUp, lit, standsOut } from './jungle-shader.js';
 import { PLANTS, livingMesh } from './jungle-plants.js';
 import { rng, HALF } from './jungle-land.js';
 import { WOOD, fused, repeats } from './jungle-wood.js';
@@ -397,7 +397,7 @@ export class Grab {
       if (i < RN && j < RS) ix.push(k, k + 1, k + RS + 1, k + 1, k + RS + 2, k + RS + 1);
     }
     g.setAttribute('position', f(3)); g.setAttribute('normal', f(3)); g.setAttribute('aOwn', new THREE.Float32BufferAttribute(own, 4)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
-    this.at = new THREE.Vector3(); const U = this.uniforms = { ...hollow.uniforms, uC: { value: this.at }, uFloor: { value: 0 }, uRootGlow: { value: hollow.uniforms.uSapGlow.value.clone().multiplyScalar(0.30) }, uHaze: { value: lit('haze-color-jungle', '#1a272c') } };
+    this.at = new THREE.Vector3(); const U = this.uniforms = { ...hollow.uniforms, ...standsOut(), uC: { value: this.at }, uFloor: { value: 0 }, uRootGlow: { value: hollow.uniforms.uSapGlow.value.clone().multiplyScalar(0.30) }, uHaze: { value: lit('haze-color-jungle', '#1a272c') } };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: BARK_V, fragmentShader: BARK_F, side: THREE.DoubleSide }));
     this.mesh.name = 'grabbing roots'; this.mesh.frustumCulled = false; this.mesh.userData.noCollide = this.mesh.userData.noCameraFade = true; this.mesh.visible = false; parent.add(this.mesh);
     this.clouds = new Dust(U); parent.add(this.clouds.mesh);
