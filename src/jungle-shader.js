@@ -115,7 +115,7 @@ uniform float uGentle;     // how far its lights and darks draw together (0 as p
 float keeps = 0.0;
 `;
 THREE.ShaderChunk.tonemapping_fragment = /* glsl */`#ifdef SCENERY
-  if (uCalm.a > 0.0) {
+  if (uCalm.a + uGentle > 0.0) {
     float bright = max(1e-4, dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), own = 1.0 - min(1.0, keeps), even = mix(1.0, min(4.0, pow(bright / 0.05, -uGentle)), own);   // (0.05: a middling dark ground, left as bright as it is)
     gl_FragColor.rgb *= even; bright *= even; gl_FragColor.rgb = mix(gl_FragColor.rgb, uCalm.rgb * bright / (1.0 + 1.2 * bright), uCalm.a * own);
   }
@@ -125,7 +125,7 @@ export function calmOf(place) {
   const c = lit(`${place}-tone`, '#8090a0'), l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
   return { uCalm: { value: new THREE.Vector4(c.r / l, c.g / l, c.b / l, LOOK.num(`${place}-calm`, 0)) }, uGentle: { value: LOOK.num(`${place}-soft`, 0) } };
 }
-export const standsOut = () => ({ uHush: { value: 0 }, uCalm: { value: new THREE.Vector4(0, 0, 0, 0) } });
+export const standsOut = () => ({ uHush: { value: 0 }, uCalm: { value: new THREE.Vector4(0, 0, 0, 0) }, uGentle: { value: 0 } });
 
 // what both shaders share, one object for every material: set once a frame (jungle.js)
 export function jungleUniforms(weave) {

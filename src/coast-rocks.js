@@ -390,7 +390,7 @@ void main() {
   if (film > 0.01) { vec3 nw = normalize(vec3((b.g - 0.5) * 0.05, 1.0, (b.a - 0.5) * 0.05)), to = uJ + vec3(0.0, 0.05, 0.0) - vAt; r = reflect(-v, nw); float miss = length(to - r * max(0.0, dot(to, r))); col = mix(col, col * 0.55, film) + (skyAt(r) * (0.08 + 0.92 * pow(1.0 - clamp(nw.y * v.y, 0.0, 1.0), 3.0)) * open_ + uJellyColor * smoothstep(0.05, 0.012, miss) * 0.14) * film; }
   // a pulse of the Weave runs over it, and where a nacred bug has trod it goes dull under a skin of pearl
   float lies = smoothstep(0.5, 0.9, n0.y); col += uPulse * uEmit * weave.r * 0.05 * lies; col = mix(col, col * 0.7, min(0.8, weave.b) * lies); float skin = 0.5 + 0.5 * sin(b.r * 22.0 + c.r * 6.0 + dot(v.xz, vec2(3.0, 2.0)));
-  col += mix(uCorrupt, uCorrupt * mix(vec3(1.1, 0.8, 0.95), vec3(0.75, 1.05, 0.95), skin), 0.8) * uBlight * weave.b * weave.b * smoothstep(0.45, 0.7, c.g + 0.15 * skin) * 0.5 * lies;
+  col += mix(uCorrupt, uCorrupt * mix(vec3(1.1, 0.8, 0.95), vec3(0.75, 1.05, 0.95), skin), 0.8) * uBlight * weave.b * weave.b * smoothstep(0.45, 0.7, c.g + 0.15 * skin) * 0.5 * lies; keeps = weave.b * weave.b * lies * 1.6;
   col = mix(col, mistLit(ground.rgb * 3.0 * uEmit), mistAt(vAt, max(0.0, h - 0.25), ground.a * 0.7));
   gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);
   #include <tonemapping_fragment>

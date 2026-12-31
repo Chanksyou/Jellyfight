@@ -152,7 +152,7 @@ export class Pan {
   if (panWet > 0.0) { vec3 nw = normalize(n + vec3(c.g - 0.5, 0.0, c.b - 0.5) * 0.5); col += panWet * (1.0 - max(line, seam)) * smoothstep(0.34, 0.60, c.g * 0.5 + b.b * 0.5) * (hazeOf(reflect(-v, nw)) * (0.04 + 0.34 * pow(1.0 - max(0.0, dot(nw, v)), 4.0)) + uMoon * pow(max(0.0, dot(nw, normalize(v + uMoonDir))), 30.0) * 0.26); }
   // crystals catch the moon`);
     pix('float calm = 1.0 -', 'float calm = 1.0 - 0.72 * pan -');      // (and what light there is in its cracks is not to be mistaken for a Warning, or hide one)
-    pix('float sick = w.b * w.b;', `float beat = uBeat.z * exp(-2.4 * dot(p - uBeat.xy, p - uBeat.xy)) + 22.0 * max(0.0, vHeave.x); col += uHeart * uEmit * pan * min(1.6, beat) * (thread * 0.9 + halo * 1.5 + 0.5 * tear) * held;
+    pix('float sick = w.b * w.b;', `float beat = uBeat.z * exp(-2.4 * dot(p - uBeat.xy, p - uBeat.xy)) + 22.0 * max(0.0, vHeave.x); beat = pan * min(1.6, beat) * (thread * 0.9 + halo * 1.5 + 0.5 * tear) * held; col += uHeart * uEmit * beat; keeps = min(1.0, beat * 6.0);      // (its own light isn't softened with the floor's)
   float sick = w.b * w.b;`);
     // the rivers: salt runs out from the middle and closes over them, and they run on under it
     for (const { root } of shore.channels) root.traverse((o) => {

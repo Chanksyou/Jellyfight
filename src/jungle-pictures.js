@@ -71,7 +71,7 @@ export class Pictures {
     const dark = new THREE.Color(0, 0, 0), none = flat(0, 0, 0), even = flat(128, 128, 128), strip = (cell) => new THREE.WebGLRenderTarget(ALIKE * cell, cell, { samples: 4, colorSpace: THREE.SRGBColorSpace }), look = strip(CELL), shine = strip(CELL / 2);
     const { target, auto, alpha, color } = { target: renderer.getRenderTarget(), auto: renderer.autoClear, alpha: renderer.getClearAlpha(), color: renderer.getClearColor(new THREE.Color()) };
     const eye = new THREE.OrthographicCamera(), only = new THREE.Scene(), one = new THREE.Mesh(), to = new THREE.Vector2(); only.add(one); one.frustumCulled = false;
-    set({ uCalm: new THREE.Vector4(0, 0, 0, 0), uWeave: none, uGlowMap: none, uPaint: none, uCast: even, uMoon: dark, uHazeK: 0, uMistK: 0, uJellyLight: 0, uJ: new THREE.Vector3(40, FAR_UP, 0), uWake: new THREE.Vector2(1e3, 1e3), uWind: new THREE.Vector4(1, 0, 0, 1), uSigh: new THREE.Vector2(), uRain: new THREE.Vector4(1, 0, -1000, -1000) });
+    set({ uCalm: new THREE.Vector4(0, 0, 0, 0), uGentle: 0, uWeave: none, uGlowMap: none, uPaint: none, uCast: even, uMoon: dark, uHazeK: 0, uMistK: 0, uJellyLight: 0, uJ: new THREE.Vector3(40, FAR_UP, 0), uWake: new THREE.Vector2(1e3, 1e3), uWind: new THREE.Vector4(1, 0, 0, 1), uSigh: new THREE.Vector2(), uRain: new THREE.Vector4(1, 0, -1000, -1000) });
     renderer.autoClear = true; renderer.setClearColor(0, 0);
     try {
       for (const K of this.kinds) {

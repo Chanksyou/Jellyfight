@@ -266,7 +266,7 @@ void main() {
   vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight + uMoon * max(0.0, dot(n, uMoonDir)), j = uJ + vec3(0.0, 0.07, 0.0) - vNow; float dj = dot(j, j);
   L += uJellyColor * uJellyLight * 1.25 / (dj + uJellySoft.x) * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(dj + 1e-6), n)));
   L += uHot * vPart.w * (0.12 + 0.9 * max(0.0, 0.35 - n.y)) * smoothstep(-0.005, 0.05, vPart.y);      // the hot light out of the hole, on what hangs over it
-  gl_FragColor = vec4(mix(col * L, uHaze, hazeAt(far)), 1.0);
+  keeps = min(1.0, vPart.w * 1.6); gl_FragColor = vec4(mix(col * L, uHaze, hazeAt(far)), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
