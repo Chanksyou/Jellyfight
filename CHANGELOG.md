@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1392 fixes five Attack upgrades that did little or nothing. Hoarfrost now Chills enemies within 6 cm of the one you hit (it used to freeze Chilled bugs to the spot on bumpy ground). Gale's 20% loss starts after the 3rd enemy, so it no longer costs damage (a small gain: a Gust seldom meets a 4th). Grounded also makes your other hits do 50% more damage to Elites and the Boss, so it works when one stands alone. Cross-Pollination is offered only once a Mould gives your little jellies an Element. Fanned Flames can take a Burning enemy 1 stack past the usual limit.
+
 v1391 tunes four Rare Treasures from the balance bot's results: Ice Cube does 225% and 250% Attack damage at levels 2 and 3 (was 300% and 400%), with a puddle for 8 s and 10 s (was 10 s and 15 s); Jelly Mould's little jelly fires for 35%, 50% and 60% of the hit (was 50%, 65% and 80%) and lasts 9 s and 10 s at levels 2 and 3 (was 12 s and 16 s); TV Remote zaps for 250%, 325% and 400% (was 350%, 450% and 550%); Bandage pays every 10 kills (was 18).
 
 v1390 makes the plain bubble easy to see in the four lands of the new world: a fuller, cooler film with a soft glow round it, drawn 1.3x bigger as the jelly is there, so it no longer vanishes against leaves, sand and salt; golden, giant, trap and left-behind bubbles have the same. What it hits, how hard and how fast are unchanged, and so is the apartment's bubble.
