@@ -57,6 +57,16 @@ lwStory('spear-legs-stick', "Spear: its two front legs come down in two circles 
   return ok(stood.length === 1 && stood[0] === S.dmg && high > 0.2 && Math.abs(n / 60 - S.stuck) < 0.1 && moved < 1e-6 && took === 10 && !busy && !hits(b).length, say({ stood, high, stuck: n / 60, moved, took, busy, past: hits(b).length }));
 });
 
+lwStory('reaches-you-at-the-far-edge', "No safe spot: a jelly that stands still at the far edge of its ground, between two of its strings where no strip lights, is still hit within half a minute.", () => {
+  const out = {};
+  for (const i of [3, 5, 9]) {   // (the ground is level out to there on these sides)
+    const e = startLoom(null), B = e.brain, at = B.model.threads, a = (i + 0.5) * Math.PI / at.length + 0.3, x = Math.sin(a) * 0.97, z = Math.cos(a) * 0.97, log = record('damage_taken');
+    e.cool = 0; let n = 0; for (; n < 60 * 30 && !hits(log).length; n++) { putAt(e, x, z); step(1); }
+    out[i] = { off: Math.min(...at.map((_, k) => B.model.off(k, x, z))), hits: hits(log).length, after: n / 60 };
+  }
+  return ok(Object.values(out).every((o) => o.hits && o.off > SK().tune.width / 2), say(out));
+});
+
 lwStory('snap-bites-in-front', "Snap: close in front it drops and snaps snaps= times over a wedge before it, hitting each time; beside its back legs it never touches you.", () => {
   const S = SK().snap, e = startLoom('snap', { at: [0, 0.16] }), a = record('damage_taken');
   whole(e, () => keepAt(e, 0.14, e.brain.yaw));
