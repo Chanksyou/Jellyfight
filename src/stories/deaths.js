@@ -1,6 +1,7 @@
 // Stories: what "Again, Little Light" remembers of its dead (src/deaths.js), its own words at a run's turns (src/world-words.js) and the
 // pieces of its story (src/pieces.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { G, asPlayer, fresh, ok, step, story, stub } from './kit.js';
+import { CONTENT } from '../content.js';
 import { LOOK } from '../look.js';
 import { bus } from '../events.js';
 import { ELITE_SELF } from '../elites.js';
@@ -146,6 +147,20 @@ story('wild/pieces-are-earned-by-deeds', {
     M.querySelector(`.pc-slot[data-i="${PIECES.findIndex((p) => p.id === 'counted')}"]`).click(); const deed = text().includes('Reach the Morrow Sands.') && !text().includes('It counted');
     dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', cancelable: true })); if (went < 2) M.querySelector('[data-back]')?.click();
     return ok(!first && empty && !died && bog === 'crumbs' && three === 'ferry,lights,tired' && !again && six === 6 && fresh_ === 2 && reads && deed && went === 2, { first, empty, died, bog, three, again, six, fresh_, reads, deed, went });
+  }),
+});
+
+story('wild/every-elite-has-a-piece', {
+  about: 'Beating an Elite of the new world for the first time finds a piece of its own, each with its picture; and on the page every slot can be tapped, none over another.',
+  setup() {},
+  play: () => anew(async () => {
+    const { run } = G(), kinds = ['jungle', 'mire', 'shore', 'coast'].flatMap((l) => PIECES.filter((p) => p.at === l && /^Beat/.test(p.deed)).map((p) => p.deed)), wild = Object.keys(CONTENT.elites).filter((k) => CONTENT.elites[k].test), got = [];
+    for (const k of wild) { localStorage.setItem(FOUND_KEY, JSON.stringify({ elites: [k] })); const now = settlePieces(); got.push(now.filter((p) => p.deed === `Beat ${CONTENT.elites[k].name.replace('The', 'the')}.`).length === 1); }
+    const drawn = (await Promise.all(PIECES.map((p) => fetch(`assets/ui/pieces/${p.id}.svg`).then((r) => r.ok)))).every(Boolean);
+    showPieces(run.ui, () => {}); const at = [...run.ui.modal.querySelectorAll('.pc-slot')].map((b) => { const q = b.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2, q.width / 2]; });
+    run.ui.modal.querySelector('[data-back]').click();
+    const apart = at.every((p, i) => p[2] >= 21.9 && at.every((q, j) => j <= i || Math.hypot(p[0] - q[0], p[1] - q[1]) > p[2] + q[2]));
+    return ok(wild.length === 12 && got.every(Boolean) && drawn && apart && kinds.length === 15, { wild, got, drawn, apart, kinds: kinds.length });
   }),
 });
 

@@ -3,7 +3,6 @@
 // A run's new ones are said on its end screen (run.js endRun); the page is `showPieces`, from there and from the title's Trophies.
 // Which are found is kept with the deaths (deaths.js `pieces`). A new one is one entry here and its picture, assets/ui/pieces/<id>.svg.
 import { deaths, saveDeaths } from './deaths.js';
-import { feats } from './cosmetics.js';
 import { isFound } from './collection.js';
 import { WORLDS } from './stages.js';
 import { icon } from './icons.js';
@@ -11,13 +10,28 @@ import { esc } from './leaderboard.js';
 import { sfx } from './sfx.js';
 
 const homeOnce = () => { try { return +localStorage.getItem('jellyrun.homes') > 0; } catch { return false; } };   // (coast-homes.js: a win at sea)
-// in the order they lie round the ring; the last is its middle. `at`: the land, or the open sea
+const beat = (elite) => () => isFound('elites', elite);
+// an Elite's each, land by land: the outer ring
+const ELITES = [
+  { id: 'beat', at: 'jungle', name: 'A slower beat', deed: 'Beat the Veilcrane.', text: 'It stamps a slower beat, so that it cannot hear hers.', got: beat('veilcrane') },
+  { id: 'thief', at: 'jungle', name: 'The thief', deed: 'Beat the Lampback.', text: 'It has one word for you, and the word is thief. It is not wrong.', got: beat('lampback') },
+  { id: 'fault', at: 'jungle', name: 'The fault', deed: 'Beat the Loomwalker.', text: 'It mends the same thread every night. Every night the fault comes back, a little brighter.', got: beat('loomwalker') },
+  { id: 'still', at: 'mire', name: 'Held still', deed: 'Beat the Barrowback.', text: 'Something small once fell asleep on its back. It has held still ever since.', got: beat('barrowback') },
+  { id: 'lit', at: 'mire', name: 'Kept lit', deed: 'Beat the Wickmother.', text: 'She keeps every one of them burning. She can no longer tell which are hers.', got: beat('wickmother') },
+  { id: 'lamp', at: 'mire', name: 'The lamp', deed: 'Beat the Gloamwing.', text: 'It circled the great light until the great light went dim. Then it found you.', got: beat('gloamwing') },
+  { id: 'ferry', at: 'shore', name: 'The ferry', deed: 'Beat the Wrackhound.', text: 'It carries the fallen away before they can be called again. Nobody asked it to. Nobody has thanked it.', got: beat('wrackhound') },
+  { id: 'crack', at: 'shore', name: 'Every crack', deed: 'Beat the Saltwright.', text: 'It was asked to keep the cracks open. Then someone else asked it to shut them.', got: beat('saltwright') },
+  { id: 'shells', at: 'shore', name: 'Left for the small', deed: 'Beat the Shellwarden.', text: 'She used to leave them out for whoever was growing. Nothing on this shore has grown since.', got: beat('shellwarden') },
+  { id: 'dawn', at: 'coast', name: 'The swallowed dawn', deed: 'Beat the Nightmantle.', text: 'It was afraid of the morning. There has not been one since.', got: beat('nightmantle') },
+  { id: 'hurt', at: 'coast', name: 'Every hurt', deed: 'Beat the Holdfast.', text: 'It has kept every hurt it was ever given. It can show you each one.', got: beat('holdfast') },
+  { id: 'pearls', at: 'coast', name: 'Pearls', deed: 'Beat the Broodkeeper.', text: 'Every egg is alive. He will not let one hatch. He has seen what is out there.', got: beat('broodkeeper') },
+];
+// the outer ring, the inner one, and the last is their middle. `at`: the land, or the open sea
 export const PIECES = [
+  ...ELITES,
   { id: 'lights', at: 'jungle', name: 'Seven lights', deed: 'Beat the Tanglecrown.', text: 'It does not eat them. It holds them the way it held the tree.', got: () => isFound('bosses', 'tanglecrown') },
-  { id: 'thief', at: 'jungle', name: 'The thief', deed: 'Beat the Lampback 3 times.', text: 'It has one word for you, and the word is thief. It is not wrong.', got: () => feats().elite_lampback >= 3 },
   { id: 'crumbs', at: 'mire', name: 'Crumbs', deed: 'Reach the Acidic Bog.', text: 'Nothing has come down to her whole in a very long time. Only crumbs. Only you.', got: (d) => d.reached.some((id) => id !== 'jungle') || d.at.mire > 0 || isFound('bosses', 'underbell') || ['barrowback', 'wickmother', 'gloamwing'].some((e) => isFound('elites', e)) },
   { id: 'bell', at: 'mire', name: 'The same bell', deed: 'Beat the Underbell.', text: 'She turned over, and hung still, and for a moment you were home. The same bell. The same beat.', got: () => isFound('bosses', 'underbell') },
-  { id: 'ferry', at: 'shore', name: 'The ferry', deed: 'Beat the Wrackhound.', text: 'It carries the fallen away before they can be called again. Nobody asked it to. Nobody has thanked it.', got: () => isFound('elites', 'wrackhound') },
   { id: 'tired', at: 'shore', name: 'Tired', deed: 'Beat the Stillclaw.', text: 'The crab asked none of them. It only saw how tired they were.', got: () => isFound('bosses', 'stillclaw') },
   { id: 'counted', at: 'coast', name: 'Counted', deed: 'Reach the Morrow Sands.', text: 'It counted the others as they arrived. It called that keeping them safe.', got: (d) => d.reached.includes('coast') },
   { id: 'open', at: null, name: 'Open water', deed: 'Swim out to sea.', text: 'Nobody is counting, out here.', got: homeOnce },
@@ -36,9 +50,11 @@ const CSS = `
 .jf-modal .jf-pieces { width: min(760px, 94vw); }
 .pc-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--ui-space-4); align-items: center; }
 .pc-ring { position: relative; width: 100%; max-width: 400px; aspect-ratio: 1; max-height: min(58vh, 400px); margin: auto; }
-.pc-ring::before { content: ""; position: absolute; inset: 13%; border-radius: 50%; border: 1px solid var(--piece-line); }
-.pc-slot { position: absolute; left: calc(50% + var(--x) * 38%); top: calc(50% + var(--y) * 38%); width: 21%; min-width: 44px; aspect-ratio: 1; transform: translate(-50%, -50%); padding: 0; border-radius: 50%; border: 1px solid var(--piece-line); background: var(--piece-dark); color: var(--ui-ink-dim); font: italic 400 var(--ui-size-heading)/1 var(--worlds-serif); cursor: pointer; overflow: hidden; }
-.pc-slot.mid { width: 27%; }
+.pc-ring::before { content: ""; position: absolute; inset: 10%; border-radius: 50%; border: 1px solid var(--piece-line); }
+/* the inner ring */
+.pc-ring::after { content: ""; position: absolute; inset: 29.2%; border-radius: 50%; border: 1px solid var(--piece-line); }
+.pc-slot { z-index: 1; position: absolute; left: calc(50% + var(--x) * 40%); top: calc(50% + var(--y) * 40%); width: 18%; min-width: 44px; aspect-ratio: 1; transform: translate(-50%, -50%); padding: 0; border-radius: 50%; border: 1px solid var(--piece-line); background: var(--piece-dark); color: var(--ui-ink-dim); font: italic 400 var(--ui-size-body)/1 var(--worlds-serif); cursor: pointer; overflow: hidden; }
+.pc-slot.mid { width: 21%; }
 .pc-slot img { display: block; width: 100%; height: 100%; }
 .pc-slot.found { border-color: var(--piece-light); box-shadow: 0 0 14px color-mix(in srgb, var(--piece-light) 35%, transparent); }
 .pc-slot.new { animation: pcNew 2.4s var(--ui-ease-float) infinite alternate; }
@@ -57,15 +73,15 @@ body.calm .pc-slot.new { animation: none; }
 @media (prefers-reduced-motion: reduce) { .pc-slot.new { animation: none; } }
 `;
 const picture = (p) => `assets/ui/pieces/${p.id}.svg`;
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII'];
 
 // The page, over `ui`'s modal (ui.js): the ring, and beside it the piece picked. fresh: ids just found, the first of them open
 export function showPieces(ui, back, fresh = []) {
   fresh = [...new Set([...fresh, ...settlePieces().map((p) => p.id)])];
-  const have = new Set(deaths().pieces), M = ui.modal, ring = PIECES.length - 1;
+  const have = new Set(deaths().pieces), M = ui.modal, outer = ELITES.length, inner = PIECES.length - 1 - outer;
   const first = PIECES.findIndex((p) => fresh.includes(p.id)), start = first >= 0 ? first : Math.max(0, PIECES.findIndex((p) => have.has(p.id)));
-  const slot = (p, i) => { const a = (i / ring) * 2 * Math.PI - Math.PI / 2, mid = i === ring, on = have.has(p.id);
-    return `<button class="pc-slot${mid ? ' mid' : ''}${on ? ' found' : ''}${fresh.includes(p.id) ? ' new' : ''}" data-i="${i}" style="--x:${mid ? 0 : Math.cos(a).toFixed(3)};--y:${mid ? 0 : Math.sin(a).toFixed(3)}" aria-pressed="false" aria-label="${esc(on ? p.name : `Not found yet. ${p.deed}`)}">${on ? `<img src="${picture(p)}" alt="">` : ROMAN[i]}</button>`; };
+  const slot = (p, i) => { const mid = i === outer + inner, out = i < outer, a = (out ? i / outer : (i - outer) / inner) * 2 * Math.PI - Math.PI / 2, far = mid ? 0 : out ? 1 : 0.52, on = have.has(p.id);
+    return `<button class="pc-slot${mid ? ' mid' : ''}${on ? ' found' : ''}${fresh.includes(p.id) ? ' new' : ''}" data-i="${i}" style="--x:${(Math.cos(a) * far).toFixed(3)};--y:${(Math.sin(a) * far).toFixed(3)}" aria-pressed="false" aria-label="${esc(on ? p.name : `Not found yet. ${p.deed}`)}">${on ? `<img src="${picture(p)}" alt="">` : ROMAN[i]}</button>`; };
   ui._gen++;
   if (!document.getElementById('jf-pieces-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'jf-pieces-css', textContent: CSS }));
   M.innerHTML = `<section class="ui-panel jf-book jf-sheet jf-pieces" aria-label="Pieces">
