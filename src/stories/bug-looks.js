@@ -165,3 +165,21 @@ for (const land of ['jungle', 'mire', 'shore', 'coast']) story(land + '/elites-c
     return ok(all.length === 3 && all.every((v) => v && v[0] > 0.8 && v[0] > v[1] + 0.2) && most <= 1, { ...seen, most });
   },
 });
+
+for (const land of ['jungle', 'mire', 'shore', 'coast']) story(land + '/jelly-casts-its-own-outline', {
+  about: `On the ground in the ${land} the jelly's own shadow falls away from the land's light, like every bug's. In a jump it comes in under the jelly, where it will land, and never fades below --jelly-shadow-floor.`,
+  [land]: true, readback: true,
+  setup() { fresh({ elites: false, lash: false, bubbles: false }); },
+  play() {
+    const { APT, player, shadows: S } = G(), R = APT.renderer, L = APT.jungle.land, N = 96, half = 0.3, rt = new THREE.WebGLRenderTarget(N, N), px = new Uint8Array(N * N * 4), cam = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 9), clear = R.getClearColor(new THREE.Color()), alpha = R.getClearAlpha(), moon = APT.jungle.uniforms.uMoonDir.value, flat = Math.hypot(moon.x, moon.z), P = player.position;
+    tp(0, L.at(0, -1.1) + 0.01, -1.1, 0); step(20); const y0 = P.y; cam.up.set(0, 0, -1); cam.layers.enableAll();
+    const middle = (up) => {   // where the middle of its shadow is from the jelly (m): along the way the light falls, and across it; and its darkest
+      P.y = y0 + up; S.update(0); P.y = y0; cam.position.set(P.x, y0 + 4, P.z); cam.lookAt(P.x, y0, P.z); const scene = new THREE.Scene(), home = S.bugs.parent, was = R.getRenderTarget(); scene.add(S.bugs);
+      try { R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(scene, cam); R.readRenderTargetPixels(rt, 0, 0, N, N, px); } finally { R.setRenderTarget(was); R.setClearColor(clear, alpha); home.add(S.bugs); }
+      let sum = 0, x = 0, z = 0, dark = 0; for (let i = 0; i < N * N; i++) { const a = px[i * 4 + 3] / 255; sum += a; x += a * ((i % N + 0.5) / N * 2 - 1) * half; z -= a * ((Math.floor(i / N) + 0.5) / N * 2 - 1) * half; dark = Math.max(dark, a); }
+      x /= sum; z /= sum; return [-(x * moon.x + z * moon.z) / flat, (x * moon.z - z * moon.x) / flat, dark].map((v) => +v.toFixed(3));
+    };
+    const ground = middle(0), jump = middle(0.15); rt.dispose(); S.update(0);
+    return ok(ground[0] > 0.015 && Math.abs(ground[1]) < 0.015 && ground[2] > 0.4 && Math.hypot(jump[0], jump[1]) < ground[0] * 0.6 && jump[2] >= S.blobFloor * 0.8, { ground, jump });
+  },
+});

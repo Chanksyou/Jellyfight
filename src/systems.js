@@ -155,7 +155,7 @@ export class CameraSystem {
 // The far half stretches, the near half stays: the darkest part is always under the creature (the landing cue).
 const SHADOW_VERT = /* glsl */`
 attribute vec4 look;   // its cell's corner in the picture (xy), how dark (z), how soft (w)
-attribute vec3 caster;   // how high its caster is above the surface (x, m), 1 for the jelly's own (y; 2: a bug's cast shadow, shadow-casts.js), how much of its cell the circle covers (z: the shape's own reach; a cast one's: 1 on open hills)
+attribute vec3 caster;   // how high its caster is above the surface (x, m), 1 for the jelly's own (y; 2: a bug's cast shadow, shadow-casts.js; 2.5: the jelly's own, cast), how much of its cell the circle covers (z: the shape's own reach; a cast one's: 1 on open hills)
 uniform vec3 jellyPos, keyDir, sunDir;
 uniform float jellyReach, jellyPush, keyK, leanBase, leanPerM, stretchMax, shift, minDark, lightLo, lightHi, oneSided, softBetween, sunLine, sunK, sunCrisp, flicker, time;
 varying vec2 vUv;
@@ -175,7 +175,7 @@ void main() {
   #ifdef HILLS
   vCast = step(1.5, caster.y); vRim = 0.0;
   if (vCast > 0.5) {   // laid out already (ShadowCasts.lay): it only has to lie on the ground, bump by bump
-    vUv = look.xy + (position.xz * 0.5 + 0.5) * vec2(${(1 / DIRS).toFixed(6)}, 1.0 / castRows); vLook = vec3(look.z, look.w, 0.0); vJelly = 0.0;
+    vUv = look.xy + (position.xz * 0.5 + 0.5) * vec2(${(1 / DIRS).toFixed(6)}, 1.0 / castRows); vLook = vec3(look.z, look.w, 0.0); vJelly = 0.15 * step(2.25, caster.y);   // (light through a jelly keeps a little of its colour)
     vCell = look.xy; vSlip = vec4(instanceMatrix[1].xy, instanceMatrix[1].w + position.z * instanceMatrix[0].w, instanceMatrix[1].z);   // (kept in the matrix, where a flat thing leaves room)
     vec4 g = vec4((instanceMatrix * vec4(position, 1.0)).xyz, 1.0); if (caster.z > 0.5) g.y = hill(g.xz) + 0.002;
     vec4 mvPosition = viewMatrix * g; mvPosition.xyz *= 0.995; gl_Position = projectionMatrix * mvPosition;
@@ -298,7 +298,7 @@ export class ShadowSystem {
     this.blobFloor = LOOK.num('jelly-shadow-floor', 0.22);   // the faintest it gets, high in a jump: it stays the landing cue
     this.jelly = { visible: false, opacity: 0, scale: 0 };   // what the jelly's shadow is this frame (stories read it)
     const MAX = 160;
-    this.casts = moon && hills.map && LOOK.num('shadow-cast', 1) ? new ShadowCasts(moon, 8) : null;   // the new world's bugs throw their own outline along the land's light
+    this.casts = moon && hills.map && LOOK.num('shadow-cast', 1) ? new ShadowCasts(moon, 9) : null;   // the new world's bugs throw their own outline along the land's light
     const geo = (this.casts ? new THREE.PlaneGeometry(2, 2, 5, 5) : new THREE.CircleGeometry(1, 8)).rotateX(-Math.PI / 2);   // round, sized to the shape's reach: no clear corners drawn
     this.look = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('look', this.look);
@@ -351,7 +351,7 @@ export class ShadowSystem {
     this.under = new WeakMap();                                // enemy -> { y: the surface below it, x, z, at: the frame it was found, has }
     this.frame = 0;
     this.castCursor = 0;
-    this._m = new THREE.Matrix4();
+    this._m = new THREE.Matrix4(); this.own = { r: 1, mesh: { scale: { x: 1 } }, baseScale: 1, up: null }; this.ownDark = LOOK.num('shadow-cast-jelly', 1.9);   // the jelly, as throw() reads a bug
     this._s = new THREE.Vector3(); this._to = {};
     this.dirty = { m: false, c: false, l: false };
     scene.add(this.bugs);
@@ -369,6 +369,11 @@ export class ShadowSystem {
   buildShapes(renderer, { looks, models, proxies }) {
     const S = this.shapes; this.renderer = renderer;
     if (this.elites) for (const o of proxies) if (o?.brain?.model?.holder) this.elites.warm(renderer, o.brain.model);
+    const A = this.casts && this.player.avatar?.root;
+    if (A) {   // the jelly's, as it hangs at rest
+      const home = A.parent, at = A.position.clone(), turn = A.quaternion.clone(); A.position.set(0, 0, 0); A.quaternion.identity(); const g = new THREE.Group().add(A);
+      this.casts.draw(renderer, 'jelly', g, this.cfg.radius * this.state.look.size); home?.add(A); A.position.copy(at); A.quaternion.copy(turn);
+    }
     for (const { name, r } of models) {
       if (S.has(`bug:${name}`) || !looks[name]) continue;
       const { body, face, anim, shadowPose, shadowLinks } = looks[name]();
@@ -404,7 +409,9 @@ export class ShadowSystem {
       const h = Math.max(0, P.y - hit.point.y);
       J.scale = this.state.look.size * (1 + h * 4);
       J.opacity = Math.max(this.blobFloor, this.blobOpacity / (1 + h * 20));
-      n = this.place(0, this.jellyCell, P.x, hit.point.y + 0.0008, P.z, this.player.facing, this.jellyHalf * J.scale, J.opacity, h, 1);
+      const cast = this.casts?.get('jelly');
+      if (cast) { this.own.r = this.cfg.radius * this.state.look.size; n = this.throw(0, cast, this.own, P.x, hit.point.y, P.z, this.player.facing, h, J.opacity * this.ownDark, true); }
+      else n = this.place(0, this.jellyCell, P.x, hit.point.y + 0.0008, P.z, this.player.facing, this.jellyHalf * J.scale, J.opacity, h, 1);
     }
     this.bugShadows(n);
   }
@@ -415,15 +422,16 @@ export class ShadowSystem {
     return this.write(i, e, h, jelly, cr, cell.u, cell.v, dark, sf);
   }
   // instance i: the outline a bug throws along the land's light (shadow-casts.js), a little away from the jelly's own light too, and on the slope it stands on
-  throw(i, cell, e, x, floor, z, yaw, h, dark) {
+  // (jelly: its own, which stays right under it in a jump, where it will land)
+  throw(i, cell, e, x, floor, z, yaw, h, dark, jelly = false) {
     const T = this.casts, u = this.u, J = u.jellyPos.value, S = this._s, to = this._to, jx = x - J.x, jz = z - J.z, near = Math.hypot(jx, floor - J.y, jz), push = u.jellyPush.value * Math.max(0, 1 - near / u.jellyReach.value) / Math.max(1e-4, Math.hypot(jx, jz));
     let lx = 0, lz = 0;
     if (e.up) { S.set(0, 0, 1).applyQuaternion(e.root.quaternion); yaw = Math.atan2(S.x, S.z); if (!h && e.up.y > 0.3) { lx = -e.up.x / e.up.y; lz = -e.up.z / e.up.y; } }
-    const tx = T.x * T.long + jx * push, tz = T.z * T.long + jz * push, grown = e.r * Math.min(1, e.mesh.scale.x / (e.baseScale || 1)) * (1 + h * this.airWiden), out = Math.min(h, T.away);
+    const low = jelly ? 1 / (1 + h * 30) : 1, tx = T.x * T.long * low + jx * push, tz = T.z * T.long * low + jz * push, grown = e.r * Math.min(1, e.mesh.scale.x / (e.baseScale || 1)) * (1 + h * (jelly ? 4 : this.airWiden)), out = jelly ? 0 : Math.min(h, T.away);
     T.lay(cell, yaw, grown, tx, tz, to);
     const m = this._m.elements; m[0] = to.ax; m[1] = to.ax * lx + to.az * lz; m[2] = to.az; m[8] = to.bx; m[9] = to.bx * lx + to.bz * lz; m[10] = to.bz; m[3] = to.half; m[4] = to.eu; m[5] = to.ev; m[6] = to.tall; m[7] = to.mid; m[11] = 0; m[15] = 1;
     m[12] = x + to.x + tx * out; m[13] = floor + 0.0015 + to.x * lx + to.z * lz; m[14] = z + to.z + tz * out;
-    return this.write(i, m, h, 2, this.ground && Math.abs(this.ground(x, z) - floor) < 0.05 ? 1 : 0, to.u, to.v, dark, Math.min(1, h * this.softPerM));
+    return this.write(i, m, h, jelly ? 2.5 : 2, this.ground && Math.abs(this.ground(x, z) - floor) < 0.05 ? 1 : 0, to.u, to.v, dark, Math.min(1, h * this.softPerM));
   }
   write(i, e, h, jelly, cr, u, v, dark, sf) {
     const L = this.look.array, C = this.cast.array, M = this.bugs.instanceMatrix.array, d = this.dirty, c0 = i * 3, l0 = i * 4;
