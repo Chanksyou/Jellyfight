@@ -384,6 +384,7 @@ its hips follow its chest, `hip`;
 walking, its back moves from where its feet are, in `draw`;
 `pick` chooses by where you are, every third runs till it slips;
 `lanes` are its runs, each shown, then run by a reflection, then by the body, only where there is water to show it (`wet`);
+`lead` runs it in the gap of the row that is going by it, and springs it across to the next one's;
 `alone` is what it does with its dead before it sees you;
 `src/elites.js` only decides when it may attack, through `e.brain`),
 `src/wrackhound-life.js` (healed, it wanders to a new spot between acts, never one of its last two;
@@ -393,6 +394,7 @@ a new thing for it to do is one entry in `ACTS`),
 its own reflection and up to three loose ones, `ghosts`;
 the rows of hounds, `pack`, one draw;
 a new channel is one entry in `REST`;
+one hard throw of its coat is `whip` (how hard) and `wave` (how far down it that has got), read by `at_` in `solve`, by its mane (`fling`) and by its `shake`;
 its ears and tail are loose, `flop`;
 its lip lifts off its teeth by `snarl`;
 how fine each part is drawn is asked as it is drawn, by how far the eye is: `skinCut`, `coatCut`, look.css `--wrackhound-close`, `--wrackhound-glass-gone`),

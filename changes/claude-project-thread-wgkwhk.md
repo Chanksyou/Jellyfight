@@ -1,0 +1,3 @@
+Short: The Wrackhound shakes nose to tail, and runs with its own pack.
+
+The Wrackhound's shake now runs through its whole body: its head whips over, and the throw goes down its neck, through its mane, which flies right out, along its back and out at the tip of its tail, once for each ring of water it throws. The water flies off its coat as thin drops instead of white cubes. When it calls its pack it leads it: it runs in the gap of each row and springs across to the next, so the row parts round it and it shows you the way through. The pack is smaller, and only the hounds near you come up out of the floor, so you can see it. Its hounds hit as high as they stand, no higher. Where and when everything hits is unchanged.

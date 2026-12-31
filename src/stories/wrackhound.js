@@ -146,7 +146,18 @@ whStory('no-way-round-its-pack', "Its rows reach right across its level ground a
     }
     e.cool = 1e9; B.cancel(); e.clearTele(); e.state = 'idle';
   }
-  return ok(seen > 200 && bare.length < seen * 0.003 && S.height > 0.5, say({ seen, bare: bare.length, at: bare.slice(0, 5) }));
+  return ok(seen > 200 && bare.length < seen * 0.003 && S.height > 0.35, say({ seen, bare: bare.length, at: bare.slice(0, 5) }));
+});
+
+whStory('its-pack-hits-as-high-as-it-stands', "Its rows hit as high as their hounds are drawn, and no higher: held just over their heads, a jelly is let by.", () => {
+  const S = SK().abreast, e = startHound('abreast', { at: [0, 0.42] }), B = e.brain, { mesh, M } = B.model.pack, { position: p, aBone: b, aWeight: w } = mesh.geometry.attributes, U = M.uBones.value; let tall = 0, low = 9;
+  for (let n = 0; n < 40; n++) {
+    step(n ? 2 : 400, () => (n ? false : B.rows?.[0].nose > -0.6)); let top = 0;
+    for (let i = 0; i < p.count; i += 3) { let y = 0; for (let k = 0; k < 4; k++) { const r = U[b.getComponent(i, k) * 3 + 1]; y += w.getComponent(i, k) * (r.x * p.getX(i) + r.y * p.getY(i) + r.z * p.getZ(i) + r.w); } top = max(top, (y - M.uFrom.value.y) * M.uBig.value.y); }
+    tall = max(tall, top); low = min(low, top);
+  }
+  const over = rowsAt([0, 0.42], { up: S.height + 0.02 });
+  return ok(tall > 0.3 && abs(tall - S.height) < 0.04 && !over.hits, say({ tall, low, height: S.height, over: over.hits }));
 });
 
 whStory('its-pack-goes-when-it-stops', 'Leave its ground, beat it, or start a new run in the middle of its rows: the hounds, their Warnings and the white gap all go at once.', () => {
@@ -168,6 +179,31 @@ whStory('shake-lands-outside-first', 'The salt it shakes off lands far out first
   }
   const e = startHound('shake', { angry: true }); let rings = 0, B = e.brain; whole(e, () => { if (B.move === 'shake') rings = max(rings, B.when.lands.length); });
   return ok(out.far.length === 1 && out.far[0] < S.windup + 0.1 && out.close.length === 1 && out.close[0] > S.windup + S.every - 0.05 && !out.step.length && rings === S.angryWaves, say({ ...out, rings }));
+});
+
+whStory('its-shake-runs-nose-to-tail', "For each ring it throws its coat once: the throw goes through its head first, then its shoulders, its hips and its tail; its mane stands right out as it passes; and the water leaves its own back, not the air over it.", () => {
+  const S = SK().shake, e = startHound('shake'), B = e.brain, M = B.model, { at } = M, parts = { head: at.head, chest: at.chest, hips: at.pelvis, tail: at.tail0 + 2 }, sum = [], from = []; let mane = 0, rest = null;
+  whole(e, () => {
+    if (B.move !== 'shake') return; rest ??= M.uniforms.uMane.value; mane = max(mane, M.uniforms.uMane.value);
+    const i = B.when.lands.findIndex((t) => B.t < t); if (i < 0) return; const w = sum[i] ||= Object.fromEntries(Object.keys(parts).map((k) => [k, { n: 0, t: 0 }]));
+    for (const k in parts) { const v = abs(M.J[parts[k]].R[3]) ** 2, u = B.t - B.when.lands[i]; if (u > -0.42) { w[k].n += v; w[k].t += v * u; } }
+    for (const f of B.flying) if (f.t >= 0 && f.t < 1 / 60) from.push(abs(f.from));
+  });
+  const when = sum.map((w) => Object.values(w).map(({ n, t }) => t / n));
+  return ok(when.length === S.waves && when.every((w) => w[0] < w[1] && w[1] < w[2] && w[2] < w[3] && w[3] - w[0] > 0.08) && mane > 1.3 && from.length > 40 && max(...from) < 0.16, say({ when, mane, rest, drops: from.length, off: max(...from) }));
+});
+
+whStory('it-leads-its-pack', "It runs with its own rows: as each one goes by it, it is in that row's gap, so the way through is where it is; between two rows it springs across on its feet. It stays on its ground, and never comes at you there. Only the lanes near you have their hounds up.", () => {
+  const S = SK().abreast, out = {};
+  for (const angry of [false, true]) {
+    const r = out[angry ? 'angry' : 'calm'] = { off: 0, close: 9, bare: 0, fast: 0, most: 0, rows: 0, went: 0 }, e = startHound('abreast', { at: [0, 0.42], angry }), B = e.brain; let x = null, z = null;
+    whole(e, () => {
+      if (B.move !== 'abreast' || !B.rows || B.t < B.when.go) return; const T = B.track, dx = B.x - T.x, dz = B.z - T.z, o = dx * T.dz - dz * T.dx, along = dx * T.dx + dz * T.dz;
+      for (const w of B.rows) if (B.t >= w.go && w.nose > along && w.nose - S.depth < along) { r.off = max(r.off, abs(o - T.lanes[w.gap].o)); r.rows++; }
+      if (x !== null) { const d = hypot(B.x - x, B.z - z); r.fast = max(r.fast, d * 60); r.went += d; } ({ x, z } = B); r.close = min(r.close, hypot(dx, dz)); if (!B.firm(B.x, B.z, 0.1)) r.bare++; r.most = max(r.most, pack(B));
+    });
+  }
+  return ok(Object.values(out).every((r) => r.rows > 60 && r.off < S.lane / 2 && r.close > 0.3 && !r.bare && r.fast < 1.2 && r.went > 0.6 && r.most > 5 && r.most < 14), say(out));
 });
 
 whStory('never-leaves-its-ground', "Its high ground ends in steps. Whichever way it runs, calm or angry, wherever you stand, all of its body keeps ground under it.", () => {

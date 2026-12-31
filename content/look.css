@@ -1258,7 +1258,7 @@
   /* the Wrackhound's body (wrackhound-model.js): its eyes, the beads of salt on its mane; its outline in the shore's mark (--shore-mark-look); how much brighter its browns are once well; the dark under it; how deep a loose reflection hangs under its lane (1 = a true mirror) */
   --wrackhound-eye: #ffa21c;     --wrackhound-bead: #dfe9f4;
   --wrackhound-rim: 1.2;         --wrackhound-well: 1.35;       --wrackhound-shade: 0.55;   --wrackhound-ghost-deep: 0.8;
-  --wrackhound-pack-size: 0.92 1.15 0.92;  --wrackhound-pack-glow: 0.1 1.25 0.32;   /* the rows of its reflection, up out of the floor: how much larger than life (across, tall, long); how bright inside and at their edges, and how solid inside (0 to 1) */
+  --wrackhound-pack-size: 0.76 0.88 0.76;  --wrackhound-pack-glow: 0.1 1.25 0.32;   /* the rows of its reflection, up out of the floor: how much larger than life (across, tall, long); how bright inside and at their edges, and how solid inside (0 to 1) */
   --wrackhound-flash: 0.14;      --wrackhound-splash: #dfe9f4 #8fa6c0 #c8d4e2;   --wrackhound-wood: #7d7264;   --wrackhound-thaw: 45;   /* how white it goes when hit; the salt water it throws up; its driftwood; s the salt round its dead takes to thin once it is well */
   /* the Wickmother (wickmother-model.js): her skin, its mottling, belly and the big pale marks she is known by; mouth, gills, eyes; the jelly of her eggs; the tips of her flames, and her flames once she is well */
   --wickmother-skin: #262d38;    --wickmother-mottle: #566678;  --wickmother-belly: #857a72;  --wickmother-mark: #f0c96a;
