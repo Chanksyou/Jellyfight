@@ -161,9 +161,9 @@ const spine = (B) => { const M = B.model; return [6, 10].map((i) => M.F[i].p.y);
 
 swStory('moves-with-its-whole-body', "Its body moves as one: a blow of its fists sends a hump down its back that is at its tail after its middle; its back swings aside with its steps; a hit throws its head back; and none of it is a jolt where one move takes over from another. On Reduce effects its steps and hits don't rock it.", () => {
   const out = {};
-  // the hump: from when its fists land, how high its middle and its tail come, and when
-  let e = startSalty('lift', { at: [0, 0.55] }), B = e.brain; const S = SK().lift, high = [[0, 0], [0, 0]]; step(300, () => B.move === 'lift' && B.t >= S.windup);
-  for (let i = 1; i < 28; i++) { step(1); spine(B).forEach((y, k) => { if (y > high[k][0]) high[k] = [y, i / 60]; }); } out.hump = high;
+  // the hump: from when its fists land and its back is pressed down, when its middle and then its tail come up again by a centimetre (before its next wind-up throws the tail up)
+  let e = startSalty('lift', { at: [0, 0.55] }), B = e.brain; const S = SK().lift, high = [[9, 0], [9, 0]]; step(300, () => B.move === 'lift' && B.t >= S.windup);
+  for (let i = 1; i < 20; i++) { step(1); spine(B).forEach((y, k) => { if (high[k][1]) return; if (y < high[k][0]) high[k][0] = y; else if (y > high[k][0] + 0.01) high[k][1] = i / 60; }); } out.hump = high;
   // round it: its back swings from one side to the other, and it is never put anywhere: the most it speeds up in a frame, between two moves and in them
   const jolt = (at, was) => { let most = 0; at.forEach((p, i) => { const w = was[i]; if (w.n > 1) most = Math.max(most, Math.hypot(p.x - 2 * w.x + w.a, p.y - 2 * w.y + w.b, p.z - 2 * w.z + w.c) * 60); w.a = w.x; w.b = w.y; w.c = w.z; w.x = p.x; w.y = p.y; w.z = p.z; w.n++; }); return most; };
   const fresh0 = () => [0, 1].map(() => ({ n: 0 }));
@@ -172,7 +172,29 @@ swStory('moves-with-its-whole-body', "Its body moves as one: a blow of its fists
   out.over = 0; for (const name of ['answer', 'lift', 'twice']) { const f = startSalty(name, { at: [0, 0.45] }), b = f.brain; let m = b.move, n = 9; was = fresh0(); whole(f, () => { const j = jolt([b.model.headAt], was); if (b.move !== m) { m = b.move; n = 0; } if (n++ < 3) out.over = Math.max(out.over, j); }); }
   // hit: how far its front is thrown up, without and with Reduce effects
   const calm = juice.calm; out.hit = [false, true].map((quiet) => { juice.calm = quiet; const f = startSalty(null, { at: [0, 0.36] }), M = f.brain.model; step(60); const y0 = M.pose.rear; let most = 0; f.damage(5); step(20, () => { most = Math.max(most, Math.abs(M.pose.rear - y0)); return false; }); return most; }); juice.calm = calm;
-  return ok(high[1][1] > high[0][1] + 0.05 && left < -0.12 && right > 0.12 && out.walk < 0.6 && out.over < 0.55 && out.hit[0] > 0.12 && out.hit[1] < 0.05, say(out));
+  return ok(high[0][1] > 0 && high[1][1] > high[0][1] + 0.03 && left < -0.12 && right > 0.12 && out.walk < 0.6 && out.over < 0.55 && out.hit[0] > 0.12 && out.hit[1] < 0.05, say(out));
+});
+
+swStory('its-whole-body-is-behind-a-blow', "A blow comes from its tail: the tail goes up over its back with its arms, stamps down behind it just before its fists land, its rings bunch up from its tail to its shoulders, and its feet skid back in the salt. In all three attacks, at 24 and at 60 frames a second.", () => {
+  const out = {}, bad = [];
+  for (const [name, at] of [['answer', 0.4], ['lift', 0.8], ['twice', 0.6]]) for (const fps of [60, 24]) {
+    const e = startSalty(name, { at: [0, at] }), B = e.brain, M = B.model, S = SK()[name], tail = () => spine(B)[1], y0 = tail(); let h = 0, up = 0, down = 9, skid = 0, first = null, last = null, was = null;
+    whole(e, () => {
+      if (B.move !== name) return; h ||= name === 'answer' ? B.marks.find((m) => m.crack).h : name === 'lift' ? B.marks[0].h : B.when.h; const t = B.t - h;
+      if (t > -0.6 && t < -0.12) up = Math.max(up, tail() - y0); if (t > -0.12 && t < 0) down = Math.min(down, tail() - y0);
+      if (t > -0.6 && M.pose.surge > 0.3) { first ??= [t, M.pose.gather]; if (t < 0.12) last = [t, M.pose.gather]; }
+      const z = M.feet.map((f) => f.x * Math.sin(B.yaw) + f.z * Math.cos(B.yaw)); if (t < 0) was = z; else if (was && t < 0.2) skid = Math.max(skid, ...z.map((q, i) => was[i] - q));
+    }, fps);
+    const k = `${name} ${fps}`; out[k] = { up, down, first, last, skid };
+    if (!(up > 0.05 && down < up * 0.4 && first && first[0] < 0 && first[1] < 0.5 && last[1] > 0.95 && skid > 0.02)) bad.push(k);
+  }
+  return ok(!bad.length, say({ bad, ...out }));
+});
+
+swStory('its-cracks-light-from-its-fists', "As its ground is about to answer, the light runs out through the cracks from under its fists, not from under its belly, and the Warning on the floor fills round the same spot.", () => {
+  const e = startSalty('answer', { at: [0, 0.4] }), B = e.brain, out = [], seams = B.plates.seams, home = B.home; let from = null; B.plates.seams = function (x, z, ...more) { if (x !== undefined && B.marks.some((m) => m.w)) from = [x - home.x, z - home.z]; return seams.call(this, x, z, ...more); };
+  try { whole(e, () => { const m = B.marks.find((q) => q.w); if (!m || !from) return; const f = [m.w[0].position.x - home.x, m.w[0].position.z - home.z], a = (p) => (p[0] - B.x) * Math.sin(B.yaw) + (p[1] - B.z) * Math.cos(B.yaw); out.push([a(from), a(f)]); }); } finally { delete B.plates.seams; }
+  return ok(out.length > 60 && out.every(([a, b]) => a > 0.1 && a < 0.3 && Math.abs(a - b) < 0.02), say({ n: out.length, first: out[0], last: out.at(-1) }));
 });
 
 swStory('a-hit-after-a-restart-only-rocks-it', 'Hit late in one run and then early in the next, it is rocked the same small way: nothing it remembers from the last run throws it about.', () => {

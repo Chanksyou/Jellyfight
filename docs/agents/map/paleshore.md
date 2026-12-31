@@ -437,6 +437,8 @@ A circle or lane must be left at a new jelly's own pace once it locks (`shore/sa
 Its cracks (`answer`) come far enough apart that any jump over one is down again in time for the next (`shore/saltwright-every-jump-lands-in-time`;
 `jumps` and `spare` in kit.js measure it for any attack you hop).
 It never jolts between two moves (`shore/saltwright-moves-with-its-whole-body`).
+What its back does behind every blow is `heave` in `src/saltwright.js` (its tail up, stamped down `STAMP` s ahead, its rings bunching from tail to shoulders) with `stamp` and `skid`; a new blow calls all three (`shore/saltwright-its-whole-body-is-behind-a-blow`).
+The floor Warning of its `answer` is kept faint (`--saltwright-ground-*`) because the light in the cracks is the attack: it runs out from under its fists (`shore/saltwright-its-cracks-light-from-its-fists`).
 Stories: `src/stories/saltwright.js` (`shore/saltwright-*`)
 
 ## The Shellwarden, the Paleshore's octopus Elite
