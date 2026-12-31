@@ -148,6 +148,7 @@ export class Bubbles {
       sparkAt: LOOK.num('bubble-weeby-spark-at', 0.4), sparkGap: LOOK.num('bubble-weeby-spark-gap', 0.06), popAt: LOOK.num('bubble-weeby-pop-at', 0.14) };
     this._wb = new THREE.Vector3();
     this.halo = LOOK.num('bubble-halo', 1.6);          // the soft glow round it, in drawn radii
+    this.haloLight = LOOK.num('bubble-halo-light', 0.25);   // how bright that glow is
     // how it leaves the bell, rings in flight and tears open when it pops (looks only: b.r and the hit never move)
     this.launch = { time: LOOK.num('bubble-launch-time', 0.12), over: LOOK.num('bubble-launch-overshoot', 1.15), settle: LOOK.num('bubble-launch-settle', 0.12) };
     this.spring = { stretch: LOOK.num('bubble-spring-stretch', 0.12), w: LOOK.num('bubble-spring-rate', 25), zeta: LOOK.num('bubble-spring-damp', 0.35), turn: LOOK.num('bubble-spring-turn', 0.5), turnMin: LOOK.num('bubble-spring-turn-min', 0.04) };
@@ -824,7 +825,7 @@ export class Bubbles {
         if (b.wake) this.wakeCue(b, R);
         else if (b.ringShot) { this.fx.glow.hold(b.m.position, this.ringCol, R * this.halo * this.upLook.ringGlow, 0.4); this.ringTrail(b, R, dt); }
         else if (M.travelBoost && !b.golden && !this.buffTint) this.weebyGlow(b, R, M.travelBoost, dt);
-        else this.fx.glow.hold(b.m.position, b.golden ? GOLD : this.buffTint || this.friendly, R * this.halo * (this.buffTint ? 1.25 : 1), b.golden ? 0.45 : 0.25);   // buffTint: a live buff's colour (buff-looks.js)
+        else this.fx.glow.hold(b.m.position, b.golden ? GOLD : this.buffTint || this.friendly, R * this.halo * (this.buffTint ? 1.25 : 1), b.golden ? Math.max(0.45, this.haloLight) : this.haloLight);   // buffTint: a live buff's colour (buff-looks.js)
         if (b.seeking && !b.wake) this.homingTrail(b, dt);   // only while it is steering (a hanging Wake Bubble never flies)
         if (juice.calm) b.m.scale.setScalar(R);   // Reduce effects: it just appears at its size
         else this.shape(b, R, dt);
@@ -892,7 +893,7 @@ export class Bubbles {
   // and once well charged it sheds a sparkle behind it now and then
   weebyGlow(b, R, T, dt) {
     const W = this.weeby, k = Math.min(1, T.step * ((b.returning ? b.outTravel : b.travel) || 0) / T.per / W.full);
-    this.fx.glow.hold(b.m.position, W.mix.copy(this.friendly).lerp(W.col, k), R * this.halo * (1 + W.grow * k), 0.25 + 0.4 * k);   // (hold copies the colour)
+    this.fx.glow.hold(b.m.position, W.mix.copy(this.friendly).lerp(W.col, k), R * this.halo * (1 + W.grow * k), this.haloLight + 0.4 * k);   // (hold copies the colour)
     if (k * W.full >= W.sparkAt && !this.fx.low() && !juice.calm && (b.weebyT = (b.weebyT ?? 0) - dt) <= 0) {
       b.weebyT = W.sparkGap;
       this.fx.glow.emit(this._wb.copy(b.m.position).addScaledVector(b.vel, -0.02), W.col, R * 0.5, 0, 0.18, 0.8);
