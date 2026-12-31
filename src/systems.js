@@ -18,6 +18,7 @@ import { DIRS, ShadowCasts } from './shadow-casts.js';
 import { GRID_GLSL, BAKED_LIGHT } from './baked-light.js';
 import { BAKED_AO } from './baked-ao.js';
 import { corruption, hills } from './vfx.js';
+import { EliteCasts } from './elite-casts.js';
 
 const IDLE = { speed: 0, walkSpeed: 1, vy: 0 };
 
@@ -329,6 +330,7 @@ export class ShadowSystem {
     this.bugs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.bugs.count = 0;
     this.bugs.frustumCulled = false;   // its instances are everywhere; it is one draw either way
+    this.elites = this.casts && LOOK.num('shadow-elite', 1) ? new EliteCasts(scene, this.casts, hills, this.u.bugTint) : null;
     this.bugs.renderOrder = -1;        // before transparent world meshes (wings, bubbles, glass) so floor shadows never paint on top of them
     this.linkStep = Math.max(1, Math.round(LOOK.num('shadow-link-step', 2)));   // a chain (a millipede): a spot under every this many links
     this.linkSize = LOOK.num('shadow-link-size', 0.75);        // each spot's radius, in the bug's own radius
@@ -365,7 +367,8 @@ export class ShadowSystem {
   // At load (main.js warmUp): draw every bug model the game has (enemies.looks, by model name) and each Elite and
   // boss given (their own models) from above into the shapes picture. Nothing is drawn after this.
   buildShapes(renderer, { looks, models, proxies }) {
-    const S = this.shapes;
+    const S = this.shapes; this.renderer = renderer;
+    if (this.elites) for (const o of proxies) if (o?.brain?.model?.holder) this.elites.warm(renderer, o.brain.model);
     for (const { name, r } of models) {
       if (S.has(`bug:${name}`) || !looks[name]) continue;
       const { body, face, anim, shadowPose, shadowLinks } = looks[name]();
@@ -453,7 +456,7 @@ export class ShadowSystem {
   bugShadows(n) {
     const list = this.enemies?.list || [], inst = this.bugs, max = inst.instanceMatrix.count, P = this.player.position, S = this.shapes;
     const st = this._cast || (this._cast = { left: 0 }); st.left = this.looks;   // (kept: it counts this frame's casts)
-    this.frame++;
+    this.frame++; this.elites?.begin();
     const len = list.length, start = len ? this.castCursor++ % len : 0;
     for (let idx = 0; idx < len; idx++) {
       const e = list[(start + idx) % len];
@@ -492,10 +495,13 @@ export class ShadowSystem {
         }
         continue;
       }
+      const m = this.elites && o?.brain?.model;
+      if (m?.holder && this.elites.add(m, x, Math.max(y, floor + 0.1), z, floor, this.ground && Math.abs(this.ground(x, z) - floor) < 0.25, this.elites.dark)) continue;
       const thrown = !o && this.casts?.get(e.shadowKey);
       if (thrown) { n = this.throw(n, thrown, e, x, floor, z, yaw, h, Math.max(dark * this.airFloor, dark / (1 + h * this.airFade))); continue; }
       n = this.place(n, cell, x, floor + 0.0015, z, yaw, half * (1 + h * this.airWiden), Math.max(dark * this.airFloor, dark / (1 + h * this.airFade)), h, 0, o ? e.r * this.eliteReach * (1 + h * this.airWiden) : Infinity, e.up && !h ? e.root.quaternion : null);
     }
+    this.elites?.end(this.renderer);
     inst.count = n;
     inst.visible = n > 0;
     if (n) {
