@@ -3,7 +3,7 @@
 import { G, asNewPlayer, asPlayer, dismissStop, fresh, hintShown, near, ok, phone, step, story, stub, toWorld } from './kit.js';
 import { bus } from '../events.js';
 import { FirstRun, STOPS, isNewPlayer } from '../first-run.js';
-import { SAVE_KEY, WILD_KEY, forgetRun, keepRun, keepWild, keptRun, keptWild, nav, peekAction } from '../stages.js';
+import { SAVE_KEY, WILD_KEY, carried, forgetRun, goToWorld, keepRun, keepWild, keptRun, keptWild, nav, peekAction } from '../stages.js';
 import { juice } from '../juice.js';
 import { FEATS_KEY, LIGHT, PEARLS_KEY, bank, buy, lifetime, needText, opened, unlocked, unlockedAwards } from '../cosmetics.js';
 import { FOUND_KEY, isFound } from '../collection.js';
@@ -168,6 +168,20 @@ story('wild/the-jungle-leads-on-to-the-bog', {
     localStorage.removeItem(WILD_KEY); run.devRun(); run.actComplete(next); button(run, /On to the Acidic Bog/).click();
     const tools = !run.wildRun && /^\?mire=/.test(went.pop()) && !keptWild();
     return ok(real && /The Living Jungle is behind you/.test(says) && /Next: the Acidic Bog/.test(says) && !/[Aa]ct 2| AM\b/.test(says) && same && keeps && tools, { real, says: says.slice(0, 80), to, same, keeps, tools });
+  }),
+});
+
+story('wild/a-beaten-act-never-replaces-the-next', {
+  about: 'The jungle\'s Boss beaten: the bog is kept as soon as its screen is up. That tab reloaded comes back to the same screen, and closing it there leaves the bog kept, on the same land.',
+  jungle: true,
+  setup() { fresh(); },
+  play: () => wildRun(async (run) => {
+    goToWorld('jungle', null, { carry: { ...run.carryOver(), score: 0, act1: true } }); run.carry = carried();   // (a tab gone on with: it has a copy of its own)
+    run.bossWon = true; run.bossTime = 40; run.actComplete(run.nextAct); const k = keptWild(), bog = k?.world === 'mire';
+    run.ui.close(); run.carry = carried(); run.resumed = false; run.start(); run.keepProgress();   // (reloaded, and closed before it has played a frame)
+    const held = keptWild()?.world === 'mire' && keptWild().seed === k.seed;
+    step(4); const again = /The Living Jungle is behind you/.test(run.ui.modal.innerText) && keptWild()?.world === 'mire' && keptWild().seed === k.seed;
+    return ok(bog && held && again, { bog, held, again, now: keptWild()?.world, says: run.ui.modal.innerText.slice(0, 80) });
   }),
 });
 

@@ -718,7 +718,7 @@ export class Run {
       if (c.line) this.treasureLine = { chest: t, ...c.line, covered: true };
     }
     this.setNight(this.stage.clock[0] + (this.stage.clock[1] - this.stage.clock[0]) * this.night);
-    if (M.won) { this.owedWin = M.won; this.bossWon = this.bossDeadT = true; this.bossTime = M.won.time; this.phase = 'boss'; }
+    if (M.won) { this.owedWin = M.won; this.bossWon = this.bossDeadT = true; this.bossTime = M.won.time; this.phase = 'boss'; this.movedOn = M.won.step === 'done'; }
   }
 
   // Back after a reload with the Boss beaten: the XP that was still on its way, then the picks from where they stood

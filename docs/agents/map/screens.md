@@ -267,11 +267,11 @@ Stories `menu/version-list`, `phone/version-list`;
 
 `src/stages.js` (`keepRun`, `keptRun`, `forgetRun`, `keepAct`);
 `src/run.js` `progress()` / `resumeAct` (what a reload gets back, once: owed cards, an open Treasure pick as `treasure`, the run's first Attack upgrade pick as `upgrade`, chests);
-a beaten Boss stays beaten: `bossFell` settles the win and keeps the run as the Boss goes down (`mid.won`), `keepPick` keeps each pick after it as it is dealt, `backToWin` goes on from there, and `actComplete` keeps the next act as its screen opens;
+a beaten Boss stays beaten: `bossFell` settles the win and keeps the run as the Boss goes down (`mid.won`), `keepPick` keeps each pick after it as it is dealt, `backToWin` goes on from there, and `actComplete` keeps the next act as its screen opens (`movedOn`: this act is never kept over it);
 act 1 is kept by `keepProgress` as `keepRun(1, {act1: true, …})` once the run log has started (not dev runs, not the guided first run), and `carry.act1` is dropped on the next start;
 `src/main.js` `startRun` asks before a new run replaces it (`.menu-fresh`) and `inPlay` drops it only once the new run is in play;
 `.save-warn` on the title when storage can't be written.
-Stories: `come-back.js` (`menu/new-run-asks-before-replacing-a-kept-run`, `menu/act-1-reload-…`, `act2/reload-…`, `menu/a-beaten-boss-stays-beaten`, `menu/a-metamorphosis-cut-short-is-taken-once`)
+Stories: `come-back.js` (`menu/new-run-asks-before-replacing-a-kept-run`, `menu/act-1-reload-…`, `act2/reload-…`, `menu/a-beaten-boss-stays-beaten`, `menu/a-metamorphosis-cut-short-is-taken-once`, `act4/the-win-counts-as-the-encore-starts-to-fall`), `world-pick.js` (`wild/a-beaten-act-never-replaces-the-next`)
 
 ## Input
 
