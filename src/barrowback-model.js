@@ -25,7 +25,7 @@ const vnoise = (x, y) => { const i = floor(x), j = floor(y), u = x - i, v = y - 
 // One moment of it. Lengths in metres from its spot, angles in radians.
 export const REST = {
   x: 0, y: 0.034, z: 0, yaw: 0, pitch: 0, roll: 0,                    // the shell: where (y: its underside off the ground), which way, nose up, on its side
-  squash: 0, splay: 0, shake: 0, shed: 0,                             // squashed (- stretched); legs out flat (a mound); a shudder; the bog on its back sliding off
+  squash: 0, splay: 0, shake: 0, shed: 0, gob: 0,                     // squashed (- stretched); legs out flat (a mound); a shudder; the bog on its back sliding off; what it heaves up: 0 at its tail, 0.6 under its neck, 1 in its mouth
   neck: 0.3, nlift: 0, hyaw: 0, hp: 0, htilt: 0,                      // the neck: how far out (0 in under the shell, 1 all out), lifted; the head: turned, nodding, cocked
   jaw: 0.04, lure: 0.3, eye: 1, ty: 0, tl: 0,                         // mouth open; the lure wriggling; eyes open; the tail: swung aside, lifted
 };
@@ -55,8 +55,8 @@ const BENT = VERTEX.replace('uniform float uGround;', `uniform float uGround; at
   .replace('vec3 at = position, n = normalize(normal);', `mat4 bone = uBones[int(aBone.x + 0.5)] * (1.0 - aBone.z) + uBones[int(aBone.y + 0.5)] * aBone.z;
   vec3 at = (bone * vec4(position, 1.0)).xyz, n = normalize(mat3(bone) * normal);`);
 // and for its shell and the bog on it, which only turn with its body: aSlide is where a piece slides off to, and how far, when it heaves
-const RIGID = VERTEX.replace('uniform float uGround;', 'uniform float uGround, uSquash, uShed; attribute vec3 aSlide; uniform mat4 uBody;')
-  .replace('vec3 at = position, n = normalize(normal);', `vec3 p = position * vec3(1.0, uSquash, 1.0); float off = uShed * aSlide.y, r = length(aSlide.xz) + 1e-4;
+const RIGID = VERTEX.replace('uniform float uGround;', 'uniform float uGround, uSquash, uShed; uniform vec2 uGob; attribute vec3 aSlide; uniform mat4 uBody;')
+  .replace('vec3 at = position, n = normalize(normal);', `vec3 p = position * vec3(1.0, uSquash, 1.0); float hump = (p.z - uGob.y) / 0.06; p.xy *= 1.0 + uGob.x * exp(-hump * hump) * vec2(0.3, 1.0); float off = uShed * aSlide.y, r = length(aSlide.xz) + 1e-4;
   p += vec3(aSlide.x / r * 0.05, -off * 0.05 - 0.096 * r, aSlide.z / r * 0.05 - 0.03) * off;
   vec3 at = (uBody * vec4(p, 1.0)).xyz, n = normalize(mat3(uBody) * normal);`);
 export const FHEAD = `#include <common>
@@ -248,7 +248,7 @@ export class BarrowbackModel {
     const U = this.uniforms = { ...U0, uGround: { value: home.y }, uSick: { value: 1 }, uLine: { value: -1 }, uHope: { value: 0 }, uFlash: { value: 0 }, uRage: { value: 0 }, uMossLeft: { value: 1 }, uWet: { value: 0.3 }, uRimK: { value: LOOK.num('barrowback-rim', 0.7) },
       uRot: U0.uCorruptEdge ? U0.uCorrupt : c('mire-corrupt', '#a020ff'), uRotEdge: U0.uCorruptEdge || c('mire-corrupt-edge', '#b030ff'),   // the bog's own mark (mire.js) once it has one of two colours
       uHide: c('barrowback-hide', '#4a4636'), uBelly: c('barrowback-belly', '#6a604a'), uHorn: c('barrowback-horn', '#2c2620'), uMoss: c('barrowback-moss', '#3d5a22'),
-      uSedge: c('barrowback-sedge', '#7a7a3a'), uFlesh: c('barrowback-flesh', '#c97a80'), uLure: c('mire-corrupt', '#a020ff'), uEye: c('barrowback-eye', '#c8922e'), uLid: { value: 1 }, uScales: { value: scales() }, uBody: { value: new THREE.Matrix4() }, uSquash: { value: 1 }, uShed: { value: 0 }, uBones: { value: Array.from({ length: BONES.count }, () => new THREE.Matrix4()) } };   // the lure and the sick eye glow in the bog's own mark
+      uSedge: c('barrowback-sedge', '#7a7a3a'), uFlesh: c('barrowback-flesh', '#c97a80'), uLure: c('mire-corrupt', '#a020ff'), uEye: c('barrowback-eye', '#c8922e'), uLid: { value: 1 }, uScales: { value: scales() }, uBody: { value: new THREE.Matrix4() }, uSquash: { value: 1 }, uGob: { value: new THREE.Vector2() }, uShed: { value: 0 }, uBones: { value: Array.from({ length: BONES.count }, () => new THREE.Matrix4()) } };   // the lure and the sick eye glow in the bog's own mark
     this.lureSick = new THREE.Color(LOOK.color('mire-corrupt', '#a020ff')); this.lureWell = new THREE.Color(LOOK.color('barrowback-lure-well', '#63cdb9'));
     this.holder = new THREE.Group(); this.holder.name = 'barrowback';
     this.buildShell(); this.buildMantle(); this.buildSkin();
@@ -472,6 +472,7 @@ export class BarrowbackModel {
     const A = frame(shk, _F), breath = 1 + 0.012 * sin(t * 1.6), sq = 1 - o.squash * 0.25;
     // the shell and the bog on it: turned and moved with it
     this.lay4(U.uBody.value, A.R, A.U, A.F, A.at); U.uSquash.value = sq; U.uShed.value = o.shed;
+    const gob = smooth(0, 0.12, o.gob) * smooth(1, 0.94, o.gob), gobAt = (o.gob - 0.6) / 0.4; U.uGob.value.set(0.5 * gob * smooth(0.72, 0.5, o.gob), SHELL.L * (o.gob / 0.3 - 1) * 0.9);
     // the neck: out from under the front of its shell, low and thick and wrinkled; lagging what the body did a little
     const o2 = this.ago(0.05, this.o2), out = o.neck, long = 0.025 + 0.15 * out;
     this.local(0, 0.03, SHELL.L * 0.78, A, _base);
@@ -490,7 +491,7 @@ export class BarrowbackModel {
     { const P = this.neck.P;
       for (let i = 0; i < NN; i++) { const u = i / (NN - 1); P[i].copy(_base).addScaledVector(nF, long * u).addScaledVector(A.U, 0.012 * sin(PI * u) * (1 - out) - 0.006 * u); P[i].y += this.lift * u * u; }
       _base.copy(P[NN - 1]);
-      this.lay(this.neck, A.R, (u) => { const w = (0.033 - 0.004 * sin(PI * u) + 0.0022 * sin(u * 44) * (1.2 - out)) * breath; _ra = w * 1.2; _rb = w * 0.92; });
+      this.lay(this.neck, A.R, (u) => { const w = (0.033 - 0.004 * sin(PI * u) + 0.0022 * sin(u * 44) * (1.2 - out)) * breath * (1 + 0.6 * gob * Math.exp(-(((u - gobAt) / 0.2) ** 2))); _ra = w * 1.2; _rb = w * 0.92; });
       // rows of soft points down it, pointing back
       for (let i = 0; i < 22; i++) { const F = this.folds[i], u = 0.14 + 0.8 * hash(i * 3.3), w = hash(i * 5.7 + 2), l = 0.006 + 0.007 * hash(i + 40); this.on(this.neck, u, w, -0.001, F.P[0]); this.on(this.neck, u - 0.03, w, l * 0.45, F.P[1]); this.on(this.neck, u - 0.07, w, l * 0.8, F.P[2]); this.on(this.neck, u - 0.12, w, l, F.P[3]); this.lay(F, A.R, (e) => { _ra = _rb = 0.0032 * (1 - e) + 0.0003; }); }
     }
