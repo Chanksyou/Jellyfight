@@ -3,7 +3,7 @@
 import { G, asNewPlayer, asPlayer, dismissStop, fresh, hintShown, near, ok, phone, step, story, stub, toWorld } from './kit.js';
 import { bus } from '../events.js';
 import { FirstRun, STOPS, isNewPlayer } from '../first-run.js';
-import { SAVE_KEY, WILD_KEY, forgetRun, keepRun, keepWild, keptRun, keptWild, nav, peekAction } from '../stages.js';
+import { SAVE_KEY, WILD_KEY, carried, forgetRun, goToWorld, keepRun, keepWild, keptRun, keptWild, nav, peekAction } from '../stages.js';
 import { juice } from '../juice.js';
 import { FEATS_KEY, LIGHT, PEARLS_KEY, bank, buy, lifetime, needText, opened, unlocked, unlockedAwards } from '../cosmetics.js';
 import { FOUND_KEY, isFound } from '../collection.js';
@@ -171,6 +171,20 @@ story('wild/the-jungle-leads-on-to-the-bog', {
   }),
 });
 
+story('wild/a-beaten-act-never-replaces-the-next', {
+  about: 'The jungle\'s Boss beaten: the bog is kept as soon as its screen is up. That tab reloaded comes back to the same screen, and closing it there leaves the bog kept, on the same land.',
+  jungle: true,
+  setup() { fresh(); },
+  play: () => wildRun(async (run) => {
+    goToWorld('jungle', null, { carry: { ...run.carryOver(), score: 0, act1: true } }); run.carry = carried();   // (a tab gone on with: it has a copy of its own)
+    run.bossWon = true; run.bossTime = 40; run.actComplete(run.nextAct); const k = keptWild(), bog = k?.world === 'mire';
+    run.ui.close(); run.carry = carried(); run.resumed = false; run.start(); run.keepProgress();   // (reloaded, and closed before it has played a frame)
+    const held = keptWild()?.world === 'mire' && keptWild().seed === k.seed;
+    step(4); const again = /The Living Jungle is behind you/.test(run.ui.modal.innerText) && keptWild()?.world === 'mire' && keptWild().seed === k.seed;
+    return ok(bog && held && again, { bog, held, again, now: keptWild()?.world, says: run.ui.modal.innerText.slice(0, 80) });
+  }),
+});
+
 story('wild/a-run-is-picked-up-and-ends', {
   about: 'A new world run is kept as it is played and comes back where it stood, on the same land. Dying ends it: nothing is kept, the apartment\'s kept run is untouched, the summary shows the score, Run details shows Pearls, and Main menu goes back to the title, on the apartment\'s page.',
   jungle: true,
@@ -234,7 +248,8 @@ for (const [world, act] of [['jungle', 1], ['coast', 4]]) story(`${world === 'ju
     run.carry = null; run.start(); const first = run.carryOver();
     start(carry()); const real = !run.dev && run.wildRun, kind = beat(run);
     const early = act !== 4 || deepOpen(run.jelly); if (act === 4) { run.phase = 'won'; run.settleWin(); }   // (open as the Boss falls: a page closed during the ending keeps it)
-    run.flushFeats(act === 4 ? { runs: 1, wins: 1 } : {}); run.recordRun(act === 4 ? 'won' : 'next-act');
+    if (act === 4) run.bankRun(true); else run.flushFeats();   // (the end screen: the win was banked as the Boss fell, and is not again)
+    run.recordRun(act === 4 ? 'won' : 'next-act');
     const L = lifetime(), row = rows.at(-1), d = row?.details || {}, boss = run.stage.boss.kind;
     const paid = 3 + 10 + 25 + 4 + (act === 4 ? 5 + 20 : 0);   // an Elite, a Boss and its first time, 41 bugs, a run ended and won
     const pearls = bank().pearls, counts = L[`elite_${kind}`] === 1 && L.elites === 1 && L.kills === 41 && isFound('bosses', boss) && isFound('elites', kind) && pearls === paid;

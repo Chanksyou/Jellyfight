@@ -324,6 +324,17 @@ story('achievements/shared-client-handles-offline-and-rate-limit', {
   },
 });
 
+story('achievements/an-act-names-what-it-earned', {
+  about: 'An Achievement earned during an act is named on its "Act complete" screen: the notice of the one its Boss gives comes as a pick opens over it.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G(), text = () => run.ui.modal.innerText; stub(run, 'recordRun', () => {}); run.dev = true;
+    run.actComplete(run.nextAct); const plain = !/Achievements earned/.test(text()); run.ui.close();
+    run.newAchievements = [{ name: 'Dust Settles' }, { name: 'Plunged' }]; run.actComplete(run.nextAct); const named = /Achievements earned\s*Dust Settles, Plunged/.test(text()); run.ui.close();
+    return ok(plain && named, { plain, named });
+  },
+});
+
 act4('achievements/final-win-awards-and-remembers', {
   about: 'The real final-victory path awards challenges only after all four bosses and does not award them twice.',
   setup() { fresh({ elites: false }); },
