@@ -135,7 +135,8 @@ export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen =
         float soNdotV = saturate(abs(dot(normal, normalize(vViewPosition))));
         float soRim = pow(1.0 - soNdotV, 2.5);
         float soUp = 0.5 + 0.5 * inverseTransformDirection(normal, viewMatrix).y;   // 1 facing up, 0 facing down
-        totalEmissiveRadiance += diffuseColor.rgb * uStandOut.x * mix(1.0, soUp, uStandOut.w) + uStandOutCol * soRim * uStandOut.y;
+        ${corrupt ? '// (a wild bug is lit in its own colours, a dark one more, edge and all: what finds it on dark ground is the bug, not its corruption)\n        vec3 soOwn = diffuseColor.rgb * pow(max(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)), 0.02), -uOwn.x) * uOwn.z, soEdge = soOwn * uOwn.y;' : 'vec3 soOwn = diffuseColor.rgb, soEdge = uStandOutCol;'}
+        totalEmissiveRadiance += soOwn * uStandOut.x * mix(1.0, soUp, uStandOut.w) + soEdge * soRim * uStandOut.y;
         if (uStandOut.z > 0.0) {
           float soChitin = pow(1.0 - soNdotV, 5.0) * uStandOut.z;
           totalEmissiveRadiance += mix(diffuseColor.rgb, vec3(0.85, 0.92, 1.0), 0.15) * soChitin;
@@ -143,13 +144,13 @@ export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen =
         ${corrupt ? `
         ${corruptLook(LOOK.num('jungle-corrupt-grit', 0))}` : ''}`);
       if (!corrupt) return;
-      Object.assign(sh.uniforms, { uCorruptT: corruption.uT, uCorrupt: { value: new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')) }, uCorruptEdge: { value: new THREE.Color(LOOK.color('jungle-corrupt-edge', '#ff1a0c')) }, uCorruptK: { value: new THREE.Vector4(LOOK.num('jungle-corrupt-streaks', 1.7), LOOK.num('jungle-corrupt-rim', 0.8), LOOK.num('jungle-corrupt-body', 0.85), LOOK.num('jungle-corrupt-wide', 0.04)) } });
+      Object.assign(sh.uniforms, { uOwn: { value: new THREE.Vector3(...LOOK.nums('jungle-bug-own', [0.35, 1.2, 1])) }, uCorruptT: corruption.uT, uCorrupt: { value: new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')) }, uCorruptEdge: { value: new THREE.Color(LOOK.color('jungle-corrupt-edge', '#ff1a0c')) }, uCorruptK: { value: new THREE.Vector4(LOOK.num('jungle-corrupt-streaks', 1.7), LOOK.num('jungle-corrupt-rim', 0.8), LOOK.num('jungle-corrupt-body', 0.85), LOOK.num('jungle-corrupt-wide', 0.04)) } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook;').replace('#include <begin_vertex>', `#include <begin_vertex>
         vCorrupt = position; vLook = 0.5;
         #ifdef USE_INSTANCING_COLOR
         vLook = fract(instanceColor.r * 256.0) * ${CORRUPT_LOOKS}.0;   // (spawn hides it in the bug's shade: no buffer of its own)
         #endif`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook; uniform vec3 uCorrupt, uCorruptEdge; uniform vec4 uCorruptK; uniform float uCorruptT;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook; uniform vec3 uOwn; uniform vec3 uCorrupt, uCorruptEdge; uniform vec4 uCorruptK; uniform float uCorruptT;');
       corruption.salt?.(sh);
     };
     m.customProgramCacheKey = () => `standOut${tint ? ':tint' : ''}${corrupt ? ':corrupt' : ''}${corrupt && corruption.salt ? ':salt' : ''}`;

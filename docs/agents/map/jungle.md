@@ -108,9 +108,12 @@ drawn in place of the run by `stepOpening` in `src/main.js`)
 one that steps has `walks: true` and says in `a.walk` where each foot is, drawn by `aWalk` in `src/jungle-shader.js`;
 story `jungle/small-walkers-plant-their-feet`),
 `src/enemies.js` (`CORRUPT_LOOK`: the six ways the streaks of a bug's corruption lie, dealt out in turn by `spawn`),
-`src/systems.js` (the red shadow under each bug)
+`src/systems.js` (the dark shadow under each bug, with only a breath of the corruption's colour: `--jungle-corrupt-shadow`, and `--new-world-bug-shadow*`;
+stories `<land>/bugs-stand-on-dark-shadows`)
 
 The bugs' corruption is `corruption` in `src/vfx.js` (glowing streaks over their own colors: `standOut` in `src/enemies.js`), the Weave's `fear` (the ground and plants round them: `src/jungle-shader.js`) and `--jungle-corrupt*`
+
+To make a bug easier to find, light it more in its own colours (`--jungle-bug-own`, and `--mire-`, `--shore-`, `--coast-bug-own`: `uOwn` in `standOut`), not with more corruption: the owner asked for that (Dec 31).
 
 ## The jungle's own bugs
 
