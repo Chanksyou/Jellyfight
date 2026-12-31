@@ -1293,6 +1293,32 @@ export function poolGap(m) {
   return { gap: +gap.toFixed(4), rise: +(hi - lo).toFixed(3), least: +least.toFixed(2), most: +most.toFixed(2) };
 }
 // for a land whose ground wears photo scans (src/jungle-textures.js GRIT): they came down, the ground draws them, and each is as light as the next, with slopes of its own
+// All a land's scenery leans to one quiet tone (look.css --<land>-calm) and nothing that fights, hurts or is to be picked up does. spots: where to look from ([x, z, yaw])
+export const calmScenery = (land, spots) => ({
+  about: `The ${land}'s scenery is at least a fifth less colourful than it was painted (look.css --${land}-calm) and its lights and darks sit closer together (--${land}-soft), so that what fights stands out: the bugs in the same picture look as they did, and no sleeping Elite's body has it.`,
+  [land]: true, readback: true,
+  setup() { fresh({ bubbles: false, lash: false }); },
+  play() {
+    const { APT, gfx, tpc, player, enemies, batcher, run } = G(), M = APT.jungle, L = M.land, gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, dial = new Set(), soft = new Set(), seen = [], bug = [], ground = [];
+    M.root.traverse((o) => { for (const m of [o.material].flat()) { const c = m?.uniforms?.uCalm; if (c?.value.w) { dial.add(c); soft.add(m.uniforms.uGentle); } } });
+    const [calm] = dial, set = calm?.value.w, loud = [M.uniforms.uCalm, M.sower.uniforms.uCalm, ...run.elites.alive.map((e) => e.brain.model.uniforms.uCalm)].map((c) => c?.value.w), gentle = M.uniforms.uGentle.value;
+    const [even] = soft, was = even?.value, pitch = tpc.pitch;
+    if (dial.size !== 1 || soft.size !== 1) return ok(false, { dial: dial.size, soft: soft.size });
+    const shot = () => { batcher.sync(); gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    const far = (a, b, k) => Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]), hue = (a, k) => Math.max(a[k], a[k + 1], a[k + 2]) - Math.min(a[k], a[k + 1], a[k + 2]), middle = (v) => v.sort((a, b) => a - b)[v.length >> 1] ?? 0;
+    for (const [x, z, yaw] of spots) {
+      tp(x, L.at(x, z) + 0.01, z, yaw + Math.PI); player.facing = yaw; tpc.pitch = 0.4; step(20);
+      const who = [['roach', -0.45, 0.3], ['ladybug', 0.3, 0.36], ['spider', -0.8, 0.46], ['beetle', 0.6, 0.45]].map(([kind, a, r]) => { const X = x + Math.sin(yaw + a) * r, Z = z + Math.cos(yaw + a) * r; return spawn(kind, V(X, Math.max(L.at(X, Z), M.level?.(X, Z) ?? -9) + 0.01, Z), { still: true, hp: 9999 }); });
+      step(20); const on = shot(); calm.value.w = even.value = 0; const off = shot(); for (const e of who) e.root.visible = false; const none = shot(); calm.value.w = set; const hard = shot(); even.value = was;
+      const hues = [0, 0], lit = [[], []], light = (a, k) => a[k] * 0.3 + a[k + 1] * 0.6 + a[k + 2] * 0.1, spread = (v) => { v.sort((a, b) => a - b); return v[Math.floor(v.length * 0.9)] - v[Math.floor(v.length * 0.1)]; };
+      for (let k = 0; k < w * h * 4; k += 4) { const d = far(off, none, k); if (d > 60) bug.push(far(on, off, k)); else if (d < 6) { ground.push(far(on, off, k)); hues[0] += hue(on, k); hues[1] += hue(off, k); lit[0].push(light(on, k)); lit[1].push(light(hard, k)); } }
+      enemies.clear(); seen.push({ less: +(1 - hues[0] / hues[1]).toFixed(3), closer: +(1 - spread(lit[0]) / spread(lit[1])).toFixed(3), of: bug.length });
+    }
+    tpc.pitch = pitch;
+    const own = middle(bug), land_ = middle(ground);      // (over every spot: where leaves cross a bug a few of its pixels are theirs)
+    return ok(gentle === 0 && loud.length === 5 && loud.every((v) => v === 0) && seen.every((s) => s.less > 0.2 && s.closer > 0.1 && s.of > 30) && own < land_ / 2, { set, loud, seen, own, land: land_ });
+  },
+});
 export const scannedGround = (land, material, many) => ({
   about: `The ${land}'s ground wears ${many === 1 ? 'a photo scan' : `${many} photo scans`} close up, evened out so that from afar it is as light as it was.`,
   [land]: true,

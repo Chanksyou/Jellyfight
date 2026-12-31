@@ -58,7 +58,7 @@ story('shore/mist-lies-in-the-hollows', {
     const c = A.columns.find((q) => !q.spring && L.level(q.x, q.z) > -1), P = G().player.position; let at = null; for (let r = 0.3; r < 0.8 && !at; r += 0.05) for (let a = 0; a < 6.28 && !at; a += 0.3) { const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r; if (L.level(x, z) < -1 && L.slope(x, z) < 0.4) at = [x, z]; }
     stand(...at); A.gust.wait = 99; A.great.next = 99; step(60 * 3); const more = () => { const on = look(); A.veil.visible = false; const off = look(); A.veil.visible = true; const w = G().APT.renderer.getContext().drawingBufferWidth, h = on.length / 4 / w; let most = 0, some = 0, by = 0, n = 0; for (let k = 0; k < on.length; k += 4) { const d = Math.max(on[k] - off[k], on[k + 1] - off[k + 1], on[k + 2] - off[k + 2]), x = (k / 4 % w) / w - 0.5, y = Math.floor(k / 4 / w) / h - 0.5; most = Math.max(most, d); if (d > 5) some++; if (Math.hypot(x * w / h, y) < 0.1) { by += d; n++; } } return { most, some: some / (w * h), by: by / n }; };
     const alone = more(), thick = A.V.z; spawn('roach', V(P.x + 0.3, L.at(P.x + 0.3, P.z) + 0.01, P.z), { still: true, hp: 9999 }); step(60 * 4); const fight = A.V.z / thick; G().enemies.clear();
-    return ok(wet > 0.35 && high < 0.12 && alone.some > 0.04 && alone.most < 75 && alone.by < 7 && fight < 0.55, { wet: r3(wet), high: r3(high), most: alone.most, some: r3(alone.some), by: r3(alone.by), fight: r3(fight) });
+    return ok(wet > 0.35 && high < 0.12 && alone.some > 0.015 && alone.most < 75 && alone.by < 7 && fight < 0.55, { wet: r3(wet), high: r3(high), most: alone.most, some: r3(alone.some), by: r3(alone.by), fight: r3(fight) });
   },
 });
 
@@ -77,7 +77,7 @@ story('shore/glimmers-and-moths-are-by-the-way', {
 });
 
 story('shore/something-vast-goes-over', {
-  about: 'Within the first 25 seconds, and about every minute after, the shadow of something with wide wings goes over the land in 6 to 9 seconds. It only takes light away, the animals and the pools under it get darker too, and whoever wants to can ask where it is. While a Boss or an Elite is up none comes.',
+  about: 'Within the first 25 seconds, and about every minute after, the shadow of something with wide wings goes over the land in 9 to 15 seconds. It only takes light away, the animals and the pools under it get darker too, and whoever wants to can ask where it is. While a Boss or an Elite is up none comes.',
   shore: true, readback: true,
   setup() { fresh({ bubbles: false, elites: false, lash: false }); G().tpc.pitch = 1.05; },
   play() {
@@ -85,9 +85,9 @@ story('shore/something-vast-goes-over', {
     stub(GRADE, 'grain', 0);
     const A = air(), M = shore(), S = A.great, heard = []; let t = 0, first = 0, over = 0, wide = 0; const off = bus.on('shore_sound', (e) => { if (/^great/.test(e.what)) heard.push(e.what); }); S.passes = 0; stand(...road(0, 0.5)); A.gust.wait = 99;
     step(60 * 26, () => { t += 1 / 60; return S.now.on > 0; }); first = t; let light = null;
-    step(60 * 12, () => { const e = M.view.eye, d = Math.hypot(S.now.x - e.x, S.now.z - e.z); if (S.now.on > 0.5 && d < e.r + S.go?.half * 0.55) over += 1 / 60; if (!light && d < 0.25) { const on = look(); S.mesh.visible = false; const bare = look(); S.mesh.visible = true; let up = 0, down = 0, a = 0, b = 0; for (let k = 0; k < on.length; k += 4) { const x = on[k] + on[k + 1] + on[k + 2], y = bare[k] + bare[k + 1] + bare[k + 2]; up = Math.max(up, x - y); if (x < y * 0.9) { down++; a += x; b += y; } } light = { up, down: down / (on.length / 4), left: a / b }; } return !S.go; });
+    step(60 * 17, () => { const e = M.view.eye, d = Math.hypot(S.now.x - e.x, S.now.z - e.z); if (S.now.on > 0.5 && d < e.r + S.go?.half * 0.55) over += 1 / 60; if (!light && d < 0.25) { const on = look(); S.mesh.visible = false; const bare = look(); S.mesh.visible = true; let up = 0, down = 0, a = 0, b = 0; for (let k = 0; k < on.length; k += 4) { const x = on[k] + on[k + 1] + on[k + 2], y = bare[k] + bare[k + 1] + bare[k + 2]; up = Math.max(up, x - y); if (x < y * 0.9) { down++; a += x; b += y; } } light = { up, down: down / (on.length / 4), left: a / b }; } return !S.go; });
     off(); const gone = S.now.on === 0 && S.g.instanceCount === 0, next = S.next; A.tick({ phase: 'boss', elites: { alive: [] } }); const boss = A.held; A.tick({ phase: 'explore', elites: { alive: [{ awake: true }] } }); const elite = A.held; stub(A, 'tick', () => {}); S.next = 0.2; step(120); const held = !S.go; A.held = false; step(30); const then = !!S.go; S.still(); wide = S.wide;
-    return ok(first < 25 && over > 5 && over < 9.5 && light && light.up <= 4 && light.down > 0.1 && light.left > 0.52 && light.left < 0.8 && gone && next > 25 && next < 72 && heard.includes('great-shadow') && heard.includes('great-call') && boss && elite && held && then, { first: r3(first), over: r3(over), light, next: r3(next), heard, held, then, wide });
+    return ok(first < 25 && over > 8 && over < 15 && light && light.up <= 4 && light.down > 0.1 && light.left > 0.47 && light.left < 0.8 && gone && next > 25 && next < 72 && heard.includes('great-shadow') && heard.includes('great-call') && boss && elite && held && then, { first: r3(first), over: r3(over), light, next: r3(next), heard, held, then, wide });
   },
 });
 

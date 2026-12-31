@@ -1,5 +1,5 @@
 // Stories: the Sourmere itself (src/mire.js, its land, plants, water and the Underbell), played on bog number 7. What bites is in ./mire-hazards.js. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
+import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp, calmScenery } from './kit.js';
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { CORRUPT_LOOKS } from '../enemies.js';
@@ -251,3 +251,5 @@ story('mire/a-phone-can-draw-it', {
     return ok(seen.every(([d, t, n], i) => d <= 160 && t < (i < 3 ? 320000 : 400000) && n > 300) && shown === 4 && more === 0, { seen, shown, counts, more });
   },
 });
+
+story('mire/its-colours-sit-back-from-a-fight', calmScenery('mire', [[-0.29, -2.58, 4.6], [2.15, 1.47, 0.6]]));

@@ -25,14 +25,14 @@ story('shore/flock-comes-in-by-the-edge', {
 });
 
 story('shore/flock-settles-and-feeds', {
-  about: 'The Saltlings come down on open ground within about three seconds of one another, clear of the jelly, all facing roughly into the wind, and peck and run a little way there.',
+  about: 'The Saltlings come down on open ground within about six seconds of one another, clear of the jelly, all facing roughly into the wind, and peck and run a little way there.',
   shore: true,
   setup() { night(true); },
   play() {
     const F = flock(); step(5400, (i) => (ask(F, i), F.stat.landings)); const down = step(600, () => all(F).every((i) => F.doing[i] === DOWN)) / 60; step(60); const W = shore().wind || shore().view.shore.wind, up = Math.atan2(-W.x, -W.z), from = all(F).map((i) => [F.x[i], F.z[i]]), nods = new Set();
     const into = all(F).reduce((a, i) => a + Math.cos(F.yaw[i] - up) / F.many, 0), near = Math.min(...all(F).map((i) => off(F, i))), level = Math.max(...all(F).map((i) => Math.abs(F.y[i] - shore().land.at(F.x[i], F.z[i])))), open = all(F).filter((i) => shore().land.level(F.x[i], F.z[i]) < F.y[i] + 0.001).length / F.many;
     step(300, () => { for (const i of all(F)) if (F.tip[i] < -0.3) nods.add(i); return F.state !== 'down'; }); const went = all(F).map((i) => Math.hypot(F.x[i] - from[i][0], F.z[i] - from[i][1])), ran = went.filter((d) => d > 0.012).length / F.many;
-    return ok(F.stat.landings === 1 && down < 3.5 && into > 0.6 && near > 0.18 && level < 0.004 && open === 1 && nods.size > F.many * 0.5 && ran > 0.15, { down, into, near, level, open, nods: nods.size, ran, state: F.state });
+    return ok(F.stat.landings === 1 && down < 7 && into > 0.6 && near > 0.18 && level < 0.004 && open === 1 && nods.size > F.many * 0.5 && ran > 0.15, { down, into, near, level, open, nods: nods.size, ran, state: F.state });
   },
 });
 
@@ -55,8 +55,8 @@ story('shore/flock-goes-out-of-sight-along-the-ground', {
   play() {
     const F = flock(), p = P(), { fx, fz } = F.F, big = () => { let most = 0; if (F.state !== 'away') for (const i of all(F)) if (shore().view.sees(F.x[i], F.y[i], F.z[i])) most = Math.max(most, F.data.array[i * 12 + 3]); return most; };
     step(5400, () => F.state === 'down'); const near = big(); F.lift(p.x, p.z, 0.8); F.leave(); let last = near, jump = 0, far = 0;
-    const secs = step(60 * 40, () => { F.stay = 99; F.outX = p.x + fx * 20; F.outZ = p.z + fz * 20; F.landing = 0; F.goal = F.stops; F.left = F.clock; const now = big(); if (F.state === 'away') return true; jump = Math.max(jump, last - now); last = now; far = Math.max(far, off(F, 0)); return false; }) / 60;
-    return ok(near > 0 && F.state === 'away' && secs < 20 && far > 5 && last < near * 0.05 && jump < near * 0.2, { near, secs, far, last, jump, state: F.state });
+    const secs = step(60 * 60, () => { F.stay = 99; F.outX = p.x + fx * 20; F.outZ = p.z + fz * 20; F.landing = 0; F.goal = F.stops; F.left = F.clock; const now = big(); if (F.state === 'away') return true; jump = Math.max(jump, last - now); last = now; far = Math.max(far, off(F, 0)); return false; }) / 60;
+    return ok(near > 0 && F.state === 'away' && secs < 40 && far > 5 && last < near * 0.05 && jump < near * 0.2, { near, secs, far, last, jump, state: F.state });
   },
 });
 

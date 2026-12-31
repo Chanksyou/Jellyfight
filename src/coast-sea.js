@@ -70,7 +70,7 @@ vec4 sea(vec3 at, float deep, vec4 w, vec2 g, float still, float far) {
   vec4 c = texture2D(uNoise, p * 8.7 + uT * vec2(0.006, -0.004)), c2 = texture2D(uNoise, p * 21.0); float specks = smoothstep(0.56, 0.74, c.b * 0.6 + c2.g * 0.4), lit_ = 1.0 - 0.85 * weave.b;
   float torn = crest * (0.3 + 0.7 * c.r) + 0.3 * edge * exp(-age * 0.8) + 0.9 * blaze, stir = min(1.0, length(wave.xy) * 1.4) * 0.5 + weave.r * 0.7 + weave.a * 0.22 * smoothstep(0.004, 0.02, deep);
   col += uFire * uEmit * uSeaLook.z * lit_ * (torn * (0.16 + 0.85 * specks) + stir * (0.05 + 0.8 * specks) + 0.035 * specks * smoothstep(0.03, 0.12, deep) * (1.0 - still));
-  col = mix(col, col * 0.62, weave.b * 0.8) + uCorrupt * uBlight * weave.b * weave.b * (0.05 + 0.3 * specks);
+  col = mix(col, col * 0.62, weave.b * 0.8) + uCorrupt * uBlight * weave.b * weave.b * (0.05 + 0.3 * specks); keeps = max(keeps, weave.b * weave.b * 1.6);
   return vec4(col, clamp(max(max(hide, glance), foam), 0.0, 1.0));
 }
 `;

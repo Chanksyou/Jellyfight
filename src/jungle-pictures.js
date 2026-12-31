@@ -5,7 +5,7 @@
 // which plants are pictures and which are shapes; near the line one is both, the picture coming in over the shape, so nothing changes at once.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
-import { SHARED, SOFT_EDGE, FOREST_AIR } from './jungle-shader.js';
+import { CALM, SHARED, SOFT_EDGE, FOREST_AIR } from './jungle-shader.js';
 
 const CELL = 128, ALIKE = 4, WIDE = 8;            // a picture's size (texels), how many of each kind, how many stand in a row
 const UP = 0.44, ROOM = 1.3, BRIGHT = 3, GLOW = 0.5;   // how steeply they are looked down on (radians, as from the play camera); room for the biggest leaves; how bright they are drawn, and their own light
@@ -71,7 +71,7 @@ export class Pictures {
     const dark = new THREE.Color(0, 0, 0), none = flat(0, 0, 0), even = flat(128, 128, 128), strip = (cell) => new THREE.WebGLRenderTarget(ALIKE * cell, cell, { samples: 4, colorSpace: THREE.SRGBColorSpace }), look = strip(CELL), shine = strip(CELL / 2);
     const { target, auto, alpha, color } = { target: renderer.getRenderTarget(), auto: renderer.autoClear, alpha: renderer.getClearAlpha(), color: renderer.getClearColor(new THREE.Color()) };
     const eye = new THREE.OrthographicCamera(), only = new THREE.Scene(), one = new THREE.Mesh(), to = new THREE.Vector2(); only.add(one); one.frustumCulled = false;
-    set({ uWeave: none, uGlowMap: none, uPaint: none, uCast: even, uMoon: dark, uHazeK: 0, uMistK: 0, uJellyLight: 0, uJ: new THREE.Vector3(40, FAR_UP, 0), uWake: new THREE.Vector2(1e3, 1e3), uWind: new THREE.Vector4(1, 0, 0, 1), uSigh: new THREE.Vector2(), uRain: new THREE.Vector4(1, 0, -1000, -1000) });
+    set({ uCalm: new THREE.Vector4(0, 0, 0, 0), uGentle: 0, uWeave: none, uGlowMap: none, uPaint: none, uCast: even, uMoon: dark, uHazeK: 0, uMistK: 0, uJellyLight: 0, uJ: new THREE.Vector3(40, FAR_UP, 0), uWake: new THREE.Vector2(1e3, 1e3), uWind: new THREE.Vector4(1, 0, 0, 1), uSigh: new THREE.Vector2(), uRain: new THREE.Vector4(1, 0, -1000, -1000) });
     renderer.autoClear = true; renderer.setClearColor(0, 0);
     try {
       for (const K of this.kinds) {
@@ -131,7 +131,7 @@ void main() {
 const FRAGMENT = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
-${FOREST_AIR}
+${CALM}${FOREST_AIR}
 uniform sampler2D uLook, uShine;
 uniform vec3 uMist; uniform vec2 uMistLit;
 varying vec2 vOn;

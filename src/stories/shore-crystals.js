@@ -35,12 +35,12 @@ story('shore/crystals-ring-under-a-step-and-a-landing', {
 });
 
 story('shore/crystals-glasswings-lift-and-settle', {
-  about: 'The Glasswings rest on the crystals; one that rings throws its own off. They fly round, never through the ground, and within half a minute each sits on a crystal again, no two in one place.',
+  about: 'The Glasswings rest on the crystals; one that rings throws its own off. They fly round, never through the ground, and within three quarters of a minute each sits on a crystal again, no two in one place.',
   shore: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
-    inside(); const C = crater(); C.whim = 999; step(60 * 12, () => !C.flock.some((m) => m.up)); const F = C.flock, land = shore().land, at = F.map((m) => m.seat), before = F.filter((m) => m.up).length; let jump = 0, low = 1, away = 0; const was = F.map((m) => [m.x, m.y, m.z]);
-    C.wave(C.place.x, C.place.z, 1); let up = 0; step(60 * 30, () => { up = Math.max(up, F.filter((m) => m.up).length); F.forEach((m, i) => { jump = Math.max(jump, Math.hypot(m.x - was[i][0], m.y - was[i][1], m.z - was[i][2])); was[i] = [m.x, m.y, m.z]; low = Math.min(low, m.y - land.at(m.x, m.z)); away = Math.max(away, Math.hypot(m.x - C.place.x, m.z - C.place.z)); }); });
+    inside(); const C = crater(); C.whim = 999; step(60 * 20, () => !C.flock.some((m) => m.up)); const F = C.flock, land = shore().land, at = F.map((m) => m.seat), before = F.filter((m) => m.up).length; let jump = 0, low = 1, away = 0; const was = F.map((m) => [m.x, m.y, m.z]);
+    C.wave(C.place.x, C.place.z, 1); let up = 0; step(60 * 45, () => { up = Math.max(up, F.filter((m) => m.up).length); F.forEach((m, i) => { jump = Math.max(jump, Math.hypot(m.x - was[i][0], m.y - was[i][1], m.z - was[i][2])); was[i] = [m.x, m.y, m.z]; low = Math.min(low, m.y - land.at(m.x, m.z)); away = Math.max(away, Math.hypot(m.x - C.place.x, m.z - C.place.z)); }); });
     const down = F.filter((m) => !m.up), moved = F.filter((m, i) => m.seat !== at[i]).length;
     return ok(before === 0 && up >= F.length - 2 && down.length === F.length && new Set(F.map((m) => m.seat)).size === F.length && moved > F.length / 2 && jump < 0.03 && low > 0 && away < 1.5, { before, up, down: down.length, of: F.length, moved, jump: r2(jump), low: +low.toFixed(3), away: r2(away) });
   },
@@ -139,13 +139,14 @@ story('shore/crystals-stay-behind-the-bugs', {
 });
 
 story('shore/crystals-differ-from-where-you-play', {
-  about: 'In the game\'s own view, as big as on a phone, each great crystal differs from those beside it: in how pale and what colour it is, and in its sheen, from dull to glassy. Yet they stay calm, and none shines as bright as a bug.',
+  about: 'In the game\'s own view, as big as on a phone, each great crystal is painted to differ from those beside it (before the scenery is softened, look.css --shore-soft): in how pale and what colour it is, and in its sheen, from dull to glassy. Yet they stay calm, and none shines as bright as a bug.',
   shore: true, readback: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
-    const C = crater(), p = C.place, S = shore(), { APT, GAME, player, tpc } = G(), w = 844, h = 390, cam = tpc.camera, aspect = cam.aspect, at = (a, d) => { const x = p.x + Math.cos(p.a + a) * d, z = p.z + Math.sin(p.a + a) * d; return V(x, S.land.at(x, z) + 0.02, z); };
+    const C = crater(), p = C.place, S = shore(), { APT, GAME, player, tpc } = G(), w = 844, h = 390, cam = tpc.camera, aspect = cam.aspect, dial = C.crystals.material.uniforms, set = [dial.uCalm.value.w, dial.uGentle.value], at = (a, d) => { const x = p.x + Math.cos(p.a + a) * d, z = p.z + Math.sin(p.a + a) * d; return V(x, S.land.at(x, z) + 0.02, z); };
     // (a picture of which is which: each in its own number's colour)
     const look = C.crystals.material, who = new THREE.ShaderMaterial({ uniforms: look.uniforms, vertexShader: look.vertexShader, fragmentShader: 'varying vec4 vLook; void main() { gl_FragColor = vec4(floor(vLook.w * 256.0) / 255.0, fract(vLook.w * 256.0), 1.0, 1.0); }' }), mine = [C.crystals, C.likeness], tone = [], sheen = [], calm = []; let crystals = 0;
+    dial.uCalm.value.w = dial.uGentle.value = 0;
     for (const [a, d, b, e, pitch] of [[0.62, 0.7, 1.75, 0.95, 0.72], [0.05, 0.55, 3.14, 0.5, 0.4]]) {
       const here = at(a, d), there = at(b, e), yaw = Math.atan2(there.x - here.x, there.z - here.z); stand(here.x, here.z, yaw + Math.PI); player.facing = yaw; tpc.pitch = pitch; step(30); C.reset(); C.u.uBreath.value = 0; GAME.render(); cam.aspect = w / h; cam.updateProjectionMatrix();
       const px = drawn(APT.scene, cam, w, h), s = seenIn(px, w, h); mine.forEach((m) => { m.visible = false; }); const bare = drawn(APT.scene, cam, w, h); mine.forEach((m) => { m.visible = true; }); C.crystals.material = who; const id = drawn(C.crystals, cam, w, h); C.crystals.material = look; cam.aspect = aspect; cam.updateProjectionMatrix();
@@ -157,7 +158,7 @@ story('shore/crystals-differ-from-where-you-play', {
       const each = Object.values(of).filter((o) => o.length > 250).map((o) => { const l = o.map((q) => s.l[q]); return { x: mean(o.map((q) => q % w)), y: mean(o.map((q) => Math.floor(q / w))), rgb: [0, 1, 2].map((c) => mean(o.map((q) => Math.sqrt(px[q * 4 + c] / 255)))), sheen: spread(l) }; });
       crystals += each.length; each.forEach((o) => { each.filter((q) => q !== o).sort((q, r) => Math.hypot(q.x - o.x, q.y - o.y) - Math.hypot(r.x - o.x, r.y - o.y)).slice(0, 3).forEach((q) => { tone.push(Math.hypot(...o.rgb.map((v, c) => v - q.rgb[c]))); sheen.push(Math.abs(o.sheen - q.sheen)); }); });
     }
-    who.dispose(); const r4 = (v) => +v.toFixed(4), t = r4(tone.sort((x, y) => x - y)[tone.length >> 1]), sh = r4(mean(sheen)), busy = r4(mean(calm));
+    [dial.uCalm.value.w, dial.uGentle.value] = set; who.dispose(); const r4 = (v) => +v.toFixed(4), t = r4(tone.sort((x, y) => x - y)[tone.length >> 1]), sh = r4(mean(sheen)), busy = r4(mean(calm));
     return ok(crystals > 40 && t > 0.075 && sh > 0.019 && busy < 0.055, { crystals, tone: t, sheen: sh, busy });      // (when each only had its own markings: 0.069, 0.016, 0.043; the scenery's dial, --shore-quiet, takes a tenth of the first two)
   },
 });

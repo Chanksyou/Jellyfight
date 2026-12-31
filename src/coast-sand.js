@@ -233,7 +233,7 @@ void main() {
   // --- the trails: a soft light down in the sand, as if something had lately gone that way
   float way = paint.r * (0.72 + 0.4 * sin(a.g * 30.0 - uT * 0.7)); col += uTrail * uEmit * way * (0.05 + 0.5 * sparks * fine + 0.16 * smoothstep(0.1, -0.35, crest)) * (0.55 + 1.2 * w.r) * (1.0 - 0.85 * smoothstep(0.05, 0.4, w.b)); col += uPulse * uEmit * w.r * 0.03 * (1.0 - wet);
   // a nacred bug's tread: the sand goes dull, and a skin of pearl lies on it
-  col = mix(col, col * 0.7, min(0.8, w.b)); float skin = 0.5 + 0.5 * sin(b.r * 22.0 + c.r * 6.0 + dot(v.xz, vec2(3.0, 2.0))); col += mix(uCorrupt, uCorrupt * mix(vec3(1.1, 0.8, 0.95), vec3(0.75, 1.05, 0.95), skin), 0.8) * uBlight * sick * smoothstep(0.45, 0.7, c.g * 0.6 + g.g * 0.4 + 0.15 * skin) * 0.5;
+  keeps = max(gives, sick * 1.6); col = mix(col, col * 0.7, min(0.8, w.b)); float skin = 0.5 + 0.5 * sin(b.r * 22.0 + c.r * 6.0 + dot(v.xz, vec2(3.0, 2.0))); col += mix(uCorrupt, uCorrupt * mix(vec3(1.1, 0.8, 0.95), vec3(0.75, 1.05, 0.95), skin), 0.8) * uBlight * sick * smoothstep(0.45, 0.7, c.g * 0.6 + g.g * 0.4 + 0.15 * skin) * 0.5;
   col = mix(col, mistLit(ground.rgb * 3.0 * uEmit), mistAt(vAt, 0.3 * smoothstep(0.92, 0.6, n0.y), ground.a));
   gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far, uHush * (1.0 - gives))), cover);
   #include <tonemapping_fragment>

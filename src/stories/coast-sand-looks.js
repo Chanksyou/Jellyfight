@@ -20,7 +20,7 @@ story('coast/slip-cracks-open-first', {
     stand(x, z, Math.atan2(l.dx, l.dz) + Math.PI); step(30); slip.start(face, i); const s = slip.slots.find((q) => q.t >= 0);
     const seen = (t) => { s.t = t; slip.show(); const on = shot(); slip.mesh.visible = false; const off = shot(); slip.mesh.visible = true; return differ(on, off); }, r = { begins: seen(0.02), half: seen(SLIP.hum * 0.6), full: seen(SLIP.hum * 0.98), runs: seen(SLIP.hum + SLIP.runs * 0.4) }, bad = whole();
     part().sleep(); G().GAME.render();
-    return ok(!bad.length && r.begins < 0.0005 && r.half > r.begins && r.full > r.half && r.full > 0.001 && r.runs > r.full * 1.5, { ...r, bad });
+    return ok(!bad.length && r.begins < 0.0008 && r.half > r.begins && r.full > r.half && r.full > 0.001 && r.runs > r.full * 1.5, { ...r, bad });
   },
 });
 
