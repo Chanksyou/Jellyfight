@@ -491,7 +491,7 @@ act3('dendi-finishes-the-shark', {
         const gp = d.group.position; onBed = gp.y > 0.55 && Math.hypot(gp.x - B.position.x, gp.z - B.position.z) < 0.6;
         d.group.getWorldPosition(v); v.y += 0.15; v.project(G().APT.camera); if (Math.abs(v.x) < 0.9 && Math.abs(v.y) < 0.9 && v.z < 1) onScreen = true;
       }
-      return B.dead && run.bossWon;
+      return B.dead && run.bossDeadT;
     });
     return ok(doomed && attacks === 0 && smacked && onBed && onScreen && B.dead && !d.group.visible, { doomed, attacks, smacked, onBed, onScreen, dead: B.dead, goneAfter: !d.group.visible });
   },

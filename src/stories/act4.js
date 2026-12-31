@@ -200,7 +200,7 @@ act4('beating-the-encore-plays-its-defeat', {
       const slumped = M.heads.every((h) => h.rotation.x > 0.3), dark = !B.dead;
       step(60 * 2, () => B.dead);
       step(2);
-      return ok(falling && immune && slumped && dark && B.dead && run.bossWon && bursts >= 6, { falling, immune, slumped, dark, dead: B.dead, won: run.bossWon, bursts });
+      return ok(falling && immune && slumped && dark && B.dead && run.bossDeadT && bursts >= 6, { falling, immune, slumped, dark, dead: B.dead, won: run.bossDeadT, bursts });
     } finally { fx.impact = impact; }
   },
 });
