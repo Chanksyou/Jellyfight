@@ -1195,7 +1195,7 @@ export const ENEMY_WORDS = {
   },
 
   'light-string': {
-    doc: 'Within `range` m every `every` s or so, faces you and draws back to `before` m from you over `windup` s, its light swelling, then flies straight through where you were at `speed` m/s for `length` m, hanging `lights` lights evenly in the air behind it, `high` m over the ground. They hang for `hold` s after the last; then a spark runs down them the way it flew and each bursts in turn, `apart` s after the one before: a Blast `radius` m round where it hangs, `dmg`. One string can hurt you only once. No Warning: the lights are the sign. It rests `rest` s. A wall, or being frozen, stunned or killed, cuts the string short: what hangs there still goes off. List it after the flying word.',
+    doc: 'Within `range` m every `every` s or so, faces you and draws back to `before` m from you over `windup` s, its light swelling, then flies straight through where you were at `speed` m/s for `length` m, hanging `lights` lights evenly in the air behind it, `high` m over the ground (or over the top of the rock you stand on). They hang for `hold` s after the last; then a spark runs down them the way it flew and each bursts in turn, `apart` s after the one before: a Blast `radius` m round where it hangs, `dmg`. One string can hurt you only once. No Warning: the lights are the sign. It rests `rest` s. A wall, or being frozen, stunned or killed, cuts the string short: what hangs there still goes off. List it after the flying word.',
     phases: { windup: 'build', string: 'swing', rest: 'recoil' }, span: { string: (p) => p.length / p.speed },   // how its attack moves (src/attack-motion.js)
     props: { range: 0.8, every: 4, windup: 0.5, before: 0.42, length: 0.84, speed: 0.76, lights: 8, high: 0.05, hold: 0.55, apart: 0.11, radius: 0.062, dmg: 3, rest: 0.6 },
     make: (_, p, where) => {
@@ -1214,9 +1214,9 @@ export const ENEMY_WORDS = {
           e.root.rotation.y += d * (1 - Math.exp(-12 * c.dt));
           e.vel.lerp(_spot.copy(c.flatDir).multiplyScalar(Math.max(-0.7, Math.min(0.7, (c.flat - p.before) * 6))), 1 - Math.exp(-10 * c.dt));
           en.move(e, e.vel, c.dt);
-          if ((e.stateT -= c.dt) <= 0) { e.state = 'string'; e.stringDir.copy(c.flatDir); e.stringLeft = p.length; e.stringN = 0; e.string = en.lightStrings.start(e, p); en.stringGo(e); }   // it goes where you are now, and doesn't turn again
+          if ((e.stateT -= c.dt) <= 0) { e.state = 'string'; e.stringDir.copy(c.flatDir); e.stringLeft = p.length; e.stringN = 0; e.string = en.lightStrings.start(e, p); en.stringGo(e); const top = en.groundUnder(c.pc), low = en.landAt(c.pc.x, c.pc.z, c.pc.y); e.stringTop = top !== null && top > low + 0.05 ? top : -Infinity; }   // it goes where you are now, and doesn't turn again. Up on a rock, the whole string hangs level with its top
         } else if (e.state === 'string') {
-          const step = Math.min(e.stringLeft, p.speed * c.dt), y = en.landAt(e.pos.x, e.pos.z, e.pos.y);
+          const step = Math.min(e.stringLeft, p.speed * c.dt), y = Math.max(en.landAt(e.pos.x, e.pos.z, e.pos.y), e.stringTop);
           e.vel.copy(e.stringDir).multiplyScalar(p.speed).setY(Math.max(-0.5, Math.min(0.5, (y + p.high + 0.12 - e.pos.y) * 5)));
           const x = e.pos.x, z = e.pos.z; if (live) en.move(e, e.vel, step / p.speed);
           e.stringLeft -= step;
