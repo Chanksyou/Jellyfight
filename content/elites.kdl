@@ -352,55 +352,62 @@ elite "loomwalker" name="The Loomwalker" icon="🕷️" hp=300 aggro=1.25 angry=
 }
 
 // the Paleshore's: the Shellwarden, an octopus that keeps every big shell on the shore (src/shellwarden.js; s are real s, m). test=#true: only
-// in the test shore (?shore=1). She picks by where you are, never the same twice running, and every third attack is the long Reach:
+// in the test shore (?shore=1). She picks by where you are, never the same twice running; the second attack and every third after it leaves her open, the Thicket and the long Reach by turns:
 //   reach: her eight arms go up in rear= s, then slam down one after another, every= s apart, right round her, from windup= s on. Each has a lane
 //          width= wide, reach= long from her middle, that fills for warn= s; the ripple begins ahead= arms before you, and can hit you once in gap= s.
-//          laps= rounds, the long one longLaps=, again= s between them, each between the lanes of the last; an arm lies lie= s, then lifts. Then the long
+//          laps= rounds, the long one longLaps=, again= s between them, each aimed at where you are by then; an arm lies lie= s, then lifts. Then the long
 //          one's arms are all stuck for stuck= s (angry: angryStuck=): hit her. Angry, two ripples run both ways round at once: angryLaps=, angryLongLaps=
 //          Each slap sends a ripple on from the arm's end to ripple= m from her at rippleSpeed= m/s, rippleHeight= high: jump it (rippleDmg=, rippleKnock=)
-//   shell: throws= shells (angry: angryThrows=, every= s apart). An arm has it off the heap after pick= s and throws at windup=, at a circle radius=
+//   shell: throws= shells (angry: angryThrows=, every= s apart), the first and every second one ahead= s ahead of where you are going. An arm has it off the heap after pick= s and throws at windup=, at a circle radius=
 //          wide where you are, no further than reach=, following you until lock= of windup=; it flies flight= s (dmg=). Then a lane width= wide fills
 //          from it to her for wait= s, and it is dragged home in drag= s, hitting what it meets (dragDmg=), and put back in stow= s
+//   thicket: in dive= s all eight arms go into the salt and come up round you. Then blows= times (angry: two arms each time, aside= m to one side of you with the second), on every beat, one comes
+//          down across the ring on a lane width= wide and up to reach= long, warned for warn= beats, that turns with you (turn= rad/s) until lock= of that; every other one goes ahead= s ahead of you. Then
+//          all eight at once, warned for allWarn= beats (allDmg=); a blow can follow another in gap= s. Then they lie in a knot for stuck= s (angry: angryStuck=): hit her
 //   rope:  a skipping rope. In beats: for warn= she comes to near= m from you (or backs off to it) at speed= m/s, winds up, turned away from you, and brings an arm down from= of a turn short of you: a strip width=
 //          wide, reach= long and height= tall, as the arm is, that shows till then (it stays on you until lock= s before). Then she turns with it. It comes by where you stood first=
 //          after, then once a round, rounds= more, round= and each faster= sooner than the last; it goes over= of a turn on, stops, and comes back= after the last. Angry: the other arm
 //          comes down across from it joins= after the first has been by (showing for joinTell=), and then one or the other passes every angryHalf=, angryHalves= times, and back. No two are
-//          under 4 beats apart: any jump over one has landed before the next. She creeps after you at press= m/s; settle= after the last she is done
+//          under 4 beats apart: any jump over one has landed before the next. She creeps after you at press= m/s, and throws a shell (apart= s between them) if you are out past the arm; settle= after the last she is done
 // settle= is how long each takes to come to rest, rest= the breath before the next
-elite "shellwarden" name="The Shellwarden" icon="🐙" hp=930 aggro=1.25 angry=0.65 touch=4 sight=#false test=#true tip="Step in behind each arm the Shellwarden slams, and jump the ripples. Hit her while all eight are stuck." proof="shore/shellwarden-long-reach-leaves-her-stuck" {
-    reach dmg=4 windup=0.95 rear=0.45 warn=0.75 every=0.14 ahead=2 laps=1 longLaps=2 angryLaps=2 angryLongLaps=3 again=0.25 angryAgain=0.5 lie=0.16 width=0.16 height=0.2 reach=0.52 gap=0.5 knock=0.5 ripple=1.25 rippleDmg=3 rippleSpeed=1.1 rippleHeight=0.055 rippleKnock=0.5 settle=0.3 stuck=2.0 angryStuck=1.6 rest=0.25
-    shell dmg=4 dragDmg=3 throws=1 angryThrows=2 every=0.7 pick=0.34 windup=0.85 lock=0.6 flight=0.5 radius=0.13 reach=0.74 wait=0.7 drag=0.36 width=0.16 height=0.1 stow=0.6 knock=0.7 dragKnock=0.6 settle=0.3 rest=0.3
-    rope dmg=3 warn=3 speed=0.4 near=0.42 lock=0.5 from=0.34 first=4 round=6 faster=1 rounds=2 over=0.22 back=4 angryHalves=3 angryHalf=4 joins=1.5 joinTell=2.5 width=0.06 reach=0.62 height=0.055 press=0.12 knock=0.4 settle=1.5 rest=1.2
+elite "shellwarden" name="The Shellwarden" icon="🐙" hp=930 aggro=1.25 angry=0.65 touch=4 sight=#false test=#true tip="When the Shellwarden's arms dive, step aside as each lane stops turning. Hit her while all eight are knotted." proof="shore/shellwarden-thicket-comes-up-round-you" {
+    reach dmg=4 windup=0.95 rear=0.45 warn=0.75 every=0.14 ahead=2 laps=2 longLaps=3 angryLaps=3 angryLongLaps=4 again=0.25 angryAgain=0.5 lie=0.16 width=0.16 height=0.2 reach=0.52 gap=0.5 knock=0.5 ripple=1.25 rippleDmg=3 rippleSpeed=1.3 rippleHeight=0.055 rippleKnock=0.5 settle=0.3 stuck=2.0 angryStuck=1.6 rest=0.25
+    shell dmg=4 dragDmg=3 throws=2 angryThrows=3 ahead=0.7 every=0.7 pick=0.34 windup=0.85 lock=0.6 flight=0.5 radius=0.13 reach=0.74 wait=0.7 drag=0.36 width=0.16 height=0.1 stow=0.6 knock=0.7 dragKnock=0.6 settle=0.3 rest=0.3
+    thicket dmg=4 allDmg=5 dive=1.5 blows=8 warn=2 lock=0.45 turn=4 ahead=0.45 aside=0.17 allWarn=2.5 lie=0.16 width=0.14 height=0.2 reach=0.68 gap=0.3 knock=0.5 stuck=2.2 angryStuck=1.8
+    rope dmg=3 warn=3 speed=0.4 near=0.42 lock=0.5 from=0.34 first=4 round=6 faster=1 rounds=2 over=0.22 back=4 apart=2 angryHalves=3 angryHalf=4 joins=1.5 joinTell=2.5 width=0.06 reach=0.62 height=0.055 press=0.12 knock=0.4 settle=1.5 rest=0.6
 }
 
 // ----- the Morrowstrand's three (?coast=1), test=#true like the shore's. Each keeps to the lines under its own name
 // ===== the Nightmantle
-// a manta ray that swims in the great dune (src/nightmantle.js; s are real s, m). Never the same attack twice running, and every third is the breach. From far off, or where the
+// a manta ray that swims in the great dune (src/nightmantle.js; s are real s, m). It aims where you are going, and every other blow of a string where you are.
+// It opens with the undertow, and every sixth after that; never the same attack twice running, and every third is the breach. From far off, or where the
 // ground is uneven round you, it lets its stars fall. windup= is each Warning, lock= the share of it that follows you, settle= how long it takes to come round, rest= the breath
 // before the next (angry: six tenths of it). angry=: it tears open, throws you off, pours the daybreak, and stops diving; angryWindup= are its Warnings then
 //   furrow:    it backs off back= from you, and its wingtips cut two furrows length= long (as far as its ground goes), width= wide, side= to each side of its line, in run= s; one of
 //              them through you. Under height= is hit: jump it. passes= runs (angry: angryPasses=), each
 //              across the last, again= s later
 //   fold:      the ground sinks in its shape, 42 cm to each side; strike= s to come up and shut its wings, over anything under height=. Angry: it drops from high= instead,
-//              angryClaps= times, again= s apart
+//              angryClaps= times (calm: claps=), again= s apart
 //   breach:    from back= away it leaps high= and falls flat on radius= round you; fall= s of that is the drop. Then a wave wave= high runs out to reach= at speed= m/s for waveDmg=. Miss: it lies
-//              stranded strand= s (angryStrand=), or buried= s if it came down within brow= of the crest. Angry: a second wave apart= s behind the
-//              first (one jump clears both), and a second leap, again= s after a miss
-//   undertow:  a pit up to off= from you. For hold= s it pulls you, from radius= away, at pullNear= (at its middle) to pull= m/s (at its rim); within bite= it bites every= s. Its throat
-//              takes throat= times the damage while it is open. Then it shuts, a circle burst= wide fills for burstWarn= s, and the pit bursts for burstDmg=
+//              stranded strand= s (angryStrand=), or buried= s if it came down within brow= of the crest. Angry: up to angryLeaps= leaps
+//              while they miss, again= s apart, and the last one's wave has a second apart= s behind it (one jump clears both)
+//   undertow:  it marks a ring radius= round you (its middle follows you until lock=) and swims round it at speed= m/s (angrySpeed=) for hold= s, a wall of sand height= high and wide= thick
+//              behind it that closes in to small=. The gap ahead of its jaws is gap= rad wide. The wall hits you at most every every= s. The middle pulls you in at up to pull= m/s, and round with it at whirl=.
+//              Then the wall falls, a circle burst= wide fills for burstWarn= s and it comes up through that for burstDmg=. Get out before, and it stops. Angry: it turns about half way
 //   nightfall: count= stars, one each every= s, at speed= m/s, each to where you are then; they fly far= m
 //   constellation:  five stars round you, radius= from the middle to the furthest. On the beat: warn= is the least it warns (in beats: up to one more, to land on one), its stars down 2 beats before
-//              it goes up, the light run round them in the first of those. It reaches height= up. times= of them (angry: angryTimes=), each where you are then, again= beats after the last. From back= away
+//              it goes up, the light run round them in the first of those. It reaches height= up. times= of them (angry: angryTimes=), again= beats after the last. Each follows you
+//              for lock= s, up to lead= m ahead of you. From back= away
 //   daybreak:  from back= away it opens its jaws at a cone reach= long, half= rad to each side, that follows you until lock=. Then it pours the dawn from one side of it to the other in
 //              sweep= s, sweeps= times, turning about in turn= s: a line of light width= wide and height= high. One jump clears both sweeps; it never
-//              hits outside the cone. Angry, in place of the undertow
-elite "nightmantle" name="The Nightmantle" icon="🌌" hp=970 aggro=1.4 angry=0.65 touch=5 sight=#false test=#true tip="Lead the Nightmantle's leap to the crest of its dune, and step out. Hit it while it lies stranded." proof="coast/nightmantle-a-missed-breach-strands-it" {
+//              hits outside the cone. Only when it is angry
+elite "nightmantle" name="The Nightmantle" icon="🌌" hp=970 aggro=1.4 angry=0.65 touch=5 sight=#false test=#true tip="When the Nightmantle circles you, the way out is in front of its jaws. Leave before its wall closes in." proof="coast/nightmantle-the-way-out-is-ahead-of-its-jaws" {
     furrow dmg=5 windup=1.0 angryWindup=0.8 again=0.75 lock=0.55 passes=2 angryPasses=3 back=0.46 length=1.15 width=0.15 side=0.28 height=0.08 run=0.38 settle=0.4 knock=0.8 rest=0.2
-    fold dmg=6 windup=0.9 angryWindup=0.85 again=0.8 angryClaps=2 lock=0.35 strike=0.12 height=0.3 high=0.42 settle=0.6 knock=1.0 rest=0.2
-    breach dmg=8 waveDmg=4 windup=1.35 angryWindup=1.25 again=1.25 apart=0.55 lock=0.2 high=0.55 back=0.3 fall=0.34 radius=0.34 knock=1.4 reach=1.05 speed=0.8 wave=0.05 brow=0.4 strand=2.0 angryStrand=1.7 buried=3.0 rest=0.1
-    undertow dmg=4 burstDmg=6 windup=0.8 hold=2.4 burstWarn=0.8 burst=0.24 off=0.2 radius=0.6 bite=0.17 every=0.7 height=0.12 pull=0.2 pullNear=0.32 throat=1.6 settle=0.6 knock=1.0 rest=0.2
+    fold dmg=6 windup=0.9 angryWindup=0.85 again=0.8 claps=2 angryClaps=3 lock=0.35 strike=0.12 height=0.3 high=0.42 settle=0.6 knock=1.0 rest=0.2
+    breach dmg=8 waveDmg=4 windup=1.35 angryWindup=1.25 again=1.2 angryLeaps=3 apart=0.55 lock=0.34 high=0.55 back=0.3 fall=0.34 radius=0.34 knock=1.4 reach=1.25 speed=1.1 wave=0.05 brow=0.4 strand=2.0 angryStrand=1.7 buried=3.0 rest=0.1
+    undertow dmg=5 burstDmg=9 windup=1.1 lock=0.35 hold=3.3 radius=0.46 small=0.22 wide=0.09 height=0.45 gap=1.7 speed=0.95 angrySpeed=1.05 every=0.6 pull=0.14 whirl=0.2 burstWarn=0.9 burst=0.3 settle=0.6 knock=0.9 rest=1.1
     nightfall dmg=4 windup=0.8 count=7 every=0.2 speed=1.2 size=0.012 far=2.8 settle=0.4 knock=0.4 rest=0.2
-    constellation dmg=5 warn=3.5 again=4 times=2 angryTimes=3 radius=0.42 height=0.6 back=0.66 settle=0.45 knock=1.0 rest=1.2
+    constellation dmg=5 warn=3.5 lock=0.3 lead=1.4 again=4 times=2 angryTimes=3 radius=0.48 height=0.6 back=0.66 settle=0.45 knock=1.0 rest=1.2
     daybreak dmg=7 windup=1.15 lock=0.5 back=0.42 reach=1.0 half=0.62 width=0.1 height=0.06 sweep=0.5 sweeps=2 turn=0.1 settle=0.6 knock=0.9 rest=0.25
 }
 // ===== the Holdfast

@@ -149,7 +149,7 @@ let listing = await boot(env, first.opts);
 const all = await listing.page.evaluate(async () => Object.entries((await import('/src/stories.js')).STORIES).map(([n, s]) => [n, s.jungle ? 'jungle' : s.mire ? 'mire' : s.shore ? 'shore' : s.coast ? 'coast' : s.portrait ? 'portrait' : s.phone ? ((s.act || 1) > 1 ? 'phone' + s.act : 'phone') : (s.act || 1) > 1 ? (s.act === 4 && s.scene !== 2 ? 'night4' : 'act' + s.act) : 'act1', !!s.readback]));
 let only = null;   // --changed: the stories to play
 if (changedArg) {
-  const diff = changedLines(git(`diff -U0 $(git merge-base ${changedArg.slice(10) || 'origin/main'} HEAD) -- src/stories`));
+  const diff = changedLines(git(`diff -U0 ${changedArg.slice(10) || 'origin/main'}...HEAD -- src/stories`));
   const stories = await listing.page.evaluate(async () => Object.entries((await import('/src/stories.js')).STORIES).map(([name, s]) => ({ name, play: String(s.body || s.play), code: Object.values(s).filter((v) => typeof v === 'function').map(String) })));
   only = new Set(touched(Object.entries(diff).map(([f, lines]) => ({ text: fs.readFileSync(path.join(ROOT, f), 'utf8'), lines })), stories));
   console.log(`${only.size} stories changed${only.size ? `: ${[...only].join(', ')}` : ''}`);

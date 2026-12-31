@@ -402,11 +402,13 @@ const LAID = (part) => [...new Set(CONTENT.bosses.farbell.combos[part > 2 ? 'thi
 for (const [part, name, bars] of [[2, 'crowd', [0.5]], [3, 'bell', [0.97]], [3, 'wild-bell', [0.03]]]) fbStory(name + '-can-be-dodged', 'Every attack of its combos, also with another laid over it, has a way through for a jelly with +30% Move speed that minds each Warning a quarter of a second late, hops the rings and the arms and steps out of the way of Shots: it is hit a third as often as one that stands there, or less.', () => {
   const B = swift(bellFight({ part })), { input } = G(), log = record('damage_taken'), out = {}, bad = [];
   for (const bar of bars) for (const [what, over] of LAID(part)) {
-    const r = out[what + (over ? '+' + over : '')] = {}; for (const how of ['minds', 'stands']) { let n = 0, runs = 0; for (const [d, a] of how === 'minds' ? [[0.6, 0.3], [0.9, 2.4], [1.2, 4.5], [0.8, 5.6]] : [[0.9, 0.3]]) {
+    const r = out[what + (over ? '+' + over : '')] = {}, tries = { minds: [[0.6, 0.3], [0.9, 2.4], [1.2, 4.5], [0.8, 5.6]], stands: [[0.9, 0.3]] }, off = () => r.minds > r.stands / 3 + 0.25;
+    for (const how of ['minds', 'stands', 'again']) { if (how === 'again') { if (!off()) break; tries.stands = [[0.9, 0.3], [0.9, 2.4], [0.9, 4.5], [0.9, 5.6]]; }      // (one that stands there is hit 4 to 7 times by the same attack, as it rolls: where one try leaves it in doubt, four settle it)
+     const as = how === 'again' ? 'stands' : how; let n = 0, runs = 0; for (const [d, a] of tries[as]) {
       for (const s of B.selves.list) s.to = s.side = 0; B.hp = B.maxHp * barAt(B, part, bar); B.howls = 2; B.marched = 1; startBell(what, { B, x: sin(a) * d, z: cos(a) * d }); B.lays(over); log.length = 0; const dance = dancer(B);
-      const go = how === 'stands' ? () => {} : () => minds(B, dance);
+      const go = as === 'stands' ? () => {} : () => minds(B, dance);
       through(B, 60 * 20, go); step(50, go); n += hits(log).length; runs++; input.keys = new Set(); input.jumpQueued = false;
-    } r[how] = r3(n / runs); } if (r.minds > r.stands / 3 + 0.25 || !r.stands) bad.push(what + (over ? '+' + over : ''));
+    } r[as] = r3(n / runs); } if (off() || !r.stands) bad.push(what + (over ? '+' + over : ''));
   }
   return ok(!bad.length, { bad, ...out });
 });
