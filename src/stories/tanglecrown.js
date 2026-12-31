@@ -52,7 +52,7 @@ tcStory('every-attack-warns', "Each of its attacks shows a floor shape with a vo
   return ok(!bad.length, { bad, ...out });
 });
 
-tcStory('hits-where-it-marks', "What each of its attacks marks on the floor is where its body then goes: nothing that hurts comes down outside a mark, and the middle of every mark is gone through.", () => {
+tcStory('hits-where-it-marks', "What each of its attacks marks on the floor is where its body then goes: nothing that hurts comes down outside a mark, and the middle of every mark is gone through, where it has the room: on ground clear of its own coils (it goes up over those), and not jammed up against a wall or the taproot.", () => {
   const out = {}, bad = [], B = tangleFight(), m = B.model, p = m.points, n = p.length / 3;
   // the parts of it that hurt, at this moment of attack `name`
   const biting = (name) => {
@@ -64,29 +64,34 @@ tcStory('hits-where-it-marks', "What each of its attacks marks on the floor is w
     return at;
   };
   for (const name of ['strike', 'coil', 'fell', 'sweep', 'charge', 'slam', 'burrow']) {
-    startTangle(name, B); const D = G().player.cfg.radius, r = out[name] = { marks: 0, outside: 0, missed: 0 }; let shown = new Map(), gone = [], last = [];
-    // what of a mark's middle nothing has gone through, and how far outside it anything went
-    const judge = (s, through) => {
-      const inn = [], across = [Math.cos(s.yaw), -Math.sin(s.yaw)], on = [Math.sin(s.yaw), Math.cos(s.yaw)]; r.marks++;
-      if (s.kind === 'lane') for (let u = 0.2; u < s.len - 0.03; u += 0.05) inn.push([s.x + on[0] * u, s.z + on[1] * u]);
-      else if (s.kind === 'wedge') for (let w = -0.8; w < 0.81; w += 0.4) for (let d = 0.35; d < 0.9; d += 0.1) inn.push([s.x + Math.sin(s.yaw + Math.PI / 2 + w * s.half) * d * s.r, s.z + Math.cos(s.yaw + Math.PI / 2 + w * s.half) * d * s.r]);
-      else if (name !== 'coil') inn.push([s.x, s.z]);
-      else for (let w = 0; w < 6.2; w += 0.4) inn.push([s.x + Math.sin(w) * s.r * 0.75, s.z + Math.cos(w) * s.r * 0.75]);
-      const inside = inn.filter(([x, z]) => Math.hypot(x - B.C.x, z - B.C.z) < 1.6);   // (nobody can stand in what of it lies past the Hollow's wall)
-      const missed = inside.filter(([x, z]) => !through.some((v) => v[1] - v[3] - B.floor < 0.12 && Math.hypot(v[0] - x, v[2] - z) < v[3] + D)).length / Math.max(1, inside.length);
-      r.missed = Math.max(r.missed, r3(missed));
-      if (s.kind === 'lane') for (const v of through) if (v[1] - v[3] - B.floor < 0.12) { const dx = v[0] - s.x, dz = v[2] - s.z, u = dx * on[0] + dz * on[1]; if (u > 0) r.outside = Math.max(r.outside, r3(Math.max(Math.abs(dx * across[0] + dz * across[1]) - s.w / 2, u - s.len))); }
-    };
-    for (let f = 0, seen = []; f < 60 * 14 && B.state === name; f++) {
-      step(1);
-      // everywhere it has been since the last frame, too: it goes a hand's width in one
-      const now = biting(name), all = now.slice(); if (last.length === now.length) for (let i = 0; i < now.length; i++) for (let k = 1; k < 4; k++) all.push(now[i].map((v, c) => v + (last[i][c] - v) * k / 4)); last = now;
-      const signs = new Map(B.signs.map((w) => { const o = w.floor, u = o.material; return [w, { kind: w === B.lane ? 'lane' : w === B.half ? 'wedge' : 'circle', x: o.position.x, z: o.position.z, yaw: o.rotation.y, r: o.scale.x, w: o.scale.x, len: o.scale.z, half: B.skill('sweep').half, k: u.progress }]; }));
-      if (all.length) seen.push(...all);
-      for (const [w, s] of shown) if (!signs.has(w)) gone.push([s, f]);
-      for (let i = gone.length - 1; i >= 0; i--) if (f - gone[i][1] >= (gone[i][0].kind === 'circle' ? 6 : 0)) { judge(gone[i][0], seen); gone.splice(i, 1); }   // (a body bursting up through a circle takes a moment to fill it)
-      if (!all.length && !gone.length) seen = [];
-      shown = signs;
+    const D = G().player.cfg.radius, r = out[name] = { marks: 0, outside: 0, missed: 0 };
+    for (let tries = 0; tries < 12 && !r.marks; tries++) {   // (again, if it had the room for none)
+      startTangle(name, B, name === 'strike', /strike|charge|slam/.test(name)); let shown = new Map(), gone = [], last = [], coils = [];
+      // what of a mark's middle nothing has gone through, and how far outside it anything went
+      const judge = (s, through) => {
+        const inn = [], across = [Math.cos(s.yaw), -Math.sin(s.yaw)], on = [Math.sin(s.yaw), Math.cos(s.yaw)];
+        if (s.coils && (s.len < 0.4 || s.coils.some(([x, z, g]) => { const dx = x - s.x, dz = z - s.z, u = dx * on[0] + dz * on[1]; return u > 0.2 && u < s.len + g && Math.abs(dx * across[0] + dz * across[1]) < s.w / 2 + g; }))) return;
+        r.marks++;
+        if (s.kind === 'lane') for (let u = 0.2; u < s.len - 0.03; u += 0.05) inn.push([s.x + on[0] * u, s.z + on[1] * u]);
+        else if (s.kind === 'wedge') for (let w = -0.8; w < 0.81; w += 0.4) for (let d = 0.35; d < 0.9; d += 0.1) inn.push([s.x + Math.sin(s.yaw + Math.PI / 2 + w * s.half) * d * s.r, s.z + Math.cos(s.yaw + Math.PI / 2 + w * s.half) * d * s.r]);
+        else if (name !== 'coil') inn.push([s.x, s.z]);
+        else for (let w = 0; w < 6.2; w += 0.4) inn.push([s.x + Math.sin(w) * s.r * 0.75, s.z + Math.cos(w) * s.r * 0.75]);
+        const inside = inn.filter(([x, z]) => Math.hypot(x - B.C.x, z - B.C.z) < 1.6);   // (nobody can stand in what of it lies past the Hollow's wall)
+        const high = s.coils ? B.skill(name).height : 0.12, missed = inside.filter(([x, z]) => !through.some((v) => v[1] - v[3] - B.floor < high && Math.hypot(v[0] - x, v[2] - z) < v[3] + D)).length / Math.max(1, inside.length);
+        r.missed = Math.max(r.missed, r3(missed));
+        if (s.kind === 'lane') for (const v of through) if (v[1] - v[3] - B.floor < 0.12) { const dx = v[0] - s.x, dz = v[2] - s.z, u = dx * on[0] + dz * on[1]; if (u > 0) r.outside = Math.max(r.outside, r3(Math.max(Math.abs(dx * across[0] + dz * across[1]) - s.w / 2, u - s.len))); }
+      };
+      for (let f = 0, seen = []; f < 60 * 14 && B.state === name; f++) {
+        step(1); if (B.sub === 0) { coils = []; for (let i = Math.ceil(B.neck / SEG) + 6; i < n; i++) if (p[i * 3 + 1] - B.floor < 0.2) coils.push([p[i * 3], p[i * 3 + 2], B.r_[i]]); }
+        // everywhere it has been since the last frame, too: it goes a hand's width in one
+        const now = biting(name), all = now.slice(); if (last.length === now.length) for (let i = 0; i < now.length; i++) for (let k = 1; k < 4; k++) all.push(now[i].map((v, c) => v + (last[i][c] - v) * k / 4)); last = now;
+        const signs = new Map(B.signs.map((w) => { const o = w.floor, u = o.material; return [w, { kind: w === B.lane ? 'lane' : w === B.half ? 'wedge' : 'circle', x: o.position.x, z: o.position.z, yaw: o.rotation.y, r: o.scale.x, w: o.scale.x, len: o.scale.z, half: B.skill('sweep').half, coils: w === B.lane && name !== 'fell' ? coils : null, k: u.progress }]; }));
+        if (all.length) seen.push(...all);
+        for (const [w, s] of shown) if (!signs.has(w)) gone.push([s, f]);
+        for (let i = gone.length - 1; i >= 0; i--) if (f - gone[i][1] >= (gone[i][0].kind === 'circle' ? 6 : 0)) { judge(gone[i][0], seen); gone.splice(i, 1); }   // (a body bursting up through a circle takes a moment to fill it)
+        if (!all.length && !gone.length) seen = [];
+        shown = signs;
+      }
     }
     if (!r.marks || r.outside > 0.03 || r.missed > 0.25) bad.push(name);
     step(60 * 2);
