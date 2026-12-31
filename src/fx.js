@@ -290,7 +290,8 @@ export class Fx {
     }
     Object.assign(r, { alive: true, t: 0, life, r: radius });
     r.m.visible = true;
-    r.m.position.copy(pos);
+    r.m.position.copy(pos); r.m.quaternion.identity();
+    const C = this.crawl; if (C && Math.abs(pos.y - C.at(pos.x, pos.z)) < 0.03) r.m.quaternion.copy(C.flat(pos.x, pos.z, radius));   // open hills: flat to the slope, as a splat
     r.m.userData.color.set(color);
     r.m.scale.setScalar(radius * 0.2);
     r.m.userData.opacity = 0.9;

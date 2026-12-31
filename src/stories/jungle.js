@@ -39,6 +39,21 @@ import { GRADE } from '../graphics.js';
 const jungle = () => G().APT.jungle;
 // put the jelly at (x, z) and let the last pulses die
 const stand = (x, z) => { tp(x, jungle().land.at(x, z) + 0.01, z, 0); step(5); jungle().weave.clear(); jungle().blooms.length = 0; for (const h of jungle().hearts) h.full = h.ready = 0; };
+story('jungle/an-effect-ring-lies-on-the-slope', {
+  jungle: true, about: 'A ring that spreads from a hit (Flash Bloom, a landing) lies along the slope of a hill, so none of it is buried; one up in the air stays level.',
+  setup() { fresh(); stand(1.6, 0.4); },
+  play() {
+    const { fx } = G(), J = jungle(), up = (y) => { fx.ring(V(x, y, z), 0xffffff, 0.3, 5); return V(0, 1, 0).applyQuaternion(fx.rings.filter((r) => r.alive).at(-1).m.quaternion); };
+    let x = 0, z = 0, dx = 0, dz = 0;   // the steepest of a spread of places
+    for (let a = -2; a <= 2; a += 0.25) for (let b = -2; b <= 2; b += 0.25) {
+      const u = J.land.at(a + 0.3, b) - J.land.at(a - 0.3, b), v = J.land.at(a, b + 0.3) - J.land.at(a, b - 0.3);
+      if (Math.hypot(u, v) > Math.hypot(dx, dz)) { x = a; z = b; dx = u; dz = v; }
+    }
+    fx.rings.forEach((r) => { r.alive = false; });
+    const n = up(J.land.at(x, z) + 0.003), high = up(J.land.at(x, z) + 0.5);
+    return ok(n.y < 0.99 && n.x * dx + n.z * dz < 0 && high.y > 0.9999, { tilt: n.toArray(), slope: [dx, dz], high: high.y });
+  },
+});
 const glow = (x, z) => { const W = jungle().weave; return W.read(W.glow, x, z); };
 
 story('acts/the-jungle-is-off-unless-asked', {
