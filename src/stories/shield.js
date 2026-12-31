@@ -251,7 +251,7 @@ story('shield/you-see-the-jelly-through-it', {
   readback: true,
   setup,
   play() {
-    const { APT, GAME, batcher, gfx, run, player } = G(), gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    const { APT, batcher, gfx } = G(), gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
     withShield(9); step(60);
     const shot = (on) => { S().group.visible = on; batcher.sync(); gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
     const bare = shot(false), shelled = shot(true);

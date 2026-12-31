@@ -83,15 +83,15 @@ export class ShellMaterial extends THREE.ShaderMaterial {
           float line = (1.0 - smoothstep(0.0, max(0.05, px * 1.4), seam)) * min(1.0, 0.09 / max(px, 1e-4));   // sharp near, softer than a pixel far off
           float glow = exp(-seam * 7.0);                                                                       // the light that spills off a seam into its panel
           // how much of the shell is up: it fills from the floor, with a bright edge that isn't there once it is full
-          float h = at.y * 0.5 + 0.5, up = smoothstep(uProgress + 0.02, uProgress - 0.02, h);
-          float front = exp(-abs(h - uProgress) * 28.0) * smoothstep(1.0, 0.94, uProgress);
+          float h = at.y * 0.5 + 0.5, up = 1.0 - smoothstep(uProgress - 0.02, uProgress + 0.02, h);
+          float front = exp(-abs(h - uProgress) * 28.0) * (1.0 - smoothstep(0.94, 1.0, uProgress));
           float rest = min(1.0, uProgress * 2.5), lit = mix(0.22 * rest, 1.0, up);                               // (what isn't filled yet fades in with it, so a refill never pops up whole)
           // one slow band of light climbs it, and each panel breathes on its own
-          float band = exp(-pow((h - fract(uTime * 0.22) * 1.6 + 0.3) * 6.0, 2.0)) * uSweep;
+          float climb = (h - fract(uTime * 0.22) * 1.6 + 0.3) * 6.0, band = exp(-climb * climb) * uSweep;
           float breath = 0.5 + 0.5 * sin(uTime * 0.9 + own * 6.2832);
           // the hit: a ring of light runs out over the panels from where it landed, and dies
-          float far = acos(clamp(dot(at, uHit), -1.0, 1.0)), fade = exp(-uHitT * 5.0);
-          float hit = (exp(-pow((far - uHitT * 7.0) * 3.2, 2.0)) * 1.2 + exp(-far * far * 5.0) * 0.9) * fade;
+          float far = acos(clamp(dot(at, uHit), -1.0, 1.0)), fade = exp(-uHitT * 5.0), ring = (far - uHitT * 7.0) * 3.2;
+          float hit = (exp(-ring * ring) * 1.2 + exp(-far * far * 5.0) * 0.9) * fade;
           float rim = pow(edge, 3.5) * 0.75 + pow(edge, 10.0) * 0.6, clear = mix(0.3, 1.0, smoothstep(0.1, 0.75, edge));                      // seams give way in front of the jelly
           float seams = (line * 0.8 + glow * 0.28) * uSeam * clear * (1.0 + band * 1.6);
           float panel = uFilm * (0.5 + breath) + own * band * 0.12 + edge * edge * 0.2;
@@ -101,7 +101,7 @@ export class ShellMaterial extends THREE.ShaderMaterial {
           // deep blue in the panels, pale where the light is strongest
           float pale = clamp(line * 0.5 + pow(edge, 12.0) * 0.8 + front * 0.6 + hit * line * 0.6, 0.0, 1.0);
           vec3 col = mix(uDeep, uColor, pale);
-          float gloss = gl_FrontFacing ? (smoothstep(0.93, 0.99, dot(n, normalize(vec3(-0.5, 0.62, 0.6)))) + 0.4 * smoothstep(0.97, 0.995, dot(n, normalize(vec3(0.55, -0.5, 0.67))))) * uGloss * lit : 0.0;
+          float gloss = gl_FrontFacing ? (smoothstep(0.93, 0.99, dot(n, normalize(vec3(-0.5, 0.62, 0.6)))) + 0.4 * smoothstep(0.97, 0.995, dot(n, normalize(vec3(0.55, -0.5, 0.67))))) * uGloss * lit * min(uOpacity, 1.0) : 0.0;
           a = clamp(a * uOpacity, 0.0, 0.95);
           gl_FragColor = vec4(col * a * uGlow + uColor * gloss * 0.6, clamp(a * 0.8 + gloss * 0.25, 0.0, 0.9));
         }`,
