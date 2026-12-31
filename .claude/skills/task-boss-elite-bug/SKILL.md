@@ -40,7 +40,7 @@ Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-c
 10. Nothing passes through the ground, scenery or its own body. Feet stay planted while it walks. `[owner, Dec 24 and 26; planted feet: reading]`
 11. Textured skin, a real face, limbs that grow out of the body. Refused: "a long neck with just a sphere", a leg "like a cylinder that pokes into the sphere" (Dec 24). `[owner]`
 12. Bosses look big on a phone. `[owner, Dec 27]`
-13. Corruption is glowing streaks over the creature's own colours, in its land's colour: jungle red, bog violet, salt flats magenta. (The last land's is pearl, an agent's choice the owner hasn't spoken on.) See [before and after](../../../docs/taste/pictures/corruption-before-after.jpg): the right side is approved, "This is much better." (Dec 25). `[owner]`
+13. Corruption is glowing streaks over the creature's own colours, in its land's colour: jungle red, bog violet, salt flats magenta. (The last land's is pearl, an agent's choice the owner hasn't spoken on.) See [before and after](../../../docs/taste/pictures/corruption-before-after.jpg): the right side is approved, "This is much better." (Dec 25). Hard to see? Darken its shadow, light its colours, not corruption (Dec 31). `[owner]`
 
 **Warnings and hazards**
 14. A Warning is one flat shape on the ground: a thin outline and an almost clear inside. It matches where the body really hits. `[owner, Dec 24 and 27]`
