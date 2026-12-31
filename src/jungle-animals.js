@@ -30,6 +30,7 @@ const wing = (S, side, len, wide, back) => S.sheet(3, 2, (u, v, k) => {
 // and each foot is in the air for LIFTED of it, so three or four are always down
 const REACH = 0.035;   // m of rise or fall across a stride at full size, including a turn on a slope
 export const FEET = [[0.0225, -0.0205], [0.0225, 0.0215], [-0.0225, -0.0205], [-0.0225, 0.0215]], ROUND = 0.017, LIFTED = 0.21;
+const HASTE = 0.18;    // s: a step out of turn, by a foot the ground has left too far above or below the body
 const KINDS = {
   lacewing: {
     many: 34, tint: ['#8d86ae', '#7fa3a8'], pale: '#4a5254', glow: '#b9d8e6', veins: [1, 0.8], sheen: 0.5, tall: 0.02,
@@ -244,31 +245,28 @@ export class Animals {
 
   // a Mossback's feet go down where the body will be, and stay; the body rides on them, so it lies to the slope
   tread(a, dt) {
-    const feet = a.feet ||= FEET.map(() => ({ x: 0, y: 0, z: 0, fx: 0, fz: 0, lift: 0, up: false })), w = a.walk, new_ = !a.stands || a.pose < 0.1;
+    const feet = a.feet ||= FEET.map(() => ({ x: 0, y: 0, z: 0, fx: 0, fz: 0, out: 1, lift: 0, up: false })), w = a.walk, new_ = !a.stands || a.pose < 0.1;
     let pace = (a.go + Math.abs(a.turn) * 0.03) / (ROUND * a.size);                  // rounds a second
     if (pace < 0.7 && feet.some((f) => f.up)) pace = 0.7;                             // (it never stops with a foot in the air)
-    a.tread = (a.tread + pace * dt) % 1;
+    const floor = this.land.at(a.x, a.z), reach = REACH * a.size, far = (y) => Math.abs(y - floor) > reach;
+    // On a steep bank the body can walk away from the height of a foot that is down. That foot steps back in, out of turn: once no other foot is up, and the rest wait for it.
+    if (new_) a.hasty = null; else if (!a.hasty && !feet.some((f) => f.up)) { a.hasty = feet.find((f) => far(f.y)); a.haste = 0; }
+    if (a.hasty) a.haste = Math.min(1, a.haste + dt / HASTE); else a.tread = (a.tread + pace * dt) % 1;
     for (let i = 0; i < 4; i++) {
-      const f = feet[i], q = (a.tread + 1 - i / 4) % 1;
-      if (!new_ && q >= LIFTED && !f.up) continue;
-      const k = new_ ? 1 : Math.min(1, q >= LIFTED ? 1 : q / LIFTED), ahead = new_ || pace < 0.01 ? 0 : ((1 - k) * LIFTED + (1 - LIFTED) / 2) / pace;   // (s: to the middle of its next time down)
+      const f = feet[i], own = f === a.hasty, q = own ? a.haste * LIFTED : (a.tread + 1 - i / 4) % 1;
+      if (!new_ && !f.up && (a.hasty ? !own : q >= LIFTED)) continue;
+      const k = new_ ? 1 : Math.min(1, q >= LIFTED ? 1 : q / LIFTED), ahead = new_ || own || pace < 0.01 ? 0 : ((1 - k) * LIFTED + (1 - LIFTED) / 2) / pace;   // (s: to the middle of its next time down)
       const yaw = a.yaw + a.turn * ahead, s = Math.sin(yaw), c = Math.cos(yaw), X = FEET[i][0] * a.size, Z = FEET[i][1] * a.size + a.go * ahead;
-      if (!f.up && !new_) { f.up = true; f.fx = f.x; f.fz = f.z; }
-      const e = k * k * (3 - 2 * k);
-      f.x = mix(f.fx, a.x + X * c + Z * s, new_ ? 1 : e); f.z = mix(f.fz, a.z - X * s + Z * c, new_ ? 1 : e); f.y = this.land.at(f.x, f.z);
-      f.lift = 0.0055 * a.size * Math.sin(Math.PI * k); if (k === 1) { f.up = false; f.lift = 0; }
-    }
-    // A planted foot can still overhang on a pivot. Tuck it under the shell, onto the ground there, before fitting the body to the feet.
-    const floor = this.land.at(a.x, a.z);
-    const reach = REACH * a.size;
-    for (const f of feet) for (let n = 0; n < 4 && Math.abs(f.y - floor) > reach; n++) {
-      const out = n < 3 ? 0.45 : 0;   // (nearer each time, and at last right under it)
-      f.x = mix(a.x, f.x, out); f.z = mix(a.z, f.z, out); f.y = this.land.at(f.x, f.z);
+      const ox = X * c + Z * s, oz = Z * c - X * s, e = k * k * (3 - 2 * k);
+      // as it lifts it picks how far out from under the shell it comes down: nearer where the ground there is too high or low, and at last right under it
+      if (!f.up || new_) { f.out = [1, 0.45, 0.2, 0].find((o) => !far(this.land.at(a.x + ox * o, a.z + oz * o))); f.up = !new_; f.fx = f.x; f.fz = f.z; }
+      f.x = mix(f.fx, a.x + ox * f.out, e); f.z = mix(f.fz, a.z + oz * f.out, e); f.y = this.land.at(f.x, f.z);
+      f.lift = 0.0055 * a.size * Math.sin(Math.PI * k); if (k === 1) { f.up = false; f.lift = 0; if (own) a.hasty = null; }
     }
     const [hl, fl, hr, fr] = feet, steps = Math.min(1, a.go / 0.022 + Math.abs(a.turn)), side = Math.sin(a.tread * TAU), k = new_ ? 1 : 1 - Math.exp(-12 * dt);
     const y = Math.max((hl.y + fl.y + hr.y + fr.y) / 4, floor) + 0.0007 * steps * Math.sin(a.tread * TAU * 4);
     a.y += (y - a.y) * k;
-    if (Math.abs(a.y - floor) > reach) a.y = floor;
+    a.y = Math.max(floor - reach, Math.min(floor + reach, a.y));
     w[3] += (Math.atan2(fl.y + fr.y - hl.y - hr.y, 0.084 * a.size) - w[3]) * k;
     w[7] += (Math.atan2(hl.y + fl.y - hr.y - fr.y, 0.09 * a.size) + 0.07 * steps * side - w[7]) * k;   // (over onto the side that stands)
     w[11] = (0.5 * a.turn - 0.13 * steps * side + 0.35 * (1 - steps) * Math.sin(this.t * 0.7 + a.seed * 40)) * a.pose;   // it looks where it turns, and about when it stands
