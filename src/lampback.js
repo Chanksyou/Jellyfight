@@ -478,7 +478,8 @@ export class Lampback {
       if (A.at < 5) return false;
       const n = A.at - 5; if (n > (this.e.angry ? 1 : 0)) { this.dust(this.x + dx * 0.06, this.z + dz * 0.06, 9, 0.005, 0.55); return true; }
       // the last: straight at you, from here to the far edge of its ground; and angry, back at you again
-      this.burst(-1); const a = atan2(this.px - this.x, this.pz - this.z), ax = sin(a), az = cos(a), along = this.x * ax + this.z * az, c2 = this.x * this.x + this.z * this.z - ROLLROAM * ROLLROAM, long = clamp(-along + Math.sqrt(max(0, along * along - c2)), 0.05, S.length), from = l.to + (n ? S.back : S.wait) * Q;
+      this.burst(-1); const a = atan2(this.px - this.x, this.pz - this.z), ax = sin(a), az = cos(a), along = this.x * ax + this.z * az, c2 = this.x * this.x + this.z * this.z - ROLLROAM * ROLLROAM, long = clamp(-along + Math.sqrt(max(0, along * along - c2)), 0, S.length), from = l.to + (n ? S.back : S.wait) * Q;
+      if (long < 0.2) return true;                                    // (you're out past the edge of its ground and so is it: nowhere to roll to, it tips over)
       L.push(this.leg(this, a, long, from, from + max(Q, long / S.speed), l.to)); return false;
     }
     // before it goes: it rolls back to the first bud, bumping over the ground; between the star and the last it spins where it is, hopping on every beat
