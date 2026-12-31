@@ -154,7 +154,7 @@ export class FrameGovernor {
     const r = m / this.target;
     // 10% over: two seconds; 4% over: six. A learned pace is a rough one, so only well over it counts
     this.over = Math.max(0, this.over + Math.min(r - (this.target > this.base ? 1.15 : 1.02), 0.09));
-    if (this.over > 0.1 && paced) { this.target = m; this.over = 0; this._note('paced'); }   // aim for the browser's pace, as sharp as before
+    if (this.over > 0.1 && paced) { if (m > 1.3 * this.base) this.target = m; this.over = 0; this._note('paced'); }   // as sharp as before, and a cap's pace is the new aim (a few hitches' is not: a chip a little slow later must still show)
     else if (this.over > 0.1) {
       if (this.scale > this.min) {
         this.probe = { kind: 'down', from: this.scale, before: m };

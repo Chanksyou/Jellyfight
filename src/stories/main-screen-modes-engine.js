@@ -1100,7 +1100,7 @@ story('engine/governor-learns-a-frame-cap', {
   },
 });
 story('engine/governor-stays-sharp-when-the-browser-sets-the-pace', {
-  about: 'A browser that holds the page to 30 fps (Chrome\'s Energy Saver), from the start, coming and going, or for 3 s at a time, never costs sharpness: the graphics chip had those frames drawn early. A chip that is slow at the same steady 30 fps still gets fewer pixels, and so does one that can\'t say.',
+  about: 'A browser that holds the page to 30 fps (Chrome\'s Energy Saver), from the start, coming and going, or for 3 s at a time, never costs sharpness: the graphics chip had those frames drawn early. A few hitches that aren\'t the chip\'s leave the aim at 60. A chip that is slow at the same steady 30 fps still gets fewer pixels, and so does one that can\'t say.',
   setup() {},
   play() {
     // spells: [seconds, capped]; quick: what the GPU answers when it is asked about a long frame
@@ -1112,8 +1112,11 @@ story('engine/governor-stays-sharp-when-the-browser-sets-the-pace', {
     };
     const comes = (free, held) => Array.from({ length: 8 }, () => [[free, false], [held, true]]).flat();
     const steady = play([[120, true]], true), long = play(comes(20, 20), true), short = play(comes(20, 3), true), lifted = play([[60, true], [5, false]], true);
+    const hitches = new FrameGovernor({ fps: 60, scale: 2, min: 1, max: 2 });
+    for (let i = 0; i < 3600; i++) hitches.sample(i % 9 ? 16.7 : 33.3, 3, hitches.wondering ? true : null);
+    const mild = { now: hitches.scale, aim: Math.round(1000 / hitches.target), noticed: hitches.log.some((l) => l.why === 'paced') };
     const slow = play([[5, true]], false), mute = play([[5, true]], null);
-    return ok([steady, long, short, lifted].every((r) => r.lowest === 2) && steady.aim === 30 && lifted.aim === 60 && slow.lowest === 1 && mute.lowest === 1, { steady, long, short, lifted, slow, mute });
+    return ok([steady, long, short, lifted].every((r) => r.lowest === 2) && steady.aim === 30 && lifted.aim === 60 && mild.now === 2 && mild.aim === 60 && mild.noticed && slow.lowest === 1 && mute.lowest === 1, { steady, long, short, lifted, mild, slow, mute });
   },
 });
 story('engine/a-long-frame-asks-the-graphics-chip', {
