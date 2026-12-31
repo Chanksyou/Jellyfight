@@ -9,7 +9,7 @@ import { juice } from '../juice.js';
 import { CONFIG } from '../config.js';
 import { LOOK } from '../look.js';
 import { sfx, unlock as unlockAudio } from '../sfx.js';
-import { EVERY_ATTACK, G, JUMP_FEET, V, againVacuum, bossHits, feelVoices, fresh, holdJelly, ok, r3, record, restore, shownWarnings, sim, spawn, startVacuum, step, story, stub, tp } from './kit.js';
+import { EVERY_ATTACK, G, JUMP_FEET, V, againVacuum, bellFight, bossHits, encoreFight, feelVoices, fresh, holdJelly, ok, r3, record, restore, shownWarnings, sim, spawn, startVacuum, step, story, stub, tangleFight, tp } from './kit.js';
 
 // --- the event bus: what hits, kills, freezes and rewards do
 story('events/player-hit-feedback', {
@@ -372,10 +372,10 @@ story('boss/dendi-finishes-the-vacuum', {
         const c = B.center(), gp = d.group.position;
         catNear = Math.hypot(gp.x - c.x, gp.z - c.z) < B.r + 0.45;
       }
-      return B.dead && run.bossWon;
+      return B.dead && run.bossDeadT;
     });
-    return ok(doomed && smacked && catNear && onScreen && run.bossWon && d.atHome() && d.state() === 'sleep',
-      { doomed, smacked, catNear, onScreen, won: run.bossWon, backAsleep: d.atHome() && d.state() });
+    return ok(doomed && smacked && catNear && onScreen && run.bossDeadT && d.atHome() && d.state() === 'sleep',
+      { doomed, smacked, catNear, onScreen, won: run.bossDeadT, backAsleep: d.atHome() && d.state() });
   },
 });
 story('boss/finish-walk-impact-and-return', {
@@ -396,11 +396,11 @@ story('boss/finish-walk-impact-and-return', {
         if(cameraYaw===undefined) cameraYaw=tpc.yaw;else locked &&= Math.abs(tpc.yaw-cameraYaw)<1e-6;
         input.mouseDX=200;
       }
-      if(B.dead && !deadAt) {deadAt=elapsed;withheld=!run.bossWon;}
-      return run.bossWon;
+      if(B.dead && !deadAt) {deadAt=elapsed;withheld=!run.bossDeadT;}
+      return run.bossDeadT;
     });
     const fade=document.querySelector('.boss-fade');
-    return ok(run.bossWon && calls===1 && walked>.05 && deadAt>3 && withheld && frozen && locked && elapsed>6 && elapsed<9
+    return ok(run.bossDeadT && calls===1 && walked>.05 && deadAt>3 && withheld && frozen && locked && elapsed>6 && elapsed<9
       && player.position.distanceTo(at)<1e-6 && tpc.yaw===yaw && !hud.el.hidden && d.atHome() && Number(fade.style.opacity)===0,
       {calls,walked,deadAt,withheld,frozen,locked,elapsed,returned:player.position.distanceTo(at),yaw:tpc.yaw,hidden:hud.el.hidden});
   },
@@ -411,8 +411,8 @@ story('boss/finish-reduced-effects', {
   play() {
     const {run,hud}=G(), d=G().dendi;run.boss.damage(99999);
     let walked=false, elapsed=0;
-    step(240,()=>{elapsed+=1/60;walked ||= d.state()==='walk';return run.bossWon;});
-    return ok(run.bossWon && !walked && elapsed<3 && juice.trauma===0 && d.atHome() && !hud.el.hidden,{won:run.bossWon,walked,elapsed,trauma:juice.trauma});
+    step(240,()=>{elapsed+=1/60;walked ||= d.state()==='walk';return run.bossDeadT;});
+    return ok(run.bossDeadT && !walked && elapsed<3 && juice.trauma===0 && d.atHome() && !hud.el.hidden,{won:run.bossDeadT,walked,elapsed,trauma:juice.trauma});
   },
 });
 story('boss/finish-cancels-on-restart', {
@@ -421,7 +421,7 @@ story('boss/finish-cancels-on-restart', {
   play() {
     const {run,player,hud,tpc}=G();run.boss.damage(99999);step(100);
     fresh({elites:false});const at=player.position.clone(), yaw=tpc.yaw;step(2);
-    return ok(G().dendi.atHome() && Number(document.querySelector('.boss-fade').style.opacity)===0 && !hud.el.hidden && !run.bossWon && player.position.distanceTo(at)<.01 && tpc.yaw===yaw,
+    return ok(G().dendi.atHome() && Number(document.querySelector('.boss-fade').style.opacity)===0 && !hud.el.hidden && !run.bossDeadT && player.position.distanceTo(at)<.01 && tpc.yaw===yaw,
       {cat:G().dendi.atHome(),fade:document.querySelector('.boss-fade').style.opacity,hud:hud.el.hidden,moved:player.position.distanceTo(at)});
   },
 });
@@ -434,8 +434,8 @@ story('boss/finish-pauses-before-contact', {
     const paw=d.bones.legFR0.quaternion.clone(), yaw=tpc.yaw;
     overlay.hidden=false;input.mouseDX=300;step(120);
     const held=paw.angleTo(d.bones.legFR0.quaternion)<1e-6 && !B.dead && tpc.yaw===yaw;
-    overlay.hidden=true;step(600,()=>run.bossWon);
-    return ok(held && run.bossWon && d.atHome(),{held,won:run.bossWon});
+    overlay.hidden=true;step(600,()=>run.bossDeadT);
+    return ok(held && run.bossDeadT && d.atHome(),{held,won:run.bossDeadT});
   },
 });
 story('boss/finish-respects-os-reduced-motion', {
@@ -443,8 +443,8 @@ story('boss/finish-respects-os-reduced-motion', {
   setup() { startVacuum('charge'); stub(juice,'calm',false); stub(G().fx,'reducedMotion',{matches:true}); juice.trauma=0; },
   play() {
     const {run}=G();run.boss.damage(99999);let frames=0,walked=false;
-    step(240,()=>{frames++;walked ||= G().dendi.state()==='walk';return run.bossWon;});
-    return ok(run.bossWon && frames<180 && !walked && juice.trauma===0,{won:run.bossWon,frames,walked,trauma:juice.trauma});
+    step(240,()=>{frames++;walked ||= G().dendi.state()==='walk';return run.bossDeadT;});
+    return ok(run.bossDeadT && frames<180 && !walked && juice.trauma===0,{won:run.bossDeadT,frames,walked,trauma:juice.trauma});
   },
 });
 story('boss/finish-layered-sound', {
@@ -454,8 +454,8 @@ story('boss/finish-layered-sound', {
     unlockAudio();await new Promise(r=>setTimeout(r,200));
     const calls={catStep:0,catWind:0,catImpact:0};
     for(const name of Object.keys(calls)){const real=sfx[name];stub(sfx,name,()=>{calls[name]++;real();});}
-    const {run}=G();run.boss.damage(99999);step(600,()=>run.bossWon);
-    return ok(run.bossWon && calls.catStep>0 && calls.catWind===1 && calls.catImpact===1,calls);
+    const {run}=G();run.boss.damage(99999);step(600,()=>run.bossDeadT);
+    return ok(run.bossDeadT && calls.catStep>0 && calls.catWind===1 && calls.catImpact===1,calls);
   },
 });
 story('boss/finish-signals-victory-before-fade', {
@@ -482,10 +482,10 @@ story('boss/finish-signals-victory-before-fade', {
           textAtBreak = txt;
         }
       }
-      return run.bossWon;
+      return run.bossDeadT;
     });
-    return ok(run.bossWon && breakCalls === 1 && seenBeforeFade, {
-      won: run.bossWon, breakCalls, seenBeforeFade, fadeAtBreak, opacityAtBreak: +opacityAtBreak.toFixed(2), textAtBreak,
+    return ok(run.bossDeadT && breakCalls === 1 && seenBeforeFade, {
+      won: run.bossDeadT, breakCalls, seenBeforeFade, fadeAtBreak, opacityAtBreak: +opacityAtBreak.toFixed(2), textAtBreak,
     });
   },
 });
@@ -510,11 +510,11 @@ story('boss/finish-bats-the-boss-and-celebrates', {
           victoryBanner = true;
         }
       }
-      return run.bossWon;
+      return run.bossDeadT;
     });
     const cleared = !!callout && callout.hidden && !callout.classList.contains('show') && !callout.classList.contains('victory') && !stage?.classList.contains('letterbox');
-    return ok(run.bossWon && maxDisp > 0.08 && victoryCalls === 1 && victoryBanner && cleared, {
-      won: run.bossWon, maxDisp: +maxDisp.toFixed(3), victoryCalls, victoryBanner, cleared,
+    return ok(run.bossDeadT && maxDisp > 0.08 && victoryCalls === 1 && victoryBanner && cleared, {
+      won: run.bossDeadT, maxDisp: +maxDisp.toFixed(3), victoryCalls, victoryBanner, cleared,
     });
   },
 });
@@ -535,11 +535,11 @@ story('boss/finish-blends-cat-poses-smoothly', {
       if (prevPose === 'curious' && curPose === 'smack' && curiousToSmack === null) curiousToSmack = maxAngle;
       prevPose = curPose;
       keys.forEach((k, i) => prevQ[i].copy(d.bones[k].quaternion));
-      return run.bossWon;
+      return run.bossDeadT;
     });
     const smooth = walkToCurious !== null && curiousToSmack !== null && walkToCurious < 0.5 && curiousToSmack < 0.5;
-    return ok(run.bossWon && smooth, {
-      won: run.bossWon,
+    return ok(run.bossDeadT && smooth, {
+      won: run.bossDeadT,
       walkToCurious: walkToCurious != null ? +walkToCurious.toFixed(4) : null,
       curiousToSmack: curiousToSmack != null ? +curiousToSmack.toFixed(4) : null,
     });
@@ -1193,3 +1193,25 @@ for (const [at, kind, names] of [['mire', 'underbell', ['toll', 'spokes', 'drop'
     return ok(!bad.length, { bad, ...out });
   } });
 }
+
+// --- Nothing hurts you once the Boss is down (run.js bossFallen), whichever way it goes: the cat's finish, a fall, an ending of its own
+for (const [name, where, fight, down] of [
+  ['boss/nothing-hurts-once-it-falls', {}, () => startVacuum('charge'), (B) => B.damage(99999)],
+  ['act4/nothing-hurts-once-the-encore-falls', { act: 4, scene: 2 }, () => encoreFight(), (B) => B.beaten()],
+  ['wild/nothing-hurts-once-the-tanglecrown-falls', { jungle: true }, () => tangleFight(), (B) => B.damage(B.hp + 10)],
+  ['coast/nothing-hurts-once-the-farbell-falls', { coast: true }, () => bellFight({ hurt: true }), (B) => { B.go('ends'); step(1); }],
+]) story(name, {
+  about: 'From the moment the Boss is down, a jelly on its last Health is safe to the end of its finish: no hit, late Shot, Bleed or drain takes any Health, and no new Bleed starts. Until then they all do.',
+  ...where, setup() {},
+  play() {
+    const B = fight(), { run } = G(); if (Object.hasOwn(run, 'hurt')) delete run.hurt;   // (a fight helper that leaves it off)
+    Object.assign(run.stats, { dodge: 0, regen: 0, shield: 0 });
+    const cost = (more) => { run.iFrames = 0; const was = run.health; bus.emit('damage_taken', { targetId: PLAYER, amount: 0.5, source: 'story', ...more }); return +(was - run.health).toFixed(3); };
+    const bleed = () => bus.emit('status_applied', { targetId: PLAYER, status: 'bleed', duration: 30, strength: 2 });
+    run.health = 9; const before = [cost(), cost({ drain: true })]; bleed(); const bled = run.bleeds.length;
+    run.health = 1; down(B); const now = [cost(), cost({ drain: true }), cost({ amount: 9999 })];
+    step(60 * 3, (i) => { if (i % 20 === 0) { cost({ amount: 9999 }); bleed(); } });
+    step(60 * 9, () => run.bossDeadT); const late = cost({ amount: 9999 });
+    return ok(before.every((n) => n > 0) && bled === 1 && now.join() === '0,0,0' && !late && run.health >= 1 && run.phase !== 'dead' && run.bossWon && !run.bleeds.length, { before, bled, now, late, health: run.health, phase: run.phase, won: run.bossWon, bleeds: run.bleeds.length });
+  },
+});

@@ -225,7 +225,7 @@ export class Run {
 
     // The run owns the jelly's health, slow and knockback, and what kills are worth
     bus.on('damage_taken', ({ targetId, amount, drain, from, contact, touch, body, knock, at, source, unit, exact }) => {
-      if (targetId !== PLAYER) return;
+      if (targetId !== PLAYER || this.bossFallen) return;
       if (!exact) amount *= this.hitPower(unit || this.enemies.byId.get(from)?.type || source);       // later acts hit harder (stage files)
       if (this.enemies.striking) { this.enemies.striking.hurt(amount); return; }   // a bug going for a Jelly Mould's jelly: its hit lands there (turrets.js)
       if (this.easy) amount *= EASY.taken;   // Easy mode (easy.js)
@@ -250,7 +250,7 @@ export class Run {
       }
       if (targetId === PLAYER && status === 'slip') this.slipT = Math.max(this.slipT, duration);   // soap underfoot: you slide
       // bleed (a mosquito's bite): `strength` Health a second for `duration` s; every bleed runs on its own, so they stack
-      if (targetId === PLAYER && status === 'bleed' && this.phase !== 'dead') {
+      if (targetId === PLAYER && status === 'bleed' && this.phase !== 'dead' && !this.bossFallen) {
         this.bleeds.push({ t: duration, dps: strength ?? 1, unit });
         const P = this.player.position;
         this.fx.number(P.clone().setY(P.y + this.cfg.height * 1.1), 'BLEED', LOOK.color('bleed', '#ff2a4a'), 13);
@@ -495,6 +495,10 @@ export class Run {
     this.bossStartT = null;
     this.bossWon = false;
     this.bossDeadT = false;           // a death left over from a restarted run would keep this boss from ending
+    this.bossXpLeft = 0;              // the Boss's XP not dropped yet (bossFell, bossXp)
+    this.movedOn = false;             // the next act is the one kept (actComplete): nothing of this one is any more
+    this.winPick = null;              // the Boss is beaten, and this is on screen (keepProgress): { step: 'gift' | 'upgrade' | 'done', ids }
+    this.owedWin = null;              // a reload after the Boss fell: the win as it was kept, gone on with once in play (backToWin)
     this.collectAll = false;
     this.runId = (this.runId || 0) + 1;    // delayed steps (later()) belong to this run only
     if (this.fadeLook != null && this.fade) this.fade.style.background = this.fadeLook;   // (a Boss intro cut short leaves its own fade colour)
@@ -646,10 +650,11 @@ export class Run {
   // waiting: refreshing can't buy a fresh act. What's kept is only the run's own numbers; the bugs
   // around you, an Elite or boss fight under way and XP on the floor start over. Act 1 has
   // Act 1 keeps itself on the device the same way (the title then offers Continue act 1), once the run is under way;
-  // a guided first run there keeps nothing. A dev run or a beaten boss keeps nothing.
+  // a guided first run there keeps nothing until its Boss falls. A dev run keeps nothing.
+  // A beaten Boss stays beaten: the picks after it are kept as they were dealt, until the next act is (actComplete).
   // The new world's runs are kept too, in their own place, from its first act on.
   keepProgress() {
-    if (this.dev || this.duel || this.bossWon || !['explore', 'intro', 'boss'].includes(this.phase)) return;
+    if (this.dev || this.duel || this.movedOn || (this.bossWon ? !this.nextAct || this.phase === 'dead' : !['explore', 'intro', 'boss'].includes(this.phase))) return;
     if (this.wildRun) {
       if (!this.startPicked) return;
       const { mid, ...C } = this.carry || { ...this.carryOver(), score: 0, act1: true };
@@ -657,7 +662,7 @@ export class Run {
       return;
     }
     if (!this.carry) {
-      if (this.stage.id === 1 && this.logStarted && !this.firstRun.active) keepRun(1, { ...this.carryOver(), score: 0, act1: true, mid: this.progress() });   // score 0: no earlier acts
+      if (this.stage.id === 1 && (this.bossWon || (this.logStarted && !this.firstRun.active))) keepRun(1, { ...this.carryOver(), score: 0, act1: true, mid: this.progress() });   // score 0: no earlier acts
       return;
     }
     const { mid, ...C } = this.carry;
@@ -683,6 +688,7 @@ export class Run {
       kills: this.kills, elitesBeaten: this.elitesBeaten, bossHurt: this.bossHurt, bugsOut: this.bugsOut, bugsCleared: this.bugsCleared, taken: this.taken,
       lost: this.lost, eliteLog: this.eliteLog, pickupLog: this.pickupLog, offerLog: this.offerLog, cardLog: this.cardLog, dealt: this.dealt, healed: this.healed, overheal: this.overheal, prevented: this.prevented, shieldRefilled: this.shieldRefilled, bossDoor: this.bossDoor, treasuresObtained: this.treasuresObtained,
       treasureTimesLeft: this.treasureTimesLeft, bonusTreasureAt: [...this.bonusTreasureAt], recentTreasureSpots: this.recentTreasureSpots,
+      won: this.bossWon ? this.owedWin || { ...this.winPick, time: this.bossTime, xp: this.bossXpLeft + this.xpDrops.list.reduce((n, d) => n + d.value, 0) } : null,   // xp: what hadn't reached you yet
       chests: this.roomTreasures.filter((c) => c.active)   // one still opening comes back shut: its pick wasn't dealt yet
         .map((c) => ({ at: c.pos.toArray(), facing: c.chest.rotation.y, stay: c.timed ? c.stay : null, left: c.timed ? c.left : null, slot: c.scheduledSlot,
           line: c === this.treasureLine?.chest ? { label: this.treasureLine.label, unread: this.treasureLine.unread } : null })),   // its line, unread: back after the reload
@@ -712,6 +718,17 @@ export class Run {
       if (c.line) this.treasureLine = { chest: t, ...c.line, covered: true };
     }
     this.setNight(this.stage.clock[0] + (this.stage.clock[1] - this.stage.clock[0]) * this.night);
+    if (M.won) { this.owedWin = M.won; this.bossWon = this.bossDeadT = true; this.bossTime = M.won.time; this.phase = 'boss'; }
+  }
+
+  // Back after a reload with the Boss beaten: the XP that was still on its way, then the picks from where they stood
+  backToWin() {
+    const { step, ids, xp } = this.owedWin;
+    this.owedWin = null;
+    this.winPick = step ? { step, ids } : null;
+    this.bossXpLeft = xp;
+    this.bossXp();
+    this.metamorph();
   }
 
   get paused() { return this.ui.open; }
@@ -876,6 +893,7 @@ export class Run {
       if (hint && !this.opened && !document.body.classList.contains('calm')) { this.tpc.introSeconds = LOOK.num('intro-camera-seconds', 2); this.tpc.startIntro(); }   // the room first, then the usual view (Reduce effects, or an opening that showed it: none)
       if (hint) { this.hint = hint; this.hintT = 5; this.hintAfter = this.firstRun.playHint; }   // the opening, then how it's played
     }
+    if (this.owedWin) this.backToWin();
     if (!this.duel?.roam) this.t += dt;   // free roam holds the night where it began
     this.thumbs?.step(this.t, dt, this.input);
     const P = this.player, s = this.S;
@@ -1413,6 +1431,9 @@ export class Run {
       }
     }
   }
+
+  // The act's Boss is down (or on its way down: the cat's finish, the Encore's fall): from then on nothing takes Health
+  get bossFallen() { const B = this.phase === 'boss' && this.boss; return this.bossWon || !!(B && (B.dead || B.dying || B.falling)); }
 
   // A card's "You can't be hurt for `s` s": no hit, touch or damage over time lands. It never shortens a longer no-hurt time.
   // `hits`: how long hits miss, when that's longer (Cryo Sleep's comes on top of the breaking hit's own 0.4 s)
@@ -2248,15 +2269,17 @@ export class Run {
 
   // The Boss reward: a Legendary pick of three from the Legendary treasures you can take, the
   // evolutions not taken yet among them (docs/jelly-types/spec-legendaries.md)
-  pickLegendary(title, sub, then = () => this.resume()) {
+  // owed: the ids a reload owes (backToWin), offered again as they were
+  pickLegendary(title, sub, then = () => this.resume(), owed = null) {
     const can = (t) => t.rarity === 'legendary' && this.takeable(t);
     const evos = EVOLUTIONS.filter((e) => !this.evolved.includes(e.id) && this.forAttack(e));
-    const left = shuffle([...TREASURES.filter(can), ...evos]).slice(0, 3);
+    const all = [...TREASURES.filter(can), ...evos], left = owed ? all.filter((t) => owed.includes(t.id)) : shuffle(all).slice(0, 3);
     if (!left.length) { then(); return; }
-    this.dealLegendary(title, sub, then, left, [...TREASURES.filter(can), ...evos]);
+    this.dealLegendary(title, sub, then, left, all);
   }
   // One deal of the Legendary pick; a reroll (Receipt) deals three others where there are more to choose from
   dealLegendary(title, sub, then, left, all) {
+    this.keepPick('gift', left);
     const again = () => this.dealLegendary(title, sub, then, [...shuffle(all.filter((t) => !left.includes(t))), ...shuffle(left)].slice(0, 3), all);
     this.offer(title, sub, shuffle(left).map((t) => ({ ...t, tier: treasureTier(t) })), then, null, true, () => [this.rerollAction(again)].filter(Boolean));
   }
@@ -2410,16 +2433,19 @@ export class Run {
   // and no retired=#true Treasure (the old tentacle ones, now Tentacle Attack upgrades)
   forAttack(t) { return !(t.notFor?.includes(this.attack.kind) || t.retired); }
 
+  // Which pick after the Boss is on screen, kept at once: a reload offers the same one, once
+  keepPick(step, choices = null) { this.winPick = { step, ids: choices?.map((c) => c.id) }; if (this.bossWon) this.keepProgress(); }
+
   // The end of an act (with jelly types): 1 of 3 Attack upgrades from the jelly's pool
   // (content/upgrades.kdl), without ones taken or whose needs= isn't; then: what happens after.
   // next: the act it is for, or null at the start of a run
-  // owed: the ids a reload of act 1 owes (keepProgress), offered again as they were
+  // owed: the ids a reload owes (keepProgress), offered again as they were
   pickUpgrade(next, then, owed = null) {
     const pool = CONTENT.upgrades.filter((u) => u.jelly === this.jelly && !this.upgrades.includes(u.id) && (!u.needs || this.upgrades.includes(u.needs)) && (!u.needsTurretElement || this.mods.turretElements.length) && this.fitsHealth(u));
     const left = shuffle(pool).slice(0, 3).map((u) => ({ ...u, tier: UPGRADE_TIER }));
     if (owed) left.splice(0, left.length, ...owed.map((id) => pool.find((u) => u.id === id)).filter(Boolean).map((u) => ({ ...u, tier: UPGRADE_TIER })));
     if (!left.length) { then(); return; }
-    if (!next) this.upgradeOnOffer = left.map((u) => u.id);   // the run's first: owed if the page goes before it's taken
+    if (next) this.keepPick('upgrade', left); else this.upgradeOnOffer = left.map((u) => u.id);   // owed if the page goes before it's taken
     sfx.treasure();
     this.logOffer('upgrade', left);
     this.ui.choose('An Attack upgrade', next ? this.say.grow(next) : 'Choose how your attack grows to start the run.', left, (u) => {
@@ -2909,12 +2935,12 @@ export class Run {
     }
   }
 
-  onBossDead({ impact = true, announced = false } = {}) {
-    if (!this.nextAct) this.forget();
-    this.bossDeadT = true;
-    bus.emit('moment', 'boss');
-    this.collectAll = true;           // the boss's XP and its summons' all come to you
+  // The Boss is beaten, for good: what the win is worth, and the run kept with it, before anything is shown. Once a Boss:
+  // as the cat comes to finish it (main.js startBossScene) or the Encore starts to fall (its `cut`), both seconds long, else from onBossDead
+  bossFell() {
+    if (this.bossWon) return;
     this.bossWon = true;
+    this.bleeds.length = 0;
     this.selves.push(...(this.boss.leaves?.() || []));
     const first = this.found('bosses', this.stage.boss.kind, this.stage.boss.name);
     if (!this.dev) {
@@ -2924,15 +2950,24 @@ export class Run {
     this.bossTime = this.t - (this.bossStartT ?? this.t);
     this.fightLine = this.boss.fightLine?.(this.bossTime) ?? null;   // (before it remembers this one: the best it beat)
     if (!this.dev) this.boss.remember?.(this.bossTime, this.depth, this.easy);   // (the Encore remembers its wins and their Ticket stubs: encore-memory.js)
-    if (!this.nextAct) this.settleWin();   // before the ending, which can take 20 s: a page closed during it keeps what the win opened
+    this.fed = this.feedTreasures(this.mods.bossLevels);
+    this.bossXpLeft = 30;
+    if (this.nextAct) this.keepProgress(); else { this.forget(); this.settleWin(); }   // (the last act: the run is over, and what it opened is yours before the ending)
+  }
+
+  onBossDead({ impact = true, announced = false } = {}) {
+    this.bossDeadT = true;
+    bus.emit('moment', 'boss');
+    this.collectAll = true;           // the boss's XP and its summons' all come to you
+    this.bossFell();
     if (!this.boss.outro) this.tpc.fight = null;   // back to the player's own view (a Boss with an `outro` keeps its own till that's over)
     this.tpc.dropKeep();
     const still = juice.calm || this.fx.reducedMotion?.matches;   // the device asks for reduced motion: no slow motion or shake
     if (impact) { sfx.bossDefeat(); juice.feel('boss-kill'); juice.bloomPulse(LOOK.num('bloom-pulse-boss', 0.65)); if (!still) juice.slow(...LOOK.list('boss-kill-slow', [0.7, 0.25]).map(Number)); sfx.boom(); }
     const c = this.boss.center();
     if (!this.boss.outro) this.fx.puff(c, 0x5a4030, 0.12, 0.8);      // (one with an ending of its own has no need of it)
-    if (!this.stage.test) this.xpDrops.drop(c, 1, 30);      // (a new world's Boss has an ending to watch: what it was worth comes after that, in bossXp(), so that no level-up card opens over it)
-    this.feedTreasures(this.mods.bossLevels, announced ? 0 : 1200);   // (its line waits for the "is beaten!" stamp below, which would replace it)
+    if (!this.stage.test) this.dropBossXp();      // (a new world's Boss has an ending to watch: what it was worth comes after that, in bossXp(), so that no level-up card opens over it)
+    this.tellFed(this.fed, announced ? 0 : 1200);   // (its line waits for the "is beaten!" stamp below, which would replace it)
     for (const e of this.enemies.list) if (!e.dead && !e.proxy) this.enemies.kill(e, true);
     if (!announced) {
       this.hud.toast(this.stage.boss.falls || `${this.stage.boss.name} is beaten!`, 2200, 'stamp');
@@ -2956,17 +2991,20 @@ export class Run {
     this.later(() => { if (this.phase !== 'boss') { F.style.opacity = 0; return; } this.tpc.fight = null; this.elites.clear(); B.over = on; B.cut = way.begin(this.player, dark); this.later(() => { F.style.opacity = 0; }, 150); }, 600);
   }
   // a new world's Boss's XP, once its ending is over
-  bossXp() { if (this.stage.test && this.bossWon && this.boss) this.xpDrops.drop(this.boss.center(), 1, 30); this.sweepXp(); }
+  bossXp() { this.dropBossXp(); this.sweepXp(); }
+  dropBossXp() { const n = this.bossXpLeft; this.bossXpLeft = 0; if (n) this.xpDrops.drop(this.boss?.center() ?? this.player.position, 1, n); }
 
-  // boss-levels (Fish Food): `n` Treasures that still have levels to go, picked at random, each go up one. Says so after `wait` ms
-  feedTreasures(n, wait = 0) {
-    if (!n) return;
+  // boss-levels (Fish Food): `n` Treasures that still have levels to go, picked at random, each go up one. Returns which
+  feedTreasures(n) {
     const can = shuffle(this.levelable()).slice(0, n);
     for (const t of can) this.addLevel(t);
-    if (!can.length) return can;
+    return can;
+  }
+  // says which went up, after `wait` ms
+  tellFed(can, wait) {
+    if (!can.length) return;
     const line = `${this.ownerName('bossLevels', 'Fish Food')}: ${can.map((t) => t.name).join(' and ')} ${can.length > 1 ? 'level' : 'levels'} up!`, tell = () => this.hud.toast(line, 2600, '', can);
     if (wait) this.later(tell, wait); else tell();
-    return can;
   }
 
   // The run is won (the last act's boss is beaten): the jelly swims home to the sea (victory.js), then
@@ -3016,9 +3054,12 @@ export class Run {
     this.sweepXp();
     this.hud.setBoss(null);
     if (document.pointerLockElement) document.exitPointerLock();
-    const next = this.nextAct;                    // the act after this one, if there is one
+    const next = this.nextAct, W = this.winPick;   // the act after this one, if there is one; and the pick a reload came back to
+    const grow = (ids) => { this.phase = 'won'; this.pickUpgrade(next, () => this.actComplete(next), ids); };
     // no separate evolution pick (they're in the Legendary pick), then an Attack upgrade
-    if (next) this.pickLegendary(this.say.gift, this.say.giftSub(next), () => { this.phase = 'won'; this.pickUpgrade(next, () => this.actComplete(next)); });
+    if (next && W?.step === 'done') { this.phase = 'won'; this.actComplete(next, true); }
+    else if (next && W?.step === 'upgrade') grow(W.ids);
+    else if (next) this.pickLegendary(this.say.gift, this.say.giftSub(next), () => grow(), W?.ids);
     else { this.phase = 'won'; this.endRun(`${icon('trophy')} You won!`, this.stage.won || 'Your jelly is a full-grown Medusa, and the apartment is yours.', this.say.again, { parts: true }); }
   }
 
@@ -3028,6 +3069,7 @@ export class Run {
     this.evolved.push(evo.id);
     this.found('evolutions', evo.id, evo.name);
     this.health = this.S.health;
+    if (this.winPick) this.keepPick('upgrade');   // taken: a page closed during the metamorphosis comes back to the pick after it
     const F = this.fade, dark = this.phase === 'metamorph' && F.style.opacity === '1';   // (picked in the dark after a land's way out: it lifts for this, and comes back)
     if (dark) F.style.opacity = 0;
     this.evolutionReveal.begin(evo, before, dark ? () => { F.style.opacity = 1; then?.(); } : then);
@@ -3066,7 +3108,7 @@ export class Run {
     const B = this.boss, round = (n, k = 100) => Math.round(n * k) / k;
     return {
       act: this.act, ...(this.wild ? { world: 'light' } : {}), nightShare: round(Math.min(1, this.t / STAGES[this.stage.id - 1].duration)),   // the act's night (in act 4's arena, the room's)
-      bossShare: round(B ? 1 - Math.max(0, B.hp) / B.maxHp : 0), won: this.bossWon, elites: this.elitesBeaten,
+      bossShare: round(this.bossWon ? 1 : B ? 1 - Math.max(0, B.hp) / B.maxHp : 0), won: this.bossWon, elites: this.elitesBeaten,
       bugsOut: this.bugsOut, bugsCleared: this.bugsCleared, damageTaken: round(this.taken, 10), bossSeconds: this.bossTime == null ? null : round(this.bossTime, 10),
     };
   }
@@ -3404,21 +3446,22 @@ export class Run {
   }
 
   // An act beaten with another to come: the run moves on with everything it has (level, stats,
-  // treasures, score so far); you submit the score at the end of the run
-  actComplete(next) {
+  // treasures, score so far); you submit the score at the end of the run. The device keeps the next act from here on, and
+  // the tab that this screen is up (`again`: a reload came back to it, and the next act is kept already, perhaps further on)
+  actComplete(next, again = false) {
+    this.flushFeats();
     const carry = this.carryOver(), score = carry.score;
     this.recordRun('next-act');
     endStyles();
+    const seed = 2 + Math.floor(Math.random() * 1e6);   // (a new world's next act: land of its own)
+    const keep = () => { if (this.dev) return; if (next.world) keepWild(seed, carry, next.world); else keepRun(next.id, carry); };
+    this.keepPick('done');
+    this.movedOn = true;
+    if (!again) keep();
     const go = () => {
-      this.flushFeats(); this.recordRun('next-act');
-      if (next.world) {   // another address, on land of its own
-        const seed = 2 + Math.floor(Math.random() * 1e6);
-        if (!this.dev) keepWild(seed, carry, next.world);
-        goToWorld(next.world, { continue: true }, { carry, seed });
-        return;
-      }
-      if (!this.dev) keepRun(next.id, carry);
-      goToAct(next.id, carry, { continue: true });
+      keep();
+      if (next.world) goToWorld(next.world, { continue: true }, { carry, seed });   // another address
+      else goToAct(next.id, carry, { continue: true });
     };
     this.ui.message(`${stamp()} ${this.say.done(this.act, WORLDS[this.wild - 1]?.place)}`, `Next: ${this.wild ? the(next.subtitle) : next.subtitle}${next.clock ? `, ${clockText(next.clock[0])}` : ''}`,
       [['Score so far', `<span class="jf-score">${counter(score, '', this.carry?.score || 0)}</span>`], ...this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, counter(v, '+')])],

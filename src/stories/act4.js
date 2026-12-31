@@ -215,7 +215,7 @@ act4('winning-swims-the-jelly-home-then-the-score', {
     let posted = null;
     stub(run, 'board', { status: 'online', mine: null, keepBest: () => false, qualifies: () => true, cutoff: () => 0, post: (e) => { posted = e; return Promise.resolve({ posted: true }); } });
     B.damage(B.hp + 1);
-    step(60 * 6, () => run.bossWon);
+    step(60 * 6, () => run.bossDeadT);
     step(5);
     await wait(2500);
     const V = run.victory, banner = document.querySelector('.jf-victory')?.innerText || '';

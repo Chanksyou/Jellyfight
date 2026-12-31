@@ -506,7 +506,7 @@ act3('beating-the-shark-goes-on-to-act-4', {
     let posted = null;
     stub(run, 'board', { status: 'online', keepBest: () => false, post: (e) => { posted = e; return Promise.resolve({ posted: true }); } });
     B.damage(B.hp + 1);
-    step(60 * 10, () => run.bossWon);                     // Dendi finishes it, then the run sees it beaten
+    step(60 * 10, () => run.bossDeadT);                     // Dendi finishes it, then the run sees it beaten
     step(5);
     await wait(2400);                                     // the metamorphosis comes a moment after
     const legendary = modal()?.innerText || '';
