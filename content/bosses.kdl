@@ -189,7 +189,7 @@ boss "encore" name="The Encore" icon="🎧" hp=18000 contact=0 {
 
 // The new world's four Bosses climb in Health act by act as the apartment's do once their act's bossHp is on
 // (960, 2400, 8000, 36000), 1 : 2.5 : 8.3 : 37.5 from the Tanglecrown's 1400. Theirs is all here: no bossHp on top.
-// Their hits are all here too: a `dmg` below is the Health it takes, whatever the act (`bossPower` is 1 on their stages). Chan's ranges, Dec 28 2026: Tanglecrown 4 to 8, Underbell 6 to 12,
+// Their hits are all here too: a `dmg` below is the Health it takes, whatever the act (`bossPower` is 1 on their stages). Chan's ranges, Dec 28 2026: Tanglecrown 3 to 7 (1 less each, Dec 31), Underbell 6 to 12,
 // Stillclaw 8 to 12, Farbell 10 to 16, but for what bites over and over: flames, the poison cloud, a burn and the Undertow.
 
 // The Tanglecrown: the test jungle's Boss (?jungle=1), a constrictor grown out of strangler fig (src/tanglecrown.js), fought
@@ -230,25 +230,25 @@ boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#tr
     }
     // Every blow of a row waits for the next beat or half beat of the fight's song (124 beats a minute), and every other one goes for where the jelly will be, not where it is
     // rears and shoots `reach` m down a lane `width` m wide; the last one's fangs stick for `stuck` s (`angryStuck`)
-    strike  windup=0.66 rawWindup=0.56 next=0.46 times=3 rawTimes=4 fury=1 lock=0.26 reach=1.0 width=0.14 height=0.18 dmg=5 stuck=1.4 angryStuck=1.0 knock=1.2
+    strike  windup=0.66 rawWindup=0.56 next=0.46 times=3 rawTimes=4 fury=1 lock=0.26 reach=1.0 width=0.14 height=0.18 dmg=4 stuck=1.4 angryStuck=1.0 knock=1.2
     // comes onto a ring `radius` m round the jelly at `speed` m/s, races round it, squeezes it to `shut` of its width for `squeeze` s; breathes in for `next` s (the ring slackens), squeezes again
-    coil    windup=1.05 rawWindup=0.88 speed=2.3 radius=0.44 shut=0.62 squeeze=0.25 next=0.95 times=2 rawTimes=3 dmg=5 height=0.13 knock=0.3
+    coil    windup=1.05 rawWindup=0.88 speed=2.3 radius=0.44 shut=0.62 squeeze=0.25 next=0.95 times=2 rawTimes=3 dmg=4 height=0.13 knock=0.3
     // Noose: circles the jelly on a ring `radius` m round at `speed` m/s (`slow` as it takes aim), its body a wall, and bites in across it, `gaps` beats from one bite to the next (`rawGaps`)
-    noose   windup=0.85 rawWindup=0.7 speed=2.3 slow=0.35 radius=0.52 reach=0.95 lock=0.23 width=0.13 height=0.2 gaps="1.5 1.5 1 1.5 1.5" rawGaps="1.5 1.5 1 1.5 1.5 1" dmg=5 knock=0.5
+    noose   windup=0.85 rawWindup=0.7 speed=2.3 slow=0.35 radius=0.52 reach=0.95 lock=0.23 width=0.13 height=0.2 gaps="1.5 1.5 1 1.5 1.5" rawGaps="1.5 1.5 1 1.5 1.5 1" dmg=4 knock=0.5
     // its tail stands up and falls along a lane, turning after the jelly at `turn` rad/s; `pods` pods fly out of each fall, bursting `podDelay` s later
     // in domes `podR` m round (`podDmg`); it lies there `rest` s after the last
-    fell    windup=0.72 rawWindup=0.6 next=0.44 times=3 rawTimes=4 lock=0.19 turn=8 width=0.15 height=0.2 dmg=6 knock=1.2 pods=2 podDelay=0.52 podR=0.055 podDmg=4 rest=0.56
+    fell    windup=0.72 rawWindup=0.6 next=0.44 times=3 rawTimes=4 lock=0.19 turn=8 width=0.15 height=0.2 dmg=5 knock=1.2 pods=2 podDelay=0.52 podR=0.055 podDmg=3 rest=0.56
     // its tail goes `half` rad to either side of the jelly in `time` s, low: jump it
-    sweep   windup=0.74 rawWindup=0.62 next=0.85 times=1 rawTimes=2 half=1.15 time=0.32 height=0.13 dmg=5 knock=1.5
+    sweep   windup=0.74 rawWindup=0.62 next=0.85 times=1 rawTimes=2 half=1.15 time=0.32 height=0.13 dmg=4 knock=1.5
     // all of it down a lane across the Hollow at `speed` m/s into the wall; dazed for `stuck` s after the last
-    charge  windup=0.76 rawWindup=0.64 next=0.62 times=2 rawTimes=3 lock=0.33 speed=3.2 width=0.18 height=0.2 dmg=7 knock=1.8 stuck=1.25 angryStuck=0.95
+    charge  windup=0.76 rawWindup=0.64 next=0.62 times=2 rawTimes=3 lock=0.33 speed=3.2 width=0.18 height=0.2 dmg=6 knock=1.8 stuck=1.25 angryStuck=0.95
     // towers up and falls along a lane; `rings` shocks (`rawRings`, `apart` beats apart) roll out `ring` m at `ringSpeed` m/s, `ringHeight` m high: jump them
-    slam    windup=0.86 rawWindup=0.68 lock=0.23 width=0.18 height=0.2 dmg=7 knock=1.5 rings=2 rawRings=3 apart=2.5 ring=1.9 ringSpeed=1.4 ringHeight=0.07 ringDmg=4 rest=0.66
+    slam    windup=0.86 rawWindup=0.68 lock=0.23 width=0.18 height=0.2 dmg=6 knock=1.5 rings=2 rawRings=3 apart=2.5 ring=1.9 ringSpeed=1.4 ringHeight=0.07 ringDmg=3 rest=0.66
     // spits `times` fans of `fan` Shots (`rawFan`), `gap` s apart, `spread` rad between two, each a ball `size` m round at `speed` m/s
-    spit    windup=0.56 times=3 rawTimes=4 fury=1 fan=5 rawFan=7 gap=0.3 spread=0.2 speed=1.25 size=0.014 dmg=4
+    spit    windup=0.56 times=3 rawTimes=4 fury=1 fan=5 rawFan=7 gap=0.3 spread=0.2 speed=1.25 size=0.014 dmg=3
     // once it has shed: dives and tunnels at `speed` m/s; a circle `radius` m round follows the jelly at `chase` m/s for `hunt` s, stops, and `lock` s later
     // it bursts out there (`dmg`), over in a hoop, and down in a circle `landR` m round (`landDmg`); sprawled for `stuck` s after the last
-    burrow  times=2 rawTimes=2 fury=1 speed=4.6 radius=0.16 hunt=0.5 lock=0.4 chase=1.0 dmg=8 knock=1.2 landR=0.15 landDmg=5 stuck=1.2
+    burrow  times=2 rawTimes=2 fury=1 speed=4.6 radius=0.16 hunt=0.5 lock=0.4 chase=1.0 dmg=7 knock=1.2 landR=0.15 landDmg=4 stuck=1.2
     // at `at` of its Health it sheds over `time` s (it can't be hurt meanwhile); the husk stays
     shed    at=0.5 time=3.2
     // at each of these shares of its Health the walls split and `roaches` roaches pour out
