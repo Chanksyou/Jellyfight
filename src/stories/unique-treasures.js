@@ -180,7 +180,7 @@ story('treasures/wall-spring', {
 });
 
 story('treasures/attack-scale', {
-  about: 'attack-scale (Metronome, Sewing Machine): Metronome halves Fire rate, makes Attack size 1.5x and a bubble 2.5x the damage (Treasures that go off on a hit keep your Attack damage); Sewing Machine doubles Fire rate and makes a tentacle sting or a Fire shot 0.5x; both together: Fire rate as before, 1.25x damage; all 1 or rate 0 is a mistake.',
+  about: 'attack-scale (Metronome, Sewing Machine): Metronome halves Fire rate, makes Attack size 1.5x and a bubble 2.5x the damage (Treasures that go off on a hit keep your Attack damage); Sewing Machine doubles Fire rate and makes a tentacle sting or a Fire shot 0.55x; both together: Fire rate as before, 1.375x damage; all 1 or rate 0 is a mistake.',
   setup() { setupFight({ types: 'normal', bubbles: false, lash: false }); roachAt(0, -0.15); step(2); },
   play() {
     const { run, player } = G(), B = run.bubbles, shots = [];
@@ -204,52 +204,48 @@ story('treasures/attack-scale', {
     give('sewingMachine'); step(1);
     const t1 = run.tentacleStats, tent = { speed: t1.tentacleSpeed / t0.tentacleSpeed, dmg: t1.tentacleDamage / t0.tentacleDamage };
     return ok(near1(m.rate, 0.5) && near1(m.size, 1.5) && near1(m.dmg, 1) && near1(m.bubble, 2.5)
-      && near1(both.rate, 1) && near1(both.dmg, 1.25) && near1(both.size, 1.5) && near1(both.fire, 1.25)
-      && near1(tent.speed, 2) && near1(tent.dmg, 0.5)
+      && near1(both.rate, 1) && near1(both.dmg, 1.375) && near1(both.size, 1.5) && near1(both.fire, 1.375)
+      && near1(tent.speed, 2) && near1(tent.dmg, 0.55)
       && !!mistake('attack-scale') && !!mistake('attack-scale rate=0'), { m: r(m), both: r(both), tent: r(tent) });
   },
 });
 
 story('treasures/idle-flash', {
-  about: 'idle-flash (Camera Flash): with nothing in range the charge fills to 3 s; the next attack flashes a bug 20 cm away for 5x Attack damage and Stuns it 1.2 s, a bug 40 cm away is untouched, and the charge starts again; 1.5 s charged does 2.5x and 0.6 s; the slow Prism Jelly fighting nonstop never charges; min at or above charge is a mistake.',
+  about: 'idle-flash (Camera Flash): with nothing in range the charge fills to 3 s; the next hit flashes where it lands: that bug, one 20 cm from it and an Elite there take 5x Attack damage and the bugs are Stunned 1.2 s, one 40 cm from it is untouched, and the charge starts again; part charged, a hit flashes nothing and keeps what it has; the slow Prism Jelly fighting nonstop never charges; charge 0 is a mistake.',
   setup() { setupFight({ types: 'normal', lash: false }); give('cameraFlash'); step(2); },
   play() {
-    const { run } = G(), log = [];
-    const off = bus.on('damage_taken', (d) => { if (d.source === 'flash') log.push(d); });
-    try {
-      step(260);
-      const full = +run.flashT.toFixed(2);
-      const a = roachAt(0, -0.2), far = roachAt(0.4, 0.05);
-      step(120, () => log.length > 0);
-      const hit = log.map((d) => d.targetId), dmg = +(log[0]?.amount / run.S.bubbleDamage).toFixed(3), stun = +a.stunT.toFixed(2), after = run.flashT;
-      // half a charge
-      log.length = 0; a.stunT = 0; step(40);
-      run.flashT = 1.5; run.bubbles.timer = 1; step(3, () => log.length > 0);
-      const half = +(log[0]?.amount / run.S.bubbleDamage).toFixed(3), halfStun = +a.stunT.toFixed(2);
-      // the Prism Jelly, always firing at a bug in range: never charges past min
-      setupFight({ types: 'prism', lash: false }); give('cameraFlash'); roachAt(0, -0.15); step(2);
-      let most = 0;
-      step(360, () => { most = Math.max(most, run.flashT); });
-      return ok(full === 3 && hit.length === 1 && hit[0] === a.id && !hit.includes(far.id) && dmg === 5 && stun >= 1.1 && after < 0.1
-        && half === 2.5 && halfStun >= 0.5 && halfStun <= 0.6 && most < 0.25 && !!mistake('idle-flash min=3') && !!mistake('idle-flash radius=0'),
-      { full, hit: hit.length, dmg, stun, after, half, halfStun, most: +most.toFixed(3) });
-    } finally { off(); }
+    const { run, enemies } = G(), log = record('damage_taken'), flashes = () => log.filter((d) => d.source === 'flash'), got = [];
+    step(260);
+    const full = +run.flashT.toFixed(2);
+    const a = roachAt(0, -0.2), beside = roachAt(0.2, -0.2), far = roachAt(0.45, -0.2);
+    enemies.addProxy({ position: a.pos.clone().add(V(0, 0, -0.1)), r: 0.03, damage: (n) => got.push(n) });
+    step(120, () => flashes().length > 0);
+    const hit = flashes().map((d) => d.targetId), dmg = +(flashes()[0]?.amount / run.S.bubbleDamage).toFixed(3), stun = +beside.stunT.toFixed(2), after = run.flashT;
+    // part of a charge: nothing yet, and it is kept
+    log.length = 0; run.flashT = 1.5; step(90);
+    const part = { hits: log.filter((d) => d.source === 'bubble').length, flashes: flashes().length, kept: run.flashT };
+    // the Prism Jelly, always firing at a bug in range: never charges
+    setupFight({ types: 'prism', lash: false }); give('cameraFlash'); roachAt(0, -0.15); step(2);
+    let most = 0;
+    step(360, () => { most = Math.max(most, run.flashT); });
+    return ok(full === 3 && hit.includes(a.id) && hit.includes(beside.id) && !hit.includes(far.id) && got.length > 0 && dmg === 5 && stun >= 1.1 && after < 0.1
+      && part.hits > 0 && !part.flashes && part.kept >= 1.5 && most < 0.25 && !!mistake('idle-flash charge=0') && !!mistake('idle-flash radius=0'),
+    { full, hit: hit.length, got, dmg, stun, after, part, most: +most.toFixed(3) });
   },
 });
 
-story('treasures/idle-flash-waits-for-reach', {
-  about: 'idle-flash (Camera Flash) with a longer Range (3 Drinking Straws): attacks at a bug past the flash\'s radius keep the whole charge and never flash; the first attack with a bug inside the radius spends it, at full strength.',
-  setup() { setupFight({ types: 'normal', lash: false }); give('cameraFlash', 'straw', 'straw', 'straw'); step(2); },
+story('treasures/idle-flash-long-range', {
+  about: 'idle-flash (Camera Flash) goes off at whatever your next hit lands on, however far your Range reaches (3 Drinking Straws, a bug 45 cm away), and for each kind of attack: Fire\'s shot and a tentacle\'s sting too.',
+  setup() {},
   play() {
-    const { run } = G(), reach = run.mods.idleFlash.radius, log = record('damage_taken'), shots = spy(run, 'attacked'), flashes = () => log.filter((d) => d.source === 'flash');
-    step(260);
-    const bug = roachAt(0, -(reach + 0.15)), home = bug.pos.clone(), hold = () => { bug.pos.copy(home); };
-    step(120, hold);
-    const far = { shots: shots.length, flashes: flashes().length, kept: +run.flashT.toFixed(2) };
-    home.copy(near(0, -(reach - 0.1))); hold();
-    step(120, () => { hold(); return flashes().length > 0; });
-    const hit = flashes(), dmg = +(hit[0]?.amount / run.S.bubbleDamage).toFixed(3);
-    return ok(run.S.range > reach + 0.15 && far.shots >= 2 && !far.flashes && far.kept === 3 && hit.length === 1 && hit[0].targetId === bug.id && dmg === 5 && run.flashT < 0.1, { far, hit: hit.length, dmg, left: run.flashT });
+    const out = {};
+    for (const [type, z] of [['normal', -0.45], ['fire', -0.2], ['tentacle', -0.08]]) {
+      setupFight({ types: type }); give('cameraFlash', 'straw', 'straw', 'straw'); step(2);
+      const { run } = G(), log = record('damage_taken'); run.flashT = 3; step(2);
+      const bug = roachAt(0, z); step(200, () => log.some((d) => d.source === 'flash'));
+      const hit = log.filter((d) => d.source === 'flash'); out[type] = hit.length === 1 && hit[0].targetId === bug.id && Math.abs(hit[0].amount / run.S.bubbleDamage - 5) < 1e-6;
+    }
+    return ok(out.normal && out.fire && out.tentacle, out);
   },
 });
 

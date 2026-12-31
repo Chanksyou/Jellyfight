@@ -55,11 +55,11 @@ treasure "goldRing" name="Gold Ring" icon="💍" rarity="common" text="Every 10t
 }
 treasure "reedStick" name="Reed Stick" icon="🎋" rarity="epic" attack=#true not-for="fire lightning ice poison wind glitter signal prism plunder tentacle" text="Every 6th bubble: a bubble 2.5x bigger and 40% slower does 500% Attack damage and splashes for 80% of the hit." {
     giant-bubble every=6 size=2.5 dmg=5 speed=0.6
-    level 2 text="Every 5th bubble: a bubble 2.5x bigger and 40% slower does 450% Attack damage and splashes for 80% of the hit." {
-        giant-bubble every=5 size=2.5 dmg=4.5 speed=0.6
+    level 2 text="Every 5th bubble: a bubble 2.5x bigger and 40% slower does 600% Attack damage and splashes for 80% of the hit." {
+        giant-bubble every=5 size=2.5 dmg=6 speed=0.6
     }
-    level 3 text="Every 3rd bubble: a bubble 2.8x bigger and 40% slower does 450% Attack damage and splashes for 80% of the hit." {
-        giant-bubble every=3 size=2.8 dmg=4.5 speed=0.6
+    level 3 text="Every 4th bubble: a bubble 2.8x bigger and 40% slower does 700% Attack damage and splashes for 80% of the hit." {
+        giant-bubble every=4 size=2.8 dmg=7 speed=0.6
     }
 }
 
@@ -118,12 +118,12 @@ treasure "babyBottle" heals=#true name="Baby Bottle" icon="🍼" rarity="common"
         heal-on-kill 0.4
     }
 }
-treasure "bathSalt" name="Bath Salt" icon="🧂" rarity="epic" text="On a kill: a burst hits bugs within 8 cm for 180% Attack damage." {
+treasure "bathSalt" name="Bath Salt" icon="🧂" rarity="epic" text="When a bug dies: it explodes, hitting enemies for 180% Attack damage." {
     burst-on-kill 0.08 dmg=1
-    level 2 text="On a kill: a burst hits bugs within 9 cm for 270% Attack damage." {
+    level 2 text="When a bug dies: it explodes, hitting enemies for 270% Attack damage." {
         burst-on-kill 0.09 dmg=1.5
     }
-    level 3 text="On a kill: a burst hits bugs within 10 cm for 360% Attack damage." {
+    level 3 text="When a bug dies: it explodes, hitting enemies for 360% Attack damage." {
         burst-on-kill 0.1 dmg=2
     }
 }
@@ -229,23 +229,23 @@ treasure "fairyLights" name="Fairy Lights" icon="💡" rarity="epic" attack=#tru
         orbit-lights 5 radius=0.1 dmg=2.5
     }
 }
-treasure "magnifier" name="Magnifying Glass" icon="🔍" rarity="epic" attack=#true text="A moonlight beam hits the nearest enemy within 35 cm for 220% Attack damage a second." {
+treasure "magnifier" name="Magnifying Glass" icon="🔍" rarity="epic" attack=#true text="A moonlight beam hits the nearest enemy for 220% Attack damage a second." {
     beam range=0.35 dmg=0.3 tick=0.25
-    level 2 text="A moonlight beam hits the nearest enemy within 37 cm for 300% Attack damage a second." {
+    level 2 text="A moonlight beam hits the nearest enemy for 300% Attack damage a second." {
         beam range=0.37 dmg=0.42 tick=0.25
     }
-    level 3 text="A moonlight beam hits the nearest enemy within 40 cm for 490% Attack damage a second." {
-        beam range=0.4 dmg=0.54 tick=0.2
+    level 3 text="A moonlight beam hits the nearest enemy for 450% Attack damage a second." {
+        beam range=0.4 dmg=0.5 tick=0.2
     }
 }
-// the "keep moving" sting (Lion's Mane is the fixed touch on a slow tank)
-treasure "glowStick" name="Glow Stick" icon="🟢" rarity="epic" attack=#true text="A glow within 8 cm of you hits enemies for 40% Attack damage a second. At full speed: it grows to 22 cm and 110%." {
-    aura 0.22 min=0.08 grow=3 dmg=0.3 tick=0.5
-    level 2 text="A glow within 9 cm of you hits enemies for 60% Attack damage a second. At full speed: it grows to 25 cm and 160%." {
-        aura 0.25 min=0.09 grow=3 dmg=0.36 tick=0.4
+// a halo of one size, always on (the owner, Dec 31: no growing with speed)
+treasure "glowStick" name="Glow Stick" icon="🟢" rarity="epic" attack=#true text="A glow emanating from you hits enemies for 40% Attack damage a second." {
+    aura 0.11 dmg=0.1111 tick=0.5
+    level 2 text="A glow emanating from you hits enemies for 60% Attack damage a second." {
+        aura 0.12 dmg=0.1667 tick=0.5
     }
-    level 3 text="A glow within 10 cm of you hits enemies for 80% Attack damage a second. At full speed: it grows to 28 cm and 230%." {
-        aura 0.28 min=0.1 grow=2.5 dmg=0.42 tick=0.33
+    level 3 text="A glow emanating from you hits enemies for 80% Attack damage a second." {
+        aura 0.14 dmg=0.2222 tick=0.5
     }
 }
 
@@ -354,7 +354,7 @@ treasure "notebook" name="Notebook" icon="📓" rarity="legendary" text="Level-u
 treasure "snailShell" name="Snail Shell" icon="🐌" rarity="epic" text="Bugs move {20|36}% slower." levels=2 {
     bug-speed 0.8 least=0.4
 }
-treasure "sugar" name="Spilled Sugar" icon="🍬" rarity="epic" text="Bugs drop {15|32}% more XP. {25|56}% more bugs come out." levels=2 {
+treasure "sugar" name="Spilled Sugar" icon="🍬" rarity="epic" text="Bugs drop {15|32|52}% more XP. {25|56|95}% more bugs come out." levels=3 {
     more-bugs 1.25
     xp-mult 1.15
 }
@@ -416,8 +416,8 @@ treasure "thumbtack" name="Thumbtack" icon="📌" rarity="rare" attack=#true tex
 }
 
 // --- Legendary: rule-changers, one of a kind (the Boss reward offers these)
-treasure "handMirror" name="Hand Mirror" icon="🤳" rarity="legendary" text="When hit: the hit goes back at its source for at least 1440% Attack damage. A shockwave hits enemies within 15 cm for 540% Attack damage and shoves bugs. You can't be hurt for 1 s. 8 s cooldown." {
-    reflect every=8 invuln=1 dmg=8 burst=0.15 burstDmg=3 push=0.05
+treasure "handMirror" name="Hand Mirror" icon="🤳" rarity="legendary" text="When hit: the hit is reflected at its source for 1000% Attack damage. You can't be hurt for 1 s. 10 s cooldown." {
+    reflect every=10 invuln=1 dmg=5.5556
 }
 treasure "snooze" name="Snooze Button" icon="⏰" rarity="legendary" text="Once per run: a hit that would kill you leaves you at 50% Health. You can't be hurt for 1.5 s." {
     death-save health=0.5
@@ -525,9 +525,19 @@ treasure "bloodyFangs" low-health=#true name="Bloody Fangs" icon="🩸" rarity="
     stat fire-rate 50 percent=#true
     extra-jumps 1
 }
-treasure "pocketVacuum" name="Pocket Vacuum" icon="🌪️" rarity="epic" attack=#true text="{1|2|3} in 10 attacks: a tornado at the nearest bug for 4 s pulls in bugs within 30 cm, hitting them for 50% Attack damage a second." levels=3 {
-    on-attack chance=0.1 {
-        whirl radius=0.3 time=4 pull=0.9 range=0.9 dmg=0.15 most=3
+treasure "pocketVacuum" name="Pocket Vacuum" icon="🌪️" rarity="epic" attack=#true text="Every 10th attack: summons a tornado at the nearest enemy for 4 s, hitting enemies for 50% Attack damage a second." {
+    on-attack every=10 {
+        whirl radius=0.3 time=4 pull=0.9 range=0.9 dmg=0.1389 most=3
+    }
+    level 2 text="Every 8th attack: summons a tornado at the nearest enemy for 4 s, hitting enemies for 50% Attack damage a second." {
+        on-attack every=8 {
+            whirl radius=0.3 time=4 pull=0.9 range=0.9 dmg=0.1389 most=3
+        }
+    }
+    level 3 text="Every 6th attack: summons a tornado at the nearest enemy for 4 s, hitting enemies for 50% Attack damage a second." {
+        on-attack every=6 {
+            whirl radius=0.3 time=4 pull=0.9 range=0.9 dmg=0.1389 most=3
+        }
     }
 }
 treasure "tetherCurrent" name="Tether Current" icon="🔗" rarity="epic" attack=#true text="Every 5th attack: ties you to the enemy it hits with a beam for 4 s. Other enemies the beam touches take 540% Attack damage a second. It can't tie to the Boss." {
@@ -572,21 +582,21 @@ treasure "potLid" name="Pot Lid" icon="🥘" rarity="legendary" needs-stat="shie
 treasure "goodieBag" name="Goodie Bag" icon="🛍️" rarity="legendary" text="Every 2nd Elite kill: it drops 2 Treasures." {
     elite-bonus every=2
 }
-treasure "racket" name="Badminton Racket" icon="🏸" rarity="legendary" attack=#true not-for="prism" text="Attacks swat Shots back at their shooter for 540% Attack damage. Not Shots from Elites or the Boss." {
-    swat back=3 reach=0.02
+treasure "racket" name="Badminton Racket" icon="🏸" rarity="legendary" attack=#true not-for="prism" text="Attacks swat Shots back at their shooter for 500% Attack damage. Not Shots from Elites or the Boss." {
+    swat back=2.7778 reach=0.02
 }
-treasure "pogoStick" name="Pogo Stick" icon="🤸" rarity="legendary" attack=#true text="On landing on an enemy: hits it for 180% Attack damage, Stuns bugs for 1 s and springs you up. Each stomp in a row adds 180%, up to 720%." {
-    stomp dmg=1 step=1 most=4 stun=1 safe=0.3 reach=0.02 drop=0.03
+treasure "pogoStick" name="Pogo Stick" icon="🤸" rarity="legendary" attack=#true text="On landing on an enemy: hits it for 180% Attack damage. Each stomp in a row adds 180%, up to 720%." {
+    stomp dmg=1 step=1 most=4 safe=0.3 reach=0.02 drop=0.03
 }
 treasure "juiceBox" name="Juice Box" icon="🧃" rarity="rare" attack=#true text="+{5|10|15|20}% Crit chance. On a Crit: +{1|1.25|1.5|1.75} Health." levels=4 {
     crit chance=0.05 mult=2
     heal-on-crit 1 per-stack=0.25
 }
-treasure "espressoCup" name="Espresso Cup" icon="🧉" rarity="epic" attack=#true text="+{5|10|15|20|25}% Crit chance. On a Crit: +15% Fire rate for 2.5 s, up to +{45|75|105|135|165}%." levels=5 {
+treasure "espressoCup" name="Espresso Cup" icon="🧉" rarity="epic" attack=#true text="+{5|10|15}% Crit chance. On a Crit: +15% Fire rate for 2.5 s, up to +{45|75|105}%." levels=3 {
     crit chance=0.05 mult=2
     stack-buff "crit" "fire-rate" 15 percent=#true time=2.5 stacks=3 extra-stacks=2
 }
-treasure "luckySeven" name="Lucky Seven" icon="🎰" rarity="epic" text="+7 max Health, +7% Fire rate, Move speed, Range and Crit chance, +6% Dodge." {
+treasure "luckySeven" name="Lucky Seven" icon="🎰" rarity="legendary" text="+7 max Health, +7% Fire rate, Move speed, Range and Crit chance, +6% Dodge." {
     stat fire-rate 7 percent=#true
     stat health 7
     stat move-speed 7 percent=#true
@@ -620,7 +630,7 @@ treasure "letterOpener" name="Letter Opener" icon="🗡️" rarity="rare" attack
 treasure "storeCoupon" needs-next-act=#true name="Store Coupon" icon="🎟️" rarity="epic" text="Once per act: the first Treasure you open offers a second pick." {
     first-treasure-bonus 1
 }
-treasure "goldMedal" name="Gold Medal" icon="🏅" rarity="epic" text="On an Elite kill: +{35|70|105|140|175}% Move speed, +{35|70|105|140|175}% Fire rate and +1 mid-air jump for 30 s." levels=5 {
+treasure "goldMedal" name="Gold Medal" icon="🏅" rarity="epic" text="On an Elite kill: +{35|70|105}% Move speed, +{35|70|105}% Fire rate and +1 mid-air jump for 30 s." levels=3 {
     stack-buff "elite-kill" "move-speed" 35 percent=#true time=30 stacks=1
     stack-buff "elite-kill" "fire-rate" 35 percent=#true time=30 stacks=1
     elite-jump 1 time=30
@@ -663,7 +673,8 @@ treasure "stepStool" name="Step Stool" icon="🪑" rarity="epic" text="Hits do +
 treasure "dartboard" name="Dartboard" icon="🎯" rarity="epic" text="+15% damage per hit in a row on one enemy, up to +60%." {
     focus-ramp 0.15 most=0.6
 }
-treasure "cheeseWedge" name="Cheese Wedge" icon="🧀" rarity="epic" text="XP droplets left on the floor for 45 s ripen and give 50% more XP. Collect them before the Boss comes." {
+// retired (the owner took it out, Dec 31)
+treasure "cheeseWedge" name="Cheese Wedge" icon="🧀" rarity="epic" text="XP droplets left on the floor for 45 s ripen and give 50% more XP. Collect them before the Boss comes." retired=#true {
     ripen-xp time=45 bonus=0.5
 }
 treasure "doorstop" name="Doorstop" icon="🚪" rarity="epic" text="When you swim into a wall or furniture: springs you off it at +60% Move speed for 1.5 s. You can't be hurt for 0.4 s. 4 s cooldown." {
@@ -672,11 +683,11 @@ treasure "doorstop" name="Doorstop" icon="🚪" rarity="epic" text="When you swi
 treasure "metronome" name="Metronome" icon="🎼" rarity="epic" attack=#true not-with="sewingMachine" text="0.5x Fire rate. Attacks do 250% Attack damage and are 50% wider." {
     attack-scale rate=0.5 dmg=2.5 size=1.5
 }
-treasure "sewingMachine" name="Sewing Machine" icon="🧶" rarity="epic" attack=#true not-with="metronome" text="2x Fire rate. Attacks do 50% Attack damage." {
-    attack-scale rate=2 dmg=0.5
+treasure "sewingMachine" name="Sewing Machine" icon="🧶" rarity="epic" attack=#true not-with="metronome" text="2x Fire rate. Attacks do 55% Attack damage." {
+    attack-scale rate=2 dmg=0.55
 }
-treasure "cameraFlash" name="Camera Flash" icon="📸" rarity="epic" attack=#true text="While not attacking: charges for up to 3 s. Next attack with enemies within 30 cm: a flash hits them for up to 500% Attack damage and Stuns them for 1.2 s." {
-    idle-flash charge=3 radius=0.3 dmg=5 stun=1.2 min=0.25
+treasure "cameraFlash" name="Camera Flash" icon="📸" rarity="epic" attack=#true text="While not attacking: charges up for 3 s. Your next hit then flashes, hitting enemies within 30 cm of it for 500% Attack damage and Stunning them for 1.2 s." {
+    idle-flash charge=3 radius=0.3 dmg=5 stun=1.2
 }
 treasure "domino" name="Domino" icon="🀄" rarity="epic" text="On a kill: copies the bug's statuses to the 3 nearest bugs within 20 cm." {
     spread-statuses count=3 range=0.2

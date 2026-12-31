@@ -226,7 +226,7 @@ export class Gadgets {
     this.group.add(this.mirrorShards,this.mirrorShell);this.mirrorPop=0;
     // Glow Stick: a living green glow on the floor around you (its rim the sting's real reach), and the
     // stick itself circling the bell, brighter the more it's charged
-    this.stickColor = new THREE.Color(LOOK.color('treasure-glowStick', '#6aff8a'));
+    this.stickColor = new THREE.Color(LOOK.color('treasure-glowStick', '#eafff0'));
     this.aura = glowPool('glow', this.stickColor, true);
     this.group.add(this.aura);
     this.auraPulse = 1;
@@ -378,7 +378,7 @@ export class Gadgets {
     this.mouseReady.visible=false;
     this.bulbs.forEach((b) => { b.visible = false; });
     this.beam.visible = this.aura.visible = false;
-    this.auraCharge = 0; this.auraPulse = 1;
+    this.auraPulse = 1;
     this.healZone.visible = false;
     this.healZoneAlpha = 0; this.healWas = false; this.sproutT = -1;
     this.stickyBombs = [];
@@ -626,11 +626,10 @@ export class Gadgets {
     }
   }
 
-  // Hand Mirror going off: a flash, mirror splinters thrown out and a ring to the shockwave's edge
-  mirrorBurst(at,feet,radius){
+  // Hand Mirror going off: a flash and mirror splinters thrown out
+  mirrorBurst(at){
     this.mirrorPop=.15;
     this.looks.contact(at,this.looks.silver,.04);this.fx.impact(at,this.looks.silver.getHex(),.03,12);
-    if(radius){this.fx.ring(feet.clone().setY(feet.y+.004),this.looks.silver.getHex(),radius,.45);}
     this.looks.salt(at,.05);this.looks.salt(at,.03);
     if(!this.looks.quiet)juice.feel('impact');
   }
@@ -803,36 +802,34 @@ export class Gadgets {
     const A = M.aura;
     this.aura.visible = !!A;
     if (A) {
-      // it charges while you swim flat out and fades while you don't: from `min` m still to `radius` after `grow` s
-      const k = this.auraCharge = A.grow ? Math.min(1, Math.max(0, (this.auraCharge || 0) + (ctx.moving ? dt : -dt) / A.grow)) : 1;
-      const r = (A.min ?? A.radius) + (A.radius - (A.min ?? A.radius)) * k;
+      const r = A.radius;
       const floor = E.groundUnder(feet) ?? feet.y;
       follow(this.aura, this.world, feet, r, floor);   // on the ground under you, in a jump too: fainter the higher you are, for it reaches no further than r
       const u = this.aura.material.uniforms, quiet = this.looks.quiet;
-      u.uCharge.value = k; u.uOpacity.value = LOOK.num('treasure-aura-glow', 0.55) * (0.6 + 0.4 * k) * Math.max(0.3, 1 - Math.max(0, feet.y - floor) / r);
-      if (!quiet) u.uTime.value += dt * (0.25 + 1.1 * k);   // its bands quicken as it charges
+      u.uCharge.value = 1; u.uOpacity.value = LOOK.num('treasure-aura-glow', 0.55) * Math.max(0.3, 1 - Math.max(0, feet.y - floor) / r);
+      if (!quiet) u.uTime.value += dt * 0.6;   // its bands drift
       this.auraPulse += dt;
       if (this.every('aura', dt, A.tick)) {
         const stung = this.near(center, r);
         if (stung.length && !quiet) this.auraPulse = 0;   // the sting: the whole glow flashes at once (it hits everything inside together); never a strobe when quiet
-        for (const e of stung) {this.looks.contact(E.center(e),this.stickColor,.005);sfx.gadgetAura(k);bus.emit('damage_taken', { targetId: e.id, amount: power * A.dmg * r / A.radius, color: '#8aff9f', source: 'aura', feedback: { soft: true } });}
+        for (const e of stung) {this.looks.contact(E.center(e),this.stickColor,.005);sfx.gadgetAura(1);bus.emit('damage_taken', { targetId: e.id, amount: power * A.dmg, color: '#8aff9f', source: 'aura', feedback: { soft: true } });}
       }
       u.uPulse.value = this.auraPulse < 0.25 ? this.auraPulse / 0.25 : -1;
-      // fully charged: sparks fizz off its rim
-      if (k >= 0.95 && !quiet && !fx.low() && (this.auraSpark = (this.auraSpark ?? 0) - dt) <= 0) {
+      // sparks fizz off its rim
+      if (!quiet && !fx.low() && (this.auraSpark = (this.auraSpark ?? 0) - dt) <= 0) {
         this.auraSpark = LOOK.num('treasure-aura-spark-gap', 0.12);
         const a = Math.random() * Math.PI * 2;
         fx.glow.emit(_to.set(feet.x + Math.cos(a) * r, feet.y + 0.004, feet.z + Math.sin(a) * r), this.stickColor, 0.005, 0.001, 0.4, 0.8, _up.set(Math.cos(a) * 0.01, 0.04, Math.sin(a) * 0.01), 0.08);
       }
-      // the stick circles the bell, tilted, glowing brighter with charge
+      // the stick circles the bell, tilted
       const s = this.stick, a = this.orbit * 0.7;
       s.visible = true;
       s.position.set(center.x + Math.cos(a) * 0.045, center.y + 0.006 + (quiet ? 0 : Math.sin(this.orbit * 1.3) * 0.004), center.z + Math.sin(a) * 0.045);
       s.rotation.set(0.5, -a, quiet ? 0.6 : 0.6 + Math.sin(this.orbit) * 0.3);
       if (this.wild) { s.position.set(center.x, center.y + 0.004, center.z); s.rotation.set(quiet ? 0 : 0.12 * Math.sin(this.orbit * 0.6), quiet ? 0 : -a * 0.5, 0); }   // the wreath sits round the bell, turning
       s.scale.setScalar(s.userData.size);
-      s.userData.color.copy(this.wild ? _white : this.stickColor).lerp(_white, 0.1 + 0.25 * k + (this.auraPulse < 0.15 ? 0.2 : 0));
-      s.userData.opacity = 0.55 + 0.45 * k;
+      s.userData.color.copy(this.wild ? _white : this.stickColor).lerp(_white, 0.35 + (this.auraPulse < 0.15 ? 0.2 : 0));
+      s.userData.opacity = 1;
     } else this.stick.visible = false;
 
     // still-heal (Damp Sponge): standing still on the ground opens a healing floor zone under you
@@ -1160,10 +1157,10 @@ export class Gadgets {
   // (Pocket Vacuum's, an on-attack one, also stings with dmg= and keeps to most= at once)
   whirl(ef, { center, pulse, power = 0 }) {
     if (ef.most && (this.whirls?.length || 0) >= ef.most) return;
-    const E = this.enemies, e = this.near(center, ef.range, { proxies: false })[0];
+    const E = this.enemies, e = this.near(center, ef.range, { proxies: ef.dmg > 0 })[0];
     if (!e) return;
     const at = E.center(e, _to).clone();
-    at.y = e.pos.y;
+    at.y = e.proxy ? E.floorBelow(at, e.pos.y) : e.pos.y;
     (this.whirls ||= []).push({ at, r: ef.radius, t: ef.time, life: ef.time, pull: ef.pull, swirl: 0, streak: 0, turn: Math.random() * 6, dmg: (ef.dmg || 0) * power, sting: 0.5 });
     this.fx.ring(at.clone().setY(at.y + 0.003), 0xffffff, ef.radius, 0.35);
     this.fx.wind.swirl(at, ef.radius);
@@ -1193,8 +1190,9 @@ export class Gadgets {
       }
       const sting = w.dmg > 0 && (w.sting -= dt) <= 0;   // dmg=: every 0.5 s each bug in it is stung
       if (sting) w.sting += 0.5;
-      for (const e of this.near(w.at, w.r, { proxies: false })) {
+      for (const e of this.near(w.at, w.r, { proxies: w.dmg > 0 })) {
         if (sting && !e.dead) bus.emit('damage_taken', { targetId: e.id, amount: w.dmg, color: '#dff4ff', source: 'whirl' });
+        if (e.proxy) continue;   // Elites and the Boss are hit, never pulled
         _cone.set(w.at.x - e.pos.x, 0, w.at.z - e.pos.z);
         const d = _cone.length();
         if (d > 0.006) bus.emit('knockback', { targetId: e.id, dir: _cone.divideScalar(d), force: Math.min(d - 0.004, w.pull * dt) });

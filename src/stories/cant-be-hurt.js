@@ -114,14 +114,14 @@ const answers = (attacks) => {
       step(60 * 8, () => { if (dmgBy(log, 'reflect').length || run.reflectAt > run.t) return true; hp = e.hp; player.position.copy(at); return false; }); step(1);   // (it goes back the frame after)
       const back = dmgBy(log, 'reflect').filter((d) => d.targetId === e.entry?.id);
       out[who] = { by: name, landed: hits.length, x: back.map((d) => +(d.amount / run.power).toFixed(2)), took: Math.round(hp - e.hp), cd: +(run.reflectAt - run.t).toFixed(2) };
-      if (back.length === 1 && back[0].amount >= run.power * k - 1e-6 && hp > e.hp && Math.abs(run.reflectAt - run.t - 8) < 0.1) { out[who].ok = true; break; }
+      if (back.length === 1 && Math.abs(back[0].amount - run.power * k) < 1e-6 && hp > e.hp && Math.abs(run.reflectAt - run.t - 10) < 0.1) { out[who].ok = true; break; }
       if (hits.length && run.reflectAt > run.t) break;   // it landed, and nothing (or too little) went back
     }
     if (!out[who]?.ok) bad.push(who);
   }
   return ok(!bad.length && Object.keys(out).length > 0, { bad, ...out });
 };
-const ABOUT = (where) => `${where}: a real attack of every Elite and of the Boss lands on a jelly with a Hand Mirror, and goes back at that very one for at least 14.4x Attack damage, once, on the usual 8 s cooldown.`;
+const ABOUT = (where) => `${where}: a real attack of every Elite and of the Boss lands on a jelly with a Hand Mirror, and goes back at that very one for 10x Attack damage, once, on the usual 10 s cooldown.`;
 const only = (list, ...names) => Object.fromEntries(names.map((n) => [n, list[n]]));
 story('treasures/mirror-answers-act-1', { about: ABOUT('The apartment'), setup() {}, play: () => answers(only(EVERY_ATTACK[1], 'controller', 'mug', 'kettle', 'vacuum')) });
 act2('mirror-answers-elites-and-the-boss', { about: ABOUT('The bathroom'), setup() {}, play: () => answers(only(EVERY_ATTACK[2], 'soap', 'clock', 'whipper', 'clog')) });

@@ -195,7 +195,7 @@ story('treasures/glows-stay-on-the-floor', {
     tp(2.28, 0.611, 4.56, 0); step(5); const e = { ...airborne(), moving: true }; e.feet.y = player.position.y; g.update(1 / 60, e);
     const edge = poolGap(g.aura);
     tp(x0, y0, z0, 0);
-    return ok(Math.abs(jump) < 0.01 && Math.abs(full - 0.22) < 0.002 && spot.on && Math.abs(spot.y) < 0.01 && spot.gap < 0.006 && acid && Math.abs(acid.y) < 0.01 && acid.gap < 0.006 && edge.gap < 0.006 && edge.least < 0.8 && lays > 1 && lays < 8, { jump, full, spot, acid, edge, lays });
+    return ok(Math.abs(jump) < 0.01 && Math.abs(full - 0.11) < 0.002 && spot.on && Math.abs(spot.y) < 0.01 && spot.gap < 0.006 && acid && Math.abs(acid.y) < 0.01 && acid.gap < 0.006 && edge.gap < 0.006 && edge.least < 0.8 && lays > 1 && lays < 8, { jump, full, spot, acid, edge, lays });
   },
 });
 

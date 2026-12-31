@@ -25,16 +25,9 @@ story('treasure-feel-twelve/fairy-retains-per-enemy-gap',{
  setup(){ready('fairyLights');},
  play(){const {run}=G(),g=run.gadgets,c=ctx(),e=roachAt(.1,0);g.update(0,c);e.pos.copy(g.bulbs[0].position);e.fairyT=0;const log=record('damage_taken');g.update(0,c);g.update(0,c);const hits=log.filter(d=>d.source==='orbit-lights');return ok(hits.length===1&&hits[0].amount===run.power*1.5&&g.bulbs[0].children.length===1,{hits:hits.length});},
 });
-story('treasures/aura-grows-while-moving',{
- about:'Glow Stick charges while you swim flat out: 8 cm still, 22 cm after 3 s of full speed, back to 8 cm 3 s after you stop.',
- setup(){ready('glowStick');},
- play(){const {run}=G(),g=run.gadgets,go=(moving,s)=>{for(let i=0;i<s*60;i++)g.update(1/60,{...ctx(),moving});};
-   go(false,.1);const still=reach(g.aura);go(true,3.1);const full=reach(g.aura);go(false,3.1);const back=reach(g.aura);
-   return ok(Math.abs(full-.22)<1e-3&&Math.abs(back-.08)<1e-3&&full>still,{still,full,back});},
-});
 story('treasure-feel-twelve/aura-keeps-tick-damage-radius',{
  setup(){ready('glowStick');roachAt(.05,0);roachAt(.4,0);},
- play(){const {run}=G(),g=run.gadgets,log=record('damage_taken');g.t.aura=0;g.update(1/60,ctx());const hits=log.filter(d=>d.source==='aura');return ok(hits.length===1&&Math.abs(hits[0].amount-run.power*.3*.08/.22)<1e-9&&g.aura.visible&&g.aura.material.isTreasureGlow&&Math.abs(reach(g.aura)-.08)<.001&&!active(g.looks,'arc').length,{hits:hits.length,radius:reach(g.aura)});},
+ play(){const {run}=G(),g=run.gadgets,log=record('damage_taken');g.t.aura=0;g.update(1/60,ctx());const hits=log.filter(d=>d.source==='aura');return ok(hits.length===1&&Math.abs(hits[0].amount-run.power*run.mods.aura.dmg)<1e-9&&g.aura.visible&&g.aura.material.isTreasureGlow&&Math.abs(reach(g.aura)-.11)<.001&&!active(g.looks,'arc').length,{hits:hits.length,radius:reach(g.aura)});},
 });
 story('treasure-feel-twelve/static-only-actual-proc-target',{
  setup(){ready('staticBalloon');roachAt(.08,0);roachAt(.16,0);},

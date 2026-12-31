@@ -2,7 +2,7 @@
 // reels are real rolls on their own dice, they land on the offer, the Luck panel's odds are the
 // roll's odds, and three of one rarity on the prize line makes one card a rarity better.
 import { CONTENT } from '../content.js';
-import { RARITY, TREASURES, CHEST_WEIGHTS, rollCards, cardAmount } from '../stats.js';
+import { RARITY, TREASURES, EVOLUTIONS, CHEST_WEIGHTS, rollCards, cardAmount } from '../stats.js';
 import { tierOdds, buildStrips, spinCells, spinTimes } from '../spin.js';
 import { seededRandom } from '../story-random.mjs';
 import { FirstRun, STOPS } from '../first-run.js';
@@ -363,6 +363,7 @@ story('spin/wild-title-and-upgrade', {
     document.getAnimations().forEach((a) => { if (a.effect.getTiming().iterations === 1) a.finish(); });
     const gold = [...document.querySelectorAll('.sp-reel')].map((r) => getComputedStyle(r.querySelector('.win > div')).borderColor);
     untilCards(); const after = title(); menus.close();
+    run.evolved = EVOLUTIONS.map((e) => e.id);   // Treasures only: three evolutions together are dealt on another card
     run.pickLegendary('A Legendary treasure', 'Choose a treasure.', () => {});
     const boss = title();
     menus.close();

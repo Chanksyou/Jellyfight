@@ -317,7 +317,7 @@ story('combos/snooze-waits-for-a-reborn-immortal', {
   },
 });
 story('combos/little-jellies-take-attack-scale-damage', {
-  about: 'Metronome (2.5x) and Sewing Machine (0.5x) change what a little jelly\'s shot does by the same as your own attack\'s, once, along with its Fire rate: on a Normal Jelly and on the Summoner.',
+  about: 'Metronome (2.5x) and Sewing Machine (0.55x) change what a little jelly\'s shot does by the same as your own attack\'s, once, along with its Fire rate: on a Normal Jelly and on the Summoner.',
   setup() { setupFight({ lash: false }); },
   play() {
     const out = {};
@@ -333,12 +333,12 @@ story('combos/little-jellies-take-attack-scale-damage', {
     }
     const times = (types, id, who) => +(out[`${types}/${id}`][who] / out[`${types}/null`][who]).toFixed(4);
     const got = ['normal', 'summoner'].map((t) => ['sewingMachine', 'metronome'].map((id) => [times(t, id, 'jelly'), times(t, id, 'own')]));
-    return ok(got.every(([sew, metro]) => sew.every((k) => k === 0.5) && metro.every((k) => k === 2.5)), { got, out });
+    return ok(got.every(([sew, metro]) => sew.every((k) => k === 0.55) && metro.every((k) => k === 2.5)), { got, out });
   },
 });
 
 story('combos/burn-poison-and-frostbite-follow-damage-a-second', {
-  about: 'attack-scale: how hard a Burn (and one it spreads), a Poison stack and Frostbite tick follows Fire rate x damage, 1x with Sewing Machine and 1.25x with Metronome, from your own attack and from a little jelly; a Glitter splash follows the hit (0.5x, 2.5x). So on one bug Fire and Poison do about 1x and 1.25x in all.',
+  about: 'attack-scale: how hard a Burn (and one it spreads), a Poison stack and Frostbite tick follows Fire rate x damage, 1.1x with Sewing Machine and 1.25x with Metronome, from your own attack and from a little jelly; a Glitter splash follows the hit (0.55x, 2.5x). So on one bug Fire and Poison do about 1.1x and 1.25x in all.',
   setup() { setupFight(); },
   play() {
     const fight = (types, id, kind) => {
@@ -357,8 +357,8 @@ story('combos/burn-poison-and-frostbite-follow-damage-a-second', {
     };
     const out = {}, times = (types, kind) => { const n = [null, 'sewingMachine', 'metronome'].map((id) => fight(types, id, kind)); return (out[`${types} ${kind}`] = [n[1] / n[0], n[2] / n[0]].map((k) => +k.toFixed(3))); };
     const is = (got, sew, metro, by = 0.001) => Math.abs(got[0] - sew) <= by && Math.abs(got[1] - metro) <= by;
-    const ticks = [['fire', 'own'], ['fire', 'spread'], ['fire', 'jelly'], ['poison', 'own'], ['poison', 'jelly'], ['ice', 'own']].map((x) => is(times(...x), 1, 1.25));
-    const splash = is(times('glitter', 'splash'), 0.5, 2.5), sums = [times('fire', 'all'), times('poison', 'all')].map((x) => is(x, 1, 1.25, 0.12));
+    const ticks = [['fire', 'own'], ['fire', 'spread'], ['fire', 'jelly'], ['poison', 'own'], ['poison', 'jelly'], ['ice', 'own']].map((x) => is(times(...x), 1.1, 1.25));
+    const splash = is(times('glitter', 'splash'), 0.55, 2.5), sums = [times('fire', 'all'), times('poison', 'all')].map((x) => is(x, 1.1, 1.25, 0.12));
     return ok(ticks.every(Boolean) && splash && sums.every(Boolean), out);
   },
 });

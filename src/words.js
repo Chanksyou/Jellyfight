@@ -1225,7 +1225,7 @@ export function newMods() {
     hits: { bubbles: { mark: 0, markMore: 0, crit: null, pin: 0 }, splash: { mark: 0, markMore: 0, crit: null, pin: 0 }, tentacles: { mark: 0, markMore: 0, crit: null, pin: 0, venom: null, echo: null, edge: null, coil: null } },
     popZap: null,
     mouse: null,                     // toy-mouse: { every, dmg, speed, size, splash, push }
-    reflect: null,                   // reflect: { every, invuln, dmg, burst, burstDmg, push }
+    reflect: null,                   // reflect: { every, invuln, dmg }
     deathSave: null,                 // death-save: { health } (a share of max Health)                    // zap-on-pop: { chance, count, range, stun, dmg }
     stats: { add: {}, pct: {}, times: {}, dodge: [] },     // stat bonuses: added, and % of the starting value; times: what a Range cost leaves of the whole (Run.S); dodge: each Dodge, closing that share of the gap to the cap (Run.S)
     landingShockwave: null, landingBurn: null, extraJumps: 0,
@@ -1244,7 +1244,7 @@ export function newMods() {
     timed: [], orbit: null, beam: null, aura: null,
     eliteBonus: null,                // elite-bonus: { every } every `every`th Elite beaten leaves a second treasure
     swat: null,                      // swat: { back, reach } an attack of yours in flight (or a burst, or a lash) knocks a bug's Shot back at it (enemies.js swatShots)
-    stomp: null,                     // stomp: { dmg, step, most, stun, safe, reach, drop } falling onto a bug stomps it (run.js stomp)
+    stomp: null,                     // stomp: { dmg, step, most, safe, reach, drop } falling onto a bug stomps it (run.js stomp)
     moreTreasures: 0,                // more-treasures: chance each scheduled room treasure brings another
     polyps: null,                    // polyps: { count, dmg } little helpers that shoot with you
     rebirth: null,                   // rebirth: { time } once an act, a killing blow makes you a polyp for a while
@@ -1337,7 +1337,7 @@ export function newMods() {
     highDamage: null,                // high-damage (Step Stool): { step, per, most } hits do more the higher you are above the bug (enemies.js)
     ripenXp: null,                   // ripen-xp (Cheese Wedge): { time, bonus } XP left on the floor that long is worth more (pickups.js)
     attackScale: { rate: 1, dmg: 1, size: 1 },   // attack-scale (Metronome, Sewing Machine): Fire rate and Attack size multipliers (Run.S), and your attacks' own damage (bubbles.js volleys, Run.tentacleStats)
-    idleFlash: null,                 // idle-flash (Camera Flash): { charge, radius, dmg, stun, min } (run.js flashCharge, cameraFlash)
+    idleFlash: null,                 // idle-flash (Camera Flash): { charge, radius, dmg, stun } (run.js flashCharge, cameraFlash)
     spreadStatuses: null,            // spread-statuses (Domino): { count, range } (run.js domino)
     skipTreasure: null,              // skip-treasure (Price Tag): { dmg, rate, health } what each skipped Treasure pick gives (run.js skipTreasurePick)
     treasureReroll: false,           // treasure-reroll (Receipt): your rerolls work on Treasure picks too (run.js offer)
@@ -1596,7 +1596,7 @@ export const TIMED_WORDS = {
   },
   // --- Wind's Attack upgrades (P8d)
   whirl: {
-    doc: 'A whirlwind `radius` m across rises at the nearest bug within `range` m of you and stays `time` s, pulling every bug in it toward its middle at `pull` m/s; with `dmg`, every 0.5 s each bug in it takes `dmg` times your power. `most`: at most that many at once (0: any number).',
+    doc: 'A whirlwind `radius` m across rises at the nearest bug within `range` m of you and stays `time` s, pulling every bug in it toward its middle at `pull` m/s; with `dmg`, every 0.5 s everything in it takes `dmg` times your power, Elites and the boss too (they are never pulled), and it rises at the nearest enemy, one of them if it is nearest. `most`: at most that many at once (0: any number).',
     props: { radius: 0.09, time: 1.6, pull: 0.12, range: 0.3, dmg: 0, most: 0 },
     make: (_, p) => {
       if (!(p.radius > 0 && p.time > 0 && p.pull > 0 && p.range > 0)) throw new Error('whirl: radius, time, pull and range must be above 0');
@@ -1708,12 +1708,12 @@ export const TREASURE_WORDS = {
   'landing-shockwave': { doc: 'Landing from a drop of at least `drop` m sends out a ring of `radius` m that stings enemies on the ground (not in the air: enemies.js inAir) for `dmg` (none if 0) and, with `push` (m), blasts every bug in it that far away from you in a gust. Two of them (Cotton Ball and Updraft) make one ring: the larger radius, sting and push, the smaller drop.', args: ['radius'], props: { dmg: 2, drop: 0.04, push: 0 }, make: ([r], p) => (m) => { const o = m.landingShockwave; m.landingShockwave = o ? { radius: Math.max(o.radius, r), dmg: Math.max(o.dmg, p.dmg), drop: Math.min(o.drop, p.drop), push: Math.max(o.push, p.push) } : { radius: r, ...p }; } },
   'squeak-when-hit': { doc: 'When you get hit, enemies within `radius` m are pushed back `push` m, take `dmg` times your power (0 for none) and are Stunned for `stun` s (not Elites or the boss). Once every `cooldown` s. Several stack.', props: { radius: 0.09, push: 0.06, dmg: 0, stun: 0, cooldown: 5 }, make: (_, p) => (m) => { m.squeaks.push(p); } },
   'on-attack': {
-    doc: 'Each attack you make (a volley of bubbles, an Element shot, a round of tentacle stings) has `chance` (0.1 = 1 in 10) to do the effects in its { block } (whirl, ring, zap…). Copies each roll.',
-    props: { chance: 0.1 },
+    doc: 'Each attack you make (a volley of bubbles, an Element shot, a round of tentacle stings) counts, and every `every`th does the effects in its { block } (whirl, ring, zap…).',
+    props: { every: 10 },
     block: TIMED_WORDS,
     make: (_, p, where, effects) => {
-      if (!(p.chance > 0 && p.chance <= 1)) throw new Error('on-attack: chance must be above 0 and at most 1');
-      return (m) => { m.onAttack.push({ chance: p.chance, effects }); };
+      if (!(Number.isInteger(p.every) && p.every >= 1)) throw new Error('on-attack: every must be a whole number, 1 or more');
+      return (m) => { m.onAttack.push({ every: p.every, effects }); };
     },
   },
   'distance-xp': {
@@ -1751,7 +1751,7 @@ export const TREASURE_WORDS = {
       return (m, copy = 0) => { m.onHurt.push({ cooldown: p.cooldown, effects, key: `${where}#${copy}`, oncePerAct: p['once-per-act'], lowHealth: p['low-health'] }); };
     },
   },
-  reflect: { doc: 'Every `every` s, the first hit you take is sent back at whoever dealt it (if an enemy did) for at least `dmg` times your power, and you take none of it, then can\'t be hurt for `invuln` s. A shockwave hits every enemy within `burst` m for `burstDmg` times your power and shoves it `push` m.', props: { every: 20, invuln: 1, dmg: 0, burst: 0, burstDmg: 0, push: 0 }, make: (_, p) => (m) => { m.reflect = { ...p }; } },
+  reflect: { doc: 'Every `every` s, the first hit you take is sent back at whoever dealt it (if an enemy did) for `dmg` times your power, and you take none of it, then can\'t be hurt for `invuln` s.', props: { every: 20, invuln: 1, dmg: 0 }, make: (_, p) => (m) => { m.reflect = { ...p }; } },
   venom: { doc: 'Every tentacle sting adds a Bleed stack to the enemy (at most `stacks`), each bleeding `dps` times your Tentacle damage a second; stacks last `time` s after the last sting.', props: { dps: 0.5, time: 3, stacks: 5 }, make: (_, p) => (m) => { m.hits.tentacles.venom = { ...p }; } },
   'reach-sweetspot': {
     doc: 'A tentacle sting on an enemy at the very edge of your reach (its nearest side `from` or more of the way out, 0.75 = the outer quarter) does `mult` times the damage. Copies take the biggest.',
@@ -1853,7 +1853,7 @@ export const TREASURE_WORDS = {
   'damage-taken': { doc: 'Hits take `times` as much health.', args: ['times'], make: ([k]) => (m) => { m.damageTaken *= k; } },
   'land-heal': { doc: 'Landing from a jump (a drop of at least 4 cm) spouts water and gives back `health`, at most once every `every` s.', args: ['health'], props: { every: 4 }, make: ([n], p) => (m) => { m.landHeal = { health: Math.max(m.landHeal?.health || 0, n), every: p.every }; } },
   'heal-on-kill': { doc: 'Every enemy you clear gives back `health`.', args: ['health'], make: ([n]) => (m) => { m.healOnKill += n; } },
-  'burst-on-kill': { doc: 'Enemies you finish off burst, stinging everything within `radius` m for `dmg`.', args: ['radius'], props: { dmg: 0.5 }, make: ([r], p) => (m) => { m.burstOnKill = { radius: r, dmg: p.dmg }; } },
+  'burst-on-kill': { doc: 'Enemies you finish off burst, stinging everything within `radius` m for `dmg`, Elites and the boss too.', args: ['radius'], props: { dmg: 0.5 }, make: ([r], p) => (m) => { m.burstOnKill = { radius: r, dmg: p.dmg }; } },
   'leave-on-kill': {
     doc: '`chance` that an enemy you clear leaves something on the floor for `last` s; it stays put (no drift) until you swim over it. Picking one up heals `health` and, with `stat`, adds a stack of +`amount` of that stat (a % of its start with percent=#true) for `time` s, up to `stacks`. `look` is "dust" (a grey dust bunny) or "meatball". With `every`, it is every `every`th kill instead of a chance. Several of one look add their chances.',
     props: { chance: 0.1, every: 0, last: 6, health: 0, look: 'dust', stat: '', amount: 0, percent: true, time: 5, stacks: 5 },
@@ -2095,7 +2095,7 @@ export const TREASURE_WORDS = {
       };
     },
   },
-  stomp: { doc: 'Falling onto a bug (after a drop of at least `drop` m from the top of the jump, its middle within `reach` m of touching sideways) stomps it for `dmg` x Attack damage, `step` x more for each stomp in a row before you touch the ground (at most `most` x), Stuns an ordinary bug for `stun` s and bounces you back up at jump speed with your mid-air jumps back, safe from bugs for `safe` s (never from Elites or the boss). A bounce is not a landing.', props: { dmg: 4, step: 1, most: 8, stun: 1, safe: 0.3, reach: 0.02, drop: 0.03 }, make: (_, p) => (m) => { m.stomp = { ...p }; } },
+  stomp: { doc: 'Falling onto a bug (after a drop of at least `drop` m from the top of the jump, its middle within `reach` m of touching sideways) stomps it for `dmg` x Attack damage, `step` x more for each stomp in a row before you touch the ground (at most `most` x) and bounces you back up at jump speed with your mid-air jumps back, safe from bugs for `safe` s (never from Elites or the boss). A bounce is not a landing.', props: { dmg: 4, step: 1, most: 8, safe: 0.3, reach: 0.02, drop: 0.03 }, make: (_, p) => (m) => { m.stomp = { ...p }; } },
   swat: { doc: 'Your attacks swat bug Shots (pushpins, web balls) out of the air: a bubble, Element shot or gust in flight within `reach` m of one, a Glitter or Poison burst round it, or a tentacle lash with it in reach. The swatted Shot flies back at the bug that fired it (else the nearest bug within 30 cm, else it pops) at 1.5x its speed for `back` x Attack damage, and can no longer hurt you. Elite and Boss Shots are not swatted.', props: { back: 3, reach: 0.02 }, make: (_, p) => {
     if (!(p.back > 0 && p.reach >= 0)) throw new Error('swat: back must be above 0 and reach 0 or more');
     return (m) => { m.swat = { ...p }; };
@@ -2237,7 +2237,7 @@ export const TREASURE_WORDS = {
   },
   'orbit-lights': { doc: '`count` little bulbs circle you `radius` m out and sting whatever they touch for `dmg` (each enemy at most every 0.4 s).', args: ['count'], props: { radius: 0.07, dmg: 0.6 }, make: ([n], p) => (m) => { m.orbit = { count: n, ...p }; } },
   beam: { doc: 'A beam hits the nearest enemy within `range` m for `dmg` every `tick` s: hits, not damage over time, so the hits-only bonuses and overkill count.', props: { range: 0.35, dmg: 0.3, tick: 0.25 }, make: (_, p) => (m) => { m.beam = p; } },
-  aura: { doc: 'A glow of `radius` m around you stings everything inside for `dmg` every `tick` s. With `grow` (s) it starts at `min` m and grows to `radius` over `grow` s of swimming flat out, shrinking back as fast when you stop; its sting scales with its size.', args: ['radius'], props: { dmg: 0.4, tick: 0.5, grow: 0, min: 0 }, make: ([r], p) => (m) => { m.aura = { radius: r, ...p }; } },
+  aura: { doc: 'A glow of `radius` m around you stings everything inside for `dmg` every `tick` s.', args: ['radius'], props: { dmg: 0.4, tick: 0.5 }, make: ([r], p) => (m) => { m.aura = { radius: r, ...p }; } },
   // --- Ice jelly (P8a)
   'chill-to-freeze': {
     doc: 'Your Ice attack hitting one Chilled bug `hits` times in a row freezes it solid for `time` s (bugs only: Elites and the boss are not frozen). The count starts over when the Chill runs out or the bug freezes.',
@@ -2575,11 +2575,11 @@ export const TREASURE_WORDS = {
     },
   },
   'idle-flash': {
-    doc: 'While your attack is ready but has nothing to fire at, it charges, up to `charge` s. Your next attack with a bug within `radius` m of you (once at least `min` s is charged; with none that near, the charge is kept) also lets off a flash that hits every bug within `radius` m of you for up to `dmg` times your Attack damage and Stuns it for up to `stun` s, both by how full the charge was. Elites and the boss take the hit and their own short stun. Copies take the best of each.',
-    props: { charge: 3, radius: 0.3, dmg: 5, stun: 1.2, min: 0.25 },
+    doc: 'While your attack is ready but has nothing to fire at, it charges, up to `charge` s (firing keeps what it has). Once full, your next hit lets off a flash where it lands that hits every enemy within `radius` m for `dmg` times your Attack damage and Stuns it for `stun` s. Elites and the boss take the hit and their own short stun. Copies take the best of each.',
+    props: { charge: 3, radius: 0.3, dmg: 5, stun: 1.2 },
     make: (_, p) => {
-      if (!(p.charge > 0 && p.radius > 0 && p.dmg > 0 && p.stun >= 0 && p.min >= 0 && p.min < p.charge)) throw new Error('idle-flash: charge, radius and dmg must be above 0, stun and min 0 or more, and min below charge');
-      return (m) => { const F = m.idleFlash; m.idleFlash = F ? { charge: Math.min(F.charge, p.charge), radius: Math.max(F.radius, p.radius), dmg: Math.max(F.dmg, p.dmg), stun: Math.max(F.stun, p.stun), min: Math.min(F.min, p.min) } : { ...p }; };
+      if (!(p.charge > 0 && p.radius > 0 && p.dmg > 0 && p.stun >= 0)) throw new Error('idle-flash: charge, radius and dmg must be above 0, and stun 0 or more');
+      return (m) => { const F = m.idleFlash; m.idleFlash = F ? { charge: Math.min(F.charge, p.charge), radius: Math.max(F.radius, p.radius), dmg: Math.max(F.dmg, p.dmg), stun: Math.max(F.stun, p.stun) } : { ...p }; };
     },
   },
   'spread-statuses': {
@@ -2632,9 +2632,9 @@ export const REACH = {
     'pierce', 'echo-bubble', 'giant-bubble', 'pin-on-crit', 'zap-on-pop', 'rear-shot', 'landing-burn', 'wake-bubble', 'reflect', 'venom', 'reach-sweetspot', 'pin-on-stings', 'polyps', 'rebound',
     'fire-trail', 'wake', 'tether', 'brick', 'mark-on-hit', 'landing-shockwave', 'shield-burst', 'touch-sting', 'touch-zap', 'orbit-lights', 'beam', 'aura', 'stomp', 'elite-damage', 'fresh-damage', 'close-damage', 'far-damage', 'high-damage',
     'spotlight', 'overkill', 'bleed-on-hit', 'bomb-on-hit', 'missile-on-hit', 'idle-flash', 'focus-ramp', 'spread-in-range', 'random-status', 'split-on-hit', 'splash-shots', 'big-splash',
-    'charged-shot', 'homing', 'prism-node', 'turret-relay', 'element-up', 'burn-ramp', 'refresh-all', 'wish'],
+    'burst-on-kill', 'whirl', 'charged-shot', 'homing', 'prism-node', 'turret-relay', 'element-up', 'burn-ramp', 'refresh-all', 'wish'],
   // ordinary bugs only: the card says "bug"
-  bugs: ['puddle', 'grab', 'whirl', 'squeak-when-hit', 'toy-mouse', 'burst-on-kill', 'bug-speed', 'spread-statuses', 'night-light', 'bounty', 'ghosts',
+  bugs: ['puddle', 'grab', 'squeak-when-hit', 'toy-mouse', 'bug-speed', 'spread-statuses', 'night-light', 'bounty', 'ghosts',
     'swat', 'decoy', 'status-damage', 'status-taken', 'chill-to-freeze', 'ground-lock', 'slide-on-hit', 'gild', 'pushed-hits', 'trap-on-hit', 'wanted', 'ink', 'glide'],
   'no-boss': ['execute', 'percent-dot'],   // bugs and Elites: "Not the Boss." or "Elites too."
   // no enemy by itself: your stats and your attack's own numbers, XP and picks, or a block word (what is in the block says)
@@ -2648,6 +2648,7 @@ export const REACH = {
 };
 // Words whose settings change who they reach, from the .kdl node (undefined: as REACH says)
 export const REACH_BY = {
+  whirl: ({ props: p }) => (p.dmg ? undefined : 'bugs'),   // only the pull
   'landing-shockwave': ({ props: p }) => (p.dmg === 0 ? 'bugs' : undefined),   // only the gust
   ring: ({ props: p }) => (p.dmg === 0 && !p.chill && !p.slow && !p.stun ? 'bugs' : undefined),   // only a shove or a Freeze
   dash: ({ props: p }) => (p.dmg ? undefined : 'none'),   // only your speed
@@ -2661,7 +2662,7 @@ export const REACH_BY = {
 export const BUGS_PART = {
   'on-kill-of': /When an? [^:]*\bbug\b[^:]* dies\b/, 'element-up': /When an? [^:]*\bbug\b[^:]* dies\b/,   // (an Elite or the Boss dying sets off no on-kill-of and spreads no Burn)
   wanted: /Wanted bugs/, 'status-taken': /ed bugs do \d+% less damage/,
-  ring: /shoves? bugs/, reflect: /shoves bugs/, dash: /shoves bugs/, geyser: /lifting bugs into the air/, stomp: /Stuns bugs/, swatter: /nearest flying bug/,
+  ring: /shoves? bugs/, 'burst-on-kill': /When a bug dies/, dash: /shoves bugs/, geyser: /lifting bugs into the air/, swatter: /nearest flying bug/,
   wake: /mak(es|ing) bugs \d+% slower/,   // (Elites and the Boss: the 10% any slow does to them, --boss-chill)
 };
 
