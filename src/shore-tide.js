@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { bus, PLAYER } from './events.js';
 import { juice } from './juice.js';
-import { SHARED } from './jungle-shader.js';
+import { SHARED, standsOut } from './jungle-shader.js';
 import { SALT } from './shore-salt.js';
 import { rng } from './jungle-land.js';
 import { SKY } from './shore-horizon.js';
@@ -92,7 +92,7 @@ export class Tide {
     const at = [], bit = [], bit2 = [], ix = [], own = rng(29); for (const kind of [3, 4, 0, 1, 2]) for (let i = 0; i < BITS[kind]; i++) { const k = at.length / 3, b = [own(), own(), own(), kind], c = [own(), own()]; for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { at.push(x, y, 0); bit.push(...b); bit2.push(...c); } ix.push(k, k + 1, k + 2, k, k + 2, k + 3); }      // (the mist first, so what flies through it stays sharp)
     const g = new THREE.InstancedBufferGeometry(); for (const [name, list, n] of [['position', at, 3], ['aBit', bit, 4], ['aBit2', bit2, 2]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, n)); g.setIndex(ix); g.instanceCount = 0;
     this.aAt = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); this.aHow = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 3), 3); g.setAttribute('aAt', this.aAt); g.setAttribute('aHow', this.aHow);
-    const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'shore tide', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...uniforms, uHush: { value: 0 }, uTide: { value: this.color } }, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
+    const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'shore tide', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...uniforms, ...standsOut(), uTide: { value: this.color } }, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
     m.name = 'the tide'; m.frustumCulled = false; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m);
     bus.on('player_hurt', () => { this.landed = true; });
     this.columns = []; this.clear();

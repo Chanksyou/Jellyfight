@@ -1,5 +1,5 @@
 // Stories: the Morrowstrand itself (src/coast.js, its land, swell, sea, sand and sky), played on coast number 7. Its parts have files of their own (./coast-*.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp, scannedGround } from './kit.js';
+import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp, scannedGround, calmScenery } from './kit.js';
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { LOOK } from '../look.js';
@@ -232,3 +232,5 @@ story('coast/a-phone-can-draw-it', {
 });
 
 story('coast/camera-on-hills', cameraOnHills('coast'));
+
+story('coast/its-colours-sit-back-from-a-fight', calmScenery('coast', [[-2.35, 1.11, 2.7], [2.15, 1.47, 0.6]]));
