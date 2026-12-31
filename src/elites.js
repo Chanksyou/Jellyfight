@@ -163,7 +163,7 @@
 //   loomwalker  the Loomwalker on another (loomwalker.js), a brain the same way: it picks by where you stand and
 //               whether you're on one of its threads, and spears at least every third time (its legs stick: the opening).
 //   shellwarden the Shellwarden on the Paleshore's stepped high ground (shellwarden.js), a brain the same way: it picks by where you
-//               are, and every third is its long Reach (all eight arms stick: the opening).
+//               are, and the second attack and every third after it ties up all eight arms: the Thicket or the long Reach (the opening).
 //   broodkeeper the Broodkeeper on the Morrowstrand's Comb (broodkeeper.js), a brain the same way: it picks by where you are, and every
 //               third is its whistle, after which it counts its eggs with its back to you: the opening. Hidden in the weed it is `immune`.
 //   holdfast    the Holdfast on the Morrowstrand's Black Stair (holdfast.js), a brain the same way: it keeps every hit you land (`brain.keep`),
@@ -209,8 +209,8 @@ export const ATTACKS = {
   soap: ['bubble-trap', 'bubble-ring'], clock: ['sweep', 'wreath', 'hour'], whipper: ['balloon', 'piping'],
   croc: ['volley', 'tail-slam', 'pounce'], bull: ['rush', 'spiral', 'minis'], coffer: ['accordion', 'tongue', 'jewels'],
   bowl: ['ring', 'hum'], pillow: ['spores', 'fairy'], headphones: ['shove', 'stereo'],
-  veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['slam', 'row', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'tune'],
-  shellwarden: ['reach', 'shell', 'rope'],
+  veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['stomp', 'row', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'tune'],
+  shellwarden: ['reach', 'shell', 'rope', 'thicket'],
   broodkeeper: ['sip', 'whistle', 'drift', 'swing', 'curl', 'eight'],
   barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'abreast', 'shake'], gloamwing: ['circle', 'dive', 'shade'], wickmother: ['wick', 'breath', 'squares', 'vigil'],
   saltwright: ['answer', 'lift', 'twice'],
@@ -710,10 +710,10 @@ function saltwrightModel(spec) {
   const brain = new spec.brain(spec);
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.08, 0), r: 0.13, barY: 0.24, hitAt: new THREE.Vector3(0, 0.05, 0) };
 }
-// the Lampback (lampback-model.js): the same, low to the ground
+// the Lampback (lampback-model.js): the same, up on its back legs
 function lampbackModel(spec) {
   const brain = new spec.brain(spec);
-  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.1, 0), r: 0.11, barY: 0.24, hitAt: new THREE.Vector3(0, 0.05, 0) };
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.1, 0), r: 0.11, barY: 0.34, hitAt: new THREE.Vector3(0, 0.05, 0) };
 }
 // the Loomwalker (loomwalker-model.js): the same, its body slung high between its legs (hit at its belly, in a new jelly's Range)
 function loomwalkerModel(spec) {
