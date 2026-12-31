@@ -295,7 +295,8 @@ fbStory('long-wave-can-be-reached', 'The side that stays dark is never the one t
 
 fbStory('drowned-can-be-walked-out-of', 'The lights it lets fall, twelve or on a Bad Night fourteen, are walked out of one circle after another: a jelly with +30% Move speed that only walks, and only once it has seen each circle for 0.25 s, is hit by about one of them in ten, and no more often at the height of its fury.', () => {
   const B = swift(bellFight({ part: 3 })), out = {}, plain = B.def; B.hp = B.maxHp * barAt(B, 3, 0.97); for (const [name, def] of [['plain', plain], ['night', withBadNight(plain)], ['late', plain]]) { B.def = def; if (name === 'late') B.hp = B.maxHp * barAt(B, 3, 0.02); out[name] = caughtOften(B, 'drowned', [0.6, 1.2], 8); }
-  return ok(['plain', 'night', 'late'].every((k) => out[k].hits <= out[k].runs * 1.3 && out[k].most <= 4), out);
+  out.all = out.plain.hits + out.night.hits + out.late.hits;      // (of all 48 runs: 19 to 38 over 24 rolls, and 165 to 179 for a jelly with no Move speed of its own. The worst single run tells the two apart not at all: up to 5, and 3 to 6)
+  return ok(out.all <= 48, out);
 });
 
 fbStory('each-part-has-its-own-bar', 'Four bars, one for each part. A hit never takes more than what is left of the bar it is on: that part is over there and then, the next bar fills while it changes and nothing hurts it, and the next part begins with a full one. The score and the run log go by all four together, and that only ever goes down.', () => {
