@@ -1,6 +1,7 @@
 // Stories: the Stillclaw's fight (src/stillclaw.js), the Paleshore's Boss, on shore number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
+import { GRADE } from '../graphics.js';
 import { juice } from '../juice.js';
 import { LOOK } from '../look.js';
 import { Vector3 } from 'three';
@@ -259,12 +260,13 @@ scStory('eye-goes-over-it', 'When it stands between the eye and the jelly the ey
 });
 
 scStory('light-in-the-floor-is-not-softened', 'The scenery of the shore is softened (look.css --shore-calm, --shore-soft), but not the pink light the Stillclaw\'s own weight puts in the cracks of its floor: it adds nearly as much red as if nothing were softened.', () => {
-  startStill('sidle', { d: 0.8 }); step(45); G().run.boss.dread.quake(0, 0.4); step(8);
-  const { APT, gfx, batcher } = G(), gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, U = APT.jungle.root.getObjectByName('jungle ground').material.uniforms, heart = U.uHeart.value.clone(), was = [U.uCalm.value.w, U.uGentle.value], shots = [];
+  startStill('sidle', { d: 0.8 }); step(45); stub(GRADE, 'grain', 0);
+  const { APT, gfx, batcher } = G(), gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, U = APT.jungle.root.getObjectByName('jungle ground').material.uniforms, heart = U.uHeart.value.clone(), beat = U.uBeat.value.clone(), was = [U.uCalm.value.w, U.uGentle.value], shots = [];
   const shot = () => { batcher.sync(); gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+  U.uBeat.value.set(0, 0.4, 1, 0);      // (its heart held at one beat, by the jelly, and no plates heaving: how strong the light is and where changes from one moment to the next)
   for (const dial of [was, [0, 0]]) { [U.uCalm.value.w, U.uGentle.value] = dial; U.uHeart.value.copy(heart); const on = shot(); U.uHeart.value.setRGB(0, 0, 0); shots.push([on, shot()]); }
-  [U.uCalm.value.w, U.uGentle.value] = was; U.uHeart.value.copy(heart);
+  [U.uCalm.value.w, U.uGentle.value] = was; U.uHeart.value.copy(heart); U.uBeat.value.copy(beat);
   let many = 0; const red = [0, 0];
   for (let k = 0; k < w * h * 4; k += 4) if (shots[1][0][k] - shots[1][1][k] > 15) { many++; shots.forEach(([on, off], i) => { red[i] += on[k] - off[k]; }); }
-  return ok(many > 200 && red[0] > red[1] * 0.75, { many, soft: r3(red[0] / many), full: r3(red[1] / many) });
+  return ok(many > 2000 && red[0] > red[1] * 0.75, { many, soft: r3(red[0] / many), full: r3(red[1] / many), kept: r3(red[0] / red[1]) });
 }, { readback: true });

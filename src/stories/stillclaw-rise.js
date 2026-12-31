@@ -15,7 +15,7 @@ const run_ = (secs, fps, each) => { for (let i = 0, n = Math.round(secs * fps); 
 
 scStory('last-minute', 'In the night\'s last minute the hill breathes shorter and shorter, and the Rosewades are up and away before it is over.', () => {
   const { S, R, run } = eve(75), breaths = [], fled = [], birds = R.birds?.birds || [], stir = R.stir.bind(R); let early = 0; R.stir = (k) => { breaths.push(run.t); stir(k); };
-  run_(12, 20, () => { if (R.near > 0 && run.t < run.duration - 60.1) early++; }); run_(62, 20, () => { fled.push(birds.filter((a) => a.mode === 'fly' && hypot(a.x, a.z) > 6).length); }); delete R.stir;
+  run_(12, 20, () => { if (R.near > 0 && run.t < run.duration - 60.1) early++; }); run_(62, 20, () => { fled.push(birds.filter((a) => a.mode === 'fly' && a.y > 1.5 && hypot(a.x, a.z) > 4).length); }); delete R.stir;
   const gaps = breaths.slice(1).map((t, i) => t - breaths[i]), shorter = gaps.every((g, i) => !i || g < gaps[i - 1] + 0.1);
   return ok(!early && breaths.length > 8 && shorter && gaps.at(-1) < 0.35 * gaps[0] && birds.length > 0 && fled.at(-1) === birds.length && S.rise.breath > 0, { early, gaps: round(gaps), birds: birds.length, fled: fled.at(-1) });
 });
