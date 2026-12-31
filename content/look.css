@@ -1898,7 +1898,7 @@
   --boil-steam: #c8b4a8; --boil-drops: #ffd070 #ff8a28 #b8400c;   /* its steam; what it throws up where it lands (the last also its stain) */
   --shadow-dust: #b8a89a;   /* what a Camel spider kicks up as it sprints round you */
   --tick-dust: #d8c8c0; --tick-salt: #fbf6f2 #e4d4dc #b8a0ac;   /* the salt a Salt worm drags along with each swing */
-  --salt-worm-thick: 0.1;        /* how thick the Salt worm is, against its size */
+  --salt-worm-thick: 0.17;       /* how thick the Salt worm is, against its size */
   --bell-air: #b8d4e0; --bell-clear: 0.5; --bell-rim: 1.9;   /* the skin of air the Diving bell spider wears: its colour, how solid (0 to 1), how bright its edge */
   --bell-gas: #2a1c38; --bell-rags: #d8d0c4 #8a8090 #4a3a58;   /* the gas in the bell it throws (also its smoke and stain), and the rags of silk it leaves */
   --bell-size: 0.78; --bell-heart: 0.2; --bell-glow: 0.8;   /* that bell: its size against the spider's, the light in it against the bell, how far that glows */

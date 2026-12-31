@@ -1811,9 +1811,9 @@ export class Enemies {
   // one gout of the hose, out of its tail toward `a`, level with the ground it goes over
   hoseShot(e, a, p) {
     const from = this.boilTail(e, S.away), far = p.speed * p.life, x = from.x + Math.sin(a) * far, z = from.z + Math.cos(a) * far;
-    const half = this.landAt((from.x + x) / 2, (from.z + z) / 2, e.pos.y), end = this.landAt(x, z, e.pos.y), to = S.want.set(x, Math.max(end, 2 * half - from.y + 0.03) + 0.035, z);
+    const half = this.landAt((from.x + x) / 2, (from.z + z) / 2, e.pos.y), end = this.landAt(x, z, e.pos.y), to = S.want.set(x, Math.max(end, 2 * half - from.y + 0.03) + 0.055, z);
     this.boilShots.fire(from, to, p, e.mesh.userData.throws, e.hoseHit, e.id, e.type, e.hoseN);
-    this.shotRecoil(e, Math.sin(a), Math.cos(a), 0.16, 0.14);
+    this.shotRecoil(e, Math.sin(a), Math.cos(a), 0.07, 0.14);
   }
   // ---------------------------------------------------------------- the salt worm (metronome)
   tickWind(dur) { sfx.wormCoil(dur); }
@@ -1822,7 +1822,7 @@ export class Enemies {
   tickSweep(e, c, p, was, done) {
     const from = e.emergeAt || e.pos, foot = c.realFoot || c.foot, len = e.whipReach, a = e.tickA, dx = foot.x - from.x, dz = foot.z - from.z, d = Math.hypot(dx, dz), pad = (this.playerRadius || 0.03) + p.width;
     const tip = S.spot.set(from.x + Math.sin(a) * len, 0, from.z + Math.cos(a) * len); tip.y = this.landAt(tip.x, tip.z, e.pos.y) + 0.006; const at = tip.clone();
-    if ((this.frame & 1) === 0) this.fx.puff(at, LOOK.color('tick-dust', '#d8c8c0'), 0.022, 0.4, 0.55);
+    if ((this.frame & 1) === 0) { const q = this.frame * 2.4, r = 0.018; this.fx.puff(S.o.set(at.x + Math.cos(q) * r, at.y + 0.006 * (1 + Math.sin(q * 1.7)), at.z + Math.sin(q) * r), LOOK.color('tick-dust', '#d8c8c0'), 0.026 + 0.012 * Math.sin(q * 3.1), 0.45, 0.3); }
     if ((this.frame + e.id) % 5 === 0) this.fx.burst(at, LOOK.list('tick-salt', ['#fbf6f2', '#e4d4dc', '#b8a0ac']), 2, 0.003, 0.22, at.y);
     if (done || d > len + pad) return false;
     const wrap = (q) => Math.atan2(Math.sin(q), Math.cos(q)), mid = (was + a) / 2, reach = Math.abs(wrap(a - was)) / 2 + Math.asin(Math.min(1, pad / Math.max(pad, d)));

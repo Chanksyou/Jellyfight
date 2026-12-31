@@ -2916,7 +2916,7 @@ export function buildWorm({ carcass = buildMantis({ dead: true }), skin = null, 
     // the pieces, each from one point to the next (a little longer, so the joins close), thinning to the tip
     for (let i = 0; i < WORM.n; i++) {
       const b = beads[i], p = pts[i], n = pts[i + 1];
-      const l = tmp.copy(n).sub(p).length(), th = thick * (1 - 0.55 * i / WORM.n) * (1 - thin);
+      const l = tmp.copy(n).sub(p).length(), th = thick * (1 - 0.55 * i / WORM.n) * (1 - thin) * (W ? 1 + 0.45 * W.lie : 1);
       b.visible = grow > 0.02;
       b.position.copy(p).add(n).multiplyScalar(0.5);
       if (l > 1e-5) b.quaternion.copy(q.setFromUnitVectors(FWD, tmp.divideScalar(l)));
