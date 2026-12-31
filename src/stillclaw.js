@@ -113,7 +113,8 @@ export class Stillclaw {
   update(dt, player) {
     const P = player.position, W = this.model.want; this.dt = dt; this.t += dt; this.was = this.st; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
     this.model.reset(); this.drove = this.dead; if (this.state !== 'leap' && !this.dead && this.at.y > this.y0) this.at.y = max(this.y0, this.at.y - 3 * dt); W.look = P; W.cracks = [0.15, 0.55, 1][this.part - 1]; W.brows = 0.3 * (this.part - 1); this.open = this.belly = this.face_ = false;
-    this[this.state](dt, P); if (!this.drove) this.v.x = this.v.z = 0; if ((this.snarl -= dt) > 0) { W.mouth = max(W.mouth, 0.9); W.brows = 1; W.roar = max(W.roar || 0, 0.5); W.still = 0; } if (!this.dead) this.swarm(dt);
+    if (dt || this.st) this[this.state](dt, P);      // (Stunned just as an attack begins, it begins it once)
+    if (!this.drove) this.v.x = this.v.z = 0; if ((this.snarl -= dt) > 0) { W.mouth = max(W.mouth, 0.9); W.brows = 1; W.roar = max(W.roar || 0, 0.5); W.still = 0; } if (!this.dead) this.swarm(dt);
     this.waves.update(dt, P, this.body, this.caught, this.passing); if (this.state !== 'offer') this.crust.grow(dt, P, false, this.def.skills.crust);
     this.worn.update(dt, P); this.salt.update(dt); this.crust.update(dt, P); this.model.update(dt); this.dread.update(dt, P); this.nearest(P); if (!this.dead && !this.away) this.lookOver(dt, P);
     if (!this.dead || this.st < 1.6) bus.emit('boss_health', { name: this.dead && this.st > 1.2 ? null : this.B.name, hp: max(0, this.hp), maxHp: this.maxHp, shielded: this.changing && !this.dead, shieldText: 'CHANGING' });

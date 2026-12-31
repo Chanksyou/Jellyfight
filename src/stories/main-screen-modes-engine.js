@@ -27,7 +27,7 @@ import { hook, reportError, reportDied, fatal } from '../errors.js';
 import { loadN8AO } from '../graphics.js';
 import { markMoved } from '../static-batch.js';
 import { Batcher } from '../batch.js';
-import { G, V, evolve, fresh, near, ok, setupFight, spawn, startController, startVacuum, step, story, phone, stub, tp } from './kit.js';
+import { G, V, evolve, fresh, near, ok, setupFight, spawn, startController, startVacuum, step, story, phone, stub, tp, until } from './kit.js';
 
 story('engine/field-numbers-ride-the-summary', {
   about: 'A played act\'s summary carries the frame numbers (median and slowest-5% frame, share of slow frames, lowest pixel ratio, tier, cap, screen) and the Settings picks, only after enough frames to mean something, and a dev run sends none.',
@@ -1099,6 +1099,46 @@ story('engine/governor-learns-a-frame-cap', {
     return ok(capped && keptSharp && aim === 30 && settled && back === 60 && floor && low.scale === 1.5, { capped, keptSharp, aim, settled, back, floor, low: low.scale, log: g.log, lowLog: low.log });
   },
 });
+story('engine/governor-stays-sharp-when-the-browser-sets-the-pace', {
+  about: 'A browser that holds the page to 30 fps (Chrome\'s Energy Saver), from the start, coming and going, or for 3 s at a time, never costs sharpness: the graphics chip had those frames drawn early. A few hitches that aren\'t the chip\'s leave the aim at 60. A chip that is slow at the same steady 30 fps still gets fewer pixels, and so does one that can\'t say.',
+  setup() {},
+  play() {
+    // spells: [seconds, capped]; quick: what the GPU answers when it is asked about a long frame
+    const play = (spells, quick) => {
+      const g = new FrameGovernor({ fps: 60, scale: 2, min: 1, max: 2 });
+      let lowest = 2;
+      for (const [secs, capped] of spells) for (let t = 0; t < secs * 1000; t += capped ? 33.3 : 8.3) { g.sample(capped ? 33.3 : 8.3, 3, g.wondering ? quick : null); lowest = Math.min(lowest, g.scale); }
+      return { lowest, aim: Math.round(1000 / g.target) };
+    };
+    const comes = (free, held) => Array.from({ length: 8 }, () => [[free, false], [held, true]]).flat();
+    const steady = play([[120, true]], true), long = play(comes(20, 20), true), short = play(comes(20, 3), true), lifted = play([[60, true], [5, false]], true);
+    const hitches = new FrameGovernor({ fps: 60, scale: 2, min: 1, max: 2 });
+    for (let i = 0; i < 3600; i++) hitches.sample(i % 9 ? 16.7 : 33.3, 3, hitches.wondering ? true : null);
+    const mild = { now: hitches.scale, aim: Math.round(1000 / hitches.target), noticed: hitches.log.some((l) => l.why === 'paced') };
+    const slow = play([[5, true]], false), mute = play([[5, true]], null);
+    return ok([steady, long, short, lifted].every((r) => r.lowest === 2) && steady.aim === 30 && lifted.aim === 60 && mild.now === 2 && mild.aim === 60 && mild.noticed && slow.lowest === 1 && mute.lowest === 1, { steady, long, short, lifted, mild, slow, mute });
+  },
+});
+story('engine/a-long-frame-asks-the-graphics-chip', {
+  about: 'While frames run long the game asks the graphics chip whether it had the frame drawn early, and tells the governor yes or no with the next frame; while frames are on time it never asks.',
+  setup() { fresh({ elites: false, lash: false }); step(2); },
+  async play() {
+    const { APT, GAME, pacing } = G(), gl = APT.renderer.getContext(), { governor, pacer } = pacing, over = governor.over, told = [];
+    let asked = 0, done = true, now = performance.now() + 1000;
+    const real = gl.fenceSync;
+    stub(gl, 'fenceSync', function (...a) { asked++; return real.apply(this, a); });
+    stub(gl, 'getSyncParameter', () => (done ? gl.SIGNALED : gl.UNSIGNALED));
+    stub(pacer, 'due', () => true);
+    stub(governor, 'sample', (ms, work, quick) => { told.push(quick); return null; });
+    stub(governor, 'base', 1500);   // (room for a frame drawn in software)
+    const frame = async () => { GAME.frame(now += 20); await new Promise((r) => setTimeout(r, 1400)); };
+    try {
+      governor.over = 0; await frame(); const idle = asked;
+      governor.over = 0.05; await frame(); done = false; await frame(); governor.over = 0; await frame();
+      return ok(idle === 0 && asked === 2 && told[1] === null && told[2] === true && told[3] === false, { idle, asked, told });
+    } finally { governor.over = over; }
+  },
+});
 // The pacer keeps a schedule (pacing.js FramePacer): fed made-up callback times. `ticks` is the browser
 // calling back `hz` times a second, each stamp moved by `off(i)` ms; `paced` is the intervals between
 // the frames the pacer runs (and which callbacks it ran)
@@ -1441,7 +1481,7 @@ const changeNameStory = {
     let mine = { name: 'Old Jelly', score: 1200, at: 10, body: 'moon' };
     const modal = () => document.querySelector('.jf-modal');
     const press = text => [...modal().querySelectorAll('button')].find(b => b.textContent.includes(text))?.click();
-    const tick = () => new Promise(resolve => setTimeout(resolve, 30));
+    const shows = (text) => until(() => new RegExp(text).test(modal()?.textContent));   // (an answer can take longer than any set wait on a busy machine)
     try {
       delete window.claude;
       window.fetch = async (url, options) => {
@@ -1456,17 +1496,17 @@ const changeNameStory = {
       };
       const board = run.board = new Leaderboard(); await board.ready;
       run.t = run.duration; run.endRun('Finished', '', 'Again');   // the whole night: a score above the board's 1,200
-      press('Leaderboard'); await tick();
+      press('Leaderboard'); await shows('Change name');
       press('Change name');
-      modal().querySelector('input[name="player"]').value = 'Taken'; press('Save name'); await tick();
-      const refused = /already in use/.test(modal().textContent) && board.mine.name === 'Old Jelly';
-      modal().querySelector('input[name="player"]').value = 'New Jelly'; press('Save name'); await tick();
-      const renamed = board.mine.name === 'New Jelly' && board.mine.score === 1200 && board.mine.at === 10
-        && localStorage.getItem('jellyrun.name') === 'New Jelly' && /New Jelly/.test(modal().textContent);
-      press('Back'); await tick();
-      const remembered = modal().querySelector('input[name="player"]')?.value === 'New Jelly';
-      press('Leaderboard'); await tick(); press('Change name'); press('Cancel'); await tick();
-      return ok(refused && renamed && remembered && /Leaderboard/.test(modal().textContent), { refused, renamed, remembered });
+      modal().querySelector('input[name="player"]').value = 'Taken'; press('Save name');
+      const refused = await shows('already in use') && board.mine.name === 'Old Jelly';
+      modal().querySelector('input[name="player"]').value = 'New Jelly'; press('Save name');
+      const renamed = await shows('Leaderboard') && await shows('New Jelly') && board.mine.name === 'New Jelly' && board.mine.score === 1200 && board.mine.at === 10
+        && localStorage.getItem('jellyrun.name') === 'New Jelly';
+      press('Back');
+      const remembered = await until(() => modal().querySelector('input[name="player"]')?.value === 'New Jelly');
+      press('Leaderboard'); await shows('Change name'); press('Change name'); press('Cancel');
+      return ok(refused && renamed && remembered && await shows('Leaderboard'), { refused, renamed, remembered });
     } finally {
       run.board.onChange = null; run.endView = null; run.board = realBoard;
       window.fetch = realFetch;

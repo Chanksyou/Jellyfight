@@ -233,7 +233,7 @@ story('treasures/ice-deep-freeze', {
 // ------------------------------------------------------------------ the pool, as content
 // each upgrade compiled alone: the combined effects it must set (its behaviour is its words' stories)
 const SAYS = {
-  permafrost: (m) => m.chillFreeze?.hits === 2 && m.chillFreeze.time === 2,
+  permafrost: (m) => m.chillFreeze?.hits === 2 && m.chillFreeze.time === 2 && m.statusDamage.some((S) => S.status === 'frozen' && S.more === 0.5 && !S.elites),
   brittle: (m) => m.statusDamage.some((d) => d.status === 'chilled' && d.more === 0.4),
   shatterShards: (m) => m.killsOf.some((K) => K.status === 'chilled' && K.effects[0].kind === 'shards' && K.effects[0].count === 4),
   coldSnap: (m) => m.timed.some((T) => T.every === 4 && T.effects[0].kind === 'ring' && T.effects[0].chill === 2 && T.effects[0].radius === 0.15),

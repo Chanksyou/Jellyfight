@@ -2,6 +2,20 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1399 makes the bugs of the jungle, bog, Salt Flats and Morrow Sands easier to find: each stands on a dark shadow (it was drawn in the corruption's color, so it glowed), flyers cast one you can see, and their own colors are lit up while the corruption's edge light and haze are turned down. Looks only.
+
+v1398 fixes the Tanglecrown vanishing for good, and the run with it, if it was Stunned on the very moment it began a Charge, Slam, Coil or Noose. The Underbell and the Stillclaw no longer stack up copies of a Warning when that happens to them.
+
+v1397 makes thirteen weak Attack upgrades worth picking and trims the strongest one. Hot Streak: any kill by a splash gives +40% Attack size for 8 s, up to +120% (it took 3 kills in one splash). Wish needs 3 kills in one splash, not 10. Confetti Pop's second splash does 100% of the hit, not 50%. Permafrost's Frozen bugs take 50% more damage. Second Wind works every 45 s, not once per act. Poison Rain falls every 4 s, not 8. Split Spectrum, Shatter Light and Dazzle each add 15% Crit chance. Static Charge charges in 1.5 s, not 3, and Storm Cell in 1 s, not 2. Chopsticks adds 5% Range per kill too, up to +25%. Spaghetti Strand stings all on every 3rd lash, not 4th. Tape Measure gives +40% Range and its reel does 200% Attack damage (were +60% and 300%).
+
+v1396 calms the ground in the Loomwalker's Tune. It used to light everything nearest the three strings it taps, as a web of lines and bright dots over more than half its ground. Now each of those strings lights one narrow strip (14 cm) with a thin outline and a nearly clear inside, and only the strips hurt: about a third of its ground. Its rhythm, damage and height are as they were, so it is a little easier. Its Spear reaches further (65 cm, was 42), so standing between two strips at the far edge isn't a safe spot for the whole fight. The width is `width=` on `tune` in `content/elites.kdl`, the look `--loomwalker-silk` in `content/look.css`.
+
+v1395 no longer freezes for about a second as the real pillow grows back on Act 4's sofa after the Mushroom Pillow Elite, or for half a second as the Clog arrives: the bugs' map of the floor is redone a little each frame, once the furniture stands still. And when the browser itself holds the game to 30 frames a second (Chrome's Energy Saver on a low battery), the picture stays sharp instead of going blurry: the game now asks the graphics chip whether it is really the slow one.
+
+v1394 labels the new story pieces a run found on its end screen ("New story pieces found: 10") and shows their pictures, instead of bare names; a tap or click opens them to read.
+
+v1393 makes the Shield look like real energy: a clear dome of even hex panels with a bright blue edge, a soft highlight and a slow band of light climbing it, in place of the faint, jagged net. It is clear in the middle, so your jelly shows through it in every color and land. A hit it soaks lights up the side it came from, and it still fills from the floor up as it recharges. How much it protects is unchanged.
+
 v1392 fixes five Attack upgrades that did little or nothing. Hoarfrost now Chills enemies within 6 cm of the one you hit (it used to freeze Chilled bugs to the spot on bumpy ground). Gale's 20% loss starts after the 3rd enemy, so it no longer costs damage (a small gain: a Gust seldom meets a 4th). Grounded also makes your other hits do 50% more damage to Elites and the Boss, so it works when one stands alone. Cross-Pollination is offered only once a Mould gives your little jellies an Element. Fanned Flames can take a Burning enemy 1 stack past the usual limit.
 
 v1391 tunes four Rare Treasures from the balance bot's results: Ice Cube does 225% and 250% Attack damage at levels 2 and 3 (was 300% and 400%), with a puddle for 8 s and 10 s (was 10 s and 15 s); Jelly Mould's little jelly fires for 35%, 50% and 60% of the hit (was 50%, 65% and 80%) and lasts 9 s and 10 s at levels 2 and 3 (was 12 s and 16 s); TV Remote zaps for 250%, 325% and 400% (was 350%, 450% and 550%); Bandage pays every 10 kills (was 18).

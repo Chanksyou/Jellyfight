@@ -108,9 +108,12 @@ drawn in place of the run by `stepOpening` in `src/main.js`)
 one that steps has `walks: true` and says in `a.walk` where each foot is, drawn by `aWalk` in `src/jungle-shader.js`;
 story `jungle/small-walkers-plant-their-feet`),
 `src/enemies.js` (`CORRUPT_LOOK`: the six ways the streaks of a bug's corruption lie, dealt out in turn by `spawn`),
-`src/systems.js` (the red shadow under each bug)
+`src/systems.js` (the dark shadow under each bug, with only a breath of the corruption's colour: `--jungle-corrupt-shadow`, and `--new-world-bug-shadow*`;
+stories `<land>/bugs-stand-on-dark-shadows`)
 
 The bugs' corruption is `corruption` in `src/vfx.js` (glowing streaks over their own colors: `standOut` in `src/enemies.js`), the Weave's `fear` (the ground and plants round them: `src/jungle-shader.js`) and `--jungle-corrupt*`
+
+To make a bug easier to find, light it more in its own colours (`--jungle-bug-own`, and `--mire-`, `--shore-`, `--coast-bug-own`: `uOwn` in `standOut`), not with more corruption: the owner asked for that (Dec 31).
 
 ## The jungle's own bugs
 
@@ -219,7 +222,7 @@ Covers: how it walks (a harvestman), picks and makes its four attacks, its frenz
 `src/loomwalker-life.js` (healed, it strolls in fits and starts to a new spot between acts, never one of its last two;
 a new thing for it to do is one entry in `ACTS`, with `tick` for what its legs do and `pose` for fast channels),
 `src/loomwalker-model.js` (its body's outline is `SHAPE`, what stands out of it, the eyes' mound and the hips' sockets, is `swell`;
-legs, hips and jaws are tubes laid along curves, all one mesh, its plates, speckles and saddle in the `CHITIN` shader, one instanced mesh for its eyes and bead, one mesh for the five threads on its ground, one for those that swing (`blurOn`), and `plot`: the ground nearest each thread, the Warning's shape and the hit's, lit as a web by `src/loomwalker-silk.js` (`SilkMaterial`, `--loomwalker-silk-*`);
+legs, hips and jaws are tubes laid along curves, all one mesh, its plates, speckles and saddle in the `CHITIN` shader, one instanced mesh for its eyes and bead, one mesh for the five threads on its ground, one for those that swing (`blurOn`), and `strip`: the ground along a thread, the Warning's shape and the hit's, `tune width=` wide, lit by `src/loomwalker-silk.js` (`SilkMaterial`, `--loomwalker-silk*`);
 a new channel is one entry in `REST`, a leg is one entry in `LEGS`);
 numbers in `content/elites.kdl` (`loomwalker`, in real seconds);
 looks in `content/look.css` (`--loomwalker-*`, `--hostile-loomwalker`);

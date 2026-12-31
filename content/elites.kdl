@@ -339,14 +339,14 @@ elite "lampback" name="The Lampback" icon="🌰" hp=300 aggro=1.25 angry=0.65 to
 //   pluck: you are on one of its five threads (within width=). It draws it up for windup= s; the whole thread becomes a
 //          wall width= wide, height= tall. Angry: then the thread you're on next
 //   tune:  further than near=, or one attack in five. It taps three of its five threads in turn, gap= beats of the song apart, and lifts its leg over
-//          the other two: the silent ones. The ground nearest each it taps lights up as a web; wait= beats after the last, those three swing right over
-//          it, height= tall (too high to jump). Stand on ground that stayed dark. tunes= in a row (angry: angryTunes=), each after the first tapped quick= beats apart
+//          the other two: the silent ones. A strip width= wide lights along each it taps; wait= beats after the last, those three swing right over
+//          their strips, height= tall (too high to jump). Stand off the strips. tunes= in a row (angry: angryTunes=), each after the first tapped quick= beats apart
 // rest= is the breath before the next
 elite "loomwalker" name="The Loomwalker" icon="🕷️" hp=300 aggro=1.25 angry=0.65 touch=2 test=#true tip="The Loomwalker's front legs stick in the ground after its Spear. Dodge the two circles, then hit it." proof="loomwalker/spear-legs-stick" {
-    spear dmg=3 strikes=1 angryStrikes=3 windup=0.85 every=0.55 lock=0.7 radius=0.06 apart=0.06 reach=0.42 stuck=2.0 angryStuck=1.3 knock=0.8 rest=0.5
+    spear dmg=3 strikes=1 angryStrikes=3 windup=0.85 every=0.55 lock=0.7 radius=0.06 apart=0.06 reach=0.65 stuck=2.0 angryStuck=1.3 knock=0.8 rest=0.5
     snap dmg=2 snaps=2 angrySnaps=3 windup=0.6 every=0.42 lock=0.75 radius=0.26 half=0.55 knock=0.9 rest=0.5
     pluck dmg=3 windup=0.95 width=0.08 height=0.07 knock=0.9 rest=0.6
-    tune dmg=3.5 tunes=2 angryTunes=3 gap=1 quick=0.5 wait=3 near=0.55 height=0.6 knock=0.8 rest=1.2
+    tune dmg=3.5 tunes=2 angryTunes=3 gap=1 quick=0.5 wait=3 near=0.55 width=0.14 height=0.6 knock=0.8 rest=1.2
 }
 
 // the Paleshore's: the Shellwarden, an octopus that keeps every big shell on the shore (src/shellwarden.js; s are real s, m). test=#true: only

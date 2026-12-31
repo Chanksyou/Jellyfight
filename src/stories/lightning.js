@@ -122,12 +122,12 @@ story('treasures/touch-zap', {
 });
 
 story('treasures/charged-shot', {
-  about: 'charged-shot "rooted" 2 strike=0.2 (Storm Cell): standing still 2 s charges the next lightning shot, which also strikes every bug within 20 cm of where it lands for 2x its damage, then starts again from none; moving breaks the charge. "moving" 3 chain=3 (Static Charge) arcs the shot to 3 more bugs after 3 s at full speed. A charge needs a time above 0 (strike= and chain= may both be 0: a Light Beam\'s charge needs neither).',
+  about: 'charged-shot "rooted" 1 strike=0.2 (Storm Cell): standing still 1 s charges the next lightning shot, which also strikes every bug within 20 cm of where it lands for 2x its damage, then starts again from none; moving breaks the charge. "moving" 1.5 chain=6 (Static Charge) arcs the shot to 6 more bugs after 1.5 s at full speed. A charge needs a time above 0 (strike= and chain= may both be 0: a Light Beam\'s charge needs neither).',
   setup() { setupFight({ types: 'lightning' }); },
   play() {
     const { run, player } = G(), B = run.bubbles;
     take('stormCell');
-    step(60 * 1.5);
+    step(60 * 0.7);
     const early = !B.charge;
     step(60 * 0.7);
     const ready = !!B.charge && B.charge.strike === 0.2 && B.charge.keys.length === 1;
@@ -138,13 +138,13 @@ story('treasures/charged-shot', {
     step(36);   // the shot lands
     const struck = lightning(log).filter((d) => d.targetId === far.id);
     const strike = struck.length >= 1 && Math.abs(struck[0].amount - 5.5 * 2) < 1e-9;
-    step(24);
-    const resting = !B.charge;   // 1 s since it was spent: not yet
+    step(6);
+    const resting = !B.charge;   // 0.7 s since it was spent: not yet
     // moving: it builds only while swimming at full speed
     setupFight({ types: 'lightning', bubbles: false });
     const jelly = holdJelly(); jelly.fullSpeed = true;
     take('staticCharge');
-    step(60 * 2.5);
+    step(60 * 1.2);
     const notYet = !G().run.bubbles.charge;
     step(60 * 0.7);
     const R = G().run, B2 = R.bubbles, moved = !!B2.charge && B2.charge.chain === 6 && B2.charge.strike === 0;
@@ -258,13 +258,13 @@ story('upgrades/lightning-pool', {
       overcharge: (m) => m.nth.some((N) => N.every === 5 && N.effects[0].kind === 'bolt'),
       conductor: (m) => m.element.lightning?.revisit === 1 && m.element.lightning.chain === 6,
       staticSkin: (m) => m.touchZap?.stun === 1 && m.touchZap.each === 2,
-      stormCell: (m) => m.charged.some((C) => C.when === 'rooted' && C.time === 2 && C.strike === 0.2),
+      stormCell: (m) => m.charged.some((C) => C.when === 'rooted' && C.time === 1 && C.strike === 0.2),
       thunderclap: (m) => m.statusDamage.some((D) => D.status === 'stunned' && D.more === 1.5 && D.by === 'all'),
       ballLightning: (m) => m.timed.some((T) => T.every === 6 && T.effects[0].kind === 'orb'),
       chainReaction: (m) => m.killsOf.some((K) => K.status === 'stunned' && K.effects[0].kind === 'zap' && K.effects[0].count === 2),
       lightningRod: (m) => m.element.lightning?.stunFirst === 1 && m.statusDamage.some((D) => D.status === 'stunned' && D.more === 0.6 && D.by === 'lightning'),
       overload: (m) => m.timed.some((T) => T.every === 6 && T.effects[0].kind === 'zap' && T.effects[0].target === 'toughest' && T.effects[0].dmg === 5),
-      staticCharge: (m) => m.charged.some((C) => C.when === 'moving' && C.time === 3 && C.chain === 6),
+      staticCharge: (m) => m.charged.some((C) => C.when === 'moving' && C.time === 1.5 && C.chain === 6),
       surge: (m) => m.buffs.some((b) => b.event === 'arc' && b.stat === 'fireRate' && b.amount === 4 && b.stacks === 20),
       grounded: (m) => m.element.lightning?.eliteBolt === 2 && m.eliteDamage === 1.5,
     };
