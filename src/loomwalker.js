@@ -10,7 +10,7 @@
 //   pluck  you are on one of its threads: it hooks it with a front leg, draws it up taut and lets go; the whole thread
 //          whips up into a ringing wall
 //   tune   further off, and now and then: it taps its threads one after another, a beat each, and leaves two out: those are
-//          silent, and their ground stays dark. Then all it tapped swing right over theirs, higher than you can jump. Be on dark ground
+//          silent, and stay dark. A strip lights along each it tapped, and then those all swing at once, higher than you can jump. Be off the strips
 // Under angry= of its Health it frenzies: it bobs and rasps, spears angryStrikes= times in a row (stuck angryStuck= s),
 // snaps angrySnaps= times, plucks twice, and plays a Tune more. Beaten, it heals, and for the rest of the run lives as a
 // well harvestman does (src/loomwalker-life.js): strolls, grooms, taps about, mends and plucks its threads, rests.
@@ -82,12 +82,12 @@ export class Loomwalker {
     Object.assign(this.model.pose, this.base, { yaw: this.yaw }); this.model.t = 0; this.model.reset();
   }
   clearPrints() { for (const th of this.model.threads) { th.lift = 0; th.hot = 0; th.blur = 0; } }
-  // the web's shader and the swinging strings', built before play (elites.js warm)
+  // the strips' shader and the swinging strings', built before play (elites.js warm)
   warm(at) {
     this.model.blurs.visible = !!at; this.warmed?.removeFromParent(); this.warmed = null; if (!at) return;
-    this.plots ||= this.model.threads.map((_, i) => this.model.plot(i)); this.silk ||= new SilkMaterial(this.color); this.warmed = new THREE.Mesh(this.plots[0], this.silk); this.warmed.position.copy(at); this.model.holder.add(this.warmed);
+    const half = this.e.def.skills.tune.width / 2; this.strips ||= this.model.threads.map((_, i) => this.model.strip(i, half)); this.silk ||= new SilkMaterial(this.color, half); this.warmed = new THREE.Mesh(this.strips[0], this.silk); this.warmed.position.copy(at); this.model.holder.add(this.warmed);
   }
-  dispose() { for (const g of this.plots || []) g.dispose(); this.model.dispose(); }
+  dispose() { for (const g of this.strips || []) g.dispose(); this.model.dispose(); }
   meet(owner, e) { this.owner = owner; this.e = e; }
 
   play(move, secs, keys) { Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.18; }
@@ -406,8 +406,8 @@ export class Loomwalker {
   nearestThread() { let best = 0, d = 9; for (let i = 0; i < THREADS; i++) { const q = this.across(i, this.px, this.pz).d; if (q < d) { d = q; best = i; } } return best; }
 
   // Tune: it taps its threads in turn, one every `gap` beats, always round the same way, and at two of them it lifts its leg and
-  // doesn't: the rests in the tune. The ground nearest each it taps lights up as a web (loomwalker-silk.js). Then it rears, and as it
-  // comes down all of those swing over their ground at once. Another tune follows, quicker, with other silent threads
+  // doesn't: the rests in the tune. A strip lights along each it taps (loomwalker-silk.js). Then it rears, and as it
+  // comes down all of those swing at once, as wide as their strips. Another tune follows, quicker, with other silent threads
   tuneStart(S) {
     const n = this.e.angry ? S.angryTunes : S.tunes, B = onBeat(this.owner), Q = B.Q; let at = B.first(0.45);
     const K = { y: [[0, HIGH], [0.3, 0.165]], pitch: [[0, 0], [0.3, 0.1]], ahead: [[0, 0]], abd: [[0, 0], [0.3, 0.3]], feel: [[0, 0.3], [0.3, 0.9, 'back']], palp: [[0, 0.2]], eye: [[0, 1.1], [0.3, 1.4]], chel: [[0, 0]], roll: [[0, 0]] };
@@ -421,12 +421,10 @@ export class Loomwalker {
     }
     this.play('tune', at - Q + 0.7, K);
   }
-  // the two threads to leave out: never two that come one after the other, nor the one you're by, nor the same two as last time, and
-  // one of them near enough to walk to from the last tap
-  quietOnes(S) {
-    const M = this.model, reach = 0.42 * (S.wait * 60 / (this.owner.bpm || 120) - 0.5), off = M.threads.map((_, i) => M.off(i, this.px, this.pz)), by = off.indexOf(min(...off));
-    const all = [[0, 2], [0, 3], [1, 3], [1, 4], [2, 4]].filter((p) => !p.includes(by)), near = all.filter((p) => p.some((i) => off[i] < reach)), can = near.length ? near : all, fresh = can.filter((p) => `${p}` !== this.wasSilent), from = fresh.length ? fresh : can;
-    const p = from[floor(Math.random() * from.length)]; this.wasSilent = `${p}`; return p;
+  // the two threads to leave out: never two that come one after the other, nor the one you're by, nor the same two as last time
+  quietOnes() {
+    const by = this.nearestThread(), can = [[0, 2], [0, 3], [1, 3], [1, 4], [2, 4]].filter((p) => !p.includes(by) && `${p}` !== this.wasSilent);
+    const p = can[floor(Math.random() * can.length)]; this.wasSilent = `${p}`; return p;
   }
   // which leg taps thread i, and where: the nearest foot to it that hasn't tapped yet
   tapper(i, used) {
@@ -434,11 +432,11 @@ export class Loomwalker {
     for (const s of [-0.2, 0.2]) { const u = clamp(mid + s / T.long, 0.05, 0.95), x = mix(T.ax, T.bx, u), z = mix(T.az, T.bz, u); for (const q of WALKERS) { if (used.includes(q)) continue; const f = this.feet[q], d = hypot(f.x - x, f.z - z); if (!best || d < best.d) best = { leg: q, x, z, u, d }; } }
     return best;
   }
-  // the thread the jelly is nearest, if it's on ground that one swings over: the hit rule, and the Warning's shape
-  under() { const M = this.model; let best = 0; for (let i = 1; i < THREADS; i++) if (M.off(i, this.px, this.pz) < M.off(best, this.px, this.pz)) best = i; const l = M.along(best, this.px, this.pz); return M.off(best, this.px, this.pz) < 0.3 && l > 0 && l < M.threads[best].long ? best : -1; }
+  // is the jelly in the strip along thread i: the hit rule, and the Warning's shape
+  inStrip(S, i) { const M = this.model, l = M.along(i, this.px, this.pz); return M.off(i, this.px, this.pz) < S.width / 2 && l > 0 && l < M.threads[i].long; }
   tune(S) {
     const t = this.t, M = this.model, k = this.round, U = this.tunes[k]; if (!U) return t >= this.secs;
-    if (!U.silent) { U.silent = this.quietOnes(S); this.plots ||= M.threads.map((_, i) => M.plot(i)); this.plots.forEach((g, i) => M.edge(i, g, U.silent)); }
+    if (!U.silent) { U.silent = this.quietOnes(); this.strips ||= M.threads.map((_, i) => M.strip(i, S.width / 2)); }
     for (let i = U.taps.length; i < THREADS && t >= U.at + i * U.gap - 0.2; i++) U.taps.push({ ...this.tapper(i, U.taps.slice(-3).map((q) => q.leg)), i, at: U.at + i * U.gap });
     for (const q of U.taps) {                                          // the leg up, and down on it (over a silent one it stops short, and draws back)
       if (q.over) continue; const mute = U.silent.includes(q.i), u = (t - q.at + 0.2) / 0.2;
@@ -446,11 +444,16 @@ export class Loomwalker {
       if (t >= q.at - 1e-7 && !q.rung) {
         q.rung = true; if (mute) continue;
         const T = M.threads[q.i]; T.hot = 1; T.hookS = q.u; T.ring = 0.035; T.ringT = 0; sfx.loomNote(q.i); this.bounce(1); this.streak(this.spot(q.x, q.z, _c, 0.01), 0, 0.5, 0, 0.012); this.quake(q.x, q.z, 0.35);
-        const w = this.warn('dome', 0, 0, this.plots[q.i], this.silk ||= new SilkMaterial(this.color), _s.set(1, 1, 1), _c.set(0.3, S.height, 0.3)); w[0].material.uniforms.uTap.value.set(q.x, q.z); U.w.push({ i: q.i, from: t, w });
+        const w = this.warn('dome', 0, 0, this.strips[q.i], this.silk ||= new SilkMaterial(this.color, S.width / 2), _s.set(1, 1, 1), _c.set(0.3, S.height, 0.3)); U.w.push({ i: q.i, x: q.x, z: q.z, from: t, w });
       }
       if (t > q.at + 0.1) { q.over = true; this.let(q.leg); }
     }
-    for (const q of U.w) { this.fill(q.w, (t - q.from) / (U.hit - q.from)); q.w[0].material.uniforms.uAge.value = t - q.from; const T = M.threads[q.i]; T.hot = max(0.6, T.hot); }
+    for (const q of U.w) {
+      this.fill(q.w, (t - q.from) / (U.hit - q.from)); M.threads[q.i].hot = max(0.6, M.threads[q.i].hot);
+      const { uLine, uTap } = q.w[0].material.uniforms; let k = 1;       // (its own strip first, then the others; one not tapped yet is off)
+      for (const l of uLine.value) l.w = -1;
+      for (const o of U.w) { const T = M.threads[o.i], n = o === q ? 0 : k++; uLine.value[n].set(T.dz, -T.dx, T.ax * T.dz - T.az * T.dx, t - o.from); uTap.value[n].set(o.x, o.z); }
+    }
     if (this.now(U.at + 4 * U.gap + 0.25)) sfx.loomClimb(U.hit - t);   // every one it tapped drawn taut
     if (this.now(U.hit - 0.2)) sfx.loomDrop();
     if (t > U.hit - 0.75 * 60 / (this.owner.bpm || 120)) {            // both front legs high, then down
@@ -459,9 +462,9 @@ export class Loomwalker {
     this.turnTo(atan2(this.px - this.x, this.pz - this.z), 3, this.dt);
     if (t < U.hit - 1e-7) return false;
     sfx.loomTwang(); sfx.loomLand(); juice.feel('impact-big'); this.bounce(4); this.let(0); this.let(1); this.quake(this.x, this.z, 1.8);
-    const on = this.under();
+    const on = U.w.filter((q) => this.inStrip(S, q.i)).sort((a, b) => M.off(a.i, this.px, this.pz) - M.off(b.i, this.px, this.pz))[0]?.i;   // (one blow, however many strips cross here)
     for (const q of U.w) {
-      this.unwarn(q.w); const T = M.threads[q.i]; T.hot = 1; T.blur = 1; T.high = S.height; T.ring = 0.05; T.ringT = 0;
+      this.unwarn(q.w); const T = M.threads[q.i]; T.hot = 1; T.blur = 1; T.high = S.height; T.half = S.width / 2; T.ring = 0.05; T.ringT = 0;
       for (let i = 1; i < 6; i++) { const u = i / 6, x = mix(T.ax, T.bx, u), z = mix(T.az, T.bz, u); this.streak(this.spot(x, z, _c, 0.03), 0, 1.6, 0, 0.016); if (i % 2) this.dust(x, z, 1, 0.003, 0.5); }
       if (q.i === on && this.P.y < this.spot(this.px, this.pz, _a).y + S.height) { const c = this.across(on, this.px, this.pz); this.struck(S.dmg, this.spot(mix(T.ax, T.bx, c.s), mix(T.az, T.bz, c.s)), S.knock); }
     }

@@ -4,7 +4,7 @@
 import { PLAYER, bus } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { EVERY_ATTACK, G, checkAttack, loom, loomSpot, fresh, ok, record, shownWarnings, startLoom, step, story, tp, volumePairs, noChests } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, loom, loomSpot, fresh, ok, record, shownWarnings, startLoom, step, story, stub, tp, volumePairs, noChests } from './kit.js';
 
 const SK = () => CONTENT.elites.loomwalker.skills;
 const hits = (log) => log.filter((d) => d.source === 'loomwalker' && d.targetId === PLAYER && !d.touch);
@@ -91,37 +91,46 @@ lwStory('its-body-stays-with-it-on-a-slow-phone', "At 24, 30, 50 and 56.7 frames
   return ok(!bad.length, { bad, ...out });
 });
 
-// from where it is, walk to the nearest ground that is a silent thread's own, `late` s after each Tune's last note, `up`: jumping all the while
+// from where it is, walk to the nearest ground off every strip it lit, `late` s after each Tune's last note, `up`: jumping all the while
 function listen(e, { late = 0.35, go = true, up = 0, fast = 0.42 } = {}) {
   const B = e.brain, S = SK().tune, M = B.model, P = G().player.position, r = { silent: [], by: [], late: 0, warn: 9, far: 0 }, el = G().run.elites; let k = -1, to = null, heard = 0;
-  const safe = (x, z, s) => { const near = (quiet) => Math.min(...M.threads.map((_, i) => (s.includes(i) === quiet ? M.off(i, x, z) : 9))); return near(false) - near(true); };
+  const safe = (x, z, s) => Math.min(...M.threads.map((_, i) => (s.includes(i) ? 9 : M.off(i, x, z)))) - S.width / 2;
   whole(e, () => {
     const U = B.move === 'tune' && B.tunes[B.round]; let x = P.x - B.home.x, z = P.z - B.home.z;
     if (U && B.round !== k && U.silent) { k = B.round; to = null; r.silent.push(U.silent); r.by.push(M.threads.map((_, i) => M.off(i, x, z)).reduce((a, d, i, all) => (d < all[a] ? i : a), 0)); heard = U.at + 4 * U.gap + late; const b = el.beat + (U.hit - B.t) * el.bpm / 60; r.late = Math.max(r.late, Math.abs(b - Math.round(b))); }
     if (U) for (const q of U.w) r.warn = Math.min(r.warn, U.hit - q.from);
     if (go && U && B.t > heard) {
-      if (!to) { let d = 9; for (let i = -40; i <= 40; i++) for (let j = -40; j <= 40; j++) { const a = i / 40 * 0.62, b = j / 40 * 0.62, h = Math.hypot(a - x, b - z); if (h < d && Math.hypot(a, b) < 0.62 && safe(a, b, U.silent) > 0.05) { d = h; to = [a, b]; } } r.far = Math.max(r.far, d); }
+      if (!to) { let d = 9; for (let i = -40; i <= 40; i++) for (let j = -40; j <= 40; j++) { const a = i / 40 * 0.62, b = j / 40 * 0.62, h = Math.hypot(a - x, b - z); if (h < d && Math.hypot(a, b) < 0.62 && safe(a, b, U.silent) > 0.02) { d = h; to = [a, b]; } } r.far = Math.max(r.far, d); }
       const d = Math.hypot(to[0] - x, to[1] - z), s = Math.min(d, fast / 60) / (d || 1); x += (to[0] - x) * s; z += (to[1] - z) * s;
     }
     putAt(e, x, z); P.y += up;
   }, 1500);
   return r;
 }
-lwStory('tune-leaves-two-threads-silent', "Tune: it taps three of its five crossing threads, a note each, and leaves two out, never side by side, never the one you are by and never the same two twice running. On the beat those three swing over all the ground nearest them, up past any jump. Stand still and one gets you, jump and it still does; see which ground stays dark, walk to it at a new jelly's speed a third of a second late, and nothing touches you.", () => {
-  const S = SK().tune, out = {};
-  for (const [name, at, how, angry] of [['stood', [0, 0.35], { go: false }], ['jumped', [0, 0.35], { go: false, up: 0.2 }], ['heard', [0, 0.35], {}], ['side', [0.3, 0.1], {}], ['back', [-0.1, -0.4], {}], ['angry', [0, 0.35], {}, true]]) {
-    const e = startLoom('tune', { at, angry }), log = record('damage_taken'), r = listen(e, how); out[name] = { hits: hits(log).length, ...r, hot: e.brain.model.threads.filter((T) => T.blur > 0.99).length };
+lwStory('tune-leaves-two-threads-silent', "Tune: it taps three of its five crossing threads, a note each, and leaves two out, never side by side, never the one you are by and never the same two twice running. On the beat those three swing, each over the strip along it, up past any jump. Stand still on one and it gets you, jump and it still does; walk off the strips at a new jelly's speed a third of a second late, and nothing touches you.", () => {
+  const S = SK().tune, out = {}, on = onThread(startLoom(null).brain, 0, 0.8);
+  for (const [name, at, how, angry] of [['stood', [0, 0.35], { on, go: false }], ['jumped', [0, 0.35], { on, go: false, up: 0.2 }], ['on', [0, 0.35], { on }], ['heard', [0, 0.35], {}], ['side', [0.3, 0.1], {}], ['back', [-0.1, -0.4], {}], ['angry', [0, 0.35], {}, true]]) {
+    const e = startLoom('tune', { at, angry }), log = record('damage_taken'); if (how.on) putAt(e, ...how.on); const r = listen(e, how); out[name] = { hits: hits(log).length, ...r, hot: e.brain.model.threads.filter((T) => T.blur > 0.99).length };
   }
-  const walked = [out.heard, out.side, out.back, out.angry];
+  const walked = [out.on, out.heard, out.side, out.back, out.angry];
   return ok(out.stood.hits >= 1 && out.jumped.hits >= 1 && walked.every((r) => !r.hits && r.late < 0.04 && r.warn > 1) && out.heard.silent.length === S.tunes && out.angry.silent.length === S.angryTunes && walked.every((r) => r.silent.every(([a, b], i) => [2, 3].includes(Math.abs(a - b)) && a !== r.by[i] && b !== r.by[i] && `${[a, b]}` !== `${r.silent[i - 1]}`)) && !shownWarnings().floor.length, say(out));
 });
 
-lwStory('tune-lights-a-web', "The ground of each thread it taps lights up as a web in its own colour, light running out from the tap; the ground of the two it leaves out isn't marked at all, and the lit ground has its bright edge just where dark ground is beside it. None of it builds a shader in play.", () => {
-  const { GAME, APT } = G(), e = startLoom('tune', { at: [0, 0.4] }), B = e.brain, M = B.model; GAME.render(); const built = APT.renderer.info.programs.length; step(200, () => B.move === 'tune' && B.tunes[0].silent);
-  const U = B.tunes[0], run = []; step(400, () => { if (U.w.length === 1) run.push(U.w[0].w[0].material.uniforms.uAge.value); return B.t > U.at + 4 * U.gap + 0.4; }); GAME.render();
-  const floor = shownWarnings().floor, own = floor.every((m) => m.material.uniforms.uTap && m.material.uniforms.uColor.value.equals(B.color)), lit = U.w.map((q) => q.i), edges = lit.map((i) => { const a = B.plots[i].attributes.aSilk; let wrong = 0, on = 0; for (const side of [0, 1]) M.threads[i].beside[side].forEach((o, q) => { const v = a.getX(q * 5 + (side ? 0 : 4)); on += v; if (v !== +(o < 0 || U.silent.includes(o))) wrong++; }); return [on, wrong]; });
-  step(400, () => B.round === 1); GAME.render(); const swung = M.blurs.visible, now = APT.renderer.info.programs.length;
-  return ok(floor.length === 3 && own && lit.length === 3 && !lit.some((i) => U.silent.includes(i)) && edges.every(([on, wrong]) => on > 0 && !wrong) && run.length > 5 && run[run.length - 1] > run[0] && swung && now === built, say({ floor: floor.length, own, lit, silent: U.silent, edges, swung, built, now }));
+lwStory('tune-lights-only-its-strips', "Each thread it taps lights a strip along it in its own colour, light running out from the tap, and the two it leaves out light nothing. What is lit is what hurts: just inside a strip's edge it hits you, just outside it doesn't. Under half of its high ground is lit, and none of it builds a shader in play.", () => {
+  const { GAME, APT } = G(), S = SK().tune, out = {}; let floor, own, lit, U, run, built, now, swung, share, wide;
+  for (const [name, off] of [['inside', S.width / 2 - 0.008], ['outside', S.width / 2 + 0.008]]) {
+    const e = startLoom('tune', { at: [0, 0.4] }), B = e.brain, M = B.model; stub(B, 'quietOnes', () => [1, 3]); GAME.render(); built = APT.renderer.info.programs.length;
+    // beside thread 0, out where no other strip comes near
+    const T = M.threads[0], put = (s, l) => [T.ax + T.dx * l + T.dz * off * s, T.az + T.dz * l - T.dx * off * s]; let at = null, best = -1;
+    for (const s of [-1, 1]) for (let l = 0.15; l < T.long - 0.15; l += 0.02) { const p = put(s, l), d = Math.min(M.off(2, ...p), M.off(4, ...p)); if (d > best) { best = d; at = p; } }
+    const log = record('damage_taken'); step(300, () => { putAt(e, ...at); return B.move === 'tune' && B.tunes[0].silent; }); U = B.tunes[0]; run = [];
+    step(600, () => { putAt(e, ...at); if (U.w.length === 1) run.push(U.w[0].w[0].material.uniforms.uLine.value[0].w); return B.t > U.hit - 0.1; }); GAME.render();
+    floor = shownWarnings().floor; own = floor.every((m) => m.material.uniforms.uLine && m.material.uniforms.uColor.value.equals(B.color)); lit = U.w.map((q) => q.i);
+    wide = Math.max(...floor.map((m) => Math.abs(m.material.uniforms.uHalf.value - S.width / 2)));
+    let on = 0, all = 0; for (let x = -0.7; x <= 0.7; x += 0.02) for (let z = -0.7; z <= 0.7; z += 0.02) if (Math.hypot(x, z) < 0.7) { all++; if (lit.some((i) => M.off(i, x, z) < S.width / 2)) on++; } share = on / all;
+    step(120, () => { putAt(e, ...at); return B.round === 1; }); GAME.render(); swung = M.blurs.visible; now = APT.renderer.info.programs.length; out[name] = hits(log).length; out[name + 'Clear'] = best;
+  }
+  return ok(out.inside === 1 && out.outside === 0 && floor.length === 3 && own && `${lit}` === '0,2,4' && wide < 1e-6 && share < 0.45 && run.length > 5 && run[run.length - 1] > run[0] && swung && now === built, say({ ...out, floor: floor.length, own, lit, share, swung, built, now }));
 });
 
 lwStory('tune-stays-on-the-song-through-a-hit-stop', "A kill holds the fight for a moment but not the song. An attack that keeps the song's time hurries a little afterwards, and its next blow is on the beat again.", () => {
@@ -288,7 +297,7 @@ lwStory('well-it-plucks-a-thread-to-hear-it-ring', 'One of the things it does: b
   const e = healed(), B = e.brain, T = B.model.threads[0]; B.letAll();
   B.x = (T.ax + T.bx) / 2 + 0.08 * Math.cos(Math.atan2(T.bx - T.ax, T.bz - T.az)); B.z = (T.az + T.bz) / 2 - 0.08 * Math.sin(Math.atan2(T.bx - T.ax, T.bz - T.az));
   step(40);
-  const can = B.across(0, B.x, B.z).d < 0.26; B.life.begin('pluck'); let lift = 0, ring = 0, laid = 9;
+  const can = B.across(0, B.x, B.z).d < 0.26; B.life.shy = 99; B.life.begin('pluck'); let lift = 0, ring = 0, laid = 9;   // (shy: it doesn't leave the thread to greet you)
   for (let k = 0; k < 60 * 8 && B.move === 'pluck'; k++) { step(1); lift = Math.max(lift, ...B.model.threads.slice(0, 5).map((t) => t.lift)); ring = Math.max(ring, ...B.model.threads.slice(0, 5).map((t) => t.ring)); for (const i of [2, 3]) if (B.feet[i].held) laid = Math.min(laid, ...[0, 1, 2, 3, 4].map((n) => B.across(n, B.feet[i].x, B.feet[i].z).d)); }
   return ok(can && lift > 0.02 && ring > 0.008 && laid < 0.03 && !B.model.threads.some((t) => t.hot > 0.01), say({ can, lift, ring, laid }));
 });
