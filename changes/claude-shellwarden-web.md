@@ -1,0 +1,3 @@
+Short: The Shellwarden's arms dive and come up all around you.
+
+makes the Shellwarden, the Paleshore's octopus Elite, harder to walk away from. She has a new attack, the Thicket: all eight arms dive into the salt and come up in a ring round you, one slams down on every beat, then all of them at once, and they lie there in a knot while you hit her. Her Reach goes round one way and back the other, aimed afresh each time, with faster ripples; she throws one shell more, and some land where you are going; swim out past her skipping rope and she throws one after you. She has 1250 Health (930 before) and waits half as long between attacks.

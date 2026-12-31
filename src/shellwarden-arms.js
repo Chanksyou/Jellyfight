@@ -29,6 +29,7 @@ const OWN = [
   { splay: 0.16, bend: 0.80, side: -1, curl: 1.00, pace: 0.91 }, { splay: 0.10, bend: 0.95, side: -1, curl: 0.60, pace: 1.21 }, { splay: 0.05, bend: 1.15, side: -1, curl: 0.95, pace: 0.79 }, { splay: -0.02, bend: 0.60, side: -1, curl: 0.70, pace: 1.07 },
 ];
 const X = new Float64Array(N3), Y = new Float64Array(N3), O = new Float64Array(N3), T = new Float64Array(N3), F = new Float64Array(NODES), LONG = new Float64Array(NODES), _m = new THREE.Matrix4(), _o = new THREE.Vector3();
+const HOLE = 0.17, TALL = 0.3, BASE = 8, DEEP = 0.24, LINE = new Float64Array(66);   // an arm under the ground: how far from her middle it goes in, how high it stands where it comes up, its first node out of the ground there, how deep it runs between (m); and the line it goes in along
 const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
 // edge i of `to`: from edge a to edge b, `w` of the way, turning. Two that point opposite ways turn by way of up (or out, if they are upright themselves)
 function turn(to, i, ax, ay, az, bx, by, bz, w, ox, oz) {
@@ -63,6 +64,7 @@ export class Arms {
       a, own, x: sin(azimuth(a)), z: cos(azimuth(a)), Q: new Float64Array(N3), Q0: new Float64Array(N3), E0: new Float64Array(N3), V0: new Float64Array(N3), XE: new Float64Array(N3), E: new Float64Array(N3), E1: new Float64Array(N3), H: new Float64Array(N3), P: new Float64Array(N3), U: new Float64Array(N3),
       turnQ: 0, p: 1, secs: 0.3, frozen: false, air: false, mode: '', w: 0, k: 0, ease: 0, age: 0, landed: 9, want: 0, open: 0, homeO: 0, downO: NaN, downS: 0, homeS: 0, turn0: 0, secs1: 0, hot: 0, heat: 0, lean: null, yaw: 0, reach: 0, curl: 1, out: 0, point: null, r: 0.03, high: 0, droop: 0, fell: false,
       rx: 0, ry: 0, rz: 0, r1x: 0, r1y: 0, r1z: 0, way: 0, slow: 0, cx: 0, cy: 0, cz: 0, ox: 0, oy: 0, oz: 0, feel: 0, seed: 1, vary: 0,
+      hx: 0, hz: 0, ux: 0, uz: 0, down: 0, up: 0, face: 0, fall: 0, run: TALL, bow: 0, bx: 0, bz: 0, leave: false,
     }));
     this.reset();
   }
@@ -70,7 +72,7 @@ export class Arms {
   // all eight lying round her, planted, as she stands now
   reset() {
     const o = this.model.pose; this.t = 0; this.vx = this.vz = this.vy = this.vw = this.lx = this.lz = this.lift = this.dt = this.dx = this.dz = this.dw = this.hurry = 0; this.px = o.x; this.py = o.y; this.pz = o.z; this.pw = o.yaw; this.idle = 2;
-    for (const A of this.arms) { A.seed = 7919 * (A.a + 1); A.vary = 0; A.mode = ''; A.w = A.k = A.ease = A.hot = A.heat = 0; A.p = 1; A.frozen = A.air = false; A.landed = 9; A.slow = o.yaw + azimuth(A.a); this.lie(A, A.Q, o.x, o.z, o.yaw, 0, 0); }
+    for (const A of this.arms) { A.seed = 7919 * (A.a + 1); A.vary = 0; A.mode = ''; A.w = A.k = A.ease = A.hot = A.heat = A.down = A.up = 0; A.leave = false; A.p = 1; A.frozen = A.air = false; A.landed = 9; A.slow = o.yaw + azimuth(A.a); this.lie(A, A.Q, o.x, o.z, o.yaw, 0, 0); }
     this.update(0);
   }
 
@@ -79,11 +81,17 @@ export class Arms {
   slam(a, yaw, reach, k, o) { const A = this.order(a, 'slam', k, o, true); A.yaw = yaw; A.reach = reach; }
   grab(a, point, k, o) { const A = this.order(a, 'grab', k, o); if (!A) return; A.point = point; A.r = o?.r ?? 0.03; A.high = o?.high ?? 0; }
   touch(a, point, k, o) { const A = this.order(a, 'touch', k, o); if (!A) return; A.point = point; A.r = 0.035; A.high = o?.high ?? 0.08; }
+  // down through the salt beside her and up somewhere else. g: x, z where it comes up (from `home`), down and up how far it has gone in and come out (0..1), face which way its suckers look and
+  // it falls, fall how far over it is (0..1), run how long it lies then, bow how far it bends aside, toward (bx, bz)
+  burrow(a, g) {
+    const A = this.arms[a], o = this.model.pose; if (A.mode !== 'burrow') { A.hx = o.x + sin(A.way) * HOLE; A.hz = o.z + cos(A.way) * HOLE; }
+    this.order(a, 'burrow', 1); A.leave = false; A.ux = g.x; A.uz = g.z; A.down = g.down; A.up = g.up; A.face = g.face; A.fall = g.fall; A.run = g.run; A.bow = g.bow; A.bx = g.bx; A.bz = g.bz;
+  }
   // all eight at once, but each a little after the one before it (`late`, in no order round her)
   tuck(k, o) { for (let a = 0; a < ARMS; a++) this.order(a, 'tuck', late(k, a), o); }
   spread(k, droop = 0, o) { for (let a = 0; a < ARMS; a++) { const A = this.order(a, 'spread', late(k, a), o); if (A) A.droop = droop * (0.8 + 0.4 * ((a * 5) % 8) / 7); } }
   stuck(k, o) { for (let a = 0; a < ARMS; a++) this.order(a, 'stuck', k, o); }
-  loose(a) { if (a === undefined) { for (let i = 0; i < ARMS; i++) this.loose(i); return; } const A = this.arms[a]; A.hot = 0; if (A.mode) { this.hold(A, 0.42); A.mode = ''; A.w = A.k = 0; } }
+  loose(a) { if (a === undefined) { for (let i = 0; i < ARMS; i++) this.loose(i); return; } const A = this.arms[a]; A.hot = 0; if (A.mode === 'burrow' && A.down > 0) { A.leave = true; return; } if (A.mode) { this.hold(A, 0.42); A.mode = ''; A.w = A.k = 0; } }
   heat(a, h) { this.arms[a].hot = clamp(h); }
   on(fn) { this.steps.push(fn); }
   planted(a) { const A = this.arms[a]; return A.mode === 'slam' ? A.landed < 9 && A.w >= 1 : A.mode === 'stuck' ? A.w > 0.95 : A.w < 0.02 && A.p >= 1 && !A.air; }
@@ -97,7 +105,7 @@ export class Arms {
   tipQuat(a, to) { const A = this.arms[a], E = A.E, U = A.U, i = 51; _z.set(E[i], E[i + 1], E[i + 2]).normalize(); _y.set(-U[i], -U[i + 1], -U[i + 2]); _x.crossVectors(_y, _z).normalize(); _y.crossVectors(_z, _x); return to.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); }
 
   order(a, mode, k, o, zero) {
-    const A = this.arms[a];
+    const A = this.arms[a]; if (A.mode === 'burrow' && mode !== 'burrow' && A.down > 0) { A.leave = true; return A; }   // (it comes up out of the ground first)
     if (A.mode !== mode) {
       if (!(k > 0) && !zero) return null;                             // (none of it, and it wasn't doing it: as it was)
       if (A.mode) this.hold(A, 0.5);
@@ -214,10 +222,31 @@ export class Arms {
       }
       const ox = sin(A.yaw), oz = cos(A.yaw); edges(T); for (let n = 1; n < NODES; n++) { const u = n / (NODES - 1), i = n * 3; turn(O, i, O[i], O[i + 1], O[i + 2], T[i], T[i + 1], T[i + 2], S((k - 0.45 - 0.31 * u) / 0.24), ox, oz); }
     } else if (A.mode === 'grab' || A.mode === 'touch') this.reachFor(A);
+    else if (A.mode === 'burrow') this.sunk(A);
     else if (A.mode === 'stuck') { this.held(A, A.H, O, false); }
     else if (A.mode === 'tuck') { const hi = A.ry - m.ground(A.rx, A.rz); for (let n = 1; n < NODES; n++) { const u = n / (NODES - 1); edge(O, n, A.way + 0.5 + 5.2 * u ** 1.15 + 0.05 * sin(t * 9 + A.a), n < 5 ? -clamp(hi * 7, 0, 0.75) * sin(PI * n / 6) : 0.05, SEG * 0.93); } }
     else if (A.mode === 'spread') for (let n = 1; n < NODES; n++) { const u = n / (NODES - 1); edge(O, n, A.way + 0.16 * sin(t * 3.1 - u * 3 + A.a * 2) * u + wrap(A.slow - A.way) * u, 0.12 - (0.35 + 1.1 * A.droop) * u * u + this.lift * u * (0.4 + u) + 0.24 * sin(t * 7 - u * 4.5 + A.a * PI / 4) * u, SEG * 1.1); }
     else if (A.mode === 'feel') { const q = 0.5; for (let n = 1; n < NODES; n++) { const u = n / (NODES - 1), e = clamp((u - 0.5) / 0.5); edge(O, n, A.way + 0.45 * u * sin(t * 1.1 - u * 1.8) + A.own.side * e * e * (1.5 + 1.2 * sin(t * 1.7 - e * 1.5)), 0.05 + 0.75 * S(u * 2.5) - 1.0 * S((u - 0.35) * 2.2) + q * e * sin(t * 1.4 - e * 2), SEG); } }
+  }
+  // through the ground: over in an arch and in beside her (`down`: the arch shrinks and it stretches); then, unseen, along under it; and up out of it, standing or fallen flat
+  sunk(A) {
+    const m = this.model, d = A.w < 1 ? 0 : A.down, t = this.t * A.own.pace, gh = m.ground(A.hx, A.hz), long = mix(0.40, 0.15, d), pitch = mix(0.40 / (NODES - 2), 0.066, d);
+    T[0] = A.rx; T[1] = A.ry; T[2] = A.rz; T[3] = A.r1x; T[4] = A.r1y; T[5] = A.r1z;
+    { const c = h3(A.hx - A.r1x, gh - A.r1y, A.hz - A.r1z), k = Math.sqrt(max(0, long * long - c * c) * 0.19) / 0.75, ex = A.r1x - A.rx, ez = A.r1z - A.rz;
+      for (let i = 0; i <= 20; i++) { const u = i / 20, v = 1 - u, a = v * v * v, b = 3 * v * v * u, e = 3 * v * u * u, f = u * u * u, j = i * 3; LINE[j] = A.r1x * (a + b) + ex * b + A.hx * (e + f); LINE[j + 1] = A.r1y * (a + b) + k * (b + e) + gh * (e + f); LINE[j + 2] = A.r1z * (a + b) + ez * b + A.hz * (e + f); }
+      LINE[63] = A.hx; LINE[64] = gh - 3; LINE[65] = A.hz; }
+    for (let n = 2, j = 3, past = 0; n < NODES; n++) { const s = (n - 1) * pitch; let l = 0; for (; j < 66; j += 3) { l = h3(LINE[j] - LINE[j - 3], LINE[j + 1] - LINE[j - 2], LINE[j + 2] - LINE[j - 1]); if (past + l >= s || j === 63) break; past += l; } const k = (s - past) / (l || 1), i = n * 3; for (let c = 0; c < 3; c++) T[i + c] = mix(LINE[j - 3 + c], LINE[j + c], k); }
+    if (d >= 1) {
+      const g = m.ground(A.ux, A.uz), low = min(g, gh) - DEEP, back = 0.55 * S(A.fall / 0.4), run = mix(TALL, A.run, S((A.fall - 0.4) / 0.5)), h = run / (NODES - 1 - BASE), under = (1 - A.up) * (run + 0.03), sx = sin(A.face), sz = cos(A.face), still = 1 - S(A.fall / 0.3);
+      T[15] = A.hx; T[16] = low; T[17] = A.hz; T[18] = A.ux; T[19] = low; T[20] = A.uz; T[21] = A.ux; T[22] = g - 0.05 - under; T[23] = A.uz;
+      for (let n = BASE; n < NODES; n++) {
+        const i = n * 3, s = (n - BASE) * h - under - 0.01; if (s <= 0) { T[i] = A.ux; T[i + 1] = g + s; T[i + 2] = A.uz; continue; }
+        // it stands like a snake, its end hooked over toward you and swaying; draws back; and whips down, the end last
+        const q = s / run, l = min(h, s), over = S((A.fall - 0.42 - 0.26 * q) / 0.32), rise = mix(PI / 2 + back * q * 1.3 - still * (0.25 * q + 1.5 * q ** 4 + 0.16 * sin(t * 2.3 - q * 3 + A.a)), 0, over), side = still * 0.5 * q * sin(t * 1.7 - q * 2.6 + A.a * 1.9) + (1 - over) * 0.1 * sin(q * 5), c = cos(rise) * l, w = A.bow * (1 - over) * S(q * 1.6) * l;
+        T[i] = (s <= h ? A.ux : T[i - 3]) + sx * c + sz * side * l + A.bx * w; T[i + 2] = (s <= h ? A.uz : T[i - 1]) + sz * c - sx * side * l + A.bz * w; const f = m.ground(T[i], T[i + 2]) + lies(n, h); T[i + 1] = max(mix((s <= h ? g : T[i - 2]) + sin(rise) * l, f, over), over > 0 ? f : -9);
+      }
+    }
+    O.set(edges(T));
   }
   // out to a point, its end laid round (or, touching, over) what is there
   reachFor(A) {
@@ -248,6 +277,7 @@ export class Arms {
       A.rx = M[12] + dx * ROOT; A.ry = M[13] + dy * ROOT; A.rz = M[14] + dz * ROOT; A.r1x = A.rx + dx * SEG; A.r1y = A.ry + dy * SEG; A.r1z = A.rz + dz * SEG; A.way = o.yaw + azimuth(A.a); A.slow = A.way + clamp(wrap(A.slow - A.way), -0.9, 0.9) * exp(-dt * 7);
       A.heat += (A.hot - A.heat) * (1 - exp(-dt * 18)); A.age += dt;
       if (A.mode === 'slam') { A.ease = this.toward(A.ease, A.k, dt / (A.secs1 || 0.2)); A.w = clamp(max(A.w + dt / 0.24, A.ease * 1.7)); A.landed = A.ease < 1 ? 9 : A.landed >= 9 ? 0 : min(8, A.landed + dt); }
+      else if (A.mode === 'burrow' && A.leave && A.w >= 1) { if (A.down < 1) A.up = 0; if (A.up > 0) A.up = max(0, A.up - dt / 0.16); else if ((A.down = max(0, A.down - dt / 0.22)) <= 0) { A.leave = false; this.loose(A.a); } }
       else if (A.mode) { A.w = this.toward(A.w, A.k, dt / (A.secs1 || 0.22)); if (A.k <= 0 && A.w <= 0) A.mode = ''; }
     }
     if (dt > 0) { this.play(dt); this.walk(dt); }
@@ -265,13 +295,15 @@ export class Arms {
     const m = this.model, E = A.E, P = A.P, U = A.U; if (dt > 0) A.E1.set(E); this.under(A);
     if (A.w > 0) { this.shape(A); const lag = A.mode === 'grab' ? 0.35 : A.mode === 'slam' ? 0 : 0.5, ox = sin(A.way), oz = cos(A.way); for (let n = 1; n < NODES; n++) { const i = n * 3; turn(E, i, A.XE[i], A.XE[i + 1], A.XE[i + 2], O[i], O[i + 1], O[i + 2], S(A.w * (1 + lag) - lag * n / (NODES - 1)), ox, oz); } } else E.set(A.XE);
     // laid out from her body: where it meets the ground it goes along it, as long as it was
+    const deep = A.mode === 'burrow' && A.w >= 1 && A.down > 0;
     P[0] = A.rx; P[1] = A.ry; P[2] = A.rz; const free = A.w > 0 ? 1 : min(1, (1 - A.p) * 6);
     for (let n = 1; n < NODES; n++) {
+      if (deep) { const i = n * 3; P[i] = P[i - 3] + E[i]; P[i + 1] = P[i - 2] + E[i + 1]; P[i + 2] = P[i - 1] + E[i + 2]; F[n] = -9; continue; }   // (it goes through the ground, not over it)
       const i = n * 3, l = h3(E[i], E[i + 1], E[i + 2]), low = lies(n, l); let x = P[i - 3] + E[i], y = P[i - 2] + E[i + 1], z = P[i - 1] + E[i + 2], g = m.ground(x, z) + low;
       if (n > 1 && y < g) { const dy = clamp(g - P[i - 2], -l * 0.48, l * 0.48), b = min(l, g - y) * 0.3, ex = E[i] + sin(A.way) * b, ez = E[i + 2] + cos(A.way) * b, k = Math.sqrt(l * l - dy * dy) / (h2(ex, ez) || 1); if (free > 0) { x += (ex * k - E[i]) * free; z += (ez * k - E[i + 2]) * free; g = m.ground(x, z) + low; } y = g; }
       P[i] = x; P[i + 1] = y; P[i + 2] = z; F[n] = g;
     }
-    this.drape(P, 2);
+    if (!deep) this.drape(P, 2);
     // which way its suckers face: carried along it from her body, down where it lies, at what it holds
     let ux = -M[4], uy = -M[5], uz = -M[6], lx = A.r1x - A.rx, ly = A.r1y - A.ry, lz = A.r1z - A.rz; { const l = h3(lx, ly, lz); lx /= l; ly /= l; lz /= l; }
     const k0 = A.a * NODES * 4, far = min(3, dt * 26), most = cos(far), turnS = sin(far);
@@ -284,6 +316,7 @@ export class Arms {
         ux = vx; uy = vy; uz = vz; lx = x; ly = y; lz = z;
         let gx = 0, gy = -1, gz = 0, g = n > 1 ? max(0.6 * S(1.3 - (P[i + 1] - F[n]) / 0.03), 0.35 * (1 - A.w) * clamp((14 - n) / 5)) * clamp((n - 1) / 3) : 0;
         if (A.mode === 'grab' && n > 11) { const c = S(A.w * 2 - 1) * clamp((n - 11) / 3); gx = A.cx - P[i]; gy = A.cy - P[i + 1]; gz = A.cz - P[i + 2]; const r = h3(gx, gy, gz) || 1; gx = gx / r * c; gz = gz / r * c; gy = mix(-1, gy / r, c); g = max(g, c); }
+        else if (deep && n >= BASE) { gx = sin(A.face); gz = cos(A.face); g = 1; }
         // turned that way about the line itself, always round by the same side when it is quite the other way up, so it never flips
         const e = gx * x + gy * y + gz * z; gx -= e * x; gy -= e * y; gz -= e * z; g *= min(1, 1.6 * h3(gx, gy, gz));
         if (g > 1e-3) { const wx = y * uz - z * uy, wy = z * ux - x * uz, wz = x * uy - y * ux; const cross = gx * wx + gy * wy + gz * wz, dot = gx * ux + gy * uy + gz * uz; if (dot < 0 || abs(cross) > 0.003 * dot) { let by = atan2(cross, dot); if (by * A.own.side < -2.2) by += TAU * A.own.side; const c1 = cos(by * g), s1 = sin(by * g); ux = ux * c1 + wx * s1; uy = uy * c1 + wy * s1; uz = uz * c1 + wz * s1; } }
