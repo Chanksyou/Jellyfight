@@ -1,3 +1,0 @@
-Short: The Nightmantle circles you behind a wall of sand and aims ahead.
-
-the Nightmantle shuts you in: it swims round and round you with one wing out of the dune, and the sand stands up behind it in a wall too high to jump that closes in on you. The way out is ahead of its jaws, and once it is hurt it turns about half way; stay, and the wall falls and it comes up through the middle, jaws first. Its furrows, folds, leaps, constellation and daybreak now come down where you are going, with every other blow where you are, so running in a circle no longer gets past them. Before it is hurt it folds twice; hurt, it folds three times and leaps up to three times. Shots down its mouth no longer do more damage.
