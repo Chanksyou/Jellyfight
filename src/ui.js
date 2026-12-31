@@ -910,7 +910,7 @@ export class UI {
     this.modal.querySelector('.btns button').focus({ preventScroll: true });
   }
 
-  // buttons: [{ label, onClick(values), go?, enter?, corner? }]; a corner one sits apart, top left (the beta bubble)
+  // buttons: [{ label, onClick(values), go?, enter?, corner?, cls? }]; a corner one sits apart, top left (the beta bubble)
   // hold: ms the rows wait before they start arriving (a death lets its jelly finish drying out first)
   message(title, sub, rows, buttons, cls = '', hint = '', hold = 0) {
     this._gen++;
@@ -919,7 +919,7 @@ export class UI {
     this.modal.innerHTML = `<div class="ui-panel jf-panel ${cls}"><div class="ui-header"><h2>${board ? bare(title) : title}</h2></div>${board && !rows.length ? `<div class="jf-empty">${icon('trophy')}</div>` : ''}${sub ? `<p class="sub">${sub}</p>` : ''}
       ${hint ? `<p class="jf-hint">${icon('info')} ${esc(hint)}</p>` : ''}
       ${rows.length ? `<div class="jf-stats">${rows.map(([k, v], i) => `<span style="--d:${d(i)}ms">${k}</span><b style="--d:${d(i)}ms">${v}</b>`).join('')}</div>` : ''}
-      <div class="btns">${buttons.map((b, i) => (b.corner ? '' : `<button data-i="${i}" class="ui-btn${b.go ? ' ui-btn--primary go' : ''}">${b.label}</button>`)).join('')}</div>
+      <div class="btns">${buttons.map((b, i) => (b.corner ? '' : `<button data-i="${i}" class="ui-btn${b.go ? ' ui-btn--primary go' : ''}${b.cls ? ` ${b.cls}` : ''}">${b.label}</button>`)).join('')}</div>
       ${buttons.map((b, i) => (b.corner ? `<button data-i="${i}" class="jf-beta">${b.label}</button>` : '')).join('')}</div>`;
     this.modal.hidden = false;
     this.tally(this.modal.firstElementChild);
@@ -939,7 +939,7 @@ export class UI {
     this.keyHandler = (e) => {
       if (e.code !== 'Enter' || e.target?.tagName === 'TEXTAREA') return;
       // Let Enter activate a focused result button, including Run details, instead of restarting.
-      if (e.target?.closest?.('.light-out .jf-end-dead button')) return;
+      if (e.target?.closest?.('.light-out .jf-end-dead button, .jf-new-pieces')) return;
       const btn = buttons.find((b) => b.enter) || buttons.find((b) => b.go) || buttons[0], vals = this.values();
       this.close(); btn.onClick(vals);
     };

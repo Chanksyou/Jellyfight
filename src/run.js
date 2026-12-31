@@ -31,7 +31,7 @@ import { EvolutionReveal } from './evolution-reveal.js';
 import { Victory } from './victory.js';
 import { the, wordsOf } from './world-words.js';
 import { deaths, lineFor, reach, remember } from './deaths.js';
-import { settlePieces, showPieces } from './pieces.js';
+import { settlePieces, showPieces, piecesFound } from './pieces.js';
 import { DriedOut } from './dried-out.js';
 import { Sunrise } from './sunrise.js';
 import { ConcertDressing } from './concert-dressing.js';
@@ -3107,7 +3107,6 @@ export class Run {
     // jelly types this run opened (jelly-types.js typeLock), named with the awards
     // the pieces of the new world's story this run found (pieces.js)
     const pieces = this.wild && !this.dev ? settlePieces() : [];
-    let unseen = pieces.length;   // till the page is opened
     const typeIds = openTypes().filter((id) => !this.typesBefore.includes(id)), types = typeIds.map((id) => CONTENT.jellies[id].name);
     let typed = B?.mine?.name || savedName();
     // a death: how close it came, your best, and the unlock you're nearest, to pull you into the next run
@@ -3156,7 +3155,6 @@ export class Run {
       const jellyName = esc(CONTENT.jellies[this.jelly]?.name || '');
       if (DW?.tridents.length) rows.unshift([`${tridentRise(DW.tridents)}Trident`, `<b>${DW.tridents.map((k) => TRIDENT_NAMES[k]).join(', ')}</b> <small>· ${jellyName}</small>`]);
       if (DW?.opened) rows.unshift([`<span style="color:var(--ui-mint)">${icon('trident')}</span> The Deep End`, `<b>open for ${jellyName}</b>`]);
-      if (pieces.length) rows.unshift([pieces.length > 1 ? 'Pieces found' : 'A piece found', `<b>${pieces.map((p) => esc(p.name)).join(', ')}</b>`]);
       if (earned.length || types.length) rows.unshift([`${icon('star')} Unlocked`, `<b>${[...types, ...earned.map((a) => a.name)].map(esc).join(', ')}</b>`]);
       if (this.newAchievements.length) rows.unshift([`${icon('medal')} Achievements earned`, this.newAchievements.map(a => esc(a.name)).join(', ')]);
       // only a score that makes the board's top 10 can be entered (leaderboard.js qualifies)
@@ -3167,7 +3165,8 @@ export class Run {
       // your name for the board: whatever you typed last time, or Guest if you leave it empty
       // (a name someone else has: said beside the box, which is scrolled to and picked so typing replaces it)
       if (canPost) rows.push(['Name', `<input name="player" class="jf-name" maxlength="20" placeholder="Guest" autocomplete="nickname" value="${esc(typed)}">${result?.why === 'taken' ? '<small class="jf-wrap jf-taken">That name is already in use. Type another.</small>' : ''}`]);
-      const buttons = [];
+      const buttons = [], openPieces = () => { this.endView = 'pieces'; showPieces(this.ui, () => show(last), pieces.map((p) => p.id)); };
+      const found = pieces.length ? [{ label: piecesFound(pieces), cls: 'jf-new-pieces', onClick: openPieces }] : [];   // dressEnd puts it among the results
       // back to the title, whose Play picks a jelly and a world; after a death it is the big button (Enter still submits).
       // A new world's later act opened by its own address starts over there
       const tryAgain = { label: again, go: dead || !canPost, onClick: () => { if (this.wild > 1 && !this.carry) goToAct(1); else this.onMainMenu(); } };
@@ -3179,10 +3178,10 @@ export class Run {
         if (!details) {
           endStyles();
           const more = { label: canPost ? 'Run details & submit' : 'Run details', onClick: () => { details = true; show(last); } };
-          this.ui.message(title, sub, [], [retry, more, { label: 'Main menu', onClick: () => this.onMainMenu() }], 'jf-end jf-end-dead jf-pulse');
+          this.ui.message(title, sub, [], [retry, more, { label: 'Main menu', onClick: () => this.onMainMenu() }, ...found], 'jf-end jf-end-dead jf-pulse');
           dressEnd(this.ui.modal, this, { memorial: {
             place: WORLDS[this.wild - 1]?.place || '', killer, shown, best: best && !deep,
-            record: !deep && B?.localBest?.score, pieces: pieces.map((p) => p.name),
+            record: !deep && B?.localBest?.score,
           } });
           return;
         }
@@ -3199,7 +3198,7 @@ export class Run {
       if (!dead) buttons.push(tryAgain);
       if (B) buttons.push({ label: `${icon('trophy')} Leaderboard`, onClick: () => this.showBoard(() => { typed = B.mine?.name || typed; show(result); }, entry.jelly) });
       buttons.push({ label: `${icon('medal')} Achievements`, onClick: () => this.showAchievements(() => { typed = B?.mine?.name || savedName() || typed; show(result); }) });
-      if (this.wild) buttons.push({ label: unseen ? `See the new piece${unseen > 1 ? 's' : ''}` : 'Pieces', onClick: () => { this.endView = 'pieces'; unseen = 0; showPieces(this.ui, () => show(last), pieces.map((p) => p.id)); } });
+      if (this.wild) buttons.push(...(found.length && !details ? found : [{ label: 'Pieces', onClick: openPieces }]));   // (Run details: the screen before it showed them)
       // Share: a picture of how the run ended, made on this tap only; if it fails, the screen comes back as it was
       if (!this.dev) buttons.push({ label: `${icon('share')} Share`, onClick: () => {
         if (this.sharing) return show(last);   // a second tap while the first is still being made

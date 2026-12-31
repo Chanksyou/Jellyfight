@@ -150,6 +150,28 @@ story('wild/pieces-are-earned-by-deeds', {
   }),
 });
 
+story('wild/end-screen-shows-new-pieces', {
+  about: 'On a phone held sideways, a death that found pieces says so in words, with each one\'s picture whole inside one button: the name of a single piece, the count of all of them. It opens the page at a new one, Escape comes back to it, Run details doesn\'t say it again, and a run that found none shows nothing.',
+  jungle: true, phone: true,
+  setup() { fresh({ elites: false }); },
+  play: () => anew(async () => {
+    const { run } = G(), M = run.ui.modal, back = asPlayer(true), found = () => M.querySelector('.jf-new-pieces'), press = (word) => [...M.querySelectorAll('button')].find((b) => b.textContent.includes(word)).click();
+    const end = async (n) => { localStorage.setItem(DEATHS_KEY, JSON.stringify({ ...deaths(), pieces: PIECES.slice(n).map((p) => p.id) })); run.ui.close(); run.start(); await die('roach'); };
+    const inside = () => { const q = found().getBoundingClientRect(); return q.height >= 44 && q.right <= innerWidth && [...found().querySelectorAll('img')].every((i) => { const r = i.getBoundingClientRect(); return r.width >= 36 && r.left >= q.left && r.right <= q.right && r.top >= q.top && r.bottom <= q.bottom; }); };
+    try {
+      run.carry = null; localStorage.setItem(HOMES_KEY, '1');
+      localStorage.setItem(FOUND_KEY, JSON.stringify({ elites: Object.keys(CONTENT.elites), bosses: Object.keys(CONTENT.bosses) })); reach('coast');
+      await end(1); const one = found().innerText.trim() === `New story piece found: ${PIECES[0].name}` && found().querySelectorAll('img').length === 1 && inside();
+      await end(PIECES.length); const all = found().innerText.trim() === `New story pieces found: ${PIECES.length}` && found().querySelectorAll('img').length === PIECES.length && inside();
+      found().click(); const reads = text().includes(PIECES[0].text) && M.querySelectorAll('.pc-slot.new').length === PIECES.length;
+      dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', cancelable: true })); const again = !!found();
+      press('Run details'); const once = !found() && !/story piece/i.test(text()) && [...M.querySelectorAll('button')].some((b) => b.textContent === 'Pieces');
+      await end(0); const none = !found();
+      return ok(one && all && reads && again && once && none, { one, all, reads, again, once, none });
+    } finally { run.ui.close(); back(); run.start(); fresh(); }
+  }),
+});
+
 story('wild/every-elite-has-a-piece', {
   about: 'Beating an Elite of the new world for the first time finds a piece of its own, each with its picture; and on the page every slot can be tapped, none over another.',
   setup() {},

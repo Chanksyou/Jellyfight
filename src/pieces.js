@@ -1,6 +1,6 @@
 // The pieces of what happened in "Again, Little Light": small found pictures with two or three lines each, in the voice of something in that
 // world. Each is earned by one deed (something beaten or reached, never a death), shown on its empty place, and they come out of order: the player works out what happened when.
-// A run's new ones are said on its end screen (run.js endRun); the page is `showPieces`, from there and from the title's Trophies.
+// A run's new ones are shown on its end screen (run.js endRun, `piecesFound`); the page is `showPieces`, from there and from the title's Trophies.
 // Which are found is kept with the deaths (deaths.js `pieces`). A new one is one entry here and its picture, assets/ui/pieces/<id>.svg.
 import { deaths, saveDeaths } from './deaths.js';
 import { isFound } from './collection.js';
@@ -73,6 +73,8 @@ body.calm .pc-slot.new { animation: none; }
 @media (prefers-reduced-motion: reduce) { .pc-slot.new { animation: none; } }
 `;
 const picture = (p) => `assets/ui/pieces/${p.id}.svg`;
+// a run's new ones, as the inside of the end screen's button that opens the page (its look: end-screen.js .jf-new-pieces)
+export const piecesFound = (list) => `<span>New story piece${list.length > 1 ? `s found: <b>${list.length}</b>` : ` found: <b>${esc(list[0].name)}</b>`}</span><span class="jf-new-pics">${list.map((p) => `<i><img src="${picture(p)}" alt=""></i>`).join('')}</span>`;
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII'];
 
 // The page, over `ui`'s modal (ui.js): the ring, and beside it the piece picked. fresh: ids just found, the first of them open
