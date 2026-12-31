@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1401 gives twelve Attack upgrades new-world names and their own icons there: Long Reach (Tape Measure), Trailing Strand (Spaghetti Strand), Live Nerve (Toaster Cord), Feeding Frenzy (Chopsticks), Daisy Chain (Paperclip Chain), Seed Pod (Popcorn), Full Moon (Disco Bomb), Puffball (Party Popper), Pollen Pop (Confetti Pop), Rockslide (Bowling), Cliff Slam (Slam Dunk) and Canyon Echo (Backboard). Wind Jelly, Cliff Slam, Canyon Echo and Mirror Glitter talk about rocks and trees there, not furniture and walls, and Treasure Map no longer names a room. The apartment keeps its names.
+
 v1400 The Lampback has a new body, walk and fight. It goes upright on its back legs with paper lanterns swinging over its back, and gallops on all fours once it's hurt. Close up it stomps left and right on the beat, then flops on its belly: sway with it. Its tail cracks low, then comes down over its back. Its roll bounces between five buds in a star, then comes straight at you. It hits a little less hard overall, and never rolls twice in a row. On High, floating lights in the new world no longer show faint squares.
 
 v1399 makes the bugs of the jungle, bog, Salt Flats and Morrow Sands easier to find: each stands on a dark shadow (it was drawn in the corruption's color, so it glowed), flyers cast one you can see, and their own colors are lit up while the corruption's edge light and haze are turned down. Looks only.
