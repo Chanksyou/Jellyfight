@@ -596,6 +596,7 @@ export class MireAnimals {
       // up under the surface where there is depth for it, down in the mud where there isn't
       const at = this.wet(p.x, p.z), up = smooth(0.018, 0.03, at), lies = M.level(p.x, p.z) - (E.look > 0 && i < 9 ? 0.0195 : 0.022) - 0.003 * Math.sin(E.phase * 0.23 + i * 0.16);
       const y = lies * up + (this.floorAt(p.x, p.z) - 0.055) * (1 - up); p.y += (y - p.y) * (y < p.y && at < 0.02 ? down : k); if (at < 0.004) p.y = Math.min(p.y, this.floorAt(p.x, p.z) - 0.02); p.w = up;
+      p.y = Math.min(p.y, Math.max(this.floorAt(p.x, p.z), M.level(p.x, p.z)) - 0.0145);   // (hurrying in under a steep bank, its nose never breaks the surface)
     }
     E.shown = 0; for (const p of S) E.shown = Math.max(E.shown, p.w);
     if (E.up > 0.6) M.ripples.push(head.x, head.z, 0.035, E.v * 14 * dt * (1 + 0.5 * Math.sin(E.phase)));
