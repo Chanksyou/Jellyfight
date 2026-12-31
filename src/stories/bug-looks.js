@@ -103,3 +103,35 @@ for (const [land, kinds] of Object.entries({ jungle: ['roach', 'mosquito'], mire
     return ok(Object.values(seen).every((s) => s.darker > 0.01 && s.lighter < s.darker * 0.1), seen);
   },
 });
+
+for (const [land, kinds] of Object.entries({ jungle: ['roach', 'ants', 'lanternfly'], mire: ['spider', 'millipede'], shore: ['mantis', 'beetle', 'worm'], coast: ['firefly', 'cicada'] })) story(land + '/bugs-cast-their-own-outline', {
+  about: `A bug's shadow in the ${land} is the bug's own outline thrown along the land's light (shadow-casts.js): whichever way it faces, the ink lies where an exact projection of the bug as it stands would put it, and not where a light from the other side would.`,
+  [land]: true, readback: true,
+  setup() { fresh({ elites: false, lash: false, bubbles: false }); },
+  play() {
+    const { APT, shadows: S, enemies } = G(), L = APT.jungle.land, R = APT.renderer, C = S.casts, N = 96, seen = {}; if (!C) return ok(false, { casts: null });
+    const rt = new THREE.WebGLRenderTarget(N, N), px = new Uint8Array(N * N * 4), cam = new THREE.OrthographicCamera(), way = { value: new THREE.Vector3() }, clear = R.getClearColor(new THREE.Color()), alpha = R.getClearAlpha();
+    const exact = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { way }, vertexShader: 'uniform vec3 way; void main() { vec4 w = modelMatrix * vec4(position, 1.0); w.xz += way.xz * max(0.0, w.y - way.y); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }' });
+    const alone = (thing, over) => {   // the picture of one thing from straight above: where there is ink
+      const scene = new THREE.Scene(), home = thing.parent, was = R.getRenderTarget(); scene.overrideMaterial = over; scene.add(thing);
+      try { R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(scene, cam); R.readRenderTargetPixels(rt, 0, 0, N, N, px); } finally { R.setRenderTarget(was); R.setClearColor(clear, alpha); home.add(thing); }
+      return Uint8Array.from({ length: N * N }, (_, i) => px[i * 4 + 3] > (over ? 127 : 76));
+    };
+    const same = (a, b) => { let both = 0, any = 0; for (let i = 0; i < a.length; i++) { both += a[i] & b[i]; any += a[i] | b[i]; } return both / Math.max(1, any); };
+    tp(0, L.at(0, -1.1) + 0.01, -1.1, 0); step(5);
+    for (const kind of kinds) {
+      const got = [0, 0];
+      for (const yaw of [0, 1.7, 3.4, 5.1]) {
+        const e = spawn(kind, new THREE.Vector3(0.75, L.at(0.75, -1.1) + 0.01, -1.1), { still: true, hp: 1e5 }); e.root.rotation.y = yaw; step(12); S.update(0); e.root.updateMatrixWorld(true);
+        const k = e.r * 3.2, { x, y, z } = e.pos, inked = []; cam.left = cam.bottom = -k; cam.right = cam.top = k; cam.near = 0.01; cam.far = 9; cam.position.set(x, y + 4, z); cam.up.set(0, 0, -1); cam.lookAt(x, y, z); cam.layers.enableAll(); cam.updateProjectionMatrix();
+        const mine = alone(S.bugs, null), hid = []; e.root.traverse((o) => { if (!o.isMesh) return; const m = [o.material].flat()[0]; hid.push([o, o.visible, o.frustumCulled]); if (m.blending === THREE.AdditiveBlending || m.depthTest === false) o.visible = false; o.frustumCulled = false; });
+        for (const side of [1, -1]) { way.value.set(C.x * C.long * side, L.at(x, z), C.z * C.long * side); inked.push(same(mine, alone(e.root, exact))); }
+        for (const [o, v, f] of hid) { o.visible = v; o.frustumCulled = f; }
+        got[0] += inked[0] / 4; got[1] += inked[1] / 4; enemies.clear(); step(1);
+      }
+      seen[kind] = got.map((v) => +v.toFixed(2));
+    }
+    rt.dispose(); exact.dispose();
+    return ok(Object.values(seen).every(([right, wrong]) => right > 0.45 && right > wrong * 1.2), seen);
+  },
+});

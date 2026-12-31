@@ -109,7 +109,9 @@ one that steps has `walks: true` and says in `a.walk` where each foot is, drawn 
 story `jungle/small-walkers-plant-their-feet`),
 `src/enemies.js` (`CORRUPT_LOOK`: the six ways the streaks of a bug's corruption lie, dealt out in turn by `spawn`),
 `src/systems.js` (the dark shadow under each bug, with only a breath of the corruption's colour: `--jungle-corrupt-shadow`, and `--new-world-bug-shadow*`;
-stories `<land>/bugs-stand-on-dark-shadows`)
+stories `<land>/bugs-stand-on-dark-shadows`),
+`src/shadow-casts.js` (that shadow's shape in all four lands: the bug's own outline thrown along the land's light, drawn at load from 16 sides, `--shadow-cast*`;
+stories `<land>/bugs-cast-their-own-outline`)
 
 The bugs' corruption is `corruption` in `src/vfx.js` (glowing streaks over their own colors: `standOut` in `src/enemies.js`), the Weave's `fear` (the ground and plants round them: `src/jungle-shader.js`) and `--jungle-corrupt*`
 

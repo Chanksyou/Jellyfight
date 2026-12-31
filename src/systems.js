@@ -14,6 +14,7 @@ import { LOOK } from './look.js';
 import { DRAWN } from './pacing.js';
 import { drawScale } from './character.js';
 import { ShadowShapes } from './shadow-shapes.js';
+import { DIRS, ShadowCasts } from './shadow-casts.js';
 import { GRID_GLSL, BAKED_LIGHT } from './baked-light.js';
 import { BAKED_AO } from './baked-ao.js';
 import { corruption, hills } from './vfx.js';
@@ -153,15 +154,15 @@ export class CameraSystem {
 // The far half stretches, the near half stays: the darkest part is always under the creature (the landing cue).
 const SHADOW_VERT = /* glsl */`
 attribute vec4 look;   // its cell's corner in the picture (xy), how dark (z), how soft (w)
-attribute vec3 caster;   // how high its caster is above the surface (x, m), 1 for the jelly's own (y), how much of its cell the circle covers (z: the shape's own reach)
+attribute vec3 caster;   // how high its caster is above the surface (x, m), 1 for the jelly's own (y; 2: a bug's cast shadow, shadow-casts.js), how much of its cell the circle covers (z: the shape's own reach; a cast one's: 1 on open hills)
 uniform vec3 jellyPos, keyDir, sunDir;
 uniform float jellyReach, jellyPush, keyK, leanBase, leanPerM, stretchMax, shift, minDark, lightLo, lightHi, oneSided, softBetween, sunLine, sunK, sunCrisp, flicker, time;
 varying vec2 vUv;
 varying vec3 vLook;
 varying float vJelly;
 #ifdef HILLS
-varying float vRim;
-uniform sampler2D uHills; uniform vec2 uHillsMap;
+varying float vRim, vCast;
+uniform sampler2D uHills; uniform vec2 uHillsMap; uniform float castRows;
 float hill(vec2 p) { return texture2D(uHills, p * uHillsMap.x + uHillsMap.y).r; }
 #endif
 ${GRID_GLSL}
@@ -169,6 +170,18 @@ ${GRID_GLSL}
 #include <fog_pars_vertex>
 float shLum(vec3 L) { return dot(L, vec3(0.3, 0.59, 0.11)); }
 void main() {
+  vec3 position = position;
+  #ifdef HILLS
+  vCast = step(1.5, caster.y); vRim = 0.0;
+  if (vCast > 0.5) {   // laid out already (ShadowCasts.lay): it only has to lie on the ground, bump by bump
+    vUv = look.xy + (position.xz * 0.5 + 0.5) * vec2(${(1 / DIRS).toFixed(4)}, 1.0 / castRows); vLook = vec3(look.z, look.w, 0.0); vJelly = 0.0;
+    vec4 g = instanceMatrix * vec4(position, 1.0); if (caster.z > 0.5) g.y = hill(g.xz) + 0.002;
+    vec4 mvPosition = viewMatrix * g; mvPosition.xyz *= 0.995; gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+    return;
+  }
+  position.xz *= max(abs(position.x), abs(position.z)) / max(1e-4, length(position.xz));   // (the grid the cast ones need, made round)
+  #endif
   vUv = look.xy + (position.xz * caster.z * 0.5 + 0.5) * ${(1 / 8).toFixed(4)};
   vec3 c = instanceMatrix[3].xyz;
   float hw = length(instanceMatrix[0].xyz), dark = look.z, soft = look.w;
@@ -231,7 +244,7 @@ varying vec2 vUv;
 varying vec3 vLook;
 varying float vJelly;
 #ifdef HILLS
-varying float vRim;
+varying float vRim, vCast; uniform sampler2D casts; uniform vec2 castDark;
 #endif
 #include <common>
 #include <fog_pars_fragment>
@@ -239,7 +252,8 @@ void main() {
   vec2 s = texture2D(atlas, vUv).rg;
   float a = mix(s.r, s.g, vLook.y) * vLook.x * (1.0 - core * min(1.0, vLook.z));   // a little darker toward its middle
   #ifdef HILLS
-  a *= mix(1.0 - smoothstep(0.6, 1.0, vRim), 1.0, vJelly);   // red shows where black would not: no cut edge (the jelly's own stays whole: its landing cue)
+  if (vCast > 0.5) { vec3 c = texture2D(casts, vUv).rgb; a = 1.0 - (1.0 - mix(c.r, c.g, vLook.y) * vLook.x * castDark.x) * (1.0 - c.b * vLook.x * castDark.y * (1.0 - vLook.y)); }
+  else a *= mix(1.0 - smoothstep(0.6, 1.0, vRim), 1.0, vJelly);   // red shows where black would not: no cut edge (the jelly's own stays whole: its landing cue)
   #endif
   #ifdef USE_FOG
     #ifdef FOG_EXP2
@@ -266,8 +280,8 @@ const shapeKey = (o) => `proxy:${o.kind ?? o.constructor.name}`;
 // softer one at the height of that surface, found by a few casts a frame in turn and remembered, so the cost stays
 // the same however big the crowd.
 export class ShadowSystem {
-  constructor({ state, scene, world, player, cfg, enemies, arena = false, moon = null }) {
-    Object.assign(this, { state, world, player, cfg, enemies });
+  constructor({ state, scene, world, player, cfg, enemies, arena = false, moon = null, ground = null }) {
+    Object.assign(this, { state, world, player, cfg, enemies, ground });
     this.shapes = new ShadowShapes();
     this.jellyCell = this.shapes.put('jelly', (x, z) => {   // the bell, with a soft tail behind it where the tentacles trail
       const d = Math.hypot(x, z - 0.12), bell = d < 0.22 ? 1 - d * 0.6 : Math.max(0, 0.87 * (0.5 - d) / 0.28);
@@ -279,7 +293,8 @@ export class ShadowSystem {
     this.blobFloor = LOOK.num('jelly-shadow-floor', 0.22);   // the faintest it gets, high in a jump: it stays the landing cue
     this.jelly = { visible: false, opacity: 0, scale: 0 };   // what the jelly's shadow is this frame (stories read it)
     const MAX = 160;
-    const geo = new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2);   // round, sized to the shape's reach: no clear corners drawn
+    this.casts = moon && hills.map && LOOK.num('shadow-cast', 1) ? new ShadowCasts(moon, 9) : null;   // the new world's bugs throw their own outline along the land's light
+    const geo = (this.casts ? new THREE.PlaneGeometry(2, 2, 5, 5) : new THREE.CircleGeometry(1, 8)).rotateX(-Math.PI / 2);   // round, sized to the shape's reach: no clear corners drawn
     this.look = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('look', this.look);
     this.cast = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -294,6 +309,7 @@ export class ShadowSystem {
       jellyPos: { value: new THREE.Vector3(0, -1e4, 0) }, jellyReach: n('jelly-light-reach', 0.4), jellyPush: n('shadow-jelly-push', 0.6),
       jellyTint: { value: new THREE.Color() }, bugTint: { value: corruption.on ? new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')).multiplyScalar(LOOK.num('jungle-corrupt-shadow', 0.14)) : new THREE.Color(0) },
       ...(hills.map && { uHills: { value: hills.map }, uHillsMap: { value: new THREE.Vector2(hills.scale, hills.offset) } }),
+      ...(this.casts && { casts: { value: this.casts.texture }, castRows: { value: this.casts.rows }, castDark: { value: new THREE.Vector2(LOOK.num('shadow-cast-dark', 0.88), LOOK.num('shadow-cast-touch-dark', 0.9)) } }),
       keyDir: { value: moon ? moon.clone() : new THREE.Vector3(...LOOK.nums('shadow-arena-key', [-0.4, 1, 0.5])) }, keyK: { value: arena ? LOOK.num('shadow-arena-lean', 0.6) : moonLean },
       leanBase: n('shadow-lean', 0.9), leanPerM: n('shadow-lean-per-m', 8), stretchMax: n('shadow-stretch-max', 2.5), shift: n('shadow-shift', 0.15),
       minDark: n('shadow-min-dark', 0.35), lightLo: n('shadow-light-lo', 0.05), lightHi: n('shadow-light-hi', 0.6), oneSided: n('shadow-one-sided', 0.4), softBetween: n('shadow-soft-between', 0.4),
@@ -324,13 +340,13 @@ export class ShadowSystem {
     this.airFade = LOOK.num('bug-shadow-air-fade', 9);         // darkness / (1 + this * height)
     this.airFloor = LOOK.num('bug-shadow-air-floor', 0.2);     // never fainter than this share of its grounded darkness
     this.airDrop = LOOK.num('bug-shadow-air-drop', 3);         // no surface within this far below: no shadow
-    this.casts = LOOK.num('bug-shadow-casts', 6);              // casts a frame, for the ones in the air and the big ones
+    this.looks = LOOK.num('bug-shadow-casts', 6);              // casts a frame, for the ones in the air and the big ones
     this.castEvery = LOOK.num('bug-shadow-cast-every', 6);     // frames a found surface is trusted for
     this.under = new WeakMap();                                // enemy -> { y: the surface below it, x, z, at: the frame it was found, has }
     this.frame = 0;
     this.castCursor = 0;
     this._m = new THREE.Matrix4();
-    this._s = new THREE.Vector3();
+    this._s = new THREE.Vector3(); this._to = {};
     this.dirty = { m: false, c: false, l: false };
     scene.add(this.bugs);
     this.down = new THREE.Vector3(0, -1, 0);
@@ -357,11 +373,12 @@ export class ShadowSystem {
         try { for (let i = 0; i < 4; i++) anim(1 / 60, e); } catch { /* a rig that needs more of a real bug: its rest pose */ }
       }
       shadowPose?.();   // (critters.js: a flyer's wings spread, say)
+      if (this.casts) this.casts.draw(renderer, `bug:${name}`, g, r);
       const cell = S.draw(renderer, `bug:${name}`, g);
       if (cell !== S.cell('disc')) cell.half /= r;   // in the bug's own radius, as e.r is
     }
     for (const o of proxies) { const b = o && bodyOf(o); if (b && !S.has(shapeKey(o))) S.draw(renderer, shapeKey(o), b); }
-    S.finish();
+    S.finish(); this.casts?.finish();
   }
   update(dt = 0) {
     if (this.state.mode === 'layout') return;
@@ -387,15 +404,29 @@ export class ShadowSystem {
   // instance i: `cell`'s shape at (x, y, z), turned to `yaw`, `half` wide each way, `dark` at its darkest, `h` above its surface
   // (turn: a quaternion in place of yaw, for a bug lying on a slope)
   place(i, cell, x, y, z, yaw, half, dark, h, jelly = 0, reach = Infinity, turn = null) {
-    const cr = Math.min(cell.crop ?? 1, reach / half), m = (turn ? this._m.makeRotationFromQuaternion(turn) : this._m.makeRotationY(yaw)).scale(this._s.set(half * cr, 1, half * cr)).setPosition(x, y, z), L = this.look.array, C = this.cast.array, M = this.bugs.instanceMatrix.array, e = m.elements, d = this.dirty;
-    const c0 = i * 3, l0 = i * 4, sf = Math.min(1, h * this.softPerM);
+    const cr = Math.min(cell.crop ?? 1, reach / half), m = (turn ? this._m.makeRotationFromQuaternion(turn) : this._m.makeRotationY(yaw)).scale(this._s.set(half * cr, 1, half * cr)).setPosition(x, y, z), e = m.elements, sf = Math.min(1, h * this.softPerM);
+    return this.write(i, e, h, jelly, cr, cell.u, cell.v, dark, sf);
+  }
+  // instance i: the outline a bug throws along the land's light (shadow-casts.js), a little away from the jelly's own light too, and on the slope it stands on
+  throw(i, cell, e, x, floor, z, yaw, h, dark) {
+    const T = this.casts, u = this.u, J = u.jellyPos.value, S = this._s, to = this._to, jx = x - J.x, jz = z - J.z, near = Math.hypot(jx, floor - J.y, jz), push = u.jellyPush.value * Math.max(0, 1 - near / u.jellyReach.value) / Math.max(1e-4, Math.hypot(jx, jz));
+    let lx = 0, lz = 0;
+    if (e.up) { S.set(0, 0, 1).applyQuaternion(e.root.quaternion); yaw = Math.atan2(S.x, S.z); if (!h && e.up.y > 0.3) { lx = -e.up.x / e.up.y; lz = -e.up.z / e.up.y; } }
+    const tx = T.x * T.long + jx * push, tz = T.z * T.long + jz * push, grown = e.r * Math.min(1, e.mesh.scale.x / (e.baseScale || 1)) * (1 + h * this.airWiden), out = Math.min(h, 0.15);
+    T.lay(cell, yaw, grown, tx, tz, to);
+    const m = this._m.elements; m[0] = to.ax; m[1] = to.ax * lx + to.az * lz; m[2] = to.az; m[8] = to.bx; m[9] = to.bx * lx + to.bz * lz; m[10] = to.bz; m[3] = m[4] = m[6] = m[7] = m[11] = 0; m[5] = m[15] = 1;
+    m[12] = x + to.x + tx * out; m[13] = floor + 0.0015 + to.x * lx + to.z * lz; m[14] = z + to.z + tz * out;
+    return this.write(i, m, h, 2, this.ground && Math.abs(this.ground(x, z) - floor) < 0.05 ? 1 : 0, to.u, to.v, dark, Math.min(1, h * this.softPerM));
+  }
+  write(i, e, h, jelly, cr, u, v, dark, sf) {
+    const L = this.look.array, C = this.cast.array, M = this.bugs.instanceMatrix.array, d = this.dirty, c0 = i * 3, l0 = i * 4;
     let was;   // each buffer is sent only if a value differs from what it holds (float32 in the array, so compare after the write; bugShadows sends)
     for (let k = i * 16, j = 0; j < 16; j++, k++) { was = M[k]; M[k] = e[j]; if (M[k] !== was) d.m = true; }
     was = C[c0]; C[c0] = h; if (C[c0] !== was) d.c = true;
     was = C[c0 + 1]; C[c0 + 1] = jelly; if (C[c0 + 1] !== was) d.c = true;
     was = C[c0 + 2]; C[c0 + 2] = cr; if (C[c0 + 2] !== was) d.c = true;
-    was = L[l0]; L[l0] = cell.u; if (L[l0] !== was) d.l = true;
-    was = L[l0 + 1]; L[l0 + 1] = cell.v; if (L[l0 + 1] !== was) d.l = true;
+    was = L[l0]; L[l0] = u; if (L[l0] !== was) d.l = true;
+    was = L[l0 + 1]; L[l0 + 1] = v; if (L[l0 + 1] !== was) d.l = true;
     was = L[l0 + 2]; L[l0 + 2] = dark; if (L[l0 + 2] !== was) d.l = true;
     was = L[l0 + 3]; L[l0 + 3] = sf; if (L[l0 + 3] !== was) d.l = true;
     return i + 1;
@@ -417,7 +448,7 @@ export class ShadowSystem {
   }
   bugShadows(n) {
     const list = this.enemies?.list || [], inst = this.bugs, max = inst.instanceMatrix.count, P = this.player.position, S = this.shapes;
-    const st = this._cast || (this._cast = { left: 0 }); st.left = this.casts;   // (kept: it counts this frame's casts)
+    const st = this._cast || (this._cast = { left: 0 }); st.left = this.looks;   // (kept: it counts this frame's casts)
     this.frame++;
     const len = list.length, start = len ? this.castCursor++ % len : 0;
     for (let idx = 0; idx < len; idx++) {
@@ -457,6 +488,8 @@ export class ShadowSystem {
         }
         continue;
       }
+      const thrown = !o && this.casts?.get(e.shadowKey);
+      if (thrown) { n = this.throw(n, thrown, e, x, floor, z, yaw, h, Math.max(dark * this.airFloor, dark / (1 + h * this.airFade))); continue; }
       n = this.place(n, cell, x, floor + 0.0015, z, yaw, half * (1 + h * this.airWiden), Math.max(dark * this.airFloor, dark / (1 + h * this.airFade)), h, 0, o ? e.r * this.eliteReach * (1 + h * this.airWiden) : Infinity, e.up && !h ? e.root.quaternion : null);
     }
     inst.count = n;

@@ -37,6 +37,7 @@ the grade is `GRADE` in `src/graphics.js`'s output pass, Medium and High;
 stories `jungle/grade-is-its-own`, `acts/the-jungle-grade-stays-in-the-jungle`).
 Shadows: `--jelly-shadow*`, `--bug-shadow*`, `--elite-shadow*`, `--shadow-*` (`ShadowSystem` in `src/systems.js`, everyone's in one instanced draw;
 each shape is its model seen from above, drawn at load into `src/shadow-shapes.js`'s picture;
+in the new world a bug throws its own outline along the land's light instead: `src/shadow-casts.js`, `--shadow-cast*`;
 a bending body lists `shadowLinks` next to its builder;
 the shader reads the baked light grid (`GRID_GLSL`) and act 4's sun line to lean, stretch and darken each one, the far half only, so the darkest part stays under the creature;
 stories `engine/*shadow*`, `night4/shadows-*` in `src/stories/shadow-light.js`) A land's contrast (`--grade-darks-<land>`, `--grade-mids-<land>`) is written into three's tone mapping by `gradeContrast` in `src/graphics.js`, so Low, which has no output pass, draws it too;
