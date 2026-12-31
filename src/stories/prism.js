@@ -19,6 +19,7 @@ const fire = (bug, dmg = 12, o = {}) => {
   return B.beam(B.origin.clone(), bug, { size: 1, dmg, elems: ['prism'], tint: 'prism', ep: P(), pierce: 1, range: run.S.range, ...o });
 };
 const noCrit = () => { const { run } = G(); stub(run.mods.hits.bubbles, 'crit', null); };   // (after take: new upgrades compile new mods)
+const critChance = () => G().run.mods.hits.bubbles.crit.chance;   // (before noCrit)
 const Y = new THREE.Vector3(0, 1, 0);
 const close = (a, b, d = 1e-6) => Math.abs(a - b) < d;
 
@@ -189,9 +190,9 @@ story('types/prism-split-spectrum', {
   about: 'Split Spectrum: a Crit splits into 4 rays, not 2, each reaching 50% farther (27 cm, not 18 cm), and Crit chance is 15% higher.',
   setup: () => setup(),
   play() {
-    const chance = () => G().run.mods.hits.bubbles.crit.chance, c0 = chance();
+    const c0 = critChance();
     take('splitSpectrum');
-    const p = P(), crit = chance() - c0;
+    const p = P(), crit = critChance() - c0;
     return ok(close(crit, 0.15) && p.rays === 4 && close(p.rayReach, 0.27), { crit, rays: p.rays, reach: p.rayReach });
   },
 });
@@ -226,18 +227,18 @@ story('types/prism-steady-lens', {
 });
 
 story('types/prism-shatter-light', {
-  about: 'Shatter Light: a Crit that kills bursts into 4 more rays all round, each hitting a bug within 18 cm for 45% of the hit.',
+  about: 'Shatter Light: a Crit that kills bursts into 4 more rays all round, each hitting a bug within 18 cm for 45% of the hit, and Crit chance is 15% higher.',
   setup: () => setup(),
   play() {
     const { run, player } = G();
-    take('shatterLight'); quiet(); noCrit(); step(2);
+    const c0 = critChance(); take('shatterLight'); const crit = critChance() - c0; quiet(); noCrit(); step(2);
     const log = record('damage_taken'), front = roachAt(0, -0.12, { still: true, hp: 1 }), O = run.bubbles.origin;
     const dir = front.pos.clone().sub(O).setY(0).normalize().applyAxisAngle(Y, 135 * Math.PI / 180);
     const behindMe = roachAt(front.pos.x - player.position.x + dir.x * 0.08, front.pos.z - player.position.z + dir.z * 0.08);   // back toward the jelly's side: only a ray all round reaches it
     run.bubbles.sureCrits = 1;
     fire(front);
     const hit = onBug(log, behindMe)[0];
-    return ok(front.dead && hit && close(hit.amount / 12, 0.45, 0.06) && P().killRays === 4, { dead: front.dead, ray: hit?.amount });
+    return ok(close(crit, 0.15) && front.dead && hit && close(hit.amount / 12, 0.45, 0.06) && P().killRays === 4, { crit, dead: front.dead, ray: hit?.amount });
   },
 });
 
@@ -288,11 +289,11 @@ story('types/prism-burst-ray', {
 });
 
 story('types/prism-dazzle', {
-  about: 'Dazzle: a Crit Stuns the bug it hit and every bug within 8 cm of it for 0.8 s (an Elite or the Boss only for 0.1 s); a plain hit Stuns nothing.',
+  about: 'Dazzle: a Crit Stuns the bug it hit and every bug within 8 cm of it for 0.8 s (an Elite or the Boss only for 0.1 s); a plain hit Stuns nothing. Crit chance is 15% higher.',
   setup: () => setup(),
   play() {
     const { run } = G();
-    take('dazzle'); quiet(); noCrit(); step(2);
+    const c0 = critChance(); take('dazzle'); const crit = critChance() - c0; quiet(); noCrit(); step(2);
     const stuns = record('status_applied');
     const a = roachAt(0, -0.12), b = roachAt(0.05, -0.14), far = roachAt(0.3, -0.3);
     fire(a);
@@ -300,7 +301,7 @@ story('types/prism-dazzle', {
     run.bubbles.sureCrits = 1;
     fire(a);
     const got = new Set(stuns.filter((s) => s.status === 'stun' && s.duration === 0.8).map((s) => s.targetId));
-    return ok(plain === 0 && got.has(a.id) && got.has(b.id) && !got.has(far.id), { plain, stunned: [...got] });
+    return ok(close(crit, 0.15) && plain === 0 && got.has(a.id) && got.has(b.id) && !got.has(far.id), { crit, plain, stunned: [...got] });
   },
 });
 

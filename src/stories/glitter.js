@@ -288,7 +288,7 @@ const SAYS = {
   starBurst: (m) => m.splashShots.some((S) => S.min === 5 && S.dmg === 0.5),
 };
 story('upgrades/glitter-pool', {
-  about: 'Glitter has exactly 12 Attack upgrades, each setting what its text says (Prism\'s 3 shots, Midas Touch\'s gold, Wish\'s 10 kills, …) and nothing before it is taken; a Glitter run is offered only those, a Fire run none of them.',
+  about: 'Glitter has exactly 12 Attack upgrades, each setting what its text says (Prism\'s 3 shots, Midas Touch\'s gold, Wish\'s 3 kills, …) and nothing before it is taken; a Glitter run is offered only those, a Fire run none of them.',
   setup() { fresh({ types: 'glitter' }); },
   play() {
     const { run } = G(), wrong = [], pool = CONTENT.upgrades.filter((u) => u.jelly === 'glitter').map((u) => u.id);
@@ -310,6 +310,19 @@ story('upgrades/glitter-pool', {
     const clean = [...fireOffered].every((id) => !GLITTER_POOL.includes(id));
     fresh();
     return ok(!wrong.length && pool.length === 12 && pool.every((id) => GLITTER_POOL.includes(id)) && own && clean, { wrong, pool: pool.length, own, offered: offered.size, clean });
+  },
+});
+
+story('upgrades/glitter-hot-streak', {
+  about: 'Hot Streak: one bug killed by a splash is enough for +40% Attack size; a splash that kills nothing gives none; three such kills give +120% and a fourth no more; it is gone 8 s after the last.',
+  setup() { quiet(); G().run.upgrades.push('hotStreak'); },
+  play() {
+    const { run } = G(), base = run.S.bubbleSize, grown = () => Math.round((run.S.bubbleSize / base - 1) * 1000) / 10;
+    const tough = roachAt(0, -0.25), blast = (weak) => { if (weak) roachAt(0.04, -0.25, { still: true, hp: 0.1 }); run.bubbles.splash(bomb(tough)); return grown(); };
+    const none = blast(false), kills = [1, 2, 3, 4].map(() => blast(true));
+    step(60 * 7.8); const held = grown();
+    step(60 * 0.4); const gone = grown();
+    return ok(none === 0 && kills.join() === '40,80,120,120' && held === 120 && gone === 0, { none, kills, held, gone });
   },
 });
 

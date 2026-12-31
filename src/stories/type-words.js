@@ -116,7 +116,7 @@ story('treasures/nth-attack', {
 });
 
 story('treasures/stack-buff', {
-  about: 'stack-buff: each kill adds +10% Fire rate for 3 s, at most 2 stacks, and they all run out together 3 s after the last; a hit by an attack, a lightning arc and a splash that kills 3 or more bugs each add their own buff.',
+  about: 'stack-buff: each kill adds +10% Fire rate for 3 s, at most 2 stacks, and they all run out together 3 s after the last; a hit by an attack, a lightning arc and a splash that kills each add their own buff.',
   setup() { setupFight({ lash: false }); stub(G().run.bubbles, 'volley', () => false); },
   play() {
     const { run, enemies } = G(), S = () => run.S;
