@@ -202,7 +202,7 @@ story('treasures/per-little-jellies', {
 });
 
 story('types/summoner-upgrades', {
-  about: 'The Summoner Jelly has exactly 12 Attack upgrades, each changing the little jellies or the Signal as its text says (an Element, a turret-on block, turret-up numbers, a stack-buff, Relay, Choir), and nothing before it is taken; a Fire run is offered none of them.',
+  about: 'The Summoner Jelly has exactly 12 Attack upgrades, each changing the little jellies or the Signal as its text says (an Element, a turret-on block, turret-up numbers, a stack-buff, Relay, Choir), and nothing before it is taken; Cross-Pollination is offered only once a Mould gives them an Element; a Fire run is offered none of them.',
   setup: () => setup(),
   play() {
     const { run } = G();
@@ -215,9 +215,11 @@ story('types/summoner-upgrades', {
       sets[u.id] = !!(m.turretElements.length || m.turretOn.length || m.turretRelay || m.per.some((p) => p.of === 'little-jellies') || U.rate !== 1 || U.most || U.health !== 1 || U.perElement || U.crit || m.buffs.length);
     }
     const all = Object.values(sets).every(Boolean);
+    const offers = (...ids) => { const seen = new Set(); only(...ids); stub(run.ui, 'choose', (title, sub, choices) => choices.forEach((c) => seen.add(c.id))); for (let i = 0; i < 60; i++) run.pickUpgrade({ id: 2 }, () => {}); return seen.has('crossPollination'); };
+    const gated = !offers('budding') && offers('frostMould');
     fresh({ types: 'fire' });
     const fire = CONTENT.upgrades.filter((u) => u.jelly === G().run.jelly).some((u) => u.jelly === 'summoner');
-    return ok(pool.length === 12 && clean && all && !fire, { n: pool.length, clean, sets, fire });
+    return ok(pool.length === 12 && clean && all && gated && !fire, { n: pool.length, clean, gated, sets, fire });
   },
 });
 

@@ -35,7 +35,7 @@ upgrade "inferno" jelly="fire" name="Inferno" icon="☄️" needs="slowBurn" tex
         ring 0.1 dmg=1.1111 color="#ff8a3a" look="fire"
     }
 }
-upgrade "fannedFlames" jelly="fire" name="Fanned Flames" icon="🌬️" text="On landing: enemies within 8 cm gain a Burn stack." {
+upgrade "fannedFlames" jelly="fire" name="Fanned Flames" icon="🌬️" text="On landing: enemies within 8 cm gain a Burn stack, 1 past the usual limit." {
     landing-burn 0.08
 }
 upgrade "fuel" jelly="fire" name="Fuel" icon="⛽" text="+20% Fire rate per Burning enemy within 30 cm, up to +60%." {
@@ -80,8 +80,8 @@ upgrade "icicleLance" jelly="ice" name="Icicle Lance" icon="🗡️" text="Ice s
 upgrade "frostbite" jelly="ice" name="Frostbite" icon="🌡️" text="Chill does 30% of the hit a second." {
     element-up "ice" frostbite=0.3
 }
-upgrade "hoarfrost" jelly="ice" name="Hoarfrost" icon="🌨️" text="Chilled bugs can't jump, fly up or climb." {
-    ground-lock "chilled"
+upgrade "hoarfrost" jelly="ice" name="Hoarfrost" icon="🌨️" text="On a hit: Chills enemies within 6 cm of it for 2 s." {
+    element-up "ice" chillSpread=0.06
 }
 upgrade "snowball" jelly="ice" name="Snowball" icon="⛄" text="Ice shards pierce 3 more enemies and grow 30% with each." {
     element-up "ice" pierce=3 grow=0.3
@@ -256,7 +256,7 @@ upgrade "tailwind" jelly="wind" name="Tailwind" icon="🍃" text="On a hit: +30%
 upgrade "updraft" jelly="wind" name="Updraft" icon="🪁" text="On landing: shoves bugs within 12 cm back 6 cm." {
     landing-shockwave 0.12 dmg=0 push=0.06
 }
-upgrade "gale" jelly="wind" name="Gale" icon="💨" text="Gusts pierce every enemy, doing 20% less damage after each." {
+upgrade "gale" jelly="wind" name="Gale" icon="💨" text="Gusts pierce every enemy. After the 3rd, each takes 20% less damage than the one before." {
     element-up "wind" pierce=99 falloff=0.2
 }
 upgrade "slipstream" jelly="wind" name="Slipstream" icon="🏄" text="At full speed: +17% Dodge." {
@@ -375,8 +375,9 @@ upgrade "staticCharge" jelly="lightning" name="Static Charge" icon="🏃" text="
 upgrade "surge" jelly="lightning" name="Surge" icon="🌊" text="On an arc: +4% Fire rate for 3 s, up to +80%." {
     stack-buff "arc" "fire-rate" 4 percent=#true time=3 stacks=20
 }
-upgrade "grounded" jelly="lightning" name="Grounded" icon="🌍" text="Arcs do 3x damage to Elites and the Boss." {
-    element-up "lightning" eliteBolt=3
+upgrade "grounded" jelly="lightning" name="Grounded" icon="🌍" text="Arcs do 3x damage to Elites and the Boss. Your other hits do 50% more damage to them." {
+    elite-damage 50   // (the arcs get this too: 2 x 1.5 = 3)
+    element-up "lightning" eliteBolt=2
 }
 
 // --- Summoner: the little jellies (docs/jelly-types/types/summoner.md). Numbers are starting values. Ring and zap
@@ -424,7 +425,7 @@ upgrade "relay" jelly="summoner" name="Relay" icon="🔗" text="Signals passing 
     turret-up more-time=8
     turret-relay radius=0.08 dmg=0.5
 }
-upgrade "crossPollination" jelly="summoner" name="Cross-Pollination" icon="🌈" text="+40% little jelly damage per different Element among those out. Little jellies stay 8 s longer." {
+upgrade "crossPollination" jelly="summoner" name="Cross-Pollination" icon="🌈" needs-turret-element=#true text="+40% little jelly damage per different Element among those out. Little jellies stay 8 s longer." {
     turret-up more-time=8
     turret-up per-element=0.4
 }

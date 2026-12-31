@@ -1040,7 +1040,7 @@ export class Bubbles {
     }
     const H = mods.hits.bubbles, C = b.crit || H.crit;   // b.crit: a little jelly's own (turret-up crit=)
     let dmg = b.dmg * (b.golden || 1), color = b.golden ? '#ffd23a' : '#bfe8ff', crit = false;
-    if (b.ep?.falloff > 0 && b.hit.size > 1) dmg *= (1 - Math.min(0.9, b.ep.falloff)) ** (b.hit.size - 1);   // Gale: each bug a gust goes through takes less
+    if (b.ep?.falloff > 0 && b.hit.size > 3) dmg *= (1 - Math.min(0.9, b.ep.falloff)) ** (b.hit.size - 3);   // Gale: past the 3 a Wind jelly's gust hits anyway, each takes less
     if (b.turret && this.signalled?.e === e) dmg *= 1 + this.signalled.more;   // a little jelly's shot on the Signalled bug
     if ((!b.ray && C && Math.random() < C.chance) || b.sure) {   // b.sure: a Light Beam that is a Crit for sure (beam); a Crit's ray never Crits
       dmg *= (C?.mult ?? 2) + (mods.critBonus || 0); color = '#e6fbff';
@@ -1082,6 +1082,10 @@ export class Bubbles {
       if (e.slowT > 0) dmg *= b.ep?.slowedMul ?? 1;      // Freezer Burn rewards follow-up hits
       const was = e.chillT > 0;
       bus.emit('status_applied', { targetId: e.id, status: 'chill', duration: t });
+      if (b.ep?.chillSpread) for (const n of this.inRange(c, b.ep.chillSpread, new Set([e]))) {   // Hoarfrost
+        bus.emit('status_applied', { targetId: n.id, status: 'chill', duration: t });
+        this.fx.puff(this.enemies.center(n, this._t), 0xdff8ff, n.r * 1.2, 0.3);
+      }
       if (b.ep?.frostbite) { const had = this.frostbitten.get(e); this.frostbitten.set(e, { dps: Math.max(dmg * b.ep.frostbite * (b.ep.lasting ?? 1), had?.t > 0 ? had.dps : 0), t: Math.max(t + 0.01, had?.t ?? 0), tick: had?.tick ?? 0.5 }); }   // Frostbite (a re-hit keeps the beat running, and the stronger share)
       const F = e.proxy ? null : mods.chillFreeze;                         // Permafrost: hits in a row on a Chilled bug freeze it
       if (F) {
@@ -1370,9 +1374,10 @@ export class Bubbles {
   // restarts the time and, up to ep.burnStacks, adds a stack (each burns as hard); age is how
   // long it has kept burning (burn-ramp), from when it was first lit. A re-hit keeps the stronger
   // Burn, stack cap and time, so a weaker one (a polyp's, a little jelly's) never waters yours down
-  ignite(e, pw, ep = null, more = 1) {
+  // over: stacks past the limit this one may add (landing-burn)
+  ignite(e, pw, ep = null, more = 1, over = 0) {
     const had = this.burning.get(e), lit = had?.t > 0;
-    let dps = pw * ELEMENT.burn * (ep?.burn ?? 1) * (ep?.lasting ?? 1) * more, t = ep?.burnTime ?? 3, most = Math.max(1, Math.round(ep?.burnStacks ?? 1));
+    let dps = pw * ELEMENT.burn * (ep?.burn ?? 1) * (ep?.lasting ?? 1) * more, t = ep?.burnTime ?? 3, most = Math.max(1, Math.round(ep?.burnStacks ?? 1)) + over;
     if (lit) { most = Math.max(most, had.most ?? 1); t = Math.max(t, had.t); if (had.dps > dps) ({ dps, pw, ep } = had); }
     this.burning.set(e, { t, dps, pw, ep, most, tick: had?.tick ?? 0.25, flame: 0, n: Math.min(most, lit ? had.n + 1 : 1), age: lit ? had.age : 0, stoked: lit && had.stoked });
   }

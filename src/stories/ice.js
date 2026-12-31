@@ -1,5 +1,5 @@
 // Stories: the Ice jelly (content/jellies.kdl, docs/jelly-types phase P8a): its attack and look, its 12
-// Attack upgrades (content/upgrades.kdl), and the words they brought (chill-to-freeze, ground-lock,
+// Attack upgrades (content/upgrades.kdl), and the words they brought (chill-to-freeze,
 // slide-on-hit, shards, and new props on element-up, ring, shield-recharge and shield-burst).
 import { bus } from '../events.js';
 import { CONTENT, compileMods, compileTreasures } from '../content.js';
@@ -72,47 +72,18 @@ story('treasures/chill-to-freeze', {
   },
 });
 
-story('treasures/ground-lock', {
-  about: 'ground-lock "chilled": a Chilled bug can\'t start a leap, and a step that would take it uphill (or up in the air) doesn\'t happen; an unchilled bug does all of it. An unknown status is a mistake.',
-  setup() { setupFight({ bubbles: false, lash: false, hurt: true }); },
+story('treasures/ice-chill-spread', {
+  about: 'element-up "ice" chillSpread=0.06 (Hoarfrost): an ice shard\'s hit Chills a bug 5 cm off for the same 2 s, not a bug 12 cm off, and does them no damage; without it only the bug hit is Chilled.',
+  setup() { calm(); },
   play() {
-    const { run, enemies } = G();
-    const leaps = (chilled) => {
-      for (const e of enemies.list) e.dead = true;
-      const e = spawn('lanternfly', near(0, -0.45)); e.leapCd = 0;
-      if (chilled) e.chillT = e.slowT = 99;
-      let crouched = false;
-      step(60 * 4, () => (crouched = crouched || e.state === 'crouch' || e.state === 'leap'));
-      e.dead = true;
-      return crouched;
+    const log = record('damage_taken'), hit = (x, over) => {
+      const [a, near, far] = [0, 0.05, 0.16].map((d) => roachAt(x + d, -0.3)); near.r = far.r = a.r;
+      shard(a, ice(over));
+      return { a, near, far };
     };
-    const free = leaps(false);
-    withWords('ground-lock "chilled"');
-    const locked = leaps(true), unchilled = leaps(false);
-    // a walking bug that is lifted a little by every step
-    stub(enemies, 'moveGround', (e) => { e.pos.y += 0.01; e.pos.x += 0.001; });
-    const climb = (chilled) => {
-      const e = roachAt(0, -0.3, { hp: 9999 });
-      if (chilled) e.chillT = 99;
-      const y0 = e.pos.y, x0 = e.pos.x;
-      step(5);
-      return { dy: e.pos.y - y0, dx: e.pos.x - x0 };
-    };
-    const c = climb(true), u = climb(false);
-    const stays = Math.abs(c.dy) < 1e-6 && Math.abs(c.dx) < 1e-6 && u.dy > 0.02;
-    // a flier whose word lifts it a little every frame: it rises, unless it is Chilled
-    const lift = (chilled) => {
-      const e = spawn('housefly', near(0, -0.4), { still: true });
-      e.T = { ...e.T, words: [{ tick: (b) => { b.pos.y += 0.01; } }] };
-      e.hold = false;
-      if (chilled) e.chillT = 99;
-      const y0 = e.pos.y; step(5);
-      const dy = e.pos.y - y0; e.dead = true;
-      return dy;
-    };
-    const fl = lift(true), fu = lift(false);
-    const flies = Math.abs(fl) < 1e-6 && fu > 0.02;
-    return ok(free && !locked && unchilled && stays && flies && !!mistake('ground-lock "soggy"'), { free, locked, unchilled, c, u, fl, fu, jelly: run.jelly });
+    const on = hit(0, { chillSpread: 0.06 }), off = hit(1, {}), T = (o) => [o.a, o.near, o.far].map((e) => +(e.chillT || 0).toFixed(2));
+    const clean = !log.some((d) => d.targetId === on.near.id);
+    return ok(T(on).join() === '2,2,0' && T(off).join() === '2,0,0' && clean, { on: T(on), off: T(off), clean });
   },
 });
 
@@ -269,7 +240,7 @@ const SAYS = {
   glacierShell: (m) => m.shield.near.some((N) => N.faster === 1 && N.radius === 0.15),
   icicleLance: (m) => m.element.ice.chillPierce === 4,
   frostbite: (m) => m.element.ice.frostbite === 0.3,
-  hoarfrost: (m) => m.groundLock.includes('chilled'),
+  hoarfrost: (m) => m.element.ice.chillSpread === 0.06,
   snowball: (m) => m.element.ice.pierce === 3 && Math.abs(m.element.ice.grow - 0.3) < 1e-9,
   deepFreeze: (m) => m.statusDamage.some((d) => d.status === 'frozen' && d.by === 'all' && d.more === 2 && d.thaw),
   cryoSleep: (m) => m.shield.invuln === 1,
