@@ -106,6 +106,10 @@ export class Nightmantle {
     const v = hypot(this.vx, this.vz), k = this.round % 2 ? 0 : min(max(0, secs), most / max(v, 1e-3)), a = this.veer * k, c = abs(a) > 1e-3 ? sin(a) / a : 1, n = abs(a) > 1e-3 ? (1 - cos(a)) / a : 0;      // (round the bend you are on)
     _t.x = this.px + (this.vx * c + this.vz * n) * k; _t.z = this.pz + (this.vz * c - this.vx * n) * k; return _t;
   }
+  // the same as seen from where it is, and never nearer than you are: come at it, and what it lines up on you doesn't swing round to where you'd be behind it
+  onto(secs) {
+    const T = this.ahead(secs), dx = this.px - this.x, dz = this.pz - this.z, d = max(hypot(dx, dz), 1e-3), u = dx / d, v = dz / d, x = T.x - this.x, z = T.z - this.z, k = max(0, d - x * u - z * v); T.x += u * k; T.z += v * k; return T;
+  }
   // how far the ground falls across a circle r wide; level: it is all on its dune. No Warning hangs down the side of it
   drops(x, z, r) { let lo = 9, hi = -9; for (let i = 0; i < 17; i++) { const a = i * TAU / 16, d = i < 16 ? r : 0, y = this.ground(x + sin(a) * d, z + cos(a) * d); lo = min(lo, y); hi = max(hi, y); } return hi - lo; }
   level(x, z, r) { return this.drops(x, z, r) < 0.05 + 0.16 * r; }
@@ -158,7 +162,7 @@ export class Nightmantle {
     if (this.count % 3 === 2 && this.did !== 'breach') return 'breach';
     if (this.count - this.shut > 4 && level && this.far < 1.2 && this.roomy()) return 'undertow';      // (how it opens, every sixth after that, and again once it is torn)
     if (this.e.angry && level && this.far > 0.8 && this.did !== 'daybreak' && random() < 0.5) return 'daybreak'; if (!level || this.far > 0.8) return this.did !== 'nightfall' ? 'nightfall' : this.runs(this.x, this.z, to, this.far) >= this.far - 0.05 ? 'furrow' : 'fold';      // (a furrow only where the ground runs on as far as you)
-    const pool = ['furrow', 'fold', 'nightfall', 'constellation', ...(this.roomy() ? ['undertow'] : []), ...(this.e.angry ? ['daybreak'] : [])].filter((q) => q !== this.did && q !== this.before); return pool[Math.floor(random() * pool.length)];
+    const pool = ['furrow', 'fold', 'nightfall', 'constellation', ...(this.e.angry ? ['daybreak'] : [])].filter((q) => q !== this.did && q !== this.before); return pool[Math.floor(random() * pool.length)];
   }
   // is there ground enough round you to shut you in on?
   roomy() { const r = this.e.def.skills.undertow.radius, T = this.landing(this.inside(this.px, this.pz, _i), r); return this.drops(T.x, T.z, r) < 0.05 + 0.3 * r; }
@@ -187,7 +191,7 @@ export class Nightmantle {
   }
 
   // ---- the attacks' pieces
-  get soft() { return !this.healed && (this.move === 'undertow' ? this.t < this.when.w || this.t >= this.when.b : this.digs); }      // (on its way through the sand there is nothing of it to run into: what it does as it comes up is its blow)
+  get soft() { return !this.healed && (this.move === 'undertow' || this.digs); }      // (on its way through the sand, or round you, there is nothing of it to run into: its wall and what it does as it comes up are its blows)
   get color() { return this.hue ||= hostile('nightmantle'); }
   tele(shape, half = 0.45) { const k = shape + half; return (this.teles ||= {})[k] ||= new TeleMaterial(this.color, shape, half); }
   warn(kind, x, z, geo, mat, size, volume, yaw = 0) { const O = this.owner, at = this.spot(x, z, _w, 0.004), f = O.mark(this.e, geo, mat, at, size, yaw), v = O.volume(this.color, kind, at, volume); v.rotation.y = yaw; this.e.tele.push(v); return [f, v]; }
@@ -215,7 +219,7 @@ export class Nightmantle {
     const t = this.t, dt = this.dt, { w, h, lock } = this.when, U = this.sand.uniforms;
     if (t < lock) {      // it lines up: off to a run-up from you, one tip's line through you
       const a = atan2(this.x - this.px, this.z - this.pz) + (this.round && t < 0.2 ? this.side_ * 5 * dt : 0); this.inside(this.px + sin(a) * S.back, this.pz + cos(a) * S.back, _i, ROAM + 0.05); this.slide(_i.x, _i.z, this.e.angry ? 1.2 : 0.8, dt);
-      const T = this.ahead(w + S.run * 0.5 - t), d = max(S.side + 0.02, hypot(T.x - this.x, T.z - this.z)), yaw = atan2(T.x - this.x, T.z - this.z) - this.side_ * asin(S.side / d); this.turnTo(yaw, 11, dt, 11); const len = this.runs(this.x, this.z, this.yaw, S.length), y = this.ground(this.x, this.z), c = cos(this.yaw) * S.side, n = sin(this.yaw) * S.side;
+      const T = this.onto(w + S.run * 0.5 - t), d = max(S.side + 0.02, hypot(T.x - this.x, T.z - this.z)), yaw = atan2(T.x - this.x, T.z - this.z) - this.side_ * asin(S.side / d); this.turnTo(yaw, 11, dt, 11); const len = this.runs(this.x, this.z, this.yaw, S.length), y = this.ground(this.x, this.z), c = cos(this.yaw) * S.side, n = sin(this.yaw) * S.side;
       // (each furrow as far as its own ground goes; none where that has fallen away already. The first one through you always comes as far as you)
       this.line_ = { x: this.x, z: this.z, yaw: this.yaw, len, at: 0, lens: [1, -1].map((s) => { const X = this.x + c * s, Z = this.z - n * s, on = abs(this.ground(X, Z) - y) < 0.13 ? min(len, this.runs(X, Z, this.yaw, S.length, 0)) : 0; return s === this.side_ && !this.round ? max(on, min(S.length, Math.sqrt(d * d - S.side * S.side) + 0.05)) : on; }) }; this.line_.len = max(...this.line_.lens);
     }
@@ -336,7 +340,7 @@ export class Nightmantle {
       if (d < R) { const g = smooth(0.03, 0.12, d) * S.pull; this.owner.pull = _pull.set((-dx * g + dz * this.turn * S.whirl) / d, 0, (-dz * g - dx * this.turn * S.whirl) / d); }
       // the wall: whoever is in it, but where it leaves the gap
       const off = abs(wrap(at - gap)); if (t >= this.nextHit && abs(d - R) < S.wide / 2 + this.jelly.radius && off > S.gap / 2 - 0.5 * this.jelly.radius / R && this.P.y < this.ground(this.px, this.pz) + S.height) { this.nextHit = t + S.every; const q = d < R + 0.02 ? R + 0.2 : 0; this.struck(S.dmg, this.spot(A.x + dx / d * q, A.z + dz / d * q, _a), S.knock); }
-      this.fell = { x: A.x, z: A.z, R, gap, low, t: 0 }; this.free = d > R + S.wide / 2 + this.jelly.radius + 0.02 ? this.free + dt : 0; if (this.free < 0.25) return false; this.say('folds', A.x, A.z); this.pour = 1; return true;      // (you are out: it is over)
+      const F = this.fell ||= {}; F.x = A.x; F.z = A.z; F.R = R; F.gap = gap; F.low = low; F.t = 0; this.free = d > R + S.wide / 2 + this.jelly.radius + 0.02 ? this.free + dt : 0; if (this.free < 0.25) return false; this.say('folds', A.x, A.z); this.pour = 1; return true;      // (you are out: it is over)
     }
     // the wall is down, and it is under you
     if (t < h) {
@@ -412,8 +416,8 @@ export class Nightmantle {
     this.say('dawns');
   }
   daybreak(S) {
-    const t = this.t, dt = this.dt, { w, h, lock } = this.when, R = S.reach, Y = this.ahead(w + S.sweep / 2 - t), you = atan2(Y.x - this.x, Y.z - this.z); this.sp *= exp(-5 * dt);
-    if (t < lock || this.aim === null) { this.inside(this.px - sin(you) * S.back, this.pz - cos(you) * S.back, _i, ROAM); this.slide(_i.x, _i.z, 0.9, dt); this.turnTo(you, 9, dt, 9); this.aim = t < lock ? you : this.yaw; this.root = { x: this.x + sin(you) * 0.1, z: this.z + cos(you) * 0.1 }; }
+    const t = this.t, dt = this.dt, { w, h, lock } = this.when, R = S.reach, to = atan2(this.px - this.x, this.pz - this.z), Y = this.onto(w + S.sweep / 2 - t), you = to + clamp(wrap(atan2(Y.x - this.x, Y.z - this.z) - to), -0.6, 0.6); this.sp *= exp(-5 * dt);
+    if (t < lock || this.aim === null) { this.inside(this.px - sin(to) * S.back, this.pz - cos(to) * S.back, _i, ROAM); this.slide(_i.x, _i.z, 0.9, dt); this.turnTo(you, 9, dt, 9); this.aim = t < lock ? you : this.yaw; this.root = { x: this.x + sin(you) * 0.1, z: this.z + cos(you) * 0.1 }; }
     const A = this.root;
     if (t < w) {
       if (t >= lock) this.turnTo(this.aim, 9, dt, 9); this.look = 0; this.warnA ||= this.warn('cone', A.x, A.z, this.wedge ||= new THREE.RingGeometry(0, 1, 20, 9, -S.half, 2 * S.half).rotateX(-PI / 2).rotateY(-PI / 2), this.tele('wedge', S.half), _a.set(R, 1, R), _c.set(R * Math.tan(S.half), R * Math.tan(S.half), R), this.aim); this.place(this.warnA, A.x, A.z, this.aim); this.fill(this.warnA, t / w);

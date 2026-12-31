@@ -395,13 +395,13 @@ elite "shellwarden" name="The Shellwarden" icon="🐙" hp=930 aggro=1.25 angry=0
 //   daybreak:  from back= away it opens its jaws at a cone reach= long, half= rad to each side, that follows you until lock=. Then it pours the dawn from one side of it to the other in
 //              sweep= s, sweeps= times, turning about in turn= s: a line of light width= wide and height= high. One jump clears both sweeps; it never
 //              hits outside the cone. Only when it is angry
-elite "nightmantle" name="The Nightmantle" icon="🌌" hp=1500 aggro=1.4 angry=0.65 touch=5 sight=#false test=#true tip="When the Nightmantle circles you, the way out is in front of its jaws. Leave before its wall closes in." proof="coast/nightmantle-the-way-out-is-ahead-of-its-jaws" {
+elite "nightmantle" name="The Nightmantle" icon="🌌" hp=970 aggro=1.4 angry=0.65 touch=5 sight=#false test=#true tip="When the Nightmantle circles you, the way out is in front of its jaws. Leave before its wall closes in." proof="coast/nightmantle-the-way-out-is-ahead-of-its-jaws" {
     furrow dmg=5 windup=1.0 angryWindup=0.8 again=0.75 lock=0.55 passes=2 angryPasses=3 back=0.46 length=1.15 width=0.15 side=0.28 height=0.08 run=0.38 settle=0.4 knock=0.8 rest=0.2
     fold dmg=6 windup=0.9 angryWindup=0.85 again=0.8 claps=2 angryClaps=3 lock=0.35 strike=0.12 height=0.3 high=0.42 settle=0.6 knock=1.0 rest=0.2
     breach dmg=8 waveDmg=4 windup=1.35 angryWindup=1.25 again=1.2 angryLeaps=3 apart=0.55 lock=0.34 high=0.55 back=0.3 fall=0.34 radius=0.34 knock=1.4 reach=1.25 speed=1.1 wave=0.05 brow=0.4 strand=2.0 angryStrand=1.7 buried=3.0 rest=0.1
     undertow dmg=5 burstDmg=9 windup=1.1 lock=0.35 hold=3.3 radius=0.46 small=0.22 wide=0.09 height=0.45 gap=1.7 speed=0.95 angrySpeed=1.05 every=0.6 pull=0.14 whirl=0.2 burstWarn=0.9 burst=0.3 settle=0.6 knock=0.9 rest=1.1
     nightfall dmg=4 windup=0.8 count=7 every=0.2 speed=1.2 size=0.012 far=2.8 settle=0.4 knock=0.4 rest=0.2
-    constellation dmg=5 warn=3.5 lock=0.3 lead=0.8 again=4 times=2 angryTimes=3 radius=0.48 height=0.6 back=0.66 settle=0.45 knock=1.0 rest=1.2
+    constellation dmg=5 warn=3.5 lock=0.3 lead=1.4 again=4 times=2 angryTimes=3 radius=0.48 height=0.6 back=0.66 settle=0.45 knock=1.0 rest=1.2
     daybreak dmg=7 windup=1.15 lock=0.5 back=0.42 reach=1.0 half=0.62 width=0.1 height=0.06 sweep=0.5 sweeps=2 turn=0.1 settle=0.6 knock=0.9 rest=0.25
 }
 // ===== the Holdfast

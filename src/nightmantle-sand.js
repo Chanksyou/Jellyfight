@@ -103,27 +103,28 @@ const FLY = [/* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
 ${SHARED}
-attribute vec4 aFrom, aGo, aWhat; uniform float uNow; varying vec2 vC; varying vec3 vW; varying vec4 vD;
+attribute vec4 aFrom, aGo, aWhat; uniform float uNow; varying vec3 vC; varying vec3 vW; varying vec4 vD;
 void main() {
   float t = uNow - aFrom.w, k = t / aGo.w, on = step(0.0, t) * step(k, 1.0), what = aWhat.y, own = aWhat.w, big, show; vec3 at;
   if (what < 0.5) { at = aFrom.xyz + aGo.xyz * t - vec3(0.0, ${(G / 2).toFixed(2)} * t * t, 0.0); at.y = max(at.y, aWhat.z + 0.001); big = aWhat.x * (0.7 + 0.6 * own); show = smoothstep(1.0, 0.75, k) * 0.95; }
   else if (what < 1.5) { float s = (1.0 - exp(-t * 3.0)) / 3.0; at = aFrom.xyz + aGo.xyz * s; big = aWhat.x * (1.0 + 2.2 * (1.0 - exp(-t * 2.0))); show = 0.5 * smoothstep(0.0, 0.1, k) * smoothstep(1.0, 0.2, k); }
   else { float s = (1.0 - exp(-t * 1.5)) / 1.5; at = aFrom.xyz + aGo.xyz * s + vec3(sin(t * 3.0 + own * 40.0), 2.0 * t, cos(t * 2.3 + own * 60.0)) * 0.014 * t; big = aWhat.x * (0.6 + 0.4 * sin(own * 90.0 + t * 7.0)); show = smoothstep(0.0, 0.1, k) * smoothstep(1.0, 0.35, k); }
-  vec4 mvPosition = viewMatrix * vec4(at, 1.0); float a = own * 40.0 + 0.4 * t; mvPosition.xy += mat2(cos(a), sin(a), -sin(a), cos(a)) * position.xy * big * on;
-  vC = position.xy; vW = at; vD = vec4(own * 9.0, on * show * smoothstep(0.08, 0.3, -mvPosition.z), hazeAt(-mvPosition.z), what); gl_Position = projectionMatrix * mvPosition * on;
+  vec4 mvPosition = viewMatrix * vec4(at, 1.0); float a = own * 40.0 + 0.4 * t; vec2 off = mat2(cos(a), sin(a), -sin(a), cos(a)) * position.xy * big * on; mvPosition.xy += off;
+  vC = vec3(position.xy, at.y + dot(viewMatrix[1].xy, off) - aWhat.z); vW = at; vD = vec4(own * 9.0, on * show * smoothstep(0.08, 0.3, -mvPosition.z), hazeAt(-mvPosition.z), what); gl_Position = projectionMatrix * mvPosition * on;
   #include <logdepthbuf_vertex>
 }`, /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
 ${SHARED}
 ${SKY}
-uniform vec3 uDust, uSandC, uDawnRed, uDawnGold; varying vec2 vC; varying vec3 vW; varying vec4 vD;
+uniform vec3 uDust, uSandC, uDawnRed, uDawnGold; varying vec3 vC; varying vec3 vW; varying vec4 vD;
 void main() {
   #include <logdepthbuf_fragment>
-  float soft = 1.0 - dot(vC, vC); if (soft <= 0.0 || vD.y < 0.004) discard; vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vW, v = normalize(cameraPosition - vW), col; float cover;
+  float soft = 1.0 - dot(vC.xy, vC.xy); if (soft <= 0.0 || vD.y < 0.004) discard; vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vW, v = normalize(cameraPosition - vW), col; float cover;
   if (vD.w > 1.5) { col = mix(uDawnRed, uDawnGold, soft * soft) * (soft * soft * 0.7 + 1.6 * pow(soft, 12.0)) * vD.y; cover = 0.0; }
   else {
-    cover = vD.w < 0.5 ? smoothstep(0.0, 0.6, soft) : soft * soft * smoothstep(0.3, 0.68, texture2D(uNoise, vC * 0.22 + vD.x).r * 0.6 + texture2D(uNoise, vC * 0.6 - vD.x).g * 0.4); cover *= vD.y * (1.0 - 0.7 * smoothstep(0.12, 0.04, length(cross(to, v))) * step(0.0, -dot(to, v)));      // (thinner before the jelly, so it hides no one)
+    cover = vD.w < 0.5 ? smoothstep(0.0, 0.6, soft) : soft * soft * smoothstep(0.004, 0.06, vC.z) * smoothstep(0.3, 0.68, texture2D(uNoise, vC.xy * 0.22 + vD.x).r * 0.6 + texture2D(uNoise, vC.xy * 0.6 - vD.x).g * 0.4);      // (dust thins out down to the ground, so the ground cuts no edge in it)
+    cover *= vD.y * (1.0 - 0.7 * smoothstep(0.12, 0.04, length(cross(to, v))) * step(0.0, -dot(to, v)));      // (thinner before the jelly, so it hides no one)
     col = mix((vD.w < 0.5 ? uSandC * 1.25 : uDust) * (uSky * 0.62 + uMoon * 0.3 + uJellyColor * uJellyLight * 0.7 / (dot(to, to) + 0.03)), hazeOf(-v), vD.z) * cover;
   }
   gl_FragColor = vec4(col, cover);
