@@ -219,7 +219,7 @@ Covers: how it walks (a harvestman), picks and makes its four attacks, its frenz
 `src/loomwalker-life.js` (healed, it strolls in fits and starts to a new spot between acts, never one of its last two;
 a new thing for it to do is one entry in `ACTS`, with `tick` for what its legs do and `pose` for fast channels),
 `src/loomwalker-model.js` (its body's outline is `SHAPE`, what stands out of it, the eyes' mound and the hips' sockets, is `swell`;
-legs, hips and jaws are tubes laid along curves, all one mesh, its plates, speckles and saddle in the `CHITIN` shader, one instanced mesh for its eyes and bead, one mesh for the five threads on its ground, one for those that swing (`blurOn`), and `plot`: the ground nearest each thread, the Warning's shape and the hit's, lit as a web by `src/loomwalker-silk.js` (`SilkMaterial`, `--loomwalker-silk-*`);
+legs, hips and jaws are tubes laid along curves, all one mesh, its plates, speckles and saddle in the `CHITIN` shader, one instanced mesh for its eyes and bead, one mesh for the five threads on its ground, one for those that swing (`blurOn`), and `strip`: the ground along a thread, the Warning's shape and the hit's, `tune width=` wide, lit by `src/loomwalker-silk.js` (`SilkMaterial`, `--loomwalker-silk*`);
 a new channel is one entry in `REST`, a leg is one entry in `LEGS`);
 numbers in `content/elites.kdl` (`loomwalker`, in real seconds);
 looks in `content/look.css` (`--loomwalker-*`, `--hostile-loomwalker`);

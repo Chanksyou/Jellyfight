@@ -5,13 +5,22 @@ import { markMoved } from '../static-batch.js';
 import { BugNav, CELL, SIZES } from '../bug-nav.js';
 import { SOURCES, codeKey, mapCode, mapKey, navStore } from '../nav-store.js';
 import { CONTENT } from '../content.js';
-import { G, V, act2, act3, fresh, holdJelly, night4, ok, setupFight, spawn, step, story, stub, tp } from './kit.js';
+import { G, V, act2, act3, fresh, holdJelly, night4, ok, pillow, setupFight, spawn, step, story, stub, tp } from './kit.js';
 
 const centre = (L, k) => [L.x0 + (k % L.nx + 0.5) * CELL, L.z0 + (((k / L.nx) | 0) + 0.5) * CELL];
 const reached = (L, s, k) => L.dist[s][k] !== 0xffff;
 const bytes = (list) => list.map((a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
 const sameBytes = (a, b) => !!a && !!b && a.length === b.length && bytes(a).every((p, i) => { const q = bytes(b)[i]; return p.length === q.length && p.every((v, j) => v === q[j]); });
-const settle = () => { const N = G().enemies.nav, n = N.floods; step(60, () => N.floods > n && !N.job.L); };
+const settle = () => { const N = G().enemies.nav, n = N.floods; step(300, () => N.floods > n && !N.job.L && !N.marking); };
+// from now on, the most body sweeps the floor map makes in one frame (`most()`)
+function mapSweeps() {
+  const { enemies, world } = G(), { update } = enemies.nav, { sweepSphere } = world;
+  let n = 0, inMap = false, most = 0;
+  stub(world, 'sweepSphere', function (...a) { if (inMap) n++; return sweepSphere.apply(this, a); });
+  stub(enemies.nav, 'update', function (...a) { n = 0; inMap = true; try { return update.apply(this, a); } finally { inMap = false; most = Math.max(most, n); } });
+  return () => most;
+}
+const FRAME_SWEEPS = 1000;   // a frame's worth: marking all of a piece's squares at once took 18,000 (the pillow) and 110,000 (the Clog's tub), a freeze of 0.15 and 0.6 s
 
 story('nav/floor-map-matches-the-room', {
   about: 'The floor map agrees with how a bug really moves: a body stepped between two squares it calls open is never stopped, one stepped across an edge it calls closed is stopped; it reaches most of the room, round the furniture, never shorter than a straight line, and finds cover under the low furniture that only small bugs fit under.',
@@ -147,18 +156,36 @@ const actFloor = { setup() { fresh({ bubbles: false, lash: false }); holdJelly()
 act3('bug-map-covers-the-floor', { about: 'The bugs\' floor map covers act 3\'s bedroom: from where the jelly starts, its flood reaches most of the floor.', ...actFloor });
 night4('bug-map-covers-the-floor', { about: 'The bugs\' floor map covers act 4\'s living room (act 1\'s layout): from where the jelly starts, its flood reaches most of the floor.', ...actFloor });
 act2('bug-map-covers-the-floor-and-the-tub', {
-  about: 'The bugs\' floor map covers act 2\'s hallway and bathroom, and the Clog\'s widened tub as a level of its own: in the boss fight the flood runs on the tub\'s floor, where its Hair tangles walk.',
+  about: 'The bugs\' floor map covers act 2\'s hallway and bathroom, and the Clog\'s widened tub as a level of its own: in the boss fight the flood runs on the tub\'s floor, where its Hair tangles walk. The room rearranged for the fight is marked again a few squares a frame (all at once froze the game for over half a second).',
   setup() { fresh({ bubbles: false, lash: false }); holdJelly(); },
   play() {
     const { enemies, run } = G(), N = enemies.nav;
     settle();
-    const floor = coverage(N.levels[0]);
+    const floor = coverage(N.levels[0]), most = mapSweeps();
     run.startBossIntro();
     step(60 * 8, () => run.phase === 'boss' && run.boss);
     holdJelly();
     settle();
     const P = G().player.position, l = N.levels.length > 1 ? N.levelAt(P.x, P.y, P.z) : -1, tub = l > 0 ? coverage(N.levels[l]) : null;
-    return ok(floor.share > 0.5 && l === 1 && N.levels[1].flooded && tub.small > 100 && tub.share > 0.5, { floor, level: l, tub, y: +P.y.toFixed(3) });
+    return ok(floor.share > 0.5 && l === 1 && N.levels[1].flooded && tub.small > 100 && tub.share > 0.5 && most() > 0 && most() < FRAME_SWEEPS, { most: most(), floor, level: l, tub, y: +P.y.toFixed(3) });
+  },
+});
+
+night4('a-pillow-growing-back-never-freezes-the-game', {
+  about: 'The Mushroom Pillow Elite beaten, the real pillow grows back on the sofa over half a second: the bugs\' floor map waits until it stands still, then marks round it a few squares a frame (all at once, every frame it grew, froze the game at 7 fps), and ends up the same as a map made afresh.',
+  setup() { fresh({ bubbles: false, lash: false }); tp(1.2, 0.53, 1.85, 0); holdJelly(); },
+  async play() {
+    const { enemies, run, world } = G(), N = enemies.nav, e = pillow();
+    settle();
+    const most = mapSweeps(), before = N.arrays().map((a) => a.slice());
+    e.hp = 0; e.dead = true;
+    step(60);
+    const back = run.elites.returns[0]?.t === 1;
+    settle();
+    const again = new BugNav(world, run.rooms, run.stage, enemies.crawl), sweeps = most();
+    await again.build(null);
+    const changed = !sameBytes(before, N.arrays()), same = sameBytes(again.arrays(), N.arrays());
+    return ok(back && changed && same && sweeps > 0 && sweeps < FRAME_SWEEPS, { back, changed, same, sweeps });
   },
 });
 

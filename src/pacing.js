@@ -7,7 +7,9 @@
 //    tier is the player's pick in the pause menu; the governor never changes it.)
 //
 // Frame times alone can't tell "the GPU is slow" from "the browser caps us" (Low Power Mode on an
-// iPhone, or a claude.ai frame before its first tap, both run at a steady 30 fps). So every drop is a
+// iPhone, Chrome's Energy Saver on a laptop's low battery, or a claude.ai frame before its first tap: all a steady
+// 30 fps). So while frames run long main.js asks the GPU whether it was done early all the same (`quick`): then
+// the pace isn't the pixels' doing and the sharpness stays. Where the GPU can't say, every drop is a
 // probe: if frames hardly got faster, the slowness wasn't ours to fix, the drop is undone and that frame
 // time becomes the target until frames beat it. Every change of ratio reallocates all the picture's
 // buffers (except on a phone's Medium and High, DRAWN below), so changes are few and large: a drop goes straight to the ratio that should hold the target,
@@ -70,6 +72,7 @@ export class FrameGovernor {
     this.target = this.base;   // learned: rises to a pace fewer pixels can't beat, falls back when frames beat it
     this.t = 0;                // ms of play the governor has seen
     this.frames = []; this.pixels = [];   // this window's intervals, and the same with frames their own script made late counted as on time
+    this.lates = this.quicks = 0;         // long frames the GPU was asked about this window, and how many of them it had done early
     this.scripts = this.windowT = 0;      // how many those were; ms in the window (negative while settling)
     this.over = 0;             // how far over target lately, summed over windows (one bad second isn't enough)
     this.fastN = 0;
@@ -88,13 +91,18 @@ export class FrameGovernor {
     this._clear(-SETTLE);
   }
 
-  // one frame's interval in ms, and how long its script ran; returns a change to apply ({ scale }) or null
-  sample(ms, work = 0) {
+  // frames run long: worth asking the GPU whether it is why (main.js askGpu)
+  get wondering() { return this.over > 0; }
+
+  // one frame's interval in ms, how long its script ran, and whether the GPU had it drawn well within `base` (null: not known);
+  // returns a change to apply ({ scale }) or null
+  sample(ms, work = 0, quick = null) {
     if (!(ms > 0) || ms > 250) return null;   // a hitch, a tab switch, a menu: not a frame time
     this.t += ms; this.windowT += ms;
     if (this.windowT <= 0) return null;
     const script = work > 0.9 * this.target;
     if (script) this.scripts++;
+    if (quick !== null && ms > 1.3 * this.base) { this.lates++; if (quick) this.quicks++; }
     this.frames.push(ms);
     this.pixels.push(script ? Math.min(ms, this.target) : ms);
     if (this.windowT < this.windowMs) return null;
@@ -103,18 +111,21 @@ export class FrameGovernor {
     const f = this.scripts < 0.8 * this.frames.length ? this.pixels : this.frames, mid = median(f);
     // the average, not the median: a 60 Hz screen shows a 20 ms frame as a mix of 16.7 and 33.3, whose median is 16.7
     const m = f.reduce((a, x) => a + Math.min(x, 2 * mid), 0) / f.length;   // (a hitch counts as two frames at most)
+    const paced = this.lates >= 5 && this.quicks >= 0.8 * this.lates;
     this._clear(0);
-    return this._judge(m);
+    return this._judge(m, paced);
   }
 
-  _clear(from) { this.frames.length = this.pixels.length = this.scripts = 0; this.windowT = from; }
+  _clear(from) { this.frames.length = this.pixels.length = this.scripts = this.lates = this.quicks = 0; this.windowT = from; }
 
   _do(scale, why) {
     this.scale = scale; this.over = this.fastN = 0;
     this._clear(-SETTLE);
-    this.log.push({ t: Math.round(this.t), scale, why }); if (this.log.length > 20) this.log.shift();
+    this._note(why);
     return { scale };
   }
+
+  _note(why) { this.log.push({ t: Math.round(this.t), scale: this.scale, why }); if (this.log.length > 20) this.log.shift(); }
 
   _backOff() { this.holdUp = this.t + this.wait; this.wait = Math.min(WAIT_MAX, 2 * this.wait); }
 
@@ -125,8 +136,8 @@ export class FrameGovernor {
     return Math.max(this.min, Math.min(this.scale - this.step, s));
   }
 
-  // m: the window's average frame
-  _judge(m) {
+  // m: the window's average frame; paced: its long frames were drawn early, so something else sets the pace
+  _judge(m, paced) {
     const p = this.probe;
     this.probe = null;
     if (p?.kind === 'down' && m > this.target * this.fastF) {
@@ -143,7 +154,8 @@ export class FrameGovernor {
     const r = m / this.target;
     // 10% over: two seconds; 4% over: six. A learned pace is a rough one, so only well over it counts
     this.over = Math.max(0, this.over + Math.min(r - (this.target > this.base ? 1.15 : 1.02), 0.09));
-    if (this.over > 0.1) {
+    if (this.over > 0.1 && paced) { if (m > 1.3 * this.base) this.target = m; this.over = 0; this._note('paced'); }   // as sharp as before, and a cap's pace is the new aim (a few hitches' is not: a chip a little slow later must still show)
+    else if (this.over > 0.1) {
       if (this.scale > this.min) {
         this.probe = { kind: 'down', from: this.scale, before: m };
         this._backOff();

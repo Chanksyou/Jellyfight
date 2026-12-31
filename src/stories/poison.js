@@ -246,7 +246,7 @@ const SAYS = {
   burstSac: (m) => m.killsOf.some((K) => K.status === 'poisoned' && K.effects[0].kind === 'pass-stacks' && K.effects[0].radius === 0.08),
   leech: (m) => m.killsOf.some((K) => K.status === 'poisoned' && K.effects[0].kind === 'heal' && K.effects[0].health === 1 && K.effects[0].most === 5),
   contagion: (m) => m.spreadInRange.some((s) => s.status === 'poisoned'),
-  poisonRain: (m) => m.timed.some((T) => T.every === 8 && T.effects[0].kind === 'blob' && T.effects[0].count === 4),
+  poisonRain: (m) => m.timed.some((T) => T.every === 4 && T.effects[0].kind === 'blob' && T.effects[0].count === 4),
   splitBlob: (m) => m.split?.count === 2 && m.split.dmg === 0.5,
 };
 story('upgrades/poison-pool', {

@@ -59,7 +59,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1394';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1398';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -2058,8 +2058,21 @@ function setFps(f) {
   try { localStorage.setItem(FPS_STORE, String(f)); } catch {}
 }
 const field = new FieldPerf();
+// Was the graphics chip done with this frame well within the time we aim for? Asked only while frames run long: if it was,
+// the browser sets the pace, not the pixels (pacing.js). A late timer (a busy page) says nothing.
+let fence = null, quick = null;
+function askGpu(from) {
+  const gl = renderer.getContext();
+  if (fence || !(fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0))) return;
+  gl.flush();
+  setTimeout(() => {
+    if (performance.now() - from <= governor.base) quick = gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED;
+    gl.deleteSync(fence); fence = null;
+  }, 0.75 * governor.base - (performance.now() - from));
+}
 function adapt(ms) {
-  const c = governor.sample(ms, lastWork);
+  const c = governor.sample(ms, lastWork, quick);
+  quick = null;
   if (c?.scale) gfx.setRatio(c.scale, maxRatio);
   field.sample(ms, governor.base, governor.scale, run.t);
   if (c?.scale) field.mark('resize');   // (after the sample: this frame's own cost shows in the next interval)
@@ -2162,6 +2175,7 @@ GAME.frame = (now) => {
     if (!picking() && !hidden) GAME.render();   // the pick screen covers the whole game: only its own pictures draw
     lastWork = playing ? performance.now() - t0 : 0;   // the script time of the frame whose interval comes next
     if (playing) field.work(lastWork);
+    if (playing && governor.wondering) askGpu(t0);
     frameFails = 0;
   } catch (e) {
     // one bad frame is reported and the game goes on; the same failure 120 frames running (2 s at 60) means the loop is dead

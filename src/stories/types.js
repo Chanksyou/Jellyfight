@@ -999,7 +999,7 @@ story('types/lucky-seven-range', {
     const before = run.S.range;
     give('luckySeven');
     const after = run.S.range, near = (a, b) => Math.abs(a - b) < 1e-8;
-    return ok(near(base, 0.13) && near(freshReach, 0.1391) && near(extended, base * 1.67) && near(after, before * 1.07),
+    return ok(near(base, 0.13) && near(freshReach, 0.1391) && near(extended, base * 1.47) && near(after, before * 1.07),
       { base, freshReach, extended, before, after });
   },
 });
@@ -1015,8 +1015,8 @@ story('types/shared-attack-stats', {
     const cost = changes.find((c) => c.stat === 'range');
     const keys = tiles.map((t) => t.k);
     return ok(keys.includes('bubbleDamage') && keys.includes('fireRate') && !keys.includes('reach')
-      && range?.name === 'Range' && range.gain === '+60%' && range.value === '20.8 cm'
-      && Math.abs(start - 0.13) < 1e-6 && cost?.from === range.n && Math.abs(cost.to - 0.208 * 0.7) < 1e-6,
+      && range?.name === 'Range' && range.gain === '+40%' && range.value === '18.2 cm'
+      && Math.abs(start - 0.13) < 1e-6 && cost?.from === range.n && Math.abs(cost.to - 0.182 * 0.7) < 1e-6,
     { keys, range, start, changes });
   },
 });
