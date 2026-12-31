@@ -1208,10 +1208,11 @@ for (const [name, where, fight, down] of [
     Object.assign(run.stats, { dodge: 0, regen: 0, shield: 0 });
     const cost = (more) => { run.iFrames = 0; const was = run.health; bus.emit('damage_taken', { targetId: PLAYER, amount: 0.5, source: 'story', ...more }); return +(was - run.health).toFixed(3); };
     const bleed = () => bus.emit('status_applied', { targetId: PLAYER, status: 'bleed', duration: 30, strength: 2 });
-    run.health = 9; const before = [cost(), cost({ drain: true })]; bleed(); const bled = run.bleeds.length;
-    run.health = 1; down(B); const now = [cost(), cost({ drain: true }), cost({ amount: 9999 })];
+    const fangs = () => { const was = run.health, D = run.mods.drain; run.mods.drain = { dps: 5, least: 0.1, share: 0 }; run.drain(0.1); run.mods.drain = D; return +(was - run.health).toFixed(3); };   // (Bloody Fangs' own cost)
+    run.health = 9; const before = [cost(), cost({ drain: true }), fangs()]; bleed(); const bled = run.bleeds.length;
+    run.health = 1; down(B); const now = [cost(), cost({ drain: true }), cost({ amount: 9999 }), fangs()];
     step(60 * 3, (i) => { if (i % 20 === 0) { cost({ amount: 9999 }); bleed(); } });
     step(60 * 9, () => run.bossDeadT); const late = cost({ amount: 9999 });
-    return ok(before.every((n) => n > 0) && bled === 1 && now.join() === '0,0,0' && !late && run.health >= 1 && run.phase !== 'dead' && run.bossWon && !run.bleeds.length, { before, bled, now, late, health: run.health, phase: run.phase, won: run.bossWon, bleeds: run.bleeds.length });
+    return ok(before.every((n) => n > 0) && bled === 1 && now.join() === '0,0,0,0' && !late && run.health >= 1 && run.phase !== 'dead' && run.bossWon && !run.bleeds.length, { before, bled, now, late, health: run.health, phase: run.phase, won: run.bossWon, bleeds: run.bleeds.length });
   },
 });

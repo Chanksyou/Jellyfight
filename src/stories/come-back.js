@@ -683,7 +683,7 @@ for (const [act, name] of [[1, 'menu/a-beaten-boss-stays-beaten'], [2, 'act2/a-b
     const xp = run.purse - purse, gift = run.ui.open && run.offerLog.at(-1)[0] === 'legendary', cards = dealt(run);
     // closed on the Legendary pick: the same three
     back(); turn();
-    const sameGift = run.offerLog.at(-1)[0] === 'legendary' && dealt(run) === cards && run.purse - purse === xp;
+    const sameGift = run.offerLog.at(-1)[0] === 'legendary' && dealt(run) === cards && run.purse - purse === xp && run.offerLog.filter((o) => o[0] === 'legendary').length === 1;
     const owned = () => [...run.owned].length + run.evolved.length, had = owned();
     take(); turn();
     const upgrade = run.offerLog.at(-1)[0] === 'upgrade', three = dealt(run);
@@ -696,24 +696,32 @@ for (const [act, name] of [[1, 'menu/a-beaten-boss-stays-beaten'], [2, 'act2/a-b
     const next = keptRun()?.act === act + 1 && !k.carry.mid && k.carry.upgrades.length === 1 && k.carry.score === run.score() && owned() === had + 1;
     // the tab reloaded on that screen: the screen again, nothing to pick
     const tab = act === 1 || (() => { run.ui.close(); reloadRun(run); turn(); return /complete/i.test(modal()?.innerText || '') && run.upgrades.length === 1 && keptRun().act === act + 1; })();
+    // its button, once the run has gone on in another tab: on with that one, not back to the start of the act
+    const on = act === 1 || (() => { const went = []; stub(nav, 'reload', () => went.push(carried()?.level)); keepRun(act + 1, { ...keptRun().carry, level: 44 }); modal().querySelector('.jf-panel button.go, .btns button').click(); return went.join() === '44' && keptRun().carry.level === 44; })();
     const paidOnce = JSON.parse(localStorage.getItem(PEARLS_KEY)).pearls - pearls <= 1 && run.challenges.bosses.filter((b) => b === act).length === 1;   // (1: the 12 bugs)
-    return ok(won && xp >= 30 && gift && sameGift && upgrade && sameUpgrade && done && next && tab && paidOnce, { at, won, xp, gift, cards, sameGift, upgrade, three, sameUpgrade, done, next, tab, paidOnce, pearls: localStorage.getItem(PEARLS_KEY), kept: k?.act });
+    return ok(won && xp >= 30 && gift && sameGift && upgrade && sameUpgrade && done && next && tab && on && paidOnce, { at, won, xp, gift, cards, sameGift, upgrade, three, sameUpgrade, done, next, tab, on, paidOnce, pearls: localStorage.getItem(PEARLS_KEY), kept: k?.act });
   }),
 });
 
 act4('the-win-counts-as-the-encore-starts-to-fall', {
-  about: 'The Encore\'s fall takes seconds, and the run is won before it: a page closed during it has the Boss beaten and the Achievements that opened, once, and no kept run to fight it again.',
+  about: 'The Encore\'s fall takes seconds, and the run is won before it: a page closed during it has the Boss beaten, the Achievements that opened, the win, its Pearls and your best score, and no kept run to fight it again. The end screen adds none of it twice.',
   setup() {},
   play() {
-    const B = encoreFight({ beat: 10 }), { run } = G(), settled = spy(run, 'settleWin');
-    return withEmpty([SAVE_KEY], () => {
+    const B = encoreFight({ beat: 10 }), { run } = G(), settled = spy(run, 'settleWin'), bests = [], back = asPlayer(true);
+    stub(run, 'board', { ...fakeBoard([]), keepBest: (e) => { const best = e.score > Math.max(0, ...bests); bests.push(e.score); return best; } });
+    try { return withEmpty([SAVE_KEY, FEATS_KEY, PEARLS_KEY], () => {
+      const feat = () => { const f = JSON.parse(localStorage.getItem(FEATS_KEY) || '{}'); return [f.runs || 0, f.wins || 0].join(); };
       keepRun(4, run.carryOver());
       B.damage(B.hp + 1); step(3);
       const falling = !!B.falling && !B.dead, now = { won: run.bossWon, settled: settled.length, kept: !!keptRun(), counted: run.challenges.bosses.filter((b) => b === 4).length };
-      run.keepProgress(); const still = !keptRun(), pearls = run.purse, time = run.bossTime;
-      step(60 * 8, () => run.bossDeadT);
-      return ok(falling && now.won && now.settled === 1 && !now.kept && now.counted === 1 && still && run.bossDeadT && settled.length === 1 && run.purse === pearls && run.bossTime === time, { falling, now, still, dead: run.bossDeadT, settled: settled.length, pearls: [pearls, run.purse], time: [time, run.bossTime] });
-    });
+      const banked = feat(), best = bests.slice(), pearls = run.pearls, time = run.bossTime;
+      run.flushFeats(); run.keepProgress(); const still = !keptRun();   // (the page going)
+      step(60 * 8, () => run.bossDeadT); const dead = run.bossDeadT, same = run.bossTime === time;
+      run.phase = 'won'; run.endRun('Run complete', '', 'Again', { parts: true });
+      const end = { feats: feat(), pearls: run.pearls, best: /new best/i.test(modal().innerText), top: Math.max(...bests) }; run.ui.close();
+      return ok(falling && now.won && now.settled === 1 && !now.kept && now.counted === 1 && still && dead && same && banked === '1,1' && best.length === 1 && best[0] > 0 && pearls > 0 && end.feats === '1,1' && end.pearls === pearls && end.best && end.top === best[0],
+        { falling, now, still, dead, same, banked, best, pearls, end });
+    }); } finally { back(); }
   },
 });
 

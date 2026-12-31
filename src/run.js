@@ -6,7 +6,7 @@ import { addForceField, showForceField } from './forcefield.js';
 import { actCleared, startingJelly, jellyStats, jellyAttack, typeLock, typeShown, nearestLock, openTypes, seenJellies, markSeen, saveJelly, TYPE_PICK } from './jelly-types.js';
 import { BASE_STATS, isFocus, focused, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, DISPLAY_STATS, CHEST_WEIGHTS, RARITY } from './stats.js';
 import { inPoly } from './hud.js';
-import { APARTMENT, STAGES, WORLDS, clockText, forgetRun, forgetWild, goToAct, goToWorld, keepAct, keepRun, keepWild, pageWorld, wildAct } from './stages.js';
+import { APARTMENT, STAGES, WORLDS, clockText, forgetRun, forgetWild, goOn, goToAct, goToWorld, keepAct, keepRun, keepWild, keptRun, keptWild, pageWorld, wildAct } from './stages.js';
 import { STAGE1 } from './stage1.js';
 import { fitMark } from './floor-marks.js';
 import { Vacuum } from './vacuum.js';
@@ -498,6 +498,7 @@ export class Run {
     this.bossXpLeft = 0;              // the Boss's XP not dropped yet (bossFell, bossXp)
     this.movedOn = false;             // the next act is the one kept (actComplete): nothing of this one is any more
     this.winPick = null;              // the Boss is beaten, and this is on screen (keepProgress): { step: 'gift' | 'upgrade' | 'done', ids }
+    this.banked = null;               // the run is over and what it leaves is kept (bankRun): { best }
     this.owedWin = null;              // a reload after the Boss fell: the win as it was kept, gone on with once in play (backToWin)
     this.collectAll = false;
     this.runId = (this.runId || 0) + 1;    // delayed steps (later()) belong to this run only
@@ -1547,7 +1548,7 @@ export class Run {
   drain(dt) {
     const D = this.mods.drain;
     this.draining = false;
-    if (!(D?.dps > 0) || this.polypT > 0) return;
+    if (!(D?.dps > 0) || this.polypT > 0 || this.bossFallen) return;
     const take = Math.min(D.dps * dt, this.health - Math.max(D.least, D.share * this.S.health));
     if (take <= 0) return;
     this.health -= take;
@@ -2468,6 +2469,8 @@ export class Run {
   // spin: the reward spin's { kind, rollOne, odds, luck } (ui.choose), or none
   // Balance facts: what a pick showed and what was taken (the entry's last item is filled in by the pick; a Skip leaves it empty)
   logOffer(kind, choices) {
+    const ids = (list) => list.slice().sort().join(), last = this.offerLog.at(-1);
+    if (this.resumed && last && last[0] === kind && !last[3] && ids(last[2]) === ids(choices.map((c) => c.id))) return;   // (a reload's owed pick, again: one offer)
     if (this.offerLog.length < 48) this.offerLog.push([kind, Math.round(this.t * 10) / 10, choices.map((c) => c.id), '']);
   }
   pickedOffer(id) { const o = this.offerLog.findLast((e) => !e[3]); if (o) o[3] = id; }
@@ -2952,7 +2955,7 @@ export class Run {
     if (!this.dev) this.boss.remember?.(this.bossTime, this.depth, this.easy);   // (the Encore remembers its wins and their Ticket stubs: encore-memory.js)
     this.fed = this.feedTreasures(this.mods.bossLevels);
     this.bossXpLeft = 30;
-    if (this.nextAct) this.keepProgress(); else { this.forget(); this.settleWin(); }   // (the last act: the run is over, and what it opened is yours before the ending)
+    if (this.nextAct) this.keepProgress(); else { this.forget(); this.settleWin(); this.bankRun(true); }   // (the last act: the run is over, and what it opened is yours before the ending)
   }
 
   onBossDead({ impact = true, announced = false } = {}) {
@@ -3129,20 +3132,32 @@ export class Run {
   // The end of a run: the summary with the score, posted to the leaderboard (board: the
   // Leaderboard, given by main.js), and a button to see the board
   // (parts: also list what the score is made of, as the winning end does)
+  achievementRow() { return [`${icon('medal')} Achievements earned`, `<span class="jf-wrap">${this.newAchievements.map((a) => esc(a.name)).join(', ')}</span>`]; }
+  // the run as the boards keep it
+  runEntry() { return { score: this.score(), season: SEASON, run: this.logId, jelly: this.jelly, upgrades: [...this.upgrades], body: this.playerBody?.() || 'nettle', look: this.playerLook?.() || null, level: this.level, kills: this.kills, time: Math.round(this.t), won: this.bossWon, ...(this.wild ? { world: 'light' } : {}), build: (typeof window !== 'undefined' && window.JF_BUILD) || '' }; }
+
+  // What a run that is over leaves for good: your best in this browser, posted or not (a Deep run's before its bonus; never a dev run's), its place in
+  // the lifetime totals, its Pearls and the look you wore. As the last act's Boss falls (bossFell), then from the end screen, which adds only what came
+  // since. Returns whether it is your best
+  bankRun(won) {
+    const entry = this.runEntry(), first = !this.banked, best = !!this.board && !this.dev && !this.easy && this.board.keepBest(entry);
+    this.flushFeats(first ? { runs: 1, wins: won ? 1 : 0, ...(won ? { [`won_${entry.body}`]: 1 } : {}) } : {});
+    if (first && !this.dev && entry.look) recordLook(entry.look, entry, won);
+    this.banked = { best: best || !!this.banked?.best };
+    return this.banked.best;
+  }
+
   endRun(title, sub, again, { parts = false } = {}) {
     this.forget();   // a finished run can't be continued (stages.js)
     this.recordRun(this.phase === 'won' ? 'won' : this.phase === 'dead' ? 'died' : 'ended');
     const score = this.score(), deep = this.depth, DW = this.deepWin;
     const shown = deep ? Math.round(score * depthBonus(deep)) : score;   // the Deep End: the whole run's score times its Depth bonus (your best keeps the score before it)
-    const entry = { score, season: SEASON, run: this.logId, jelly: this.jelly, upgrades: [...this.upgrades], body: this.playerBody?.() || 'nettle', look: this.playerLook?.() || null, level: this.level, kills: this.kills, time: Math.round(this.t), won: this.bossWon, ...(this.wild ? { world: 'light' } : {}), build: (typeof window !== 'undefined' && window.JF_BUILD) || '' };
+    const won = this.phase === 'won', entry = this.runEntry();
     const B = this.board;
-    const best = B && !this.dev && !this.easy ? B.keepBest(entry) : false;    // your best in this browser, posted or not (a Deep run's before its bonus); never a dev run's
     const posting = deep ? { ...entry, score: shown, depth: deep } : entry;   // a Deep run posts its score with the bonus, to the Deep End's board
     // the run counts toward earned cosmetics; anything it unlocked is shown here (a boss or an Elite
     // can unlock one mid-run), with the Pearls it earned
-    const had = new Set(this.awardsBefore), won = this.phase === 'won';
-    this.flushFeats({ runs: 1, wins: won ? 1 : 0, ...(won ? { [`won_${entry.body}`]: 1 } : {}) });
-    if (!this.dev && entry.look) recordLook(entry.look, entry, won);
+    const had = new Set(this.awardsBefore), best = this.bankRun(won);
     const earned = unlockedAwards().filter((k) => !had.has(k)).map((k) => { const [key, id] = k.split(':'); return { key, id, name: OPTIONS[key].find(([v]) => v === id)?.[1] || id }; });
     // the new world's looks its deeds put up for sale
     const forSale = opened().filter((k) => !this.openedBefore.includes(k)).map((k) => { const [key, id] = k.split(':'); return OPTIONS[key].find(([v]) => v === id)[1]; });
@@ -3198,7 +3213,7 @@ export class Run {
       if (DW?.tridents.length) rows.unshift([`${tridentRise(DW.tridents)}Trident`, `<b>${DW.tridents.map((k) => TRIDENT_NAMES[k]).join(', ')}</b> <small>· ${jellyName}</small>`]);
       if (DW?.opened) rows.unshift([`<span style="color:var(--ui-mint)">${icon('trident')}</span> The Deep End`, `<b>open for ${jellyName}</b>`]);
       if (earned.length || types.length) rows.unshift([`${icon('star')} Unlocked`, `<b>${[...types, ...earned.map((a) => a.name)].map(esc).join(', ')}</b>`]);
-      if (this.newAchievements.length) rows.unshift([`${icon('medal')} Achievements earned`, this.newAchievements.map(a => esc(a.name)).join(', ')]);
+      if (this.newAchievements.length) rows.unshift(this.achievementRow());
       // only a score that makes the board's top 10 can be entered (leaderboard.js qualifies)
       const high = !B || B.qualifies(shown, entry.jelly), canPost = B && !this.dev && !this.easy && B.status !== 'offline' && high && !result?.posted && !['readonly', 'lower', 'unverified', 'sending'].includes(result?.why);
       if (this.easy) rows.push(['Easy mode', '<small>score not on the leaderboard</small>']);
@@ -3459,12 +3474,14 @@ export class Run {
     this.movedOn = true;
     if (!again) keep();
     const go = () => {
+      const k = again && !this.dev && (next.world ? keptWild() : keptRun());
+      if (k && k.act > this.act && k.carry.logId === this.logId) { goOn(!!next.world); return; }   // (an old tab: this run went on in another)
       keep();
       if (next.world) goToWorld(next.world, { continue: true }, { carry, seed });   // another address
       else goToAct(next.id, carry, { continue: true });
     };
     this.ui.message(`${stamp()} ${this.say.done(this.act, WORLDS[this.wild - 1]?.place)}`, `Next: ${this.wild ? the(next.subtitle) : next.subtitle}${next.clock ? `, ${clockText(next.clock[0])}` : ''}`,
-      [['Score so far', `<span class="jf-score">${counter(score, '', this.carry?.score || 0)}</span>`], ...this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, counter(v, '+')])],
+      [...(this.newAchievements.length ? [this.achievementRow()] : []), ['Score so far', `<span class="jf-score">${counter(score, '', this.carry?.score || 0)}</span>`], ...this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, counter(v, '+')])],
       [{ label: this.say.onward(next), go: true, onClick: go }], 'jf-end', this.scoreHint(this.scoreParts()));   // straight into it, no main menu
     dressEnd(this.ui.modal, this);   // time, Level and bugs; the Treasures taken
     sfx.stamp();
