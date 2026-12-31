@@ -131,6 +131,15 @@ look.css `--jungle-flake`, `--mire-flake` (the pieces),
 The Paleshore has under 3,000 triangles to spare in `shore/a-phone-can-draw-it`.
 Stories `jungle/`, `mire/`, `shore/` and `coast/drifts-and-ledges`
 
+## The scenery's quiet, soft colours behind a fight, in all four lands
+
+`CALM`, `calmOf` and `standsOut` in `src/jungle-shader.js`: every scenery shader leans to its land's one tone and draws its lights and darks together, as the last step before three's tone mapping.
+look.css `--<land>-calm` (how far to the tone), `--<land>-tone`, `--<land>-soft` (how far lights and darks draw together), with `<land>` one of `jungle`, `mire`, `shore`, `coast`; 0 is as painted.
+A new shader for scenery has `SHARED` or `CALM` in its fragment and the land's uniforms.
+Anything that fights, warns, hurts or is to be picked up spreads `...standsOut()` over those uniforms, and keeps its full colour.
+A ground with a danger in it (sour water, corruption, sinking sand) raises `keeps` there.
+Stories `jungle/`, `mire/`, `shore/` and `coast/its-colours-sit-back-from-a-fight` (`calmScenery` in `src/stories/kit.js`)
+
 ## How plants part along the jelly's path, spring back, and bow to a gust, in all four lands
 
 `src/jungle-shader.js` (`LIVING_VERTEX`: `brushed` is the path from `uWake` to `uJ`, `bow` the lean and the tips' swing);

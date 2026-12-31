@@ -105,21 +105,25 @@ function skinPicture() {
   return t;
 }
 
-// How quiet the scenery's colours are, so that what fights stands out (look.css --<land>-calm, --<land>-tone): every pixel of it leans to one tone, as bright as it was but
+// How quiet the scenery's colours are, so that what fights stands out (look.css --<land>-calm, --<land>-tone, --<land>-soft): every pixel of it leans to one tone, as bright as it was but
 // for its lights, which are held down. Written into three's own last step, so it holds for each scenery shader with CALM (SHARED has it) that is given the land's uCalm; what fights,
 // warns or is to be picked up takes standsOut() instead, and a shader keeps a part of its own (sour water, the ground a bug sickens) by raising `keeps`
 export const CALM = /* glsl */`
 #define SCENERY
 uniform vec4 uCalm;      // the tone, and how far to it
+uniform float uGentle;     // how far its lights and darks draw together (0 as painted, 1 all as bright)
 float keeps = 0.0;
 `;
 THREE.ShaderChunk.tonemapping_fragment = /* glsl */`#ifdef SCENERY
-  { float bright = max(0.0, dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))); gl_FragColor.rgb = mix(gl_FragColor.rgb, uCalm.rgb * bright / (1.0 + 1.2 * bright), uCalm.a * (1.0 - min(1.0, keeps))); }
+  if (uCalm.a > 0.0) {
+    float bright = max(1e-4, dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), own = 1.0 - min(1.0, keeps), even = mix(1.0, min(4.0, pow(bright / 0.05, -uGentle)), own);   // (0.05: a middling dark ground, left as bright as it is)
+    gl_FragColor.rgb *= even; bright *= even; gl_FragColor.rgb = mix(gl_FragColor.rgb, uCalm.rgb * bright / (1.0 + 1.2 * bright), uCalm.a * own);
+  }
 #endif
 ${THREE.ShaderChunk.tonemapping_fragment}`;
 export function calmOf(place) {
   const c = lit(`${place}-tone`, '#8090a0'), l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-  return { uCalm: { value: new THREE.Vector4(c.r / l, c.g / l, c.b / l, LOOK.num(`${place}-calm`, 0)) } };
+  return { uCalm: { value: new THREE.Vector4(c.r / l, c.g / l, c.b / l, LOOK.num(`${place}-calm`, 0)) }, uGentle: { value: LOOK.num(`${place}-soft`, 0) } };
 }
 export const standsOut = () => ({ uHush: { value: 0 }, uCalm: { value: new THREE.Vector4(0, 0, 0, 0) } });
 
