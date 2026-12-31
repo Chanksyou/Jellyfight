@@ -175,12 +175,12 @@ story('coast/act-4s-bugs-cope-with-the-ground', {
 });
 
 story('coast/its-corruption-is-pearl', {
-  about: "On the coast the corruption is mother-of-pearl, a pale ivory: on the bugs, their shadows and their halo. It has too little colour to be taken for one of this act's yellow, amber or green Warnings.",
+  about: "On the coast the corruption is mother-of-pearl, a pale ivory: on the bugs, the ground round them and their halo. It has too little colour to be taken for one of this act's yellow, amber or green Warnings.",
   coast: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false }); },
   play() {
     const M = coast(), U = M.uniforms, of = (name) => U.uCorrupt.value.clone().set(LOOK.color(name, '#000000'));
-    const is = { ground: U.uCorrupt.value.clone().convertLinearToSRGB(), halo: M.corrupt, shadow: G().shadows.u.bugTint.value, bug: of('jungle-corrupt'), rim: of('jungle-corrupt-edge') };
+    const is = { ground: U.uCorrupt.value.clone().convertLinearToSRGB(), halo: M.corrupt, bug: of('jungle-corrupt'), rim: of('jungle-corrupt-edge') };
     for (const k in is) { const c = is[k].clone(), top = Math.max(c.r, c.g, c.b); is[k] = [+top.toFixed(2), +((top - Math.min(c.r, c.g, c.b)) / top).toFixed(2)]; }
     return ok(Object.values(is).every(([, s]) => s < 0.4), is);   // (saturation: a Warning's is over 0.9)
   },

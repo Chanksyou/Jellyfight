@@ -28,6 +28,7 @@ const EDGE = 1;                           // squares: a spawn spot this close to
 const PROBE = 0.004;                      // the small ball that finds the floor and what is over it
 const FLOOD_EVERY = 0.2;                  // seconds: at most 5 floods a second
 const FLOOD_WORK = 1200;                  // squares a flood settles in one frame (a room's floor is about 8,000)
+const MARK_WORK = 60;                     // squares marked again in one frame round a piece that moved (each is a few sweeps)
 const NONE = 0xffff;
 const STRAIGHT = 5, DIAGONAL = 7;         // a step's cost (5:7 is close to 1:√2, and whole numbers keep the queue a ring)
 const DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1];
@@ -76,7 +77,8 @@ export class BugNav {
     this.blen = new Int32Array(8);
     this.jl = -1; this.jk = -1; this.since = Infinity; this.dirty = true; this.frame = 0; this.born = 0;
     this.job = { L: null, s: 0, cur: 0, left: 0, x: 0, z: 0, up: false };   // the flood under way (floodOn)
-    this.moves = moves; this.seen = 0; this.boxes = new Float64Array(0);
+    this.moves = this.lastMoves = moves; this.seen = 0; this.boxes = new Float64Array(0);
+    this.marking = null;        // the squares round what moved, being marked again (remark)
     this.made = null;           // (measuring) how the map came to be, 'stored' or 'marked', and the ms it took, waits for the page included
     this.store = null;          // main.js: where the finished map is kept between visits (nav-store.js)
     this.climb = new Climb(this);   // the tops of furniture and the climb links (bug-climb.js)
@@ -372,7 +374,10 @@ export class BugNav {
   update(dt, P) {
     if (!this.ready) return;
     this.P = P; this.frame++;
-    if (this.moves !== moves || this.seen !== this.world.colliders.length) this.remark();
+    // a piece that moved is marked round once it stands still (one growing back moves every frame), a few squares a frame
+    if (!this.marking && moves === this.lastMoves && (this.moves !== moves || this.seen !== this.world.colliders.length)) this.marking = this.remark();
+    this.lastMoves = moves;
+    for (let i = 0; this.marking && i < MARK_WORK; i++) if (this.marking.next().done) this.marking = null;
     this.climb.update(dt, P);
     this.since += dt;
     const J = this.job;
@@ -481,32 +486,43 @@ export class BugNav {
   }
 
   // What moved since the last look (markMoved, or a piece added to the world): mark the squares
-  // round where it was and where it is now again, and flood again
-  remark() {
+  // round where it was and where it is now again, and flood again. It yields after each square
+  *remark() {
     this.moves = moves;
-    const W = this.world, C = W.colliders, old = this.boxes;
+    const W = this.world, C = W.colliders, old = this.boxes, areas = [];
+    // areas that overlap (a piece's own meshes, where it was and is) are marked once, as one
+    const add = (x0, z0, x1, z1) => {
+      for (let i = areas.length; i--;) {
+        const A = areas[i];
+        if (x0 > A[2] || x1 < A[0] || z0 > A[3] || z1 < A[1]) continue;
+        areas.splice(i, 1);
+        return add(Math.min(x0, A[0]), Math.min(z0, A[1]), Math.max(x1, A[2]), Math.max(z1, A[3]));
+      }
+      areas.push([x0, z0, x1, z1]);
+    };
     for (let i = 0; i < C.length; i++) {
       W.refreshCollider(i);
       const b = W.sweepBounds[i].box, o = i * 6;
       if (i < this.seen && old[o] === b.min.x && old[o + 1] === b.min.z && old[o + 2] === b.max.x && old[o + 3] === b.max.z && old[o + 4] === b.min.y && old[o + 5] === b.max.y) continue;
-      if (i < this.seen) this.markBox(old[o], old[o + 1], old[o + 2], old[o + 3]);
-      this.markBox(b.min.x, b.min.z, b.max.x, b.max.z);
+      if (i < this.seen) add(old[o], old[o + 1], old[o + 2], old[o + 3]);
+      add(b.min.x, b.min.z, b.max.x, b.max.z);
     }
     this.snapshot();
+    for (const A of areas) yield* this.markBox(...A);
     this.dirty = true;
     for (const L of this.levels) L.compNow = false;
   }
 
-  markBox(x0, z0, x1, z1) {
+  *markBox(x0, z0, x1, z1) {
     const pad = SIZES[SIZES.length - 1] + CELL;
     for (const L of this.levels) {
       const i0 = Math.max(0, Math.floor((x0 - pad - L.x0) / CELL)), i1 = Math.min(L.nx - 1, Math.floor((x1 + pad - L.x0) / CELL));
       const j0 = Math.max(0, Math.floor((z0 - pad - L.z0) / CELL)), j1 = Math.min(L.nz - 1, Math.floor((z1 + pad - L.z0) / CELL));
       if (i0 > i1 || j0 > j1) continue;
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.markFloor(L, j * L.nx + i);
-      for (let j = Math.max(0, j0 - 1); j <= j1; j++) for (let i = Math.max(0, i0 - 1); i <= i1; i++) this.markEdges(L, i, j);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { this.markFloor(L, j * L.nx + i); yield; }
+      for (let j = Math.max(0, j0 - 1); j <= j1; j++) for (let i = Math.max(0, i0 - 1); i <= i1; i++) { this.markEdges(L, i, j); yield; }
       this.markSteps(L, i0 - 2, j0 - 2, i1 + 1, j1 + 1);
-      for (const T of this.climb.tops) if (T.base === L) this.climb.markBox(T, i0, j0, i1, j1);
+      for (const T of this.climb.tops) if (T.base === L) yield* this.climb.markBox(T, i0, j0, i1, j1);
     }
   }
 

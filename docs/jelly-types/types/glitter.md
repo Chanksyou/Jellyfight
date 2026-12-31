@@ -35,13 +35,13 @@ Verdict: **E** = existing words say it. **P** = one new prop on an existing word
 | Prism | Each splash fires 3 small rainbow shots at the nearest bugs | P | `echo-bubble`-style `from="splash" count=3` |
 | Rainbow | Each bomb rolls a colour: red Burns, blue Chills, yellow Stuns, briefly | N | `random-status statuses time` |
 | Lucky Sparkle | 15% chance a splash Crits for 2x | P | `crit by="splash"` (new scope) |
-| Confetti Pop | Bugs killed by a splash pop into confetti that splashes again at half damage | N | `on-kill-of` *shared* `by="splash"` + splash |
+| Confetti Pop | Bugs killed by a splash pop into confetti that splashes again for the whole hit | N | `on-kill-of` *shared* `by="splash"` + splash |
 | Midas Touch | 1 in 20 splashed bugs turns to gold: frozen stiff and shining for 3 s, then it bursts into a shower of 5 small glitter bombs | N | `gild chance time bombs` |
 | Disco Bomb | Every 8 s, the next bomb splashes 3x as wide | P | `every 8 { next-attack width=3 }` (shares next-shot word) |
 | Mirror Glitter | Splash reflects off walls once | N | `splash-reflect` |
-| Wish | Once per act, a splash that kills 10 bugs gives a free level-up card | N | `wish kills` (once per act, free level-up card) |
+| Wish | Once per act, a splash that kills 3 bugs gives a free level-up card | N | `wish kills` (once per act, free level-up card) |
 | Jackpot | 1 in 100 kills drops a big XP gem worth a whole level | P | `crumb-on-kill` + `xp` drop kind |
-| Hot Streak | A splash that kills 3 or more bugs makes the next bomb 50% bigger, stacking until a splash kills fewer | N | `stack-buff` *shared* (event big-splash) |
+| Hot Streak | A kill by a splash gives +40% Attack size for 8 s, up to 3 | N | `stack-buff` *shared* (event splash-kill) |
 | Party Popper | A random bomb in 10 is giant, splashing for 3x damage | N | `nth-attack` *shared* `random=#true` |
 | Star Burst | A splash that hits 5 or more bugs fires a star shot at each | N | `splash-shots min` |
 

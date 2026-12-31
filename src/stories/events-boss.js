@@ -9,7 +9,7 @@ import { juice } from '../juice.js';
 import { CONFIG } from '../config.js';
 import { LOOK } from '../look.js';
 import { sfx, unlock as unlockAudio } from '../sfx.js';
-import { G, JUMP_FEET, V, againVacuum, bossHits, feelVoices, fresh, holdJelly, ok, r3, record, restore, shownWarnings, sim, spawn, startVacuum, step, story, stub, tp } from './kit.js';
+import { EVERY_ATTACK, G, JUMP_FEET, V, againVacuum, bossHits, feelVoices, fresh, holdJelly, ok, r3, record, restore, shownWarnings, sim, spawn, startVacuum, step, story, stub, tp } from './kit.js';
 
 // --- the event bus: what hits, kills, freezes and rewards do
 story('events/player-hit-feedback', {
@@ -1176,5 +1176,20 @@ for (const at of ['jungle', 'mire', 'shore', 'coast']) {
       fine &&= !r.lost && r.held > 60;
     }
     return ok(fine && Object.keys(out).length === 3, { out });
+  } });
+}
+// and two of its Bosses: a Stun on the very frame an attack begins is six frames 0 s long, and each must not lay its Warnings again (the Farbell's own: farbell.js; the Tanglecrown's: tanglecrown.js)
+for (const [at, kind, names] of [['mire', 'underbell', ['toll', 'spokes', 'drop', 'pulse']], ['shore', 'stillclaw', ['growl', 'gate', 'over', 'offer']]]) {
+  story(`${at}/${kind}-stunned-as-it-begins-warns-once`, { about: 'A mini-stun on the very frame an attack begins holds it, and no more: it shows as many Warnings as it does without the Stun, not a set for every frame of it.', [at]: true, setup() {}, play() {
+    const out = {}, bad = [];
+    for (const name of names) {
+      const most = out[name] = [false, true].map((stun) => {
+        EVERY_ATTACK[at][kind][name].start(); const { run, enemies } = G(); let k = 0;
+        if (stun) bus.emit('status_applied', { targetId: run.boss.entry.id, status: 'stun', duration: 1 });
+        const held = enemies.timeScale(run.boss) === 0; step(60, () => { k = Math.max(k, shownWarnings().floor.length); }); return held === stun ? k : -1;
+      });
+      if (!(most[0] > 0) || most[1] !== most[0]) bad.push(name);
+    }
+    return ok(!bad.length, { bad, ...out });
   } });
 }

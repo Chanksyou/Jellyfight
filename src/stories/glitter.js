@@ -199,11 +199,11 @@ story('treasures/wish', {
     withWords('wish 10');
     const lv = () => run.level + 0;
     const l0 = lv();
-    bus.emit('big_splash', { pos: near(0, 0), kills: 9 });
+    bus.emit('splash_kill', { pos: near(0, 0), kills: 9 });
     const l9 = lv();
-    bus.emit('big_splash', { pos: near(0, 0), kills: 10 });
+    bus.emit('splash_kill', { pos: near(0, 0), kills: 10 });
     const l10 = lv();
-    bus.emit('big_splash', { pos: near(0, 0), kills: 12 });
+    bus.emit('splash_kill', { pos: near(0, 0), kills: 12 });
     return ok(l9 === l0 && l10 === l0 + 1 && lv() === l10 && !!mistake('wish 2'), { l0, l9, l10, again: lv() });
   },
 });
@@ -277,18 +277,18 @@ const SAYS = {
   prism: (m) => m.splashShots.some((S) => S.min === 0 && S.count === 3 && S.dmg === 0.3),
   rainbow: (m) => m.randomStatus?.statuses.join(' ') === 'burning chilled stunned' && m.randomStatus.time === 1.5,
   luckySparkle: (m) => m.hits.splash.crit?.chance === 0.15 && m.hits.splash.crit.mult === 2,
-  confettiPop: (m) => m.killsOf.some((K) => K.by === 'splash' && K.effects[0].kind === 'splash' && K.effects[0].dmg === 0.5),
+  confettiPop: (m) => m.killsOf.some((K) => K.by === 'splash' && K.effects[0].kind === 'splash' && K.effects[0].dmg === 1),
   midasTouch: (m) => m.gild?.chance === 0.05 && m.gild.time === 3 && m.gild.bombs === 5,
   discoBomb: (m) => m.timed.some((T) => T.every === 4 && T.effects[0].kind === 'next-attack' && T.effects[0].width === 3),
   mirrorGlitter: (m) => m.splashReflect === true,
-  wish: (m) => m.wish?.kills === 10,
+  wish: (m) => m.wish?.kills === 3,
   jackpot: (m) => m.jackpot?.chance === 0.02,
-  hotStreak: (m) => m.buffs.some((b) => b.event === 'big-splash' && b.stat === 'bubbleSize' && b.amount === 75 && b.percent && b.stacks === 3),
+  hotStreak: (m) => m.buffs.some((b) => b.event === 'splash-kill' && b.stat === 'bubbleSize' && b.amount === 40 && b.time === 8 && b.percent && b.stacks === 3),
   partyPopper: (m) => m.nth.some((N) => N.every === 8 && N.random && N.effects[0].kind === 'big' && N.effects[0].dmg === 3),
   starBurst: (m) => m.splashShots.some((S) => S.min === 5 && S.dmg === 0.5),
 };
 story('upgrades/glitter-pool', {
-  about: 'Glitter has exactly 12 Attack upgrades, each setting what its text says (Prism\'s 3 shots, Midas Touch\'s gold, Wish\'s 10 kills, …) and nothing before it is taken; a Glitter run is offered only those, a Fire run none of them.',
+  about: 'Glitter has exactly 12 Attack upgrades, each setting what its text says (Prism\'s 3 shots, Midas Touch\'s gold, Wish\'s 3 kills, …) and nothing before it is taken; a Glitter run is offered only those, a Fire run none of them.',
   setup() { fresh({ types: 'glitter' }); },
   play() {
     const { run } = G(), wrong = [], pool = CONTENT.upgrades.filter((u) => u.jelly === 'glitter').map((u) => u.id);
@@ -310,6 +310,19 @@ story('upgrades/glitter-pool', {
     const clean = [...fireOffered].every((id) => !GLITTER_POOL.includes(id));
     fresh();
     return ok(!wrong.length && pool.length === 12 && pool.every((id) => GLITTER_POOL.includes(id)) && own && clean, { wrong, pool: pool.length, own, offered: offered.size, clean });
+  },
+});
+
+story('upgrades/glitter-hot-streak', {
+  about: 'Hot Streak: one bug killed by a splash is enough for +40% Attack size; a splash that kills nothing gives none; three such kills give +120% and a fourth no more; it is gone 8 s after the last.',
+  setup() { quiet(); G().run.upgrades.push('hotStreak'); },
+  play() {
+    const { run } = G(), base = run.S.bubbleSize, grown = () => Math.round((run.S.bubbleSize / base - 1) * 1000) / 10;
+    const tough = roachAt(0, -0.25), blast = (weak) => { if (weak) roachAt(0.04, -0.25, { still: true, hp: 0.1 }); run.bubbles.splash(bomb(tough)); return grown(); };
+    const none = blast(false), kills = [1, 2, 3, 4].map(() => blast(true));
+    step(60 * 7.8); const held = grown();
+    step(60 * 0.4); const gone = grown();
+    return ok(none === 0 && kills.join() === '40,80,120,120' && held === 120 && gone === 0, { none, kills, held, gone });
   },
 });
 

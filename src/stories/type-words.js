@@ -116,11 +116,11 @@ story('treasures/nth-attack', {
 });
 
 story('treasures/stack-buff', {
-  about: 'stack-buff: each kill adds +10% Fire rate for 3 s, at most 2 stacks, and they all run out together 3 s after the last; a hit by an attack, a lightning arc and a splash that kills 3 or more bugs each add their own buff.',
+  about: 'stack-buff: each kill adds +10% Fire rate for 3 s, at most 2 stacks, and they all run out together 3 s after the last; a hit by an attack, a lightning arc and a splash that kills each add their own buff.',
   setup() { setupFight({ lash: false }); stub(G().run.bubbles, 'volley', () => false); },
   play() {
     const { run, enemies } = G(), S = () => run.S;
-    withWords('stack-buff "kill" "fire-rate" 10 percent=#true time=3 stacks=2\nstack-buff "hit" "move-speed" 0.1 time=1\nstack-buff "arc" "luck" 5\nstack-buff "big-splash" "dodge" 4');
+    withWords('stack-buff "kill" "fire-rate" 10 percent=#true time=3 stacks=2\nstack-buff "hit" "move-speed" 0.1 time=1\nstack-buff "arc" "luck" 5\nstack-buff "splash-kill" "dodge" 4');
     const fr0 = S().fireRate, ms0 = S().moveSpeed, kill = (e) => bus.emit('damage_taken', { targetId: e.id, amount: 1e6, source: 'zap' });
     kill(roachAt(0.3, 0.3)); const one = S().fireRate - fr0;
     kill(roachAt(0.3, 0.35)); kill(roachAt(0.35, 0.3)); const capped = S().fireRate - fr0;
@@ -131,7 +131,7 @@ story('treasures/stack-buff', {
     step(Math.round(60 * 2)); const fadedTogether = Math.abs(S().fireRate - fr0) < 1e-9;
     // a real splash: one huge bubble into a clump of four weak roaches (they nudge apart a few cm)
     const clump = [[0, -0.2], [0.012, -0.2], [-0.012, -0.2], [0, -0.212]].map(([x, z]) => roachAt(x, z, { still: true, hp: 1 }));
-    const big = record('big_splash'), d0 = S().dodge;
+    const big = record('splash_kill'), d0 = S().dodge;
     run.bubbles.blow(run.player.position.clone().setY(run.player.position.y + 0.03), clump[0], { size: 10, dmg: 50, pierce: 1 });
     step(120, () => big.length > 0);
     const splash = big.length === 1 && Math.abs(S().dodge - d0 - 4) < 1e-9;

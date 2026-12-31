@@ -134,7 +134,7 @@ export class Underbell {
     const W = this.want, out = max(0, this.flow), in_ = max(0, -this.flow), one = this.part === 1; W.y = this.rest.y + (one ? 0 : 0.035 * out - 0.03 * in_); W.curl = one ? 0.22 - 0.12 * out + 0.32 * in_ : 0.25; W.shut = 0; W.clench = one ? 0 : 0.55 * out - 0.12 * in_; W.dome = one ? 0 : 1; W.spread = this.part === 3 ? S.settle.spread : 1; W.rate = 3; W.arms = null; W.lamps = 0.7; W.drop = false; W.level = false; W.twist = 0; this.air = 0; this.gust = 1; this.swell = null;
     if (one && !this.off && !this.dead) { const y = this.floorAt(P.x, P.z); if (P.y < y - 0.03) { P.y = y + 0.003; player.velocity.y = max(0, player.velocity.y); } }   // (never under what it stands on)
     this.kept.remember(dt, P, player.facing);
-    this[this.state](dt, P);
+    if (dt || this.st) this[this.state](dt, P);      // (Stunned just as an attack begins, she begins it once)
     // she can be heard to breathe (what empties her or fills her at a stroke says so itself)
     const way = this.air > 0.25 ? 1 : this.air < -0.25 ? -1 : 0; if (way && way !== this.heard && !this.dead) { this.heard = way; if (!LOUD.has(this.state)) way > 0 ? sfx.underOut(this.breath * 0.42) : sfx.underIn(this.breath * 0.42); }
     this.tick(dt, P); this.sleepers(dt, P);
