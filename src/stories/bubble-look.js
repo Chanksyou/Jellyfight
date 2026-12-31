@@ -92,11 +92,11 @@ for (const [land, spots] of Object.entries({ jungle: [[0, -1.1, 0.4], [2.15, 1.4
       const up = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 1), side = V(0, 0, 0).setFromMatrixColumn(cam.matrixWorld, 0), at = player.position.clone().addScaledVector(up, 0.09).addScaledVector(side, 0.12);
       const b = B.blow(at, null, { size: run.S.bubbleSize, dmg: 1, pierce: 1, dir: up, speed: 1e-4 }); step(40);
       const c = b.m.position.clone().project(cam), X = (c.x + 1) / 2 * w, Y = (c.y + 1) / 2 * h, R = h * 0.05, on = shot(b, true), off = shot(b, false);
-      let sum = 0;      // the light it adds, as so many thousandths of a jelly's height squared of pure white (the clear film: 16 to 27)
+      let sum = 0;      // the light it adds, as so many thousandths of a jelly's height squared of pure white (the clear film: 4 to 14; this one: 34 to 77, least where pale mist lies behind it)
       for (let j = Math.floor(Y - R); j <= Y + R; j++) for (let i = Math.floor(X - R); i <= X + R; i++) { const k = (j * w + i) * 4; sum += (on[k] + on[k + 1] + on[k + 2] - off[k] - off[k + 1] - off[k + 2]) / 765; }
       seen.push(+(sum / (h * 0.14) ** 2 * 1000).toFixed(1));
     }
     tpc.pitch = pitch; B.haloLight = light;
-    return ok(seen.every((s) => s > 45), { seen });
+    return ok(seen.every((s) => s > 24), { seen });
   },
 });
