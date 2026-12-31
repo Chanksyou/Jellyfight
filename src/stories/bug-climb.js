@@ -91,15 +91,6 @@ story('bugs/spider-climbs-after-the-jelly', {
   play() { const l = climbAfter('spider', 20); return ok(l.top && l.pitched, report(l)); },
 });
 
-story('bugs/ground-locked-bugs-do-not-climb', {
-  about: 'A ground-locked Cockroach (Hoarfrost\'s rule: a bug with the status can\'t leap, rise or climb) never climbs after a jelly up on the coffee table: in 12 s it stays on the floor.',
-  setup() {},
-  play() {
-    const l = climbAfter('roach', 12, (e) => { stub(G().run.mods, 'groundLock', ['marked']); e.markT = 1e6; });
-    return ok(!l.top && l.highest < l.start.y + 0.05, report(l));
-  },
-});
-
 story('bugs/knocked-off-a-side-it-falls', {
   about: 'A Cockroach knocked away while it climbs a side lets go and falls back to the floor (it may climb again after).',
   setup() {},

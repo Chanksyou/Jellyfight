@@ -107,6 +107,7 @@ story('attack/ice-shatter-feel', {
   setup() { setupFight({ bubbles: false, lash: false }); withElement('ice'); roachAt(0, -0.18); roachAt(0.2, -0.2); step(2); },
   play() {
     const { run, player, enemies, fx, APT } = G(), B = run.bubbles, [e, other] = enemies.list, P = run.mods.element.ice;
+    G().GAME.compile();   // as at load: what earlier stories left in the scene (a Mantis act 1 never warmed) isn't the ice's
     const programs = APT.renderer.info.programs.length;
     let shatters = 0; const ice = sfx.iceShatter; sfx.iceShatter = function (...a) { shatters++; return ice.apply(this, a); };
     try {

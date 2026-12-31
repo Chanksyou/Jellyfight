@@ -2003,7 +2003,7 @@ export class Run {
     fx.ring(_drop.set(P.x, P.y + 0.004, P.z), F.edge.getHex(), LB.radius, LOOK.num('fire-land-ring-life', 0.28));   // the whole reach, even over nothing (kept in Reduce effects: it is the reach)
     let lit = 0;
     for (const e of this.gadgets.near(P, LB.radius)) {
-      this.bubbles.ignite(e, this.power * 2.5, ep);
+      this.bubbles.ignite(e, this.power * 2.5, ep, 1, 1);
       L.fireLaunch(this.enemies.center(e, _near), e.r * 0.7, blue); lit++;
     }
     if (!fx.low() && !juice.calm) {   // embers off the ring (decoration: not on Low graphics or Reduce effects)
@@ -2415,7 +2415,7 @@ export class Run {
   // next: the act it is for, or null at the start of a run
   // owed: the ids a reload of act 1 owes (keepProgress), offered again as they were
   pickUpgrade(next, then, owed = null) {
-    const pool = CONTENT.upgrades.filter((u) => u.jelly === this.jelly && !this.upgrades.includes(u.id) && (!u.needs || this.upgrades.includes(u.needs)) && this.fitsHealth(u));
+    const pool = CONTENT.upgrades.filter((u) => u.jelly === this.jelly && !this.upgrades.includes(u.id) && (!u.needs || this.upgrades.includes(u.needs)) && (!u.needsTurretElement || this.mods.turretElements.length) && this.fitsHealth(u));
     const left = shuffle(pool).slice(0, 3).map((u) => ({ ...u, tier: UPGRADE_TIER }));
     if (owed) left.splice(0, left.length, ...owed.map((id) => pool.find((u) => u.id === id)).filter(Boolean).map((u) => ({ ...u, tier: UPGRADE_TIER })));
     if (!left.length) { then(); return; }

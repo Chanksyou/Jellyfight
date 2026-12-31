@@ -209,7 +209,7 @@ story('treasures/zap-toughest', {
 });
 
 story('treasures/lightning-arcs', {
-  about: 'element-up "lightning" revisit=1 chain=3 (Conductor): arcs jump back to bugs already hit, 6 jumps in all; stunFirst=1 (Lightning Rod): the arc goes to a Stunned bug before a nearer one; eliteBolt=3 (Grounded): an Elite or the boss takes arcs three times as hard.',
+  about: 'element-up "lightning" revisit=1 chain=3 (Conductor): arcs jump back to bugs already hit, 6 jumps in all; stunFirst=1 (Lightning Rod): the arc goes to a Stunned bug before a nearer one; Grounded: an Elite or the boss takes arcs three times as hard, and the shot itself 1.5 times.',
   setup() { setupFight({ types: 'lightning', bubbles: false, lash: false }); },
   play() {
     const { run, enemies } = G(), B = run.bubbles;
@@ -234,16 +234,17 @@ story('treasures/lightning-arcs', {
     enemies.mods = run.mods;   // (the hits are weighed where they land: this is the Health each lost)
     const harder = Math.abs((hp0[0] - stunned.hp) / (hp0[1] - near.hp) - 1.6) < 1e-9;
     // an Elite (or the boss) among them: Grounded doubles the arcs on it
-    const eliteArc = (ids) => {
-      enemies.clear(); take(...ids);
-      const got = [], t2 = roachAt(0, -0.15);
-      enemies.addProxy({ position: V(t2.pos.x + 0.12, t2.pos.y, t2.pos.z), r: 0.03, damage: (amount) => got.push(amount) });
+    const eliteArc = (ids, alone) => {
+      enemies.clear(); take(...ids); enemies.eliteDamage = run.mods.eliteDamage;   // (as the run's own update does)
+      const got = [], t2 = roachAt(0, -0.15); if (alone) enemies.clear();
+      enemies.addProxy({ position: V(t2.pos.x + (alone ? 0 : 0.12), t2.pos.y, t2.pos.z), r: 0.03, damage: (amount) => got.push(amount) });
       arcsOn();
       return got[0];
     };
     const plainElite = eliteArc([]), grounded = eliteArc(['grounded']);
     const double = plainElite > 0 && Math.abs(grounded / plainElite - 3) < 1e-9;
-    return ok(revisit && plainFirst && rodFirst && harder && double, { baseArcs, backArcs, plainFirst, rodFirst, harder, plainElite, grounded });
+    const lone = eliteArc([], true), loneGrounded = eliteArc(['grounded'], true), shot = lone > 0 && Math.abs(loneGrounded / lone - 1.5) < 1e-9;   // nobody to arc to: the shot itself
+    return ok(revisit && plainFirst && rodFirst && harder && double && shot, { lone, loneGrounded, baseArcs, backArcs, plainFirst, rodFirst, harder, plainElite, grounded });
   },
 });
 
@@ -265,7 +266,7 @@ story('upgrades/lightning-pool', {
       overload: (m) => m.timed.some((T) => T.every === 6 && T.effects[0].kind === 'zap' && T.effects[0].target === 'toughest' && T.effects[0].dmg === 5),
       staticCharge: (m) => m.charged.some((C) => C.when === 'moving' && C.time === 3 && C.chain === 6),
       surge: (m) => m.buffs.some((b) => b.event === 'arc' && b.stat === 'fireRate' && b.amount === 4 && b.stacks === 20),
-      grounded: (m) => m.element.lightning?.eliteBolt === 3,
+      grounded: (m) => m.element.lightning?.eliteBolt === 2 && m.eliteDamage === 1.5,
     };
     const mine = CONTENT.upgrades.filter((u) => u.jelly === 'lightning').map((u) => u.id), wrong = [];
     for (const id of POOL) {
