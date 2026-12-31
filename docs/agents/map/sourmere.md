@@ -92,6 +92,11 @@ its corruption is the bog's own `--mire-corrupt*`);
 sounds `barrow*` in `src/sfx.js` and the pack `elite-barrowback`
 
 `test=#true` keeps it out of the Treasure book until the bog is a real act.
+Behind its snap and each spit goes its whole weight: `shove` skids its hind feet back and throws its front ones forward to catch the shell.
+The swelling its spit comes up as is the pose channel `gob` (0 at its tail, 0.6 under its neck, 1 in its mouth), drawn by `uGob` on the shell and by the neck's width.
+Its fight view is `--barrowback-camera-*` (`-phone` too).
+Between attacks it rocks, weaves its head and rakes the mud (`paw`)
+
 Stories: `src/stories/barrowback.js` (`mire/barrowback-*`)
 
 ## The Gloamwing, the Sourmere's moth

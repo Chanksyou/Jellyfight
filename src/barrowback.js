@@ -26,6 +26,7 @@ import { TeleMaterial, hostile, laneHits, ringHits, blastHits, coneHits } from '
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
+import { IS_TOUCH } from './touch.js';
 import { Life } from './barrowback-life.js';
 import { CLOD, PUFF } from './spray.js';
 import { ground, groundMaterial } from './ground-look.js';
@@ -117,7 +118,9 @@ export class Barrowback {
     this.model = new BarrowbackModel(this.jungle, this.home);
     this.pose = { ...STAND }; this.base = { ...STAND }; this.from = { ...STAND };
     this.feet = this.model.feet.map((f, i) => Object.assign(f, { i, t: 1, long: 1, x0: 0, z0: 0, x1: 0, z1: 0, high: 0, lands: null }));
-    this.shots = []; this.camera = null; this.below = 0.03;                   // (low enough to fight in the player's own view; hit under the front of its shell)
+    const ph = IS_TOUCH ? '-phone' : '', cam = (n, d) => LOOK.num(`barrowback-camera-${n}${ph}`, d);
+    this.camera = { distance: cam('distance', 0.7), pitch: cam('tilt', 0.72), ahead: cam('ahead', 0.2) };   // its fight view (elites.js `view`): flat enough to see its shell rock, and all of it while it spits
+    this.shots = []; this.below = 0.03;                                        // (hit under the front of its shell)
     this.life = new Life(this);
     this.prints = [];
     this.reset();
@@ -126,7 +129,7 @@ export class Barrowback {
   reset() {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0; this.turning = 0;
     this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.hurtAt = -9; this.count = 0; this.force = null; this.due = false; this.vx = this.vz = 0;
-    this.jig = this.jigV = 0; this.owed = this.skip = 0; this.rage = 0; this.moss = 1; this.lastPair = 0;
+    this.jig = this.jigV = 0; this.pawT = 0.2; this.pawed = 0; this.owed = this.skip = 0; this.rage = 0; this.moss = 1; this.lastPair = 0;
     this.lane = this.cone = this.ring = this.aim = null; this.marks = []; this.mote = null;
     this.clearPrints(); this.smoothMud(); this.life.reset(); this.play('alone', ALONE.secs, ALONE.keys); this.t = 1.6;
     for (const f of this.feet) { this.wants(f.i, _a); f.x = _a.x; f.z = _a.z; f.t = f.long = 1; f.up = 0; f.lands = null; }
@@ -190,6 +193,11 @@ export class Barrowback {
         break;
       }
     }
+  }
+  // one front foot reaches out and rakes back through the mud, the other the next time
+  paw() {
+    this.pawT = 0.5; const f = this.feet[this.pawed ^= 1], x = sin(this.yaw), z = cos(this.yaw);
+    this.wants(f.i, _a); this.step(f.i, _a.x + x * 0.045, _a.z + z * 0.045, 0.2, 0.032, () => { this.tread(f); this.wants(f.i, _a); this.step(f.i, _a.x - x * 0.015, _a.z - z * 0.015, 0.24, 0.002); this.dust(f.x, f.z, 4, 0.004, 0.35); });
   }
   tread(f) { sfx.barrowStep(this.healed ? 0.2 : 0.35); const W = this.jungle.weave; W.spot(W.press, this.home.x + f.x, this.home.z + f.z, 0.04, 0.8); }
 
@@ -333,8 +341,10 @@ export class Barrowback {
     this.play('snap', end, { look: [[0, 1], [w * S.lock, 1], [w, 0.3]],
       neck: [[0, 0.4], [w * 0.7, 0.12, 'out'], [w, 0.1], [h, 1, 'out'], [h + 0.12, 0.95], [end, 0.45]], hp: [[0, 0], [w * 0.7, 0.32], [w, 0.34], [h, -0.12, 'in'], [h + 0.15, -0.05], [end, 0]],
       jaw: [[0, 0.1], [w * 0.6, 0.95, 'out'], [h - 0.01, 1], [h + 0.03, 0, 'in'], [h + 0.25, 0], [end, 0.1]], lure: [[0, 0.3], [w * 0.5, 1], [h, 0.6], [h + 0.05, 0]],
-      ahead: [[0, 0], [w * 0.7, -0.018], [w, -0.02], [h, 0.025, 'out'], [h + 0.2, 0.01], [end, 0]], squash: [[0, 0], [w * 0.7, 0.2], [h, -0.2, 'out'], [h + 0.12, 0.15], [h + 0.3, 0]],
-      eye: [[0, 1.1], [w * 0.5, 1.5], [h, 0.6], [h + 0.2, 1.2]], pitch: [[0, 0], [w * 0.7, 0.06], [h, -0.05], [end, 0]], ty: [[w * 0.5, 0], [h, 0.4], [h + 0.3, -0.2], [end, 0]] });
+      // its whole weight goes back on its hind legs, front up; they shove, and the shell rocks forward over its front feet, dips, and settles back
+      ahead: [[0, 0], [w * 0.7, -0.05, 'out'], [w, -0.055], [h, 0.06, 'out'], [h + 0.1, 0.05], [h + 0.27, -0.01], [end, 0]], squash: [[0, 0], [w * 0.7, 0.3], [h, -0.3, 'out'], [h + 0.1, 0.3], [h + 0.24, -0.08], [end, 0]],
+      y: [[0, STANDING], [w * 0.7, STANDING - 0.008], [h, STANDING + 0.014, 'out'], [h + 0.1, STANDING - 0.012], [h + 0.25, STANDING + 0.004], [end, STANDING]], tl: [[0, 0], [w, -0.1], [h, 0.6, 'out'], [h + 0.25, -0.1], [end, 0]],
+      eye: [[0, 1.1], [w * 0.5, 1.5], [h, 0.6], [h + 0.2, 1.2]], pitch: [[0, 0], [w * 0.7, 0.2, 'out'], [w, 0.22], [h, -0.1, 'out'], [h + 0.1, -0.13], [h + 0.26, 0.05], [end, 0]], ty: [[w * 0.5, 0], [h, 0.4], [h + 0.3, -0.2], [end, 0]] });
   }
   snap(S) {
     const { w, h } = this.when, t = this.t, R = S.reach, dir = _dir.set(sin(this.yaw), 0, cos(this.yaw));
@@ -345,6 +355,7 @@ export class Barrowback {
       this.place(this.cone, ax, az, this.yaw); this.fill(this.cone, t / h);
     }
     if (this.now(h - 0.09)) sfx.barrowSnap(0.09);
+    if (this.now(w)) this.shove(S.strike);
     if (this.now(h)) {
       this.drop(this.cone); this.cone = null;
       const apex = this.spot(ax, az), O = this.owner;
@@ -357,6 +368,14 @@ export class Barrowback {
     if (t < this.secs) return false;
     if (++this.round < (this.e.angry ? S.angrySnaps : S.snaps)) { this.snapStart(S); return false; }   // and again straight after, at where you went
     return true;
+  }
+  // its hind feet skid back in the mud as they push, and its front ones are thrown forward to catch it, `secs` later
+  shove(secs) {
+    const x = sin(this.yaw), z = cos(this.yaw);
+    for (const f of this.feet) {
+      this.wants(f.i, _a); const front = f.i < 2, d = front ? 0.05 : -0.035; this.step(f.i, _a.x + x * d, _a.z + z * d, front ? secs + 0.02 : 0.12, front ? 0.022 : 0.003, front ? () => { this.dust(f.x, f.z, 4, 0.004, 0.4); this.tread(f); } : null);
+      if (!front) this.dust(f.x, f.z, 5, 0.005, 0.55);
+    }
   }
   wedgeGeo(half) { return (this.geos ||= {})[half] ||= new THREE.RingGeometry(0, 1, 20, 9, -half, 2 * half).rotateX(-PI / 2).rotateY(-PI / 2); }   // (ringed, so it lies on the bumps)
 
@@ -398,12 +417,15 @@ export class Barrowback {
 
   // Spit: it lifts its head, gulps bog water (its throat swells), and spits a gob in an arc where you are going
   spitStart(S) {
-    const n = this.spits = this.e.angry ? S.angrySpits : S.spits, K = { look: [[0, 1]], neck: [[0, 0.4]], nlift: [[0, 0]], hp: [[0, 0]], jaw: [[0, 0.1]], squash: [[0, 0]], eye: [[0, 1.15]], ahead: [[0, 0]], lure: [[0, 0.2]] };
+    const n = this.spits = this.e.angry ? S.angrySpits : S.spits, K = { look: [[0, 1]], neck: [[0, 0.4]], nlift: [[0, 0]], hp: [[0, 0]], jaw: [[0, 0.1]], squash: [[0, 0]], eye: [[0, 1.15]], ahead: [[0, 0]], lure: [[0, 0.2]], gob: [[0, 0]], pitch: [[0, 0]], y: [[0, STANDING]], tl: [[0, 0]], shed: [[0, 0]] };
     for (let i = 0; i < n; i++) {
       const h = S.windup + i * S.every, q = min(1, S.every / 0.86);          // (q: a quick spitter gulps quicker, so one gob's keys end before the next one's start)
       K.neck.push([h - 0.5 * q, 0.55], [h - 0.12 * q, 0.3], [h, 0.85, 'out'], [h + 0.3 * q, 0.5]); K.nlift.push([h - 0.5 * q, 0.45], [h - 0.15 * q, 0.5], [h, 0.15, 'out'], [h + 0.3 * q, 0.2]);
       K.hp.push([h - 0.5 * q, 0.25], [h - 0.2 * q, 0.35], [h, -0.1, 'out'], [h + 0.3 * q, 0]); K.jaw.push([h - 0.55 * q, 0.1], [h - 0.4 * q, 0.5], [h - 0.3 * q, 0], [h - 0.05 * q, 0], [h, 0.7, 'out'], [h + 0.25 * q, 0.1]);
-      K.squash.push([h - 0.4 * q, 0.15], [h - 0.2 * q, 0.25], [h, -0.15, 'out'], [h + 0.25 * q, 0]); K.ahead.push([h - 0.3 * q, -0.012], [h, 0.012, 'out'], [h + 0.3 * q, 0]);
+      // it heaves: the gob comes up from its tail, under the shell and out along its neck, the shell humping over it; its front rears with it, then all of it is thrown down behind the spit
+      K.gob.push([h - 0.52 * q, 0], [h - 0.02 * q, 1, 'lin'], [h, 0]); K.squash.push([h - 0.45 * q, 0.3], [h - 0.15 * q, -0.1], [h, -0.2, 'out'], [h + 0.12 * q, 0.25], [h + 0.28 * q, 0]);
+      K.pitch.push([h - 0.48 * q, -0.07], [h - 0.12 * q, 0.2], [h, -0.09, 'out'], [h + 0.12 * q, -0.11], [h + 0.32 * q, 0]); K.ahead.push([h - 0.45 * q, 0.012], [h - 0.12 * q, -0.045], [h, 0.05, 'out'], [h + 0.32 * q, 0]);
+      K.y.push([h - 0.45 * q, STANDING - 0.012], [h - 0.12 * q, STANDING + 0.012], [h, STANDING + 0.006, 'out'], [h + 0.12 * q, STANDING - 0.012], [h + 0.32 * q, STANDING]); K.tl.push([h - 0.12 * q, -0.1], [h, 0.5, 'out'], [h + 0.32 * q, 0]); K.shed.push([h - 0.45 * q, 0], [h - 0.15 * q, 0.3], [h + 0.3 * q, 0]);
     }
     this.play('spit', S.windup + (n - 1) * S.every + S.flight + S.settle, K); this.marks = [];
   }
@@ -422,6 +444,7 @@ export class Barrowback {
       }
       this.fill(m.w, (this.t - m.born) / (m.at + S.flight - m.born));
       if (this.now(m.at - 0.5)) { sfx.barrowGulp(); this.shots.push({ m: this.owner.fx.orb(this.color, 0.004), t: -0.5, flight: S.flight, from: new THREE.Vector3(), to: this.spot(m.x, m.z, new THREE.Vector3(), 0.01), mark: m, S }); }
+      if (this.now(m.at - 0.06)) this.shove(0.06);
       if (this.now(m.at)) { sfx.barrowSpit(); this.bounce(1.5); const s = this.shots.find((q) => q.mark === m); if (s) s.to.copy(this.spot(m.x, m.z, _a, 0.01)); }
     }
     this.turnTo(atan2(this.px - this.x, this.pz - this.z), 4, this.dt);
@@ -522,7 +545,11 @@ export class Barrowback {
     O.y += 0.4 * (upL + upR) * 0.5 * (1 - O.splay); O.roll += 2.2 * (upR - upL) * calm; O.pitch += 0.8 * (upB - upF) * calm;
     O.roll -= clamp(this.turning, -3, 3) * 0.02 * calm;
     // breath, and the small life of a head that never quite stops looking
-    if (still) { O.hp += 0.03 * sin(c * 0.7) * calm; O.jaw += 0.04 * smooth(0.6, 1, sin(c * 0.37)); O.lure += 0.2 * smooth(0.5, 1, sin(c * 0.5)); O.ty += 0.15 * sin(c * 0.6); }
+    if (still) {
+      // it is never still: it rocks from foot to foot, pants, weaves its head at you, and rakes the mud with a front foot
+      O.roll += 0.05 * sin(c * 2.1) * calm; O.aside += 0.011 * sin(c * 2.1 - 0.4) * calm; O.ahead += 0.012 * sin(c * 1.37) * calm; O.squash += 0.09 * sin(c * 4.3); O.hyaw += 0.16 * sin(c * 1.37 + 1) * calm; O.neck += 0.14 * sin(c * 1.05) * calm;
+      if (!this.healed && this.speed === 0 && (this.pawT -= dt) < 0 && F.every((f) => f.t >= 1)) this.paw();
+      O.hp += 0.03 * sin(c * 0.7) * calm; O.jaw += 0.04 * smooth(0.6, 1, sin(c * 0.37)); O.lure += 0.2 * smooth(0.5, 1, sin(c * 0.5)); O.ty += 0.15 * sin(c * 0.6); }
     this.jigV += (-150 * this.jig - 10 * this.jigV) * min(dt, 0.04); this.jig += this.jigV * min(dt, 0.04); O.squash += clamp(this.jig * 0.05, -0.3, 0.3) * calm;
     const pop = e?.dead ? 0 : e?.hitPop || 0; O.roll += (e?.flinch || 0) * 0.4 * (e?.dead ? 0 : 1); O.pitch += (e?.tilt || 0) * 0.3 * (e?.dead ? 0 : 1); O.squash += pop * 0.2; O.neck -= pop * 0.15; O.eye *= 1 - pop * 0.5;
     if (pop > 0.5 && this.hurtAt < c - 0.55 && this.near) { this.hurtAt = c; sfx.barrowHurt(); }   // (0.55 s apart: every hit at the Fire rate you start with, and never a drone at a fast one)
