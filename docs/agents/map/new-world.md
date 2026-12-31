@@ -194,7 +194,8 @@ Covers: the page (Trophies > Pieces, and the new world's end screens), each piec
 `settlePieces`, `showPieces`),
 `assets/ui/pieces/<id>.svg`, look.css `--piece-*`
 
-Story text lives here, on the death screen, on a Boss's name card and in what is said as an Elite or a Boss falls (`freed` in `src/world-words.js`; `line`, `lineLost`, `lineWon`, `falls` on a stage's boss entry).
+Story text lives here, on the death screen, on a Boss's name card and in what is said as an Elite or a Boss falls (`freed` in `src/world-words.js`;
+`line`, `lineLost`, `lineWon`, `falls` on a stage's boss entry).
 Stories: `wild/pieces-are-earned-by-deeds`, `wild/every-elite-has-a-piece`
 
 ## What a run says at its turns

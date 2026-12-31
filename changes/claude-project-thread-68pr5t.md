@@ -1,3 +1,3 @@
-Short: The heart you last fell from hangs dark in the Elderbell.
+Short: The Elderbell has words for what put you out, and more story to find.
 
-each run in Again, Little Light now falls from a different one of the four spheres in the Elderbell's heart than the run before, and the one the last run fell from hangs dark above you.
+tells more of Again, Little Light's story in the first runs. The Elderbell's line when you die fits the Elite, Boss or bug that put you out. A beaten Elite is itself again, each Boss falls with words of its own, and its name card remembers whether it has put you out or you have beaten it. Beating any of the twelve Elites for the first time finds a story piece with its own picture: ten new ones, eighteen in all, on a page with a second ring (the Lampback's now takes one win instead of three). Each run falls from another sphere in the Elderbell's heart than the run before, and that last one hangs dark. A first run opens on who you are and what was taken. No fight changes.
