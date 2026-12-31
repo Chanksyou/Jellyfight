@@ -286,7 +286,7 @@ export class Veilcrane {
   ring(m, S) { const [x, z] = m.feet[0]; for (let i = 0; i < 4; i++) this.rings.send(this.home.x + x, this.home.z + z, i * PI / 2, PI / 4, 0.03, S.ring, m.run, S.ringHeight); }
   ringing(dt, S) {
     this.rung = max(0, (this.rung || 0) - dt);
-    this.rings.update(dt, this.P, this.jelly, (w) => { if (this.rung > 0) return; this.rung = 0.3; this.struck(S.dmg, _s.set(w.x, this.P.y, w.z), S.knock); }, (w, x, z) => { if (Math.random() < 0.15) this.dust(x - this.home.x, z - this.home.z, 1, 0.003, 0.25); });
+    this.rings.update(dt, this.P, this.jelly, (w) => { if (this.rung > 0) return; this.rung = 0.3; this.struck(S.ringDmg, _s.set(w.x, this.P.y, w.z), S.knock); }, (w, x, z) => { if (Math.random() < 0.15) this.dust(x - this.home.x, z - this.home.z, 1, 0.003, 0.25); });
   }
   // the footprints: stand in one and it stings
   sour(dt, S, body) {
