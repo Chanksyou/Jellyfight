@@ -1,11 +1,11 @@
 // The jelly's Shield (GLOSSARY): a pool on top of Health, as big as the Shield stat. Damage takes
 // it first; once the jelly has taken no damage for SHIELD_WAIT s it refills, empty to full in
-// SHIELD_FILL s (stats.js; shield-recharge treasures shorten both). A clear energy shell round the
-// jelly (shield-shell.js) shows it, filling from the floor up while it recharges.
+// SHIELD_FILL s (stats.js; shield-recharge treasures shorten both). An energy shell round the jelly
+// (shield-shell.js) shows it: a thin outline at rest, the whole dome only for a hit, a break, a refill or new Shield.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
-import { ShellMaterial, shellGeometry } from './shield-shell.js';
+import { SHATTER, ShellMaterial, shellGeometry } from './shield-shell.js';
 import { bus } from './events.js';
 import { juice } from './juice.js';
 import { SHIELD_FILL, SHIELD_WAIT, knockFor } from './stats.js';
@@ -27,10 +27,24 @@ export class Shield {
 
   reset() {
     this.hp = this.max = this.calm = this.flash = 0;
-    this.shell.material.uniforms.uHitT.value = 9;
+    this.show = 0;   // how much of the dome is up (0: only its outline)
+    const U = this.shell.material.uniforms; U.uHitT.value = U.uFullT.value = 9;
+    this.whole();
     this.charging = false;
     this.state = null;   // what just happened, for the HUD bar: 'broken', 'charging', 'full' (cleared once read)
     this.group.visible = false;
+  }
+
+  // The thrown panels stay where the Shield broke, not on the jelly as it swims off; whole() puts the shell back on it
+  shatter() {
+    this.shell.material.uniforms.uBreakT.value = 0;
+    this.run.scene.attach(this.group);
+  }
+  whole() {
+    this.shell.material.uniforms.uBreakT.value = -1;
+    if (this.group.parent === this.run.player.mesh) return;
+    this.run.player.mesh.add(this.group);
+    this.group.position.set(0, 0, 0); this.group.rotation.set(0, 0, 0);
   }
 
   get full() { return this.max > 0 && this.hp >= this.max - 1e-6; }
@@ -45,7 +59,7 @@ export class Shield {
 
   update(dt) {
     const run = this.run, max = run.S.shield;
-    if (max > this.max) this.hp += max - this.max;   // new Shield (a card, a treasure) arrives charged
+    if (max > this.max) { this.hp += max - this.max; if (this.hp >= max) this.filled(); }   // new Shield (a card, a treasure) arrives charged
     this.max = max; this.hp = Math.min(this.hp, max);
     this.flash = Math.max(0, this.flash - dt);
     this.calm += dt;
@@ -54,19 +68,27 @@ export class Shield {
       const was = this.hp;
       this.hp = Math.min(max, this.hp + max / this.fill * dt);
       run.shieldRefilled += this.hp - was;   // the run log's shieldRefilled
-      if (this.hp >= max) { this.charging = false; this.state = 'full'; this.flash = 0.35; sfx.shieldReady(); }
+      if (this.hp >= max) { this.charging = false; this.state = 'full'; this.filled(); sfx.shieldReady(); }
     }
-    const h = run.cfg.height * (run.player.avatar?.root.scale.x || 1);
-    this.group.position.y = h * 0.6 + 0.002;
-    this.group.scale.set(h * 0.54, h * 0.64, h * 0.54);   // room for the tentacles inside it
-    this.group.visible = this.hp > 0 && !['dead', 'won'].includes(run.phase);
-    const m = this.shell.material;
+    const m = this.shell.material, U = m.uniforms, on = !['dead', 'won'].includes(run.phase);
+    U.uHitT.value += dt; U.uFullT.value += dt; U.uCalm.value = juice.calm ? 1 : 0;   // Reduce effects: it lights and fades, nothing flies or is pressed in
+    if (U.uBreakT.value >= 0) { U.uBreakT.value += dt; if (this.hp > 0 || !on || U.uBreakT.value > SHATTER) this.whole(); }
+    const broken = U.uBreakT.value >= 0;
+    if (!broken) {
+      const h = run.cfg.height * (run.player.avatar?.root.scale.x || 1);
+      this.group.position.y = h * 0.6 + 0.002;
+      this.group.scale.set(h * 0.54, h * 0.64, h * 0.54);   // room for the tentacles inside it
+    }
+    this.group.visible = on && (this.hp > 0 || broken);
     m.progress = max > 0 ? this.hp / max : 0;
+    this.show = this.charging ? Math.min(1, this.show + dt / 0.15) : U.uFullT.value < LOOK.num('shield-hold', 0.5) ? 1 : Math.max(0, this.show - dt / LOOK.num('shield-fade', 0.7));
+    U.uShow.value = this.show * this.show * (3 - 2 * this.show);
     this.rim = max > 0 && this.full && run.mods.shield.fullDamage > 0;   // shield-full-damage holds: the shell burns brighter (buff-looks.js's sign)
-    m.uniforms.uHitT.value += dt;
-    if (!juice.calm) m.uniforms.uTime.value += dt;   // Reduce effects: the light on it holds still
     m.opacity = LOOK.num('shield-opacity', 1) + this.flash * LOOK.num('shield-flash', 1) + (this.rim ? LOOK.num('shield-full-glow', 0.35) : 0) + (max > 0 && run.mods.shield.fromHealth ? LOOK.num('shield-lid-glow', 0.2) : 0);
   }
+
+  // full again, or new Shield: the dome flashes once with a band of light up it, holds a moment and fades to its outline
+  filled() { this.flash = 0.35; this.shell.material.uniforms.uFullT.value = 0; }
 
   // Damage through the Shield first; what's left goes to Health. Any damage restarts the wait.
   // from: where the hit came from (a point), when the attack knows: the shell lights up on that side
@@ -83,7 +105,9 @@ export class Shield {
     if (this.hp <= 1e-8) {
       this.hp = 0;
       this.state = 'broken';
-      run.fx.burst(at, [this.color, '#ffffff'], 10, 0.0025, 0.22, run.player.position.y);   // the shell shatters
+      if (silent) this.shell.material.hit(null);   // (a drain comes from nowhere: the panels fly out evenly)
+      this.shatter();
+      run.fx.burst(at, [this.color, '#ffffff'], 10, 0.0025, 0.22, run.player.position.y);   // glints among the thrown panels
       const bursts = run.mods.shield.bursts, sleep = run.mods.shield.invuln;
       for (const B of bursts) this.burst(at, B.radius, B.flat ? B.dmg : B.dmg * run.S.bubbleDamage, B.look);
       if (!bursts.length) sfx.shieldBreak(true);

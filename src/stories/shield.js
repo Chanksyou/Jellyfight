@@ -218,8 +218,8 @@ story('shield/shell-panels-are-even', {
   about: 'The shell is made of hex panels of nearly one size, none stretched: the widest seam to seam is under 1.5 times the narrowest.',
   setup,
   play() {
-    const { position: P, weight: W } = S().shell.geometry.attributes, mids = new Map(), v = V(0, 0, 0);
-    for (let i = 0; i < P.count; i++) if (Math.max(W.getX(i), W.getY(i), W.getZ(i)) > 0.999) { v.fromBufferAttribute(P, i); mids.set(r3(v).map((n) => n + 0).join(), v.clone()); }
+    const { panel: M } = S().shell.geometry.attributes, mids = new Map();
+    for (let i = 0; i < M.count; i++) { const v = V(M.getX(i), M.getY(i), M.getZ(i)); mids.set(r3(v).map((n) => n + 0).join(), v); }
     const all = [...mids.values()], gaps = all.map((a) => Math.min(...all.filter((b) => b !== a).map((b) => a.distanceTo(b))));
     const n = LOOK.num('shield-panels', 3), spread = Math.max(...gaps) / Math.min(...gaps);
     return ok(all.length === 10 * n * n + 2 && spread < 1.5, { panels: all.length, spread });
@@ -246,21 +246,46 @@ story('shield/shell-lights-where-the-hit-came-from', {
   },
 });
 
-story('shield/you-see-the-jelly-through-it', {
-  about: 'The full Shield is plainly there and the jelly plainly inside it: its rim changes the picture a lot, the part in front of the jelly at most half as much.',
+story('shield/only-an-outline-until-something-happens', {
+  about: 'At rest the Shield is a thin outline and leaves the picture inside it (the jelly and what it wears) as it was; while its dome shows, its rim is plainly there and the part in front of the jelly changes at most half as much.',
   readback: true,
   setup,
   play() {
     const { APT, batcher, gfx } = G(), gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
-    withShield(9); step(60);
+    withShield(9); step(150);
+    const U = S().shell.material.uniforms, resting = U.uShow.value;
     const shot = (on) => { S().group.visible = on; batcher.sync(); gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
-    const bare = shot(false), shelled = shot(true);
+    const bare = shot(false), rest = shot(true);
+    U.uShow.value = 1;
+    const dome = shot(true);
     // the shell on screen: its middle, and how far out its outline is (a sphere's, seen from the camera)
     const cam = APT.camera, c = S().group.getWorldPosition(V(0, 0, 0)), side = V(1, 0, 0).applyQuaternion(cam.quaternion).multiplyScalar(S().group.scale.x);
     const at = (p) => { const q = p.clone().project(cam); return [(q.x + 1) / 2 * w, (q.y + 1) / 2 * h]; }, [cx, cy] = at(c), R = Math.abs(at(c.clone().add(side))[0] - cx);
-    const change = (from, to) => { let sum = 0, n = 0; for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) { const d = Math.hypot(x - cx, y - cy) / R; if (d < from || d > to) continue; const i = (y * w + x) * 4; sum += Math.abs(shelled[i] - bare[i]) + Math.abs(shelled[i + 1] - bare[i + 1]) + Math.abs(shelled[i + 2] - bare[i + 2]); n++; } return sum / Math.max(1, n); };
-    const middle = change(0, 0.4), rim = change(0.85, 0.97);
-    return ok(rim > 40 && middle < rim / 2, { middle, rim, R });
+    const change = (px, from, to) => { let sum = 0, n = 0; for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) { const d = Math.hypot(x - cx, y - cy) / R; if (d < from || d > to) continue; const i = (y * w + x) * 4; sum += Math.abs(px[i] - bare[i]) + Math.abs(px[i + 1] - bare[i + 1]) + Math.abs(px[i + 2] - bare[i + 2]); n++; } return sum / Math.max(1, n); };
+    const seen = { rest: [change(rest, 0, 0.7), change(rest, 0.92, 1.02)], dome: [change(dome, 0, 0.4), change(dome, 0.85, 0.97)] };
+    return ok(resting === 0 && seen.rest[0] < 4 && seen.rest[1] > 8 && seen.dome[1] > 40 && seen.dome[0] < seen.dome[1] / 2, { resting, ...seen, R });
+  },
+});
+
+story('shield/breaks-into-panels-and-builds-back', {
+  about: 'A broken Shield throws its panels apart where it broke, not on the jelly as it moves on, and they are gone within a second. The dome shows while it refills, is on the jelly again, and has faded to its outline 2 s after it is full. A death or a new run mid-break leaves nothing behind.',
+  setup,
+  play() {
+    const { run, player } = G(), U = S().shell.material.uniforms, where = () => S().group.getWorldPosition(V(0, 0, 0));
+    withShield(4); step(120);
+    hit(9); step(2);
+    const broke = where(), thrown = U.uBreakT.value >= 0 && S().group.visible && S().hp === 0;
+    player.position.x += 0.1; step(4);
+    const stays = where().distanceTo(broke) < 1e-6;
+    step(60);
+    const gone = !S().group.visible && U.uBreakT.value < 0 && S().group.parent === player.mesh;
+    S().calm = S().wait; step(40);
+    const building = S().charging && U.uShow.value === 1 && S().group.visible && Math.hypot(where().x - player.position.x, where().z - player.position.z) < 0.01;
+    step(60 * 2 + 120);
+    const rested = S().full && U.uShow.value === 0 && S().group.visible;
+    hit(9); step(2); fresh({ hurt: true, bubbles: false, lash: false });
+    const clean = !S().group.visible && S().group.parent === player.mesh && U.uBreakT.value < 0;
+    return ok(thrown && stays && gone && building && rested && clean, { thrown, stays, gone, building, rested, clean });
   },
 });
 

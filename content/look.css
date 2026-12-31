@@ -1713,13 +1713,16 @@
   --shield-opacity: 1;          /* how strong the whole shell is; it flashes brighter when it's full again */
   --shield-flash: 1;            /* and by how much */
   --shield-panels: 3;           /* how fine its hex panels are (3 = 92 of them, 4 = 162) */
+  --shield-rest: 0.55;          /* the thin outline that is all you see of it between hits (0: nothing) */
+  --shield-hold: 0.5;           /* s the whole dome stays once it is full again */
+  --shield-fade: 0.7;           /* s it then takes to fade to its outline */
+  --shield-hit: 1;              /* how bright the panels a hit lights are */
   --shield-seam: 0.5;           /* how bright the seams between panels are */
-  --shield-rim: 0.8;            /* how solid its outline is */
+  --shield-rim: 0.8;            /* how solid the dome's edge is while it shows */
   --shield-film: 0.05;          /* how solid its middle is, in front of the jelly */
   --shield-back: 0.35;          /* how much of the far wall shows through it */
   --shield-gloss: 0.5;          /* the window highlight on its shoulder */
   --shield-glow: 1.35;          /* how much light it gives off, over what it covers */
-  --shield-sweep: 0.5;          /* the slow band of light that climbs it (still with Reduce effects) */
   --shield-bar-base: 14;        /* the Shield bar's length in px with 1 Shield is base + per */
   --shield-bar-per: 3;          /* px more for every point of Shield (it stops at 45% of the row) */
   --jelly-face-height: 0.82;   /* fraction of the head available to the whole expression */
