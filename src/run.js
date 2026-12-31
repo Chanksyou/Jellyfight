@@ -689,6 +689,7 @@ export class Run {
       kills: this.kills, elitesBeaten: this.elitesBeaten, bossHurt: this.bossHurt, bugsOut: this.bugsOut, bugsCleared: this.bugsCleared, taken: this.taken,
       lost: this.lost, eliteLog: this.eliteLog, pickupLog: this.pickupLog, offerLog: this.offerLog, cardLog: this.cardLog, dealt: this.dealt, healed: this.healed, overheal: this.overheal, prevented: this.prevented, shieldRefilled: this.shieldRefilled, bossDoor: this.bossDoor, treasuresObtained: this.treasuresObtained,
       treasureTimesLeft: this.treasureTimesLeft, bonusTreasureAt: [...this.bonusTreasureAt], recentTreasureSpots: this.recentTreasureSpots,
+      achieved: this.newAchievements,
       won: this.bossWon ? this.owedWin || { ...this.winPick, time: this.bossTime, xp: this.bossXpLeft + this.xpDrops.list.reduce((n, d) => n + d.value, 0) } : null,   // xp: what hadn't reached you yet
       chests: this.roomTreasures.filter((c) => c.active)   // one still opening comes back shut: its pick wasn't dealt yet
         .map((c) => ({ at: c.pos.toArray(), facing: c.chest.rotation.y, stay: c.timed ? c.stay : null, left: c.timed ? c.left : null, slot: c.scheduledSlot,
@@ -706,6 +707,7 @@ export class Run {
       treasureTimesLeft: M.treasureTimesLeft || [], bonusTreasureAt: new Set(M.bonusTreasureAt || []), recentTreasureSpots: M.recentTreasureSpots || [],
     });
     if (M.recentTreasureSpots?.length) { this.firstRun.takeGift(); this.firstRun.treasureAppeared(); }   // a first run's gift came before the reload: no second one, and the minimap stays
+    this.newAchievements = M.achieved || [];
     this.owedTreasure = M.treasure || null;
     this.owedUpgrade = M.upgrade || null;
     if (M.cards) this.owedCards = [M.cards.map((c) => ({ ...c, rarity: RARITY.find((r) => r.id === c.rarity?.id) || RARITY[0] }))];
@@ -3474,8 +3476,8 @@ export class Run {
     this.movedOn = true;
     if (!again) keep();
     const go = () => {
-      const k = again && !this.dev && (next.world ? keptWild() : keptRun());
-      if (k && k.act > this.act && k.carry.logId === this.logId) { goOn(!!next.world); return; }   // (an old tab: this run went on in another)
+      const k = !this.dev && (next.world ? keptWild() : keptRun());
+      if (k && k.act > this.act && k.carry.logId === this.logId) { goOn(!!next.world); return; }   // (kept as this screen opened, or gone further on since, in another tab)
       keep();
       if (next.world) goToWorld(next.world, { continue: true }, { carry, seed });   // another address
       else goToAct(next.id, carry, { continue: true });

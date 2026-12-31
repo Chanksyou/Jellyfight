@@ -681,8 +681,8 @@ for (const [act, name] of [[1, 'menu/a-beaten-boss-stays-beaten'], [2, 'act2/a-b
     const won = run.bossWon && run.phase === 'boss' && run.score() === score && run.kills === 12 && run.taken === 3;
     turn();
     const xp = run.purse - purse, gift = run.ui.open && run.offerLog.at(-1)[0] === 'legendary', cards = dealt(run);
-    // closed on the Legendary pick: the same three
-    back(); turn();
+    // closed on the Legendary pick: the same three, one offer in the run log, and an Achievement earned still to be named
+    run.newAchievements = [{ id: 'x', name: 'Dust Settles' }]; run.keepProgress(); back(); turn();
     const sameGift = run.offerLog.at(-1)[0] === 'legendary' && dealt(run) === cards && run.purse - purse === xp && run.offerLog.filter((o) => o[0] === 'legendary').length === 1;
     const owned = () => [...run.owned].length + run.evolved.length, had = owned();
     take(); turn();
@@ -691,13 +691,13 @@ for (const [act, name] of [[1, 'menu/a-beaten-boss-stays-beaten'], [2, 'act2/a-b
     back(); turn();
     const sameUpgrade = run.offerLog.at(-1)[0] === 'upgrade' && dealt(run) === three && owned() === had + 1;
     take(); turn();
-    const done = /complete/i.test(modal()?.innerText || ''), k = keptRun();
+    const done = /complete/i.test(modal()?.innerText || '') && /Dust Settles/.test(modal().innerText), k = keptRun();
     run.keepProgress();   // (the page going)
     const next = keptRun()?.act === act + 1 && !k.carry.mid && k.carry.upgrades.length === 1 && k.carry.score === run.score() && owned() === had + 1;
     // the tab reloaded on that screen: the screen again, nothing to pick
     const tab = act === 1 || (() => { run.ui.close(); reloadRun(run); turn(); return /complete/i.test(modal()?.innerText || '') && run.upgrades.length === 1 && keptRun().act === act + 1; })();
-    // its button, once the run has gone on in another tab: on with that one, not back to the start of the act
-    const on = act === 1 || (() => { const went = []; stub(nav, 'reload', () => went.push(carried()?.level)); keepRun(act + 1, { ...keptRun().carry, level: 44 }); modal().querySelector('.jf-panel button.go, .btns button').click(); return went.join() === '44' && keptRun().carry.level === 44; })();
+    // its button, reloaded or not, once the run has gone on in another tab: on with that one, not back to the start of the act
+    const on = (() => { const went = []; stub(nav, 'reload', () => went.push(carried()?.level)); keepRun(act + 1, { ...keptRun().carry, level: 44 }); modal().querySelector('.jf-panel button.go, .btns button').click(); return went.join() === '44' && keptRun().carry.level === 44; })();
     const paidOnce = JSON.parse(localStorage.getItem(PEARLS_KEY)).pearls - pearls <= 1 && run.challenges.bosses.filter((b) => b === act).length === 1;   // (1: the 12 bugs)
     return ok(won && xp >= 30 && gift && sameGift && upgrade && sameUpgrade && done && next && tab && on && paidOnce, { at, won, xp, gift, cards, sameGift, upgrade, three, sameUpgrade, done, next, tab, on, paidOnce, pearls: localStorage.getItem(PEARLS_KEY), kept: k?.act });
   }),
