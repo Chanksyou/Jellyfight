@@ -9,6 +9,9 @@
 //     swap "old words" "new words"     the same change in its pick text, at every level (numbers stay in treasures.kdl)
 //   keep "id" …                         Treasures whose names already fit this world, shown as they are
 //
+//   upgrade "id" name="…" icon="…"     an Attack upgrade's new name, with swaps the same way; no name= and icon=: only its words change
+//   jelly "id"                          a jelly type's about, swaps only
+//
 //   bug "id" in="place" name="…" model="…" tip="…"
 //                                      in that place only, the bug's name, body (jungle-bugs.js) and death tip (if it has one);
 //                                      its numbers, words, attack and Warning stay in enemies.kdl, and saves and run logs keep the id
@@ -260,3 +263,31 @@ treasure "pocketWatch" name="Elderbeat" icon="💗"
 treasure "pogoStick" name="Grasshopper Leg" icon="🦗"
 treasure "potLid" name="Empty Husk" icon="🥚"
 treasure "snooze" name="Rebirth Seed" icon="🌱"
+
+// --- Attack upgrades named after things in the apartment (Chan picked the names, Dec 31). Every other one keeps its name;
+// a line with no name= changes only its words
+upgrade "tapeMeasureReel" name="Long Reach" icon="🌿"
+upgrade "spaghettiSweep" name="Trailing Strand" icon="🎐"
+upgrade "toasterCord" name="Live Nerve" icon="⚡"
+upgrade "chopstickRush" name="Feeding Frenzy" icon="🦷"
+upgrade "paperclipHop" name="Daisy Chain" icon="🌼"
+upgrade "popcorn" name="Seed Pod" icon="🌰"
+upgrade "discoBomb" name="Full Moon" icon="🌕"
+upgrade "partyPopper" name="Puffball" icon="🍄"
+upgrade "confettiPop" name="Pollen Pop" icon="🌸"
+upgrade "bowling" name="Rockslide" icon="⛰️"
+upgrade "slamDunk" name="Cliff Slam" icon="🗻" {
+    swap "into furniture" "into a rock or tree"
+}
+upgrade "backboard" name="Canyon Echo" icon="🏜️" {
+    swap "the wall behind" "the ground, rock or tree behind"
+}
+upgrade "mirrorGlitter" {
+    swap "reaches a wall goes off once more, off the wall" "reaches a rock or tree goes off once more, off it"
+}
+upgrade "treasureMap" {
+    swap "in the room" "in the land"
+}
+jelly "wind" {
+    swap "shoved into furniture" "shoved into rocks or trees"
+}

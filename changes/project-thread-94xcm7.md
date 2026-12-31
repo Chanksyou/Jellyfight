@@ -1,0 +1,3 @@
+Short: Twelve Attack upgrades have new names and icons in the new world.
+
+gives twelve Attack upgrades new-world names and their own icons there: Long Reach (Tape Measure), Trailing Strand (Spaghetti Strand), Live Nerve (Toaster Cord), Feeding Frenzy (Chopsticks), Daisy Chain (Paperclip Chain), Seed Pod (Popcorn), Full Moon (Disco Bomb), Puffball (Party Popper), Pollen Pop (Confetti Pop), Rockslide (Bowling), Cliff Slam (Slam Dunk) and Canyon Echo (Backboard). Wind Jelly, Cliff Slam, Canyon Echo, Mirror Glitter and Treasure Map talk about rocks, trees and the land there, not furniture, walls and rooms. The apartment keeps its names.
