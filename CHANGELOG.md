@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1388 tells more of Again, Little Light's story in the first runs. The Elderbell's line when you die fits the Elite, Boss or bug that put you out. A beaten Elite is itself again, each Boss falls with words of its own, and its name card remembers whether it has put you out or you have beaten it. Beating any of the twelve Elites for the first time finds a story piece with its own picture: ten new ones, eighteen in all, on a page with a second ring (the Lampback's now takes one win instead of three). Each run falls from another sphere in the Elderbell's heart than the run before, and that last one hangs dark. A first run opens on who you are and what was taken. No fight changes.
+
 v1387 fixes the Loomwalker becoming impossible to hit for the rest of the act if it was Stunned while it walked after you.
 
 v1386 slows the Salt Flats' scenery. The flock of small birds flies at half its old speed, wing beats and turns with it, and hurries only when it leaves an Elite or Boss fight. The wading birds, moths and crystal insects fly about a third slower, and so do the lights in the cracks, the gusts and the salt they blow. The great shadow overhead takes about 13 seconds to pass instead of 8. Enemies, hazards and their timings are unchanged.
