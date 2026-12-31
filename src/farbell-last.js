@@ -23,13 +23,13 @@ export const LAST = {
   ...INSIDE, ...HOME,
   // ---------------------------------------------------------------- its body
   // part `n` is over, whatever is left of its bar
-  begins(n) { this.hp = min(this.hp, this.left(n) * this.maxHp); },
+  begins(n) { this.combo = null; this.hp = min(this.hp, this.left(n) * this.maxHp); },
   // its fury, 0..1: how much of the bar is gone since it stood up. All it does is that much quicker and wilder, and it comes apart
   fury() { return this.part < 3 ? 0 : this.part > 3 ? 1 : 1 - this.bar; },
   haste() { const S = this.skill('wild'); return this.part < 3 ? 1 : 1 - S.from - (S.quicker - S.from) * this.fury(); },
   // how hard it is pressed: 0, then 1, then 2 as its bar goes down, and does more in the same bar of the song. Nothing it does leaves the beat
   pressed() { const f = this.fury(); return (f > 0.35) + (f > 0.72); },
-  // it howls each time: is one of them due?
+  // it howls each time, between two attacks: is one of them due?
   owed() { const n = this.pressed(); return this.part > 2 && n > (this.howls || 0) && n; },
   bell(dt) {
     const B = this.S3, G = this.to3, U = this.sea.uniforms, M = this.model, P = this.P, ease = (n, rate) => { B[n] += (G[n] - B[n]) * (1 - exp(-rate * dt)); }, fury = this.fury(), calm = juice.calm, t = this.t; this.sea.update(dt); if (!this.legs) this.sets();
@@ -84,9 +84,9 @@ export const LAST = {
   // one kick through the whole of it: its head (down is +), its mouth (open is +), its height
   heave(bow, gape = 0, up = 0) { const B = this.S3; B.vbow += bow; B.vgape += gape; B.v += up; },
   heart(out) { return this.inside_ ? out.copy(this.core) : this.sea.heart(out); },
-  // Between attacks it hangs over the jelly, breathing. Twice as it loses it throws its head back and howls
+  // Between combos it hangs over the jelly, breathing. Twice as it loses it throws its head back and howls
   hover() {
-    const f = this.fury(), n = this.owed(), G = this.to3; G.burn = 0.6 + 0.15 * sin(this.t * 2.1) + 0.3 * f; G.gape = 0.34 + 0.14 * sin(this.t * 1.6) + 0.25 * f; if (n && !this.dead) { this.howls = n; this.go('howl'); }
+    const f = this.fury(), G = this.to3; G.burn = 0.6 + 0.15 * sin(this.t * 2.1) + 0.3 * f; G.gape = 0.34 + 0.14 * sin(this.t * 1.6) + 0.25 * f;
   },
   howl(dt, P) {
     const S = this.skill('wild'), G = this.to3, A = this.A, t = this.st; if (this.was === 0) { const { Q, first } = this.onBeat(); A.T = first(S.howls); A.down = A.T - Q; this.say('roar', this.at, A.T); } const k = t < A.down ? 0.82 * t / A.down : 0.82 + 0.18 * (t - A.down) / (A.T - A.down);
@@ -100,7 +100,7 @@ export const LAST = {
   // It gives way, and lets everything in: the pale ones run to the Well and down it, it goes after them, and the sea climbs out
   stands(dt, P) {
     const S = this.skill('stands'), T = S.time, t = this.st, M = this.model, W = M.want, G = this.to3; G.x = 0;
-    if (this.was === 0) { this.begins(2); this.legs = null; this.howls = 0; this.kept = this.mine.slice(); this.shots.forEach((s) => this.fx.free(s.m)); this.shots.length = 0; this.say('change'); this.fallen = []; this.S3.x = this.S3.v = 0; this.selves.list.forEach((s) => { if (!s.out) s.go = { x: 0, z: 0, v: 0.9 + 0.5 * Math.random() }; }); }
+    if (this.was === 0) { this.callBack(); this.begins(2); this.legs = null; this.howls = 0; this.kept = this.mine.slice(); this.shots.forEach((s) => this.fx.free(s.m)); this.shots.length = 0; this.say('change'); this.fallen = []; this.S3.x = this.S3.v = 0; this.selves.list.forEach((s) => { if (!s.out) s.go = { x: 0, z: 0, v: 0.9 + 0.5 * Math.random() }; }); }
     for (const s of this.selves.list) if (s.go && !s.out) { const d = hypot(s.at.x, s.at.z); if (d < 0.3) { s.at.y = this.y0 - 0.3 * smooth(0.3, 0.08, d); s.show = min(s.show, smooth(0.04, 0.26, d)); if (d < 0.1) s.go = null; } }
     const down = T * 0.32; this.tide.mirror.uDraw.value = 1.2 * smooth(0, 0.6, t) * smooth(T, T * 0.7, t);
     if (t < down) { this.grounded(dt); this.reach(dt, 0, 0, 1.1); W.stun = 0.5 * smooth(0, 0.3, t) * smooth(down, down * 0.6, t); M.ribs = smooth(down * 0.4, down, t); W.low = 0.6 * M.ribs; this.square(dt, P, 5); }
@@ -121,12 +121,14 @@ export const LAST = {
     }
     this.fallen = this.fallen.filter((q) => q.t < q.S.windup + (q.self ? q.S.lies : 0));
   },
+  // the same at the jelly: blow `n` of a row, by turns where it is and where it will be (`ahead`)
+  falls(P, n, S, what, self, arm) { const at = this.ahead(P, n, S.windup); this.fall(at.x + (Math.random() - 0.5) * 0.1, at.z + (Math.random() - 0.5) * 0.1, S, what, self, arm); },
   spare() { return this.selves.list.find((s) => !this.fallen.some((q) => q.self === s) && s.show < 0.02); },
 
   // It rears: its head goes back, its mouth opens, its front arms leave the ground, and for a beat it hangs there. Then all of it comes down, on the beat, and again on beats of its own (HOPS): a ring over the whole flat each time, so hop, hop, a breath, hop.
-  // Then it goes on striking with its arms, one every half beat: on the beat at the jelly, between two beats anywhere
+  // Then it goes on striking at the jelly with its arms, one every half beat
   toll(dt, P) {
-    const S = this.skill('toll'), A = this.A, G = this.to3, t = this.st, more = this.pressed(); if (this.was === 0) { const { Q, first } = this.onBeat(); A.Q = Q; A.T = first(this.wind(S) * this.haste()); A.n = S.rings + (more > 1); A.at = HOPS.slice(0, A.n).map((b) => A.T + b * Q); A.last = A.at.at(-1); A.falls = S.falls + (more ? S.more : 0); A.S = { ...S, windup: 2 * Q }; this.say('toll-up', this.at, A.T); A.w = this.sign('ring', 0, 0, { r: S.edge, inner: S.edge * 0.62, height: S.ringHeight }); }
+    const S = this.skill('toll'), A = this.A, G = this.to3, t = this.st, more = this.pressed(); if (this.was === 0) { const { Q, first } = this.onBeat(); A.Q = Q; A.T = first(this.wind(S) * this.haste()); A.n = S.rings + (more > 1); A.at = HOPS.slice(0, A.n).map((b) => A.T + b * Q); A.last = A.at.at(-1); A.falls = S.falls + (more ? S.more : 0); A.S = { ...S, windup: S.shown * Q }; this.say('toll-up', this.at, A.T); A.w = this.sign('ring', 0, 0, { r: S.edge, inner: S.edge * 0.62, height: S.ringHeight }); }
     const { Q, T } = A;
     for (let i = 0; i < A.n; i++) if (this.now(A.at[i])) { this.tolls++; this.say('toll', this.at); this.shake('toll', i ? 0.4 : 0.6); if (!i) juice.feel('launched'); this.S3.v = -3; this.heave(1.5, -9); this.stamp(); this.wave(0, 0, S.edge * 0.6, ARENA + 0.25, S, 'toll'); this.thud(0, 0, 1.8); if (blastHits(_a.set(0, this.y0, 0), S.edge, P, this.body)) this.struck(S.dmg, _a, S.knock, 'toll'); if (i === A.n - 1) A.w = this.unsign(A.w); }
     if (t < A.last) {
@@ -134,24 +136,24 @@ export const LAST = {
       G.x = 1 + 0.2 * smooth(0, 0.7, k); Object.assign(G, falls ? { bow: 1.0, lean: 0.4, rear: 0, gape: 1, w: 20 } : { bow: 0.55 - 0.25 * smooth(0, 0.55, k), lean: 0.24 - 0.3 * smooth(0, 0.5, k), rear: smooth(0.1, 0.6, k), gape: smooth(0.2, 0.7, k), roll: k > 0.7 ? 0.03 * sin(t * 45) : 0, w: i ? 11 : 7 }); return;
     }
     const on = t - A.last; if (on < 0.4) Object.assign(G, { x: 0.86, bow: 0.95, gape: 0, lean: 0.38, w: 12 }); else { G.gape = 0.45; G.burn = 0.95; G.x = 1.04; }
-    for (let i = 0; i < A.falls; i++) if (this.now(A.last + Q * (1 + i / 2))) { const V_ = this.player.velocity, a = Math.random() * 6.3, r = 0.5 + 1.2 * Math.random(); if (i % 2) this.fall(cos(a) * r, sin(a) * r, A.S, 'toll', null, true); else this.fall(P.x + (V_?.x || 0) * 0.3 + (Math.random() - 0.5) * 0.2, P.z + (V_?.z || 0) * 0.3 + (Math.random() - 0.5) * 0.2, A.S, 'toll', null, true); }
+    for (let i = 0; i < A.falls; i++) if (this.now(A.last + Q * (1 + i / 2))) this.falls(P, i, A.S, 'toll', null, true);
     if (on > Q * (1 + A.falls / 2) + this.pause(S)) this.next();
   },
 
-  // It stamps round itself in time: its nine arms up, and down on nine wedges, and two beats on into the nine between them, over and over. Where they came down last is where to stand next: side, and side, and side.
-  // The next wedges show, faint, half a beat before these are full. Pressed, it goes on for longer, water comes down somewhere on every beat between, and it ends in one ring, to hop; but never the first time
+  // It stamps round itself in time: its nine arms up, and down on nine wedges, and then into the nine between them, over and over, in a rhythm of its own (`gaps`). Where they came down last is where to stand next: side, and side, and side.
+  // The next wedges show, faint, half a beat before these are full. Pressed, it goes on for longer, water comes down somewhere between two of them, and it ends in one ring, to hop; but never the first time
   march(dt, P) {
     const S = this.skill('march'), A = this.A, G = this.to3, t = this.st;
-    if (this.was === 0) { const { Q, first } = this.onBeat(), more = this.marched ? this.pressed() : 0; this.marched = (this.marched || 0) + 1; A.Q = Q; A.T = first(S.windup); A.n = S.stamps + more * S.more; A.last = A.T + (A.n - 1) * 2 * Q; A.ends = A.last + (more ? 2 * Q : 0); A.falls = more > 0; A.S = { ...S, windup: 2 * Q }; A.yaw = atan2(P.x, P.z); this.say('ribs', this.at, A.T); }
-    const { Q, T } = A, at = (i) => T + i * 2 * Q;
+    if (this.was === 0) { const { Q, first } = this.onBeat(), more = this.marched ? this.pressed() : 0; this.marched = (this.marched || 0) + 1; A.Q = Q; A.T = first(S.windup); A.n = S.stamps + more * S.more; A.gaps = Array.from({ length: A.n }, (_, i) => (i ? S.gaps[(i - 1) % S.gaps.length] * Q : A.T)); let at = 0; A.at = A.gaps.map((g) => (at += g)); A.last = at; A.ends = A.last + (more ? 2 * Q : 0); A.falls = more > 0; A.S = { ...S, windup: S.shown * Q }; A.yaw = atan2(P.x, P.z); this.say('ribs', this.at, A.T); }
+    const { Q } = A, at = (i) => A.at[min(i, A.n - 1)];
     for (let i = 0; i < A.n; i++) {
-      const from = i ? at(i) - 2.5 * Q : 0; if (i && this.now(at(i - 1))) A.fan?.w[0].fade(1); if (i ? this.now(from) : this.was === 0) A.fan = this.spokes(9, A.yaw + (i % 2) * PI / 9, { ...S, windup: at(i) - from }, 'march', () => this.stamps()); if (i && this.now(from)) A.fan.w[0].fade(S.faint);
-      if (A.falls && this.now(at(i) - Q)) { const a = A.yaw + (floor(Math.random() * 9) * 2 + i % 2) * PI / 9, r = 0.7 + Math.random();      // (on a wedge that lands now, so that of the two ways to step after it one is always free)
+      const from = i ? at(i - 1) - 0.5 * Q : 0; if (i && this.now(at(i - 1))) A.fan?.w[0].fade(1); if (i ? this.now(from) : this.was === 0) A.fan = this.spokes(9, A.yaw + (i % 2) * PI / 9, { ...S, windup: at(i) - from }, 'march', () => this.stamps()); if (i && this.now(from)) A.fan.w[0].fade(S.faint);
+      if (A.falls && i < A.n - 1 && this.now(at(i) + (A.gaps[i + 1] < 2 * Q ? 0.5 : 1) * Q - A.S.windup)) { const a = A.yaw + (floor(Math.random() * 9) * 2 + i % 2) * PI / 9, r = 0.7 + Math.random();      // (on a wedge that has just landed, so that of the two ways to step after it one is always free)
         this.fall(sin(a) * r, cos(a) * r, A.S, 'march'); }
-      if (i ? this.now(at(i - 1)) : this.was === 0) this.raises(A.yaw + (i % 2) * PI / 9, S.out, i ? 2 * Q : T);
+      if (i ? this.now(at(i - 1)) : this.was === 0) this.raises(A.yaw + (i % 2) * PI / 9, S.out, A.gaps[i]);
     }
     if (A.ends > A.last && this.now(A.ends)) { this.say('toll', this.at); this.stamp(); this.heave(1.2, -6); this.wave(0, 0, 0.25, ARENA + 0.25, S, 'march'); this.thud(0, 0, 1.4); }
-    const i = min(A.n, max(0, ceil((t - T) / (2 * Q)))), by = at(i) - t, k = clamp(1 - by / (i ? 2 * Q : T)); if (t < A.ends) Object.assign(G, { x: by < 0.12 ? 0.9 : 0.96 + 0.2 * smooth(0.1, 0.7, k), burn: 0.7 + 0.6 * k, hot: 0.5 * k, lean: 0.25, bow: by < 0.12 ? 0.95 : 0.5, gape: 0.3 + 0.5 * k, roll: (i % 2 ? 1 : -1) * 0.2 * smooth(0, 0.6, k), rear: i === A.n ? smooth(0.1, 0.7, k) : 0, w: by < 0.12 ? 20 : 10 });
+    const next = A.at.findIndex((x) => x >= t), i = next < 0 ? A.n : next, by = (i < A.n ? A.at[i] : A.last + 2 * Q) - t, k = clamp(1 - by / (A.gaps[i] ?? 2 * Q)); if (t < A.ends) Object.assign(G, { x: by < 0.12 ? 0.9 : 0.96 + 0.2 * smooth(0.1, 0.7, k), burn: 0.7 + 0.6 * k, hot: 0.5 * k, lean: 0.25, bow: by < 0.12 ? 0.95 : 0.5, gape: 0.3 + 0.5 * k, roll: (i % 2 ? 1 : -1) * 0.2 * smooth(0, 0.6, k), rear: i === A.n ? smooth(0.1, 0.7, k) : 0, w: by < 0.12 ? 20 : 10 });
     if (t > A.ends + this.pause(S)) this.next();
   },
   // each of its arms is lifted, and will be on one of nine places round it, the first at `yaw`, in `T` s
@@ -161,33 +163,34 @@ export const LAST = {
 
   // It lets go of the lights it carries over the jelly, three to a breath, half a beat apart, and a half beat's rest; pressed, without the rest. Those that stood with the jelly fall on it instead
   drowned(dt, P) {
-    const S = this.skill('drowned'), A = this.A, G = this.to3, t = this.st; if (this.was === 0) { const { Q, first } = this.onBeat(); A.Q = Q; A.T = first(S.first); A.S = { ...S, windup: 2 * Q }; A.at = Array.from({ length: S.count }, (_, i) => A.T + Q * (this.pressed() ? i / 2 : 2 * Math.floor(i / 3) + i % 3 / 2)); A.kept = (this.kept || []).splice(0, 2); this.say('ribs', this.at, A.T); }
+    const S = this.skill('drowned'), A = this.A, G = this.to3, t = this.st; if (this.was === 0) { const { Q, first } = this.onBeat(); A.Q = Q; A.T = first(S.first); A.S = { ...S, windup: S.shown * Q }; A.at = Array.from({ length: S.count }, (_, i) => A.T + Q * (this.pressed() ? i / 2 : 2 * Math.floor(i / 3) + i % 3 / 2)); A.kept = (this.kept || []).splice(0, 2); this.say('ribs', this.at, A.T); }
     const { Q, T } = A, last = A.at.at(-1), n = A.at.filter((x) => t >= x).length, side = Math.ceil(n / 3) % 2 ? 1 : -1; G.hot = 0.4 * smooth(0, T, t); G.x = 1.05; G.burn = 1; Object.assign(G, n && t < last + Q ? { roll: side * 0.42, gape: 0.75, bow: 0.35, lean: 0.34, w: 11 } : !n ? { bow: 0.15, gape: 0.7, lean: 0.05, roll: 0.3 * smooth(0, T, t), w: 9 } : { gape: 0.3 });
-    for (const x of A.at) if (this.now(x)) { const V_ = this.player.velocity, self = this.spare(); this.heave(3.2, 3); this.say('swing', this.at, 0.6); this.fall(P.x + (V_?.x || 0) * S.lead + (Math.random() - 0.5) * 0.14, P.z + (V_?.z || 0) * S.lead + (Math.random() - 0.5) * 0.14, A.S, 'drowned', self); }
+    A.at.forEach((x, i) => { if (!this.now(x)) return; this.heave(3.2, 3); this.say('swing', this.at, 0.6); this.falls(P, i, A.S, 'drowned', this.spare()); });
     A.kept.forEach((s, i) => { if (!this.now(T + (2 + 2 * i) * Q)) return; this.heart(_a); this.fx.impact(_a, LOOK.color('farbell-teal', '#7fe9d8'), 0.12, 30); this.say('guard', _a); this.S3.v -= 1; this.damage(this.maxHp * S.kept, LOOK.color('farbell-teal', '#7fe9d8')); }); if (this.state !== 'drowned') return;      // (that was the last of its bar)
     if (t > last + Q / 2 + this.pause(S)) this.next();
   },
 
-  // Everything runs back to it and takes the jelly along; its heart hangs low while it draws, and its mouth shuts on every beat. Round it, never away: and an arm comes down where the jelly is going, every other beat; pressed, one more comes down between, to one side of it and then the other
+  // Everything runs back to it and takes the jelly along; its heart hangs low while it draws, and its mouth shuts on every beat. Round it, never away: and an arm comes down at the jelly on every beat; pressed, one more comes down between, to one side of it and then the other
   undertow(dt, P) {
-    const S = this.skill('undertow'), A = this.A, G = this.to3, t = this.st, rest = this.pause(S); if (this.was === 0) { const { Q, first } = this.onBeat(); A.Q = Q; A.T = first(this.wind(S) * this.haste()); A.beats = Math.round(S.secs / Q); A.S = { windup: 2 * Q, radius: S.armRadius, dmg: S.armDmg, knock: S.knock }; this.say('undertow', this.at, A.T + S.secs); A.w = this.sign('disc', 0, 0, { r: S.radius, height: 0.3 }); }
+    const S = this.skill('undertow'), A = this.A, G = this.to3, t = this.st, rest = this.pause(S); if (this.was === 0) { const { Q, first } = this.onBeat(); A.Q = Q; A.T = first(this.wind(S) * this.haste()); A.beats = Math.round(S.secs / Q); A.S = { windup: S.shown * Q, radius: S.armRadius, dmg: S.armDmg, knock: S.knock }; this.say('undertow', this.at, A.T + S.secs); A.w = this.sign('disc', 0, 0, { r: S.radius, height: 0.3 }); }
     const { Q, T } = A, secs = A.beats * Q, on = t - T, k = clamp(t / T), pull = smooth(0, 0.5, on) * smooth(secs, secs - 0.4, on); A.w?.set(k); this.pull = S.pull * pull; this.tide.mirror.uDraw.value = 1.4 * smooth(0, T, t) * smooth(T + secs, T + secs - 0.4, t); G.low = t > T * 0.3 && on < secs + rest ? 1 : 0; G.hot = 0.35 * k; G.x = 1 - 0.2 * k; G.burn = 1.1; const drinks = on > -0.1 && on < secs; Object.assign(G, { lean: drinks ? 0.16 : 0.3 - 0.3 * k, bow: drinks ? 0.62 : 0.4 - 0.3 * smooth(0, 0.75, k), gape: on < secs ? 1 : 0.2, stance: drinks ? 1 : 1.18, drag: drinks ? 0.14 : 0, w: drinks ? 9 : 6.5 });
     if (pull > 0.05 && Math.random() < dt * 26) { const a = Math.random() * 6.3, r = 0.5 + 1.3 * Math.random(); _b.set(-cos(a), 0, -sin(a)); this.fx.glow.emit(_a.set(cos(a) * r, this.y0 + 0.01, sin(a) * r), this.pale ||= new THREE.Color(LOOK.color('farbell-sea-foam', '#c9d6dc')), 0.012, 0.03, 0.6, 0.35, _b.multiplyScalar(0.9)); }
     for (let i = 0; i < A.beats; i++) if (this.now(T + i * Q)) {
       if (blastHits(_a.set(0, this.y0, 0), S.radius, P, this.body)) this.struck(S.dmg, _a, S.knock, 'undertow', 0.05, 0.3); this.thud(cos(t * 9) * 0.25, sin(t * 9) * 0.25, 0.6); this.heave(2.6, -13, -1.1); this.say('jaws', this.at);
-      if (i < A.beats - 2 && (this.pressed() || i % 2 === 0)) { const V_ = this.player.velocity, a = atan2(P.x, P.z) + (i % 4 === 1 ? S.aside : i % 4 === 3 ? -S.aside : 0), r = hypot(P.x, P.z); if (i % 2) this.fall(sin(a) * r, cos(a) * r, A.S, 'undertow', null, true); else this.fall(P.x + (V_?.x || 0) * S.lead, P.z + (V_?.z || 0) * S.lead, A.S, 'undertow', null, true); }
+      if (i < A.beats - 1) this.falls(P, i, A.S, 'undertow', null, true);
     }
+    if (this.pressed()) for (let i = 0; i < A.beats - 2; i++) if (this.now(T + (i + 0.5) * Q)) { const a = atan2(P.x, P.z) + (i % 2 ? -S.aside : S.aside), r = hypot(P.x, P.z); this.fall(sin(a) * r, cos(a) * r, A.S, 'undertow', null, true); }
     if (this.now(T + secs)) A.w = this.unsign(A.w); if (on > secs + rest) this.next();
   },
 
   // how far the jelly has to go, m, to stand in the dry before the wall at `yaw`: straight there, or round what stands in the middle
   toDry(P, yaw) { const c = 0.25, r = max(c, hypot(P.x, P.z)), off = max(0, abs(turn(atan2(P.x, P.z) - yaw)) - this.skill('longwave').safe * 0.75), bend = acos(c / r); return off < bend ? r * sin(off) : sqrt(r * r - c * c) + c * (off - bend); },
-  // The walls it has held back all this while are let go, from every side but one. Behind that one it is dry: never where the jelly stands now, and however wild it is, it winds up for as long as the jelly needs to get there. Then the wash comes, low rings in the Toll's own time: hop each
+  // The walls it has held back all this while are let go, from every side but one. Behind that one it is dry: never where the jelly stands now, and however wild it is, it winds up for as long as a quick jelly needs to get there. Then the wash comes, low rings in the Toll's own time: hop each
   longwave(dt, P) {
     const S = this.skill('longwave'), A = this.A, G = this.to3, land = this.tide.landSide, yaws = [PI / 2, -PI / 2, 0, PI], h = this.haste();
     if (this.was === 0) {
       const far = [0, 1, 2, 3].filter((i) => i !== land).map((i) => [i, this.toDry(P, yaws[i])]).filter((q) => q[1] > 0.2).sort((a, b) => a[1] - b[1]), [dark, walk] = far[+(far[1]?.[1] < far[0][1] + 0.2 && Math.random() < 0.5)];
-      A.dark = dark; A.yaw = yaws[dark]; const { Q, first } = this.onBeat(); A.Q = Q; A.T = first(max(this.wind(S) * h, walk / this.player.cfg.walkSpeed + S.sees * h - Q)); A.at = HOPS.slice(0, S.rings + (this.pressed() > 0)).map((b) => A.T + (2 + b) * Q); A.ends = max(A.T + Q + S.ebbs, A.at.at(-1) + Q); A.w = this.sign('wedge', 0, 0, { r: ARENA, half: PI - S.safe, height: 1, yaw: A.yaw + PI, wash: S.wash }); this.say('wave-up', this.at, A.T);
+      A.dark = dark; A.yaw = yaws[dark]; const { Q, first } = this.onBeat(); A.Q = Q; A.T = first(max(this.wind(S) * h, walk / S.pace + S.sees * h - Q)); A.at = HOPS.slice(0, S.rings + (this.pressed() > 0)).map((b) => A.T + (2 + b) * Q); A.ends = max(A.T + Q + S.ebbs, A.at.at(-1) + Q); A.w = this.sign('wedge', 0, 0, { r: ARENA, half: PI - S.safe, height: 1, yaw: A.yaw + PI, wash: S.wash }); this.say('wave-up', this.at, A.T);
     }
     const { T, Q } = A, t = this.st, on = t - T;
     const k = clamp(t / T), over = clamp((on - Q) / 1.5), run = smooth(0, Q, on); A.w?.set(k); G.hot = 0.5 * k * (on < 0); G.burn = 0.6 + 0.6 * k; G.x = 1 + 0.2 * smooth(0, 0.6, k) * (on < 0); Object.assign(G, on < -0.1 ? { lean: 0.02, bow: 0.5 - 0.22 * smooth(0, 0.6, k), rear: smooth(0.15, 0.7, k), gape: smooth(0.1, 0.6, k), roll: 0.05 * sin(t * (3 + 9 * k)), w: 6 } : on < 0.7 ? { x: 0.88, lean: 0.4, bow: 1.0, gape: 0, w: 15 } : {});
