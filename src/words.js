@@ -885,7 +885,7 @@ export const ENEMY_WORDS = {
   },
 
   hose: {
-    doc: 'Within `range` m every `every` s or so, turns its back on you and swings its tail out to one side of you over `windup` s, heating, then hoses `shots` Shots out of it, one every `gap` s at `speed` m/s for `life` s, sweeping at an even pace from `wide` radians on that side of you to `wide` on the other. Each bursts on what it meets; one hose hurts you once, for `dmg`, with a shove (`knock`). Stand on a rock and it aims up at its top. Nothing shows on the ground: its tail is the sign. Then it stands spent for `rest` s.',
+    doc: 'Within `range` m every `every` s or so, turns its back on you and swings its tail out to one side of you over `windup` s, heating, then hoses `shots` Shots out of it, one every `gap` s at `speed` m/s for `life` s, sweeping at an even pace from `wide` radians on that side of you to `wide` on the other. Each bursts on what it meets; one hose hurts you once, for `dmg`, with a shove (`knock`). Stand on a rock and it lobs them over the edge on to its top. Nothing shows on the ground: its tail is the sign. Then it stands spent for `rest` s.',
     phases: { charge: 'build', hose: 'swing', rest: 'recoil' }, lock: { charge: 0.3 }, thrown: true,   // how its attack moves (src/attack-motion.js)
     props: { range: 0.6, every: 3.5, windup: 1.15, shots: 9, gap: 0.15, wide: 0.92, speed: 0.95, life: 0.75, size: 0.028, dmg: 5, knock: 0.6, rest: 1.2 },
     make: (_, p, where) => {

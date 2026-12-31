@@ -1808,17 +1808,16 @@ export class Enemies {
     if (e.up) return out.set(0, 0.8 * k, -2 * k).applyQuaternion(e.root.quaternion).add(e.pos);   // (on open hills its body tilts)
     return out.set(e.pos.x - Math.sin(a) * k * 2, e.pos.y + k * 0.8, e.pos.z - Math.cos(a) * k * 2);
   }
-  // where a hose must reach up to, when you stand on a rock: { y, d (m from it) }, or null when you are on the ground
+  // where a hose must reach up to, when you stand on a rock: { x, y, z }, or null when you are on the ground
   hoseUp(e, c) {
     const top = this.crawl ? this.groundUnder(c.pc) : null; if (top === null || top < this.crawl.land(c.pc.x, c.pc.z) + 0.05) return null;
-    return { y: top + c.pc.y - c.foot.y + 0.01, d: Math.max(0.12, c.flat) };
+    return { x: c.pc.x, y: top + c.pc.y - c.foot.y, z: c.pc.z };
   }
-  // one gout of the hose, out of its tail toward `a`, level with the ground it goes over, or rising to the top of the rock you stood on
+  // one gout of the hose, out of its tail toward `a`, level with the ground it goes over, or lobbed over the edge of the rock you stood on, down on to its top
   hoseShot(e, a, p) {
     const from = this.boilTail(e, S.away), far = p.speed * p.life, x = from.x + Math.sin(a) * far, z = from.z + Math.cos(a) * far;
     const half = this.landAt((from.x + x) / 2, (from.z + z) / 2, e.pos.y), end = this.landAt(x, z, e.pos.y), to = S.want.set(x, Math.max(end, 2 * half - from.y + 0.03) + 0.055, z);
-    if (e.hoseUp) to.y = Math.max(to.y, from.y + (e.hoseUp.y - from.y) * far / Math.max(0.1, e.hoseUp.d - e.mesh.scale.x * 2));
-    this.boilShots.fire(from, to, p, e.mesh.userData.throws, e.hoseHit, e.id, e.type, e.hoseN);
+    this.boilShots.fire(from, to, p, e.mesh.userData.throws, e.hoseHit, e.id, e.type, e.hoseN, e.hoseUp && { y: e.hoseUp.y, d: Math.max(0.1, Math.hypot(e.hoseUp.x - e.pos.x, e.hoseUp.z - e.pos.z) - Math.hypot(from.x - e.pos.x, from.z - e.pos.z)) });
     this.shotRecoil(e, Math.sin(a), Math.cos(a), 0.07, 0.14);
   }
   // ---------------------------------------------------------------- the salt worm (metronome)

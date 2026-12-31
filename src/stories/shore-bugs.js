@@ -40,14 +40,15 @@ function slope() {
   }
   return null;
 }
-// a flat rock top 15 to 32 cm over the ground, with open ground 0.4 m from it toward (dx, dz)
-function rockTop() {
-  const L = shore().land, { world } = G(), over = (x, z) => { const g = L.at(x, z), y = world.groundBelow(V(x, g + 0.6, z)); return y === null ? 0 : y - g; };
+// flat rock tops 14 to 32 cm over the ground, 0.3 m apart or more, each with how far its rim is from you (`rim`) on a side toward (dx, dz) where the ground is open 0.4 m from you
+function rockTops() {
+  const L = shore().land, { world } = G(), all = [], over = (x, z) => { const g = L.at(x, z), y = world.groundBelow(V(x, g + 0.6, z)); return y === null ? 0 : y - g; };
   for (let x = -3; x <= 3; x += 0.06) for (let z = -3; z <= 3; z += 0.06) {
-    world.focus(V(x, L.at(x, z), z), 1); const o = over(x, z); if (o < 0.15 || o > 0.32 || [[0.04, 0], [-0.04, 0], [0, 0.04], [0, -0.04]].some(([a, b]) => Math.abs(over(x + a, z + b) - o) > 0.05)) continue;
-    for (let i = 0; i < 8; i++) { const dx = Math.sin(i * Math.PI / 4) * 0.4, dz = Math.cos(i * Math.PI / 4) * 0.4; if ([0.7, 0.85, 1, 1.15].every((k) => over(x + dx * k, z + dz * k) < 0.02) && L.water(x + dx, z + dz) <= 0) return { x, z, y: L.at(x, z) + o, over: +o.toFixed(2), dx, dz }; }
+    if (all.some((q) => Math.hypot(q.x - x, q.z - z) < 0.3)) continue;
+    world.focus(V(x, L.at(x, z), z), 1); const o = over(x, z); if (o < 0.14 || o > 0.32 || [[0.05, 0], [-0.05, 0], [0, 0.05], [0, -0.05]].some(([a, b]) => Math.abs(over(x + a, z + b) - o) > 0.05)) continue;
+    for (let i = 0; i < 8; i++) { const sx = Math.sin(i * Math.PI / 4), sz = Math.cos(i * Math.PI / 4); if (![0.34, 0.4, 0.46].every((k) => over(x + sx * k, z + sz * k) < 0.02) || L.water(x + sx * 0.4, z + sz * 0.4) > 0) continue; let rim = 0; while (rim < 0.34 && over(x + sx * rim, z + sz * rim) > 0.1) rim += 0.02; all.push({ x, z, y: L.at(x, z) + o, over: +o.toFixed(2), rim: +rim.toFixed(2), dx: sx * 0.4, dz: sz * 0.4 }); break; }
   }
-  return null;
+  return all;
 }
 const aside = (dx, dz) => { const P = G().player.position, x = P.x + dx, z = P.z + dz; tp(x, shore().land.at(x, z) + 0.01, z); };
 const took = (log, id) => log.filter((d) => d.targetId === PLAYER && d.source === id).map((d) => d.amount);
@@ -114,9 +115,8 @@ story('shore/a-bee-flys-darts-are-outswum', {
 });
 
 // a bombardier hoses at you; act(e, s since the first shot) may move you
-function hose(act = null, on = null) {
-  const e = on ? meet('beetle', on.dx, on.dz, 0.02, { hoseCd: 0.1 }, on) : meet('beetle', 0, -0.4, 0.02, { hoseCd: 0.1 }); if (on) { tp(on.x, on.y + 0.01, on.z, 0); G().player.position.y = on.y + 0.01; }
-  const { enemies, player } = G(), B = enemies.boilShots, log = record('damage_taken'), shoved = record('knockback');
+function hose(act = null) {
+  const e = meet('beetle', 0, -0.4, 0.02, { hoseCd: 0.1 }), { enemies, player } = G(), B = enemies.boilShots, log = record('damage_taken'), shoved = record('knockback');
   const out = { shots: 0, from: 0, to: 0, warned: 0, turned: 9, spent: 0, most: 0 }, mid = () => yaw(e, player.position); let t = -1, m = 0, first = null, last = 0, fired = 0;
   const done = step(60 * 7, () => {
     if (e.state === 'charge' && e.stateT > 1) m = mid();
@@ -131,14 +131,26 @@ function hose(act = null, on = null) {
   return { ...out, sweep: Math.abs(turn(last, first ?? 0)), done, hits: took(log, 'beetle').join(), shoved: shoved.filter((k) => k.targetId === PLAYER).length, face: Math.cos(e.root.rotation.y - mid()) };
 }
 story('words/hose', {
-  about: 'hose: a Bombardier beetle turns its back on you, swings its tail out to one side and hoses nine boiling shots right across to the other. Stand there and one of them hurts you, for 5, with a shove, and the rest only splash you, up on a rock too. Swim round it ahead of the sweep and they all miss. Nothing is marked on the ground. Spent, it stands a moment, then comes round to look at you.',
+  about: 'hose: a Bombardier beetle turns its back on you, swings its tail out to one side and hoses nine boiling shots right across to the other. Stand there and one of them hurts you, for 5, with a shove, and the rest only splash you. Swim round it ahead of the sweep and they all miss. Nothing is marked on the ground. Spent, it stands a moment, then comes round to look at you.',
   shore: true,
   setup() { meet('beetle', 0, -0.4, 0.02); },
   play() {
     const hit = hose();
     const miss = hose((e, t) => { { const P = G().player.position, a = yaw(e, P) + e.hoseWay * 0.42 / 60 / 0.4, r = Math.hypot(P.x - e.pos.x, P.z - e.pos.z); aside(e.pos.x + Math.sin(a) * r - P.x, e.pos.z + Math.cos(a) * r - P.z); } });
-    const top = rockTop(), up = top && hose(null, top);
-    return ok(hit.hits === '5' && up?.hits === '5' && hit.shoved === 1 && miss.hits === '' && [hit, miss].every((x) => x.done && x.shots === 9 && x.most > 2 && x.sweep > 1.7 && x.sweep < 2 && Math.abs(x.turned - 0.92) < 0.1 && !x.warned && x.spent > 1) && hit.face > 0.9, { hit, miss, top, up });
+    return ok(hit.hits === '5' && hit.shoved === 1 && miss.hits === '' && [hit, miss].every((x) => x.done && x.shots === 9 && x.most > 2 && x.sweep > 1.7 && x.sweep < 2 && Math.abs(x.turned - 0.92) < 0.1 && !x.warned && x.spent > 1) && hit.face > 0.9, { hit, miss });
+  },
+});
+story('shore/a-rock-is-no-cover-from-a-bombardier', {
+  about: 'Stand still on top of any low rock and a Bombardier beetle lobs its shots up over the edge at you: of its first two hoses nearly all hurt you, and one at least on every rock, from a step away and from right against the rock.',
+  shore: true,
+  setup() { meet('beetle', 0, -0.4, 0.02); },
+  play() {
+    const out = rockTops().map((q) => {
+      const e = meet('beetle', q.dx, q.dz, 0.02, { hoseCd: 0.5 }, q), { player } = G(), log = record('damage_taken'); let n = 0, was = '';
+      step(60 * 20, () => { player.position.set(q.x, q.y + 0.005, q.z); player.velocity.set(0, 0, 0); player.invuln = 0; if (e.state === 'charge' && was !== 'charge') n++; was = e.state; return n > 2; });
+      return [q.over, q.rim, took(log, 'beetle').filter((d) => d === 5).length];
+    });
+    return ok(out.length > 5 && out.every((o) => o[2] > 0) && out.reduce((n, o) => n + o[2], 0) > out.length * 1.7, { out });
   },
 });
 story('shore/a-bombardier-stopped-goes-off-the-boil', {
