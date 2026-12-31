@@ -2863,6 +2863,10 @@ export function buildWorm({ carcass = buildMantis({ dead: true }), skin = null, 
     const lift = Math.sin(s * Math.PI * 0.9);
     return out.set(base.x - d.x * lift * 1.3 + Math.sin(s * 12 + t * 8) * 0.06 * wig, base.y + s * 2.8 - Math.max(0, s - 0.75) * 2.4, base.z - d.z * lift * 1.3);
   };
+  const sweep = (s, len, d, W, out) => {   // the metronome word: lying out along d, its tip trailing the swing (lag), lifted (tip), down to the ground there (drop)
+    const a = Math.atan2(d.x, d.z) + W.lag * s * s, r = Math.sin(s * 1.5) / Math.sin(1.5);
+    return out.set(base.x + Math.sin(a) * len * r, 0.09 + base.y * (1 - s) * (1 - s) + W.drop * s + W.tip * s * s, base.z + Math.cos(a) * len * r);
+  };
   const lash = (s, len, d, out) => out.set(base.x + d.x * s * len, 0.06 + base.y * (1 - s) * (1 - s), base.z + d.z * s * len);
   const smooth = (u) => { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); };
   let t = 0, grow = 0;
@@ -2893,6 +2897,7 @@ export function buildWorm({ carcass = buildMantis({ dead: true }), skin = null, 
       rise = K.k;
       sway = settle(K.k, K.style.bounces, K.style.damp) * Math.min(1, K.pt / 0.15) * 0.35 * K.side;
     }
+    const W = e.sweep; if (W) { wind = out = thin = rip = sway = 0; rise = -1; }   // (the metronome word lays it out itself)
     // the carcass twitches while the worm is coming
     body.rotation.x = emerging ? Math.sin(t * 40) * 0.05 * Math.min(1, t) : 0;
     for (let i = 0; i <= WORM.n; i++) {
@@ -2901,8 +2906,9 @@ export function buildWorm({ carcass = buildMantis({ dead: true }), skin = null, 
       if (wind) PA.lerp(back(s, t, dir, wig, PB), wind);
       if (tipQ) { const w = tipQ * 0.3 * s * s * s; PA.x += dir.z * w; PA.z -= dir.x * w; }
       // on the floor along its line: lashing, the tip arrives last (a whip's crack); lifting off, the base goes first
-      const u = ph === 'swing' ? smooth(out * 1.6 - s * 0.6) : rise >= 0 ? 1 - smooth(rise * 1.8 - s * 0.8) : 0;
+      const u = W ? 0 : ph === 'swing' ? smooth(out * 1.6 - s * 0.6) : rise >= 0 ? 1 - smooth(rise * 1.8 - s * 0.8) : 0;
       if (u > 0) PA.lerp(lash(s, len, dir, PB), u);
+      if (W?.lie > 0) PA.lerp(sweep(s, len, dir, W, PB), smooth(W.lie * 1.5 - (1 - s) * 0.5));
       if (rip) { const g = (s - at) / 0.12; PA.y += rip * Math.exp(-g * g); }
       if (sway) { const w = sway * s * (1 - u); PA.x += dir.z * w; PA.z -= dir.x * w; }
       pts[i].copy(PA);

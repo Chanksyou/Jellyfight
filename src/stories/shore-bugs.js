@@ -5,6 +5,7 @@ import { compileEnemies } from '../content.js';
 import { parse } from '../kdl.js';
 import { LOOK } from '../look.js';
 import { NEST } from '../critters.js';
+import { TeleMaterial } from '../vfx.js';
 
 const shore = () => G().APT.jungle;
 // a dry, nearly level spot with nothing standing within half a metre, the same every time
@@ -23,7 +24,7 @@ function dry() {
 // you on that spot and one of the bugs beside you, a moment from its attack
 function meet(id, dx, dz, up, over = {}) {
   fresh({ hurt: true, elites: false, bubbles: false, lash: false });
-  const L = shore().land, d = dry(); tp(d.x, L.at(d.x, d.z) + 0.01, d.z, 0); step(2);
+  const L = shore().land, d = dry(); tp(d.x, L.at(d.x, d.z) + 0.01, d.z, 0); G().player.velocity.set(0, 0, 0); step(2);
   const e = G().enemies.spawn(id, V(d.x + dx, L.at(d.x + dx, d.z + dz) + up, d.z + dz)); step(1);
   return Object.assign(e, over);
 }
@@ -55,94 +56,132 @@ story('shore/its-own-bugs', {
   },
 });
 
-// a bee fly throws one egg at you standing still; act(egg, s since the throw) may move you
-function egg(act = null) {
-  const e = meet('dragonfly', 0.45, 0, 0.12, { skipCd: 0.3 }), { enemies, player } = G(), K = enemies.skipEggs, log = record('damage_taken');
-  const seen = { held: 0, marks: 0, order: true, top: 0, spots: [], legs: 0, flew: 0 }; let done = false, was = null;
-  step(60 * 8, () => {
-    if (e.state === 'wind') { was ||= e.pos.clone(); seen.held = Math.max(seen.held, e.pos.distanceTo(was)); }
-    const E = K.eggs[0];
-    if (E) {
-      e.skipCd = 99; seen.flew += 1 / 60; seen.legs = Math.max(seen.legs, E.leg + 1);
-      if (!seen.spots.length) { seen.spots = E.at.slice(1).map((s) => +Math.hypot(s.x - player.position.x, s.z - player.position.z).toFixed(3)); seen.marks = E.mark.spots.filter((s) => s.floor.visible && s.floor.parent).length; }
-      const p = E.mark.spots.map((s) => s.floor.material.progress); seen.order &&= p[0] >= p[1] && p[1] >= p[2];
-      if (E.leg) seen.top = Math.max(seen.top, E.m.position.y - Math.min(E.at[E.leg].y, E.at[E.leg + 1].y));
-      act?.(E, seen.flew);
-    }
-    done = seen.flew > 0 && !E; return done;
+// floor Warnings on show
+function marks() { let n = 0; G().APT.scene.traverseVisible((o) => { if (o.material instanceof TeleMaterial) n++; }); return n; }
+const yaw = (e, to) => Math.atan2(to.x - e.pos.x, to.z - e.pos.z), turn = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+
+// a bee fly stitches at you; act(e, s since it locked) may move you
+function stitch(act = null) {
+  const e = meet('dragonfly', 0.4, 0, 0.1, { stitchCd: 0.1, zipT: 9 }), log = record('player_hurt'), out = { darts: [], held: 0, warned: 0, past: 0 };
+  let was = null, from = null, lock = 0, prev = '';
+  const done = step(60 * 9, () => {
+    if (e.state === 'aim') { lock = e.stitchLock ? lock + 1 / 60 : 0; if (e.stitchLock && e.stateT > 0.02) { was ||= e.pos.clone(); out.held = Math.max(out.held, e.pos.distanceTo(was)); act?.(e, lock); } }
+    if (e.state === 'dash' && prev !== 'dash') from = e.pos.clone();
+    if (prev === 'dash' && e.state !== 'dash') { out.darts.push(+e.pos.distanceTo(from).toFixed(2)); was = null; }
+    out.warned = Math.max(out.warned, marks()); prev = e.state;
+    return e.state === 'rest' && e.stateT < 0.1;
   });
-  step(3);
-  return { ...seen, done, hits: took(log, 'dragonfly'), left: K.eggs.length, busy: K.marks.filter((m) => m.busy).length };
+  return { ...out, done, hits: log.map((d) => d.amount).join() };
 }
-story('words/skip', {
-  about: 'skip: a Bee fly hangs still while an egg swells at the end of its tail, then flicks it at the ground. It comes down three times in a line, the middle one where you were, each place marked from the throw on and filling in turn. Stand there and it hurts you once, for 3; step to the side and it skips past. The Warnings go with it.',
+story('words/stitch', {
+  about: 'stitch: a Bee fly stops dead, points its nose at you and darts straight through where you were, three times, the second and third after half a second each. Stand there and every dart hurts you for 2. Step across its line once it has stopped turning, and all three miss. Nothing is marked on the ground.',
   shore: true,
-  setup() { meet('dragonfly', 0.45, 0, 0.12); },
+  setup() { meet('dragonfly', 0.4, 0, 0.1); },
   play() {
-    const hit = egg(), miss = egg((E, s) => { if (s < 0.02) aside(0, 0.16); });
-    return ok(hit.hits.join() === '3' && !miss.hits.length && miss.legs === 3 && [hit, miss].every((x) => x.done && x.held < 0.05 && x.marks === 3 && x.order && x.spots[1] < 0.06 && x.top < 0.1 && !x.left && !x.busy), { hit, miss });
+    const hit = stitch(), miss = stitch((e, s) => { if (s < 0.02) aside(-e.stitchDir.z * 0.13, e.stitchDir.x * 0.13); });
+    return ok(hit.hits === '2,2,2' && miss.hits === '' && [hit, miss].every((x) => x.done && x.darts.length === 3 && x.darts.every((d) => d > 0.6 && d < 0.72) && x.held < 0.01 && !x.warned), { hit, miss });
   },
 });
-story('shore/a-bee-flys-egg-is-outswum', {
-  about: "Swimming across its line at your ordinary speed from the moment a Bee fly throws gets you clear of its egg, wherever it is thrown from.",
+story('shore/a-bee-flys-darts-are-outswum', {
+  about: 'With 30% more Move speed, swimming across its line from the moment a Bee fly stops turning gets you clear of each of its three darts.',
   shore: true,
-  setup() { meet('dragonfly', 0.45, 0, 0.12); },
+  setup() { meet('dragonfly', 0.4, 0, 0.1); },
   play() {
-    const out = egg((E) => { const a = E.at[0], b = E.at[3], n = Math.hypot(b.x - a.x, b.z - a.z), s = 0.42 / 60; aside(-(b.z - a.z) / n * s, (b.x - a.x) / n * s); });
-    return ok(out.done && !out.hits.length, out);
+    let way = null; const out = stitch((e) => { way = e.stitchDir.clone(); aside(-way.z * 0.55 / 60, way.x * 0.55 / 60); });
+    return ok(out.done && out.darts.length === 3 && !out.hits, out);
   },
 });
 
-function boil(dodge) {
-  const e = meet('beetle', 0, -0.42, 0.02, { shotCd: 0.2 }), { enemies, player } = G(), B = enemies.boilShots, log = record('damage_taken'), shoved = record('knockback');
-  let back = 9, warned = 0, moved = false, flew = 0, balls = 0, gap = 9, lock = 0, face = 9, done = false, heard = 0;
-  const from = V(0, 0, 0), real = enemies.boilTail;
-  step(60 * 9, () => {
-    const to = player.position;
-    if (e.state === 'charge') {
-      warned = Math.max(warned, e.boilMark?.floor.material.progress || 0); balls = Math.max(balls, enemies.heldOrbs.length);
-      if (e.aimLocked) { lock += 1 / 60; if (dodge && !moved) { moved = true; aside(0.4, 0); } else if (!dodge) back = Math.cos(e.root.rotation.y - Math.atan2(to.x - e.pos.x, to.z - e.pos.z)); }
-    }
-    const S = B.shots[0]; if (S) { e.shotCd = 99; if (!flew) gap = real(e, from).distanceTo(S.from); flew += 1 / 60; }
-    if (flew && !S) { heard++; if (e.state === 'approach') face = Math.cos(e.root.rotation.y - Math.atan2(to.x - e.pos.x, to.z - e.pos.z)); done = e.state === 'approach'; }
-    return done;
+// a bombardier hoses at you; act(e, s since the first shot) may move you
+function hose(act = null) {
+  const e = meet('beetle', 0, -0.4, 0.02, { hoseCd: 0.1 }), { enemies, player } = G(), B = enemies.boilShots, log = record('damage_taken'), shoved = record('knockback');
+  const out = { shots: 0, from: 0, to: 0, warned: 0, turned: 9, spent: 0, most: 0 }, mid = () => yaw(e, player.position); let t = -1, m = 0, first = null, last = 0, fired = 0;
+  const done = step(60 * 7, () => {
+    if (e.state === 'charge' && e.stateT > 1) m = mid();
+    if (e.state === 'charge' && e.stateT < 0.05) out.turned = Math.abs(turn(e.root.rotation.y + Math.PI, e.hoseMid));
+    if (e.state === 'hose') { t = Math.max(0, t) + 1 / 60; act?.(e, t); }
+    if (e.hoseN !== fired) { fired = e.hoseN; if (fired) { out.shots++; last = e.root.rotation.y + Math.PI; first ??= last; } }
+    out.most = Math.max(out.most, B.shots.length); out.warned = Math.max(out.warned, marks());
+    if (e.state === 'rest') out.spent += 1 / 60;
+    return e.state === 'approach' && t > 0 && !B.shots.length;
   });
-  return { back, warned, moved, flew, balls, gap, lock, face, done, hits: took(log, 'beetle'), shoved: shoved.filter((k) => k.targetId === PLAYER).length, left: B.shots.length, busy: B.marks.filter((m) => m.busy).length };
+  out.drift = +turn(m, e.hoseMid).toFixed(2);
+  return { ...out, sweep: Math.abs(turn(last, first ?? 0)), done, hits: took(log, 'beetle').join(), shoved: shoved.filter((k) => k.targetId === PLAYER).length, face: Math.cos(e.root.rotation.y - mid()) };
 }
-story('shore/a-bombardier-turns-its-back', {
-  about: "A Bombardier beetle turns its back on you and heats a shot in its tail while a line and a circle fill on the ground, then fires it down that line: 5 damage and a shove where it bursts. Leave the circle once it has locked and it misses. Then it comes round to look at you again.",
+story('words/hose', {
+  about: 'hose: a Bombardier beetle turns its back on you, swings its tail out to one side and hoses nine boiling shots right across to the other. Stand there and one of them hurts you, for 5, with a shove, and the rest only splash you. Swim round it ahead of the sweep and they all miss. Nothing is marked on the ground. Spent, it stands a moment, then comes round to look at you.',
   shore: true,
-  setup() { meet('beetle', 0, -0.42, 0.02); },
+  setup() { meet('beetle', 0, -0.4, 0.02); },
   play() {
-    const hit = boil(false), miss = boil(true);
-    return ok(hit.back < -0.95 && hit.hits.join() === '5' && hit.shoved && miss.moved && !miss.hits.length && [hit, miss].every((b) => b.done && b.warned > 0.95 && b.lock > 0.9 && b.flew > 0.1 && !b.balls && b.gap < 0.03 && !b.left && !b.busy) && hit.face > 0.9, { hit, miss });
+    const hit = hose();
+    const miss = hose((e, t) => { { const P = G().player.position, a = yaw(e, P) + e.hoseWay * 0.42 / 60 / 0.4, r = Math.hypot(P.x - e.pos.x, P.z - e.pos.z); aside(e.pos.x + Math.sin(a) * r - P.x, e.pos.z + Math.cos(a) * r - P.z); } });
+    return ok(hit.hits === '5' && hit.shoved === 1 && miss.hits === '' && [hit, miss].every((x) => x.done && x.shots === 9 && x.most > 2 && x.sweep > 1.7 && x.sweep < 2 && Math.abs(x.turned - 0.92) < 0.1 && !x.warned && x.spent > 1) && hit.face > 0.9, { hit, miss });
   },
 });
-story('shore/a-bombardier-stopped-takes-its-warning-with-it', {
-  about: 'Freeze or kill a Bombardier beetle while its shot heats and nothing is fired, and its Warning is gone.',
+story('shore/a-bombardier-stopped-goes-off-the-boil', {
+  about: 'Freeze a Bombardier beetle while it heats, or kill it halfway through its hose, and no more shots come.',
   shore: true,
-  setup() { meet('beetle', 0, -0.42, 0.02); },
+  setup() { meet('beetle', 0, -0.4, 0.02); },
   play() {
-    const go = (how) => { const e = meet('beetle', 0, -0.42, 0.02, { shotCd: 0.2 }), B = G().enemies.boilShots; step(60 * 4, () => e.state === 'charge' && e.ballK > 0.4); const was = B.marks.filter((m) => m.busy).length; how(e); step(5); return { was, now: B.marks.filter((m) => m.busy).length, shots: B.shots.length }; };
-    const frozen = go((e) => { e.freezeT = 2; }), killed = go((e) => G().enemies.kill(e));
-    return ok([frozen, killed].every((x) => x.was === 1 && !x.now && !x.shots), { frozen, killed });
+    const go = (when, how) => { const e = meet('beetle', 0, -0.4, 0.02, { hoseCd: 0.1 }), B = G().enemies.boilShots, there = step(60 * 5, () => when(e)); how(e); const n = B.shots.length; step(20); const more = B.shots.length > n; step(60); return { there, more, left: B.shots.length, state: e.state }; };
+    const frozen = go((e) => e.state === 'charge' && e.ballK > 0.5, (e) => { e.freezeT = 1; }), killed = go((e) => e.state === 'hose' && e.hoseN === 4, (e) => G().enemies.kill(e));
+    return ok([frozen, killed].every((x) => x.there && !x.more && !x.left), { frozen, killed });
   },
 });
 
-story('shore/a-camel-spider-bites', {
-  about: "A Camel spider rears with its jaws wide while the wedge it will bite fills on the ground, then lunges: 4 damage inside the wedge, nothing outside it. Killed, it lies on its back and a Salt worm comes out of it.",
+// a camel spider and you, swimming to and fro along z while swim(s) says so (turning only while it is behind you)
+function shadowed(swim, secs, dodge = false) {
+  const e = meet('mantis', 0, -0.3, 0.02), { player, input, tpc } = G(), log = record('damage_taken'), jaw = e.root.getObjectByName('jaw'), home = player.position.clone();
+  const out = { behind: 0, seen: 0, warned: 0, rear: 0, wide: 0, side: 0, at: 0, moved: false }; let t = 0, way = 1, side = 0, reared = 0, turned = 0;
+  const done = step(60 * secs, () => {
+    t += 1 / 60; const v = swim(t);
+    if (!e.roundT && e.state === 'approach' && Math.abs(player.position.z - home.z) > 0.45 && way !== (player.position.z > home.z ? -1 : 1)) { way = -way; turned = t; }
+    tpc.yaw = way > 0 ? Math.PI : 0; input.keys = new Set(v && (e.state === 'approach' || !dodge) ? ['KeyW'] : []);
+    if (e.state === 'approach' && t - turned > 0.8 && !e.roundT && v) { out.seen++; if ((e.pos.z - player.position.z) * way < 0) out.behind++; }
+    if (e.state === 'windup') {
+      if (!reared) out.at = +t.toFixed(2), side = Math.sign((e.pos.z - player.position.z) * way); reared += 1 / 60; out.side = side; out.wide = Math.max(out.wide, jaw.rotation.x);
+      if (dodge && !out.moved && e.stateT < 0.4) { out.moved = true; aside(-e.swatDir.z * 0.16 - e.swatDir.x * -0.1, e.swatDir.x * 0.16 + e.swatDir.z * 0.1); }
+    }
+    out.warned = Math.max(out.warned, marks());
+    return e.state === 'rest';
+  });
+  input.keys = new Set();
+  return { ...out, e, rear: +reared.toFixed(2), done, hits: took(log, 'mantis').filter((d) => d === 4).length };
+}
+story('words/shadow', {
+  about: 'shadow: a Camel spider runs right behind you while you swim. Stop, and it rears with its jaws wide, then bites for 4. Keep swimming straight, and after a while it sprints round, rears in front of you and bites as you swim into it. Get out of its reach as it rears and it bites nothing. Nothing is marked on the ground. Killed, it lies on its back and a Salt worm comes out of it.',
   shore: true,
-  setup() { meet('mantis', 0, -0.2, 0.02); },
+  setup() { meet('mantis', 0, -0.3, 0.02); },
   play() {
-    const go = (dodge) => {
-      const e = meet('mantis', 0, -0.2, 0.02, { swatCd: 0.2 }), { enemies } = G(), log = record('damage_taken'); let mark = 0, moved = false, wide = 0;
-      const jaw = e.root.getObjectByName('jaw');
-      step(60 * 6, () => { if (e.state === 'windup') { const M = enemies.swatMarks.find((m) => m.floor.visible); mark = Math.max(mark, M ? M.floor.material.progress : 0); wide = Math.max(wide, jaw.rotation.x); if (dodge && !moved && e.stateT < 0.2) { moved = true; aside(0, 0.2); } } return e.state === 'rest'; });
-      const hits = took(log, 'mantis').filter((d) => d === 4).length, shut = jaw.rotation.x; step(2);
-      return { e, mark, moved, wide, shut, hits, left: enemies.swatMarks.filter((m) => m.floor.visible).length };
-    };
-    const { e: _, ...miss } = go(true), { e, ...hit } = go(false); G().enemies.kill(e); step(4); const worm = G().enemies.list.find((x) => x.type === 'worm' && !x.dead);
-    return ok(hit.hits === 1 && miss.moved && !miss.hits && [hit, miss].every((x) => x.mark > 0.85 && x.wide > 0.7 && x.shut < 0.2 && !x.left) && worm?.T.name === 'Salt worm', { hit, miss, worm: worm?.T.name });
+    const { e: _a, ...stop } = shadowed((t) => t < 1.8, 8), { e: _b, ...miss } = shadowed((t) => t < 1.8, 8, true), { e, ...on } = shadowed(() => true, 9);
+    G().enemies.kill(e); step(4); const worm = G().enemies.list.find((x) => x.type === 'worm' && !x.dead);
+    return ok(stop.hits === 1 && stop.at > 1.9 && stop.at < 2.6 && stop.side < 0 && miss.moved && !miss.hits && on.hits === 1 && on.side > 0 && [stop, miss, on].every((x) => x.done && x.rear > 0.75 && x.wide > 0.7 && !x.warned) && on.behind > on.seen * 0.8 && worm?.T.name === 'Salt worm', { stop, miss, on, worm: worm?.T.name });
+  },
+});
+
+// a salt worm already out of its husk swings at you `far` m away; act(e, n) may move you
+function swings(far, act = null) {
+  const e = meet('worm', 0, -far, 0.02); step(60 * 4, () => e.state === 'approach'); e.tickCd = 0.1;
+  const log = record('damage_taken'), { player } = G(), out = { ticks: 0, warned: 0, gaps: [], reach: [], sides: '' }; let was = '', t = 0, last = 0, n = 0;
+  tp(e.emergeAt.x, shore().land.at(e.emergeAt.x, e.emergeAt.z + far) + 0.01, e.emergeAt.z + far); step(1);
+  const done = step(60 * 9, () => {
+    t += 1 / 60;
+    if (e.state === 'tick' && was !== 'tick') { out.ticks++; if (last) out.gaps.push(+(t - last).toFixed(2)); last = t; out.reach.push(+e.whipReach.toFixed(2)); out.sides += turn(e.tickA, e.tickMid) > 0 ? '+' : '-'; }
+    if (log.length > n) { n = log.length; if (!log[n - 1].touch) (out.on ||= []).push([out.ticks, +(player.position.y - shore().land.at(player.position.x, player.position.z)).toFixed(3), +(0.36 - e.stateT).toFixed(2)]); }
+    act?.(e, out.ticks); out.warned = Math.max(out.warned, marks()); was = e.state;
+    return e.state === 'rest' && e.stateT < 0.2;
+  });
+  out.far = +Math.hypot(player.position.x - e.emergeAt.x, player.position.z - e.emergeAt.z).toFixed(2);
+  return { ...out, done, hits: took(log.filter((d) => !d.touch), 'worm').join() };
+}
+story('words/metronome', {
+  about: 'metronome: a Salt worm lays itself down to one side of you, then swings low from side to side, five times, 0.82 s apart, each swing reaching 6 cm further than the last. Close by, every swing hurts you for 2; further out only the last ones reach you; hop each one and none does. Only its bursting out is marked on the ground.',
+  shore: true,
+  setup() { meet('worm', 0, -0.16, 0.02); },
+  play() {
+    const near = swings(0.15), far = swings(0.35), hop = swings(0.15, (e) => { const { input } = G(), up = (e.state === 'tock' || e.state === 'coil') && e.stateT < 0.03; if (up) input.jumpQueued = true; input.keys = new Set(up || (e.state === 'tick' && e.stateT > 0.24) ? ['Space'] : []); });
+    const steady = (x) => x.done && x.ticks === 5 && x.gaps.every((g) => Math.abs(g - 0.82) < 0.04) && (x.sides === '+-+-+' || x.sides === '-+-+-') && !x.warned;
+    return ok([near, far, hop].every(steady) && near.hits.length >= 7 && far.hits.length < near.hits.length && far.hits.length > 0 && hop.hits === '' && near.reach[4] - near.reach[0] > 0.2, { near, far, hop });
   },
 });
 
@@ -154,31 +193,5 @@ story('shore/an-earwig-throws-its-tongs-over', {
     const e = meet('roach', 0, -0.3, 0.02), log = record('damage_taken'), at = V(0, 0, 0), tip = () => { e.root.updateMatrixWorld(true); const a = e.root.rotation.y; e.root.getObjectByName('tongs').getWorldPosition(at).sub(e.pos); return (at.x * Math.sin(a) + at.z * Math.cos(a)) / e.r; };
     let far = 0, near = -9, up = -9; step(60 * 6, () => { const k = tip(); far = Math.min(far, k); if (e.atk.phase === 'build') up = Math.max(up, k); if (e.atk.phase === 'swing') near = Math.max(near, k); return took(log, 'roach').length > 0 && e.atk.phase === 'recoil'; });
     return ok(far < -1 && up > far + 0.6 && near > 0 && took(log, 'roach')[0] === 1, { far, up, near, hits: took(log, 'roach') });
-  },
-});
-
-story('shore/an-egg-or-a-boiling-shot-stopped-short-is-marked-there', {
-  about: "On broken ground, with crests and crystals between you and them, a Bee fly's egg and a Bombardier beetle's shot go off only where a circle was drawn.",
-  shore: true,
-  setup() { meet('beetle', 0, -0.42, 0.02); },
-  play() {
-    fresh({ hurt: true, elites: false, bubbles: false, lash: false });
-    const L = shore().land, { enemies, player, world } = G(), K = enemies.skipEggs, B = enemies.boilShots, touch = K.touch, burst = B.burst;
-    const n = { eggs: 0, short: 0, boils: 0, cut: 0, off: 0 };
-    K.touch = function (E, at, ...r) { if (!E.mark.spots.some((s) => s.floor.visible && Math.hypot(s.floor.position.x - at.x, s.floor.position.y - 0.003 - at.y, s.floor.position.z - at.z) < 0.003)) n.off++; return touch.call(this, E, at, ...r); };
-    B.burst = function (S, at, direct, ...r) { const m = S.mark.floor.position; if (!direct && Math.hypot(m.x - at.x, m.z - at.z) > 0.003) n.off++; return burst.call(this, S, at, direct, ...r); };
-    try {
-      for (let i = 0; i < 40; i++) {
-        const a = i * 2.4, x = Math.cos(a) * (0.6 + i * 0.045), z = Math.sin(a) * (0.6 + i * 0.045), bx = x + Math.cos(i) * 0.42, bz = z + Math.sin(i) * 0.42;
-        enemies.clear(); tp(x, L.at(x, z) + 0.01, z); world.focus(player.position, 1);
-        const fly = enemies.spawn('dragonfly', V(bx, L.at(bx, bz) + 0.12, bz)), beetle = enemies.spawn('beetle', V(bx, L.at(bx, bz) + 0.02, bz)); step(1);
-        const c = { foot: player.position.clone() }; fly.whirlAt = c.foot.clone();
-        enemies.skipEgg(fly, c, { gap: 0.2, speed: 0.5, hop: 0.05, radius: 0.08, dmg: 3 }); const E = K.eggs[0]; n.eggs++; if (E.ends.length < 3) n.short++;
-        const P = { blast: 0.3, size: 0.05, speed: 1.2, dmg: 5, knock: 0.5 }; enemies.boilAim(beetle, c, P); if (Math.hypot(beetle.boilAt.x - x, beetle.boilAt.z - z) > 0.05) n.cut++;
-        beetle.boilMark = B.mark(beetle); B.place(beetle.boilMark, beetle.pos, beetle.boilAt, beetle.boilR, beetle.boilWide, 1, 1, beetle.boilFloor); beetle.state = 'charge'; enemies.boilShot(beetle, P); beetle.state = 'rest'; beetle.shotCd = fly.skipCd = 99; n.boils++;
-        step(120, () => !K.eggs.length && !B.shots.length);
-      }
-    } finally { delete K.touch; delete B.burst; }
-    return ok(!n.off && n.short > 0 && n.cut > 0, n);
   },
 });

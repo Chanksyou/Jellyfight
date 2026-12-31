@@ -362,15 +362,15 @@ Covers: the Bee fly, Camel spider and its Salt worm, Bombardier beetle, Potter w
 loaded only on the shore, by `bugs()` in `src/shore.js`),
 `src/native-kit.js` (shared parts),
 `buildWorm` and `buildWasp` in `src/critters.js` (the worm's and wasp's motion, given other parts),
-`src/skip-eggs.js` (the fly's skipping egg and its Warnings),
-`src/boil-shots.js` (the beetle's boiling shot and its Warning),
+`src/boil-shots.js` (the beetle's hose of boiling shots),
 `bug … in="shore"` in `content/worlds/wild.kdl`
 
 The ids stay `dragonfly`, `mantis`, `worm`, `beetle`, `wasp`, `nest`, `roach` (the earwig is only in the Stillclaw's swarm);
-Health, size, touch damage and XP are `content/enemies.kdl`'s, attacks are the line's own: `skip`, `swat mark=`, `charge-shot boil=` (`src/words.js`;
-thrown from `src/enemies.js`).
-Look: `--egg-…`, `--boil-…`, `--hostile-egg`, `--hostile-boil`, `--swat-warning-opacity`, `--salt-worm-thick`, `--guts-<model>`.
-Stories: `src/stories/shore-bugs.js`, `words/skip`, `vocabulary/world-bugs`.
+Health, size, touch damage and XP are `content/enemies.kdl`'s, attacks are the line's own: `stitch`, `shadow` with `swat`, `metronome`, `hose` (`src/words.js`;
+the rest of each in `src/enemies.js`).
+None of them marks the ground; only the worm's `burst` does.
+Look: `--stitch-…`, `--shadow-dust`, `--tick-…`, `--boil-…`, `--hostile-stitch`, `--hostile-boil`, `--salt-worm-thick`, `--guts-<model>`.
+Stories: `src/stories/shore-bugs.js`, `words/stitch`, `words/shadow`, `words/hose`, `words/metronome`, `vocabulary/world-bugs`.
 
 ## The Wrackhound, the Paleshore's hyena
 
