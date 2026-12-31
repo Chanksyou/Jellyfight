@@ -10,8 +10,8 @@ const RATE = 16000, HERE = { x: 0, z: 0, rx: 1, rz: 0 }, ROOM = { off: false, bo
 const WHATS = ['tree-creak', 'tree-fall', 'crust-on', 'crust-off', 'thin-crack', 'thin-break', 'bird-call', 'bird-wings', 'shell-tap', 'shell-swap', 'block-hum',   // (what the other parts of the shore ask for)
   'crystal-ring', 'coral-shut', 'clam-puff', 'bone-light', 'hop', 'drip', 'spill', 'salt-puff', 'devil', 'wings-small', 'flock-settle', 'flock-chatter', 'scuttle-tap', 'scuttle-dig', 'under-turn', 'fry-jump', 'salt-fall'], PLACES = WHATS.slice(11);   // (and what lives in its places, and all over it)
 const level = (d, from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += d[i] * d[i]; return Math.sqrt(sum / (to - from)); };
-// what the jelly hears standing at (x, z), looking north, `t` s into the night: a copy
-const hear = (x, z, t = 30) => { const M = shore(), was = [M.t, M.yaw]; M.t = t; M.yaw = 0; const H = { ...M.hears({ x, y: 0, z }), wide: 1, hush: 0 }; [M.t, M.yaw] = was; return H; };
+// what the jelly hears standing at (x, z), looking north, `t` s into the night, long enough there for the toads to have settled (they keep the last story's fright): a copy
+const hear = (x, z, t = 30) => { const M = shore(), was = [M.t, M.yaw]; M.t = t; M.yaw = 0; if (M.heard) M.heard.t = -99; const H = { ...M.hears({ x, y: 0, z }), wide: 1, hush: 0 }; [M.t, M.yaw] = was; return H; };
 // out on the open pan: the spot on a road that is furthest from every spring and place that sounds of itself
 const openPan = () => { const { land } = shore(), off = ([x, z]) => Math.min(...[...land.springs, ...land.places].map((p) => Math.hypot(p.x - x, p.z - z) - p.r)); return land.roads.flat().filter(([x, z]) => Math.hypot(x, z) > 1.2 && Math.hypot(x, z) < 2.6).reduce((a, b) => (off(b) > off(a) ? b : a)); };
 // `act`'s bed on its own for `secs`, hearing hears(t): how loud each second of it is, left and right of it, and in each of `notes` (Hz, how narrow)
@@ -141,8 +141,8 @@ story('shore/each-place-has-a-bed-of-its-own', {
     const inside = ['pools', 'reef', 'crystals', 'bones'].every((k) => at[k][k] === 1 && ['pools', 'reef', 'crystals', 'bones'].every((o) => o === k || at[k][o] === 0)) && P.spring.spring === 1 && at.pools.spring > 0.99 && P.open.pools + P.open.reef + P.open.crystals + P.open.bones < 0.05;
     const NOTE = [[466, 60], [174.6, 40], [4300, 1], [330, 12], [1500, 0.5]], names = Object.keys(P), beds = Object.fromEntries(await Promise.all([...names.map(async (k) => [k, await bed('shore', () => ({ ...P[k], gust: 0.4 }), 20, NOTE)]), (async () => ['river', await bed('jungle', () => ({ water: 1, side: 0, calm: 1, gust: 0.2, rain: 0 }), 20)])()])), n = (k, i) => beds[k].notes[i];
     const own = n('crystals', 0) > 3 * Math.max(...names.filter((k) => k !== 'crystals').map((k) => n(k, 0))) && n('spring', 1) > 2 * n('open', 1) && n('bones', 2) > 1.5 * n('open', 2) && n('bones', 3) > 2 * n('open', 3) && n('pools', 4) > 1.3 * n('open', 4) && at.reef.reef === 1;
-    const still = names.every((k) => beds[k].all < beds.river.all * 0.6 && beds[k].peak < 0.12);
-    return ok(inside && own && still, round({ inside, own, still, all: Object.fromEntries(Object.entries(beds).map(([k, b]) => [k, [b.all, b.peak]])), notes: Object.fromEntries(names.map((k) => [k, beds[k].notes])) }));
+    const loudest = (b) => Math.max(...b.loud.slice(1)), still = names.every((k) => beds[k].all < beds.river.all * 0.6 && loudest(beds[k]) < beds.river.all && beds[k].peak < 0.2);      // (its loudest second, not its one loudest sample, which goes by the roll of the noise; the peak only says that nothing clicks)
+    return ok(inside && own && still, round({ inside, own, still, all: Object.fromEntries(Object.entries(beds).map(([k, b]) => [k, [b.all, loudest(b), b.peak]])), notes: Object.fromEntries(names.map((k) => [k, beds[k].notes])) }));
   },
 });
 
