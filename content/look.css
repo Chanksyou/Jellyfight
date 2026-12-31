@@ -1180,6 +1180,7 @@
   --grade-split-jungle: 0.08;    --grade-shadow-jungle: #4f9fc0; --grade-highlight-jungle: #ffc08a;   /* a film's split tone: darks lean teal-blue, glows warm (0 = none; strong colours, the corruption and Warnings, keep their hue) */
   --grade-darks-jungle: 0.045 0.4;  --grade-mids-jungle: 1.8;  --grade-sat-jungle: 1.1;   /* contrast, on every tier: how far up the darks reach (0-1) and how much of the darkest is kept, how much brighter the middle is, and how strong colour is (Medium and High) */
   --grade-grain-jungle: 0.03;    /* fine moving film grain, of full white, to hide banding in the dark (0 = none; Medium and High) */
+  --jungle-calm: 0.55;           --jungle-tone: #7a9183;         /* the scenery behind a fight: how far its colours sink into one tone, and that tone (0 = as painted, 1 = all one tone; its lights are held down with it). Nothing that fights, warns, hurts or is to be picked up has it. --mire-, --shore- and --coast- are the other lands' */
   --dof-far-jungle: 2.5;         --dof-far-ramp-jungle: 1.5;     --dof-far-blur-jungle: 0.8;   /* High (desktop): only what lies this many m past the jelly softens, fully this many m further, this much of the apartment's blur (sharp round every bug and Warning) */
   --jungle-mist: 0.62;           --jungle-mist-color: #6d8791;   /* the mist lying in the hollows */
   --jungle-mist-wade: 0.5 0.38;  /* the opening the jelly draws in it: how wide (m), and how much of a wisp is left in the middle (0 to 1) */
@@ -1336,6 +1337,7 @@
   --mire-night: 1;  --mire-mist-lit: 1 0;  --mire-jelly-light: 0.011;  --mire-jelly-soft: 0.01 0.25;  --mire-glow: 1;  --mire-leaf-through: 1;  --mire-leaf-wax: 1;  --grade-split-mire: 0.18;  --grade-grain-mire: 0.014;
   --grade-shadow-mire: #569687;  --grade-highlight-mire: #ffca88;  --dof-far-mire: 2.5;  --dof-far-ramp-mire: 1.5;  --dof-far-blur-mire: 0.8;   /* the open bog keeps its even light */
   --grade-darks-mire: 0.05 0.5;  --grade-mids-mire: 1.75;  --grade-sat-mire: 1.12;  --mire-leaf-rich: 1.3 1;  --mire-foot-shade: 0.5;   /* its contrast, its plants' colours and the shade at their feet (the jungle's names, above) */
+  --mire-calm: 0.55;  --mire-tone: #7b8785;   /* how far its scenery sinks into one tone, and that tone (--jungle-calm) */
   --mire-moss-pile-light: 1.5;   --mire-mist-wade: 0.24 0.74;   /* nothing round the jelly may show as a circle: its moss as light as the ground, and the mist only thinned where it wades */
   --mire-moon: #f2e9cf;          --mire-moon-up: 0.36;           /* the moon stands low, behind the Underbell as seen from the start; how high its light comes from (rise over run) */
   --mire-moon-hangs: 0.11;       /* and how high it is seen */
@@ -1410,6 +1412,7 @@
   --shore-air-low: #4a5d7a;      --shore-air-high: #121b36;      --shore-bog-air: #0f1a18;   /* the sky near the horizon, overhead, and over the bog it has come out of */
   --shore-dawn-a: #ffa45c;       --shore-dawn-b: #d9805c;        /* the line of dawn that comes up along the edge of the world as the shore wakes */
   --shore-quiet: 0.19;           /* how far all the shore's scenery sinks into its haze, and how much thinner its blown salt is, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the tide, the thin salt and the lightning */
+  --shore-calm: 0.55;  --shore-tone: #868ca0;   /* how far that scenery's colours sink into one tone, and that tone (--jungle-calm) */
   --haze-shore: 0.16;            --haze-color-shore: #31456a;    --shore-mist: 0.32;  --shore-mist-color: #64799a;  --shore-mist-wade: 0.24 0.74;
   --shore-grit: 6 0.9 1 1.3;   /* the scan of a real crust, on the salt close up: how many to a metre, how strong its light and dark, its slopes, and how far off it is gone (m) */
   --shore-salt-a: #2b405c;       --shore-salt-b: #b2a798;        --shore-salt-dust: #777273;   /* the salt: in its hollows, along its raised edges, and the dust blown over it */
@@ -1490,6 +1493,7 @@
   --coast-air-cloud: 0.8;        --coast-air-morning: 0.9;       /* how much cloud; how bright the last star is */
   /* (its Elites' and its Boss's own values stand under their names at the end of the coast's block) */
   --coast-quiet: 0.14;           /* how far all the strand's scenery sinks into its haze, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the long wave, the slipping sand and the sinking sand */
+  --coast-calm: 0.55;  --coast-tone: #948c86;   /* how far that scenery's colours sink into one tone, and that tone (--jungle-calm) */
   --haze-coast: 0.13;            --haze-color-coast: #2f5872;    --coast-mist: 0.35;  --coast-mist-color: #5f869e;  --coast-mist-wade: 0.24 0.74;
   --coast-sand: #997f62;         --coast-sand-low: #3e3d44;      --coast-sand-dune: #a68964;   /* the sand: where it is pale, in its hollows, and blown clean on the dunes */
   --coast-grit: 6 0.9 1 1.3;   /* the scans of real sand and rock close up: how many to a metre, how strong their light and dark, their slopes, and how far off they are gone (m) */

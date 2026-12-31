@@ -316,7 +316,7 @@ void main() {
   // the swell going by underneath: sharp in front, a tail behind, and none under a third that is awake
   if (uSwell.y > 0.0) { float off = uSwell.x - length(p) + 0.05 * (a.g - 0.5), by_ = smoothstep(-0.05, 0.02, off) * exp(-max(0.0, off) * 5.5) * uSwell.y * (1.0 - awake); col += uSwellLit * uEmit * by_ * ((thread + halo * 1.7) * held + 0.012); }
   col += uRoot * uEmit * calm * ways * (uCrackLit.z + 1.6 * w.r);
-  float sick = w.b * w.b; col = mix(col, col * vec3(0.62, 0.56, 0.55), min(0.8, w.b) * (1.0 - stain));
+  float sick = w.b * w.b; keeps = sick * 1.6; col = mix(col, col * vec3(0.62, 0.56, 0.55), min(0.8, w.b) * (1.0 - stain));
   // (the corruption's light is not clean: it comes up in grains, some of them flung out on the salt)
   float grit = texture2D(uNoise, p * 27.0).g * 0.6 + texture2D(uNoise, p * 61.0).b * 0.4, coarse = mix(1.0, 0.2 + 1.7 * smoothstep(0.4, 0.62, grit), uGritty);
   col += uCorrupt * uBlight * ((thread * 1.2 + halo * 1.6) * coarse + uGritty * 0.35 * smoothstep(0.62, 0.7, grit) * (0.25 + smoothstep(0.03, 0.004, d1))) * held * sick * uCrackLit.w;
