@@ -378,7 +378,7 @@ export class Wickmother {
 
   // ---- Breath: she plants herself, her throat fills, her head goes back; then out it comes, alight
   breathStart(S) {
-    const w = this.e.angry ? S.angryWindup : S.windup, out = w + S.burn, end = out + S.settle, q = this.swing = -(this.swing || 1), A = (S.half - THICK) * q;
+    const w = this.e.angry ? S.angryWindup : S.windup, out = w + S.burn, end = out + S.settle, q = this.swing = -(this.swing || 1), A = (S.half - S.stream) * q;
     this.when = { w, out }; this.cone = null; this.caught = false; this.jetting = false;
     this.play('breath', end, { look: [[0, 1], [w * S.lock, 0.8], [w * 0.85, 0], [out, 0], [end, 0.6]], y: [[0, 0.034], [w * 0.2, 0.029], [w * 0.85, 0.043], [w, 0.031, 'in'], [out, 0.032], [end, 0.034]], cl: [[0, 0], [w * 0.2, -0.006], [w * 0.8, 0.046, 'out'], [w - 0.06, 0.05], [w + 0.03, 0.004, 'in'], [w + 0.12, 0.012], [out, 0.012], [end, 0]],
       nf: [[0, 0], [w * 0.8, -0.016], [w + 0.03, 0.022, 'in'], [out, 0.016], [end, 0]], hy: [[0, 0.006], [w * 0.8, 0.036], [w + 0.03, 0.024, 'in'], [out, 0.028], [end, 0.006]], hp: [[0, 0], [w * 0.2, -0.12], [w * 0.8, 0.62, 'out'], [w - 0.05, 0.7], [w + 0.04, 0.1, 'in'], [out, 0.16], [out + 0.12, 0.3], [end, 0]],
@@ -389,7 +389,7 @@ export class Wickmother {
     sfx.wickInhale();
   }
   // which way the fire that left her mouth at `t` went: held on one side, across, held on the other (as her head's keys go)
-  aim(S, t) { const { w, out } = this.when; return this.yaw + (S.half - THICK) * this.swing * (2 * clamp((t - w - HOLD) / (out - w - 2 * HOLD), 0, 1) - 1); }
+  aim(S, t) { const { w, out } = this.when; return this.yaw + (S.half - S.stream) * this.swing * (2 * clamp((t - w - HOLD) / (out - w - 2 * HOLD), 0, 1) - 1); }
   breath(S) {
     const { w, out } = this.when, t = this.t + 1e-7, R = S.reach, O = this.owner, M = this.model;
     this.halt(this.dt); if (t < w * S.lock) this.turnTo(atan2(this.px - this.x, this.pz - this.z), 8, this.dt, TURN * 1.5);
@@ -397,20 +397,20 @@ export class Wickmother {
     if (t < w) {
       this.cone ||= this.warn('cone', ax, az, this.wedge(S.half), this.tele('wedge', S.half), _a.set(R, 1, R), _c.set(R * Math.tan(S.half), R * Math.tan(S.half), R), this.yaw);
       this.place(this.cone, ax, az, this.yaw); this.fill(this.cone, t / w);
-      if (t < w * 0.55 && hash(this.clock * 31) < 0.6) { const h = hash(this.clock * 17), a = this.yaw + (h - 0.5) * 1.4, d = 0.12 + 0.1 * hash(h * 9); _c.copy(M.mouth).add(_w.set(sin(a) * d, (hash(h * 5) - 0.6) * 0.06, cos(a) * d)); O.fx.glow.emit(_c, _hot.copy(this.color), 0.006, 0.012, 0.22, 0.7, _w.subVectors(M.mouth, _c).multiplyScalar(4.5)); }   // she draws the air in, and sparks with it
+      if (this.dt > 0 && t < w * 0.55 && hash(this.clock * 31) < 0.6) { const h = hash(this.clock * 17), a = this.yaw + (h - 0.5) * 1.4, d = 0.12 + 0.1 * hash(h * 9); _c.copy(M.mouth).add(_w.set(sin(a) * d, (hash(h * 5) - 0.6) * 0.06, cos(a) * d)); O.fx.glow.emit(_c, _hot.copy(this.color), 0.006, 0.012, 0.22, 0.7, _w.subVectors(M.mouth, _c).multiplyScalar(4.5)); }   // she draws the air in, and sparks with it
       return false;
     }
     if (this.now(w)) { this.drop(this.cone); this.cone = null; sfx.wickBreath(); juice.feel('impact-big'); this.bounce(-5); O.fx.impact(this.spot(ax + dx * 0.09, az + dz * 0.09, _c, 0.05), this.color, 0.04, 14); this.quake(ax + dx * R * 0.5, az + dz * R * 0.5, 1.5); }
     this.jetting = t < out + LAG;
-    if (t >= w + LAG * 0.5 && t < out) {
+    if (this.dt > 0 && t >= w + LAG * 0.5 && t < out) {   // (a Stun's frames are 0 s long: they add no fire)
       // where it lands the ground catches, and burns out behind it
-      for (let i = 0; i < 2; i++) { const h = hash(this.clock * 61 + i * 0.37), k = 0.3 + 0.68 * h, a = this.aim(S, t - LAG * k) + (hash(h * 13) - 0.5) * 2 * THICK, x = ax + sin(a) * R * k, z = az + cos(a) * R * k; this.flame(x, z, 0.012 + 0.014 * hash(h * 7), 0.22 + 0.2 * hash(h * 3), 0, sin(a) + cos(a) * this.swing, cos(a) - sin(a) * this.swing); if (h < 0.35) this.scorch(x, z, 0.09); }
+      for (let i = 0; i < 2; i++) { const h = hash(this.clock * 61 + i * 0.37), k = 0.3 + 0.68 * h, a = this.aim(S, t - LAG * k) + (hash(h * 13) - 0.5) * 2 * S.stream, x = ax + sin(a) * R * k, z = az + cos(a) * R * k; this.flame(x, z, 0.012 + 0.014 * hash(h * 7), 0.22 + 0.2 * hash(h * 3), 0, sin(a) + cos(a) * this.swing, cos(a) - sin(a) * this.swing); if (h < 0.35) this.scorch(x, z, 0.09); }
       const a = this.aim(S, t - LAG), h = hash(this.clock * 47), v = 0.5 + 0.7 * h; O.fx.glow.emit(this.spot(ax + sin(a) * R * 0.92, az + cos(a) * R * 0.92, _c, 0.03), _hot.copy(this.color), 0.02, 0.05, 0.25, 0.5, _w.set(sin(a) * v, 0.25 + 0.3 * h, cos(a) * v), 0.2);
     }
     if (this.now(out + 0.08)) for (let i = 0; i < 3; i++) O.fx.puff(_c.copy(M.mouth).add(_w.set(dx * 0.02 * i, 0.008 * i, dz * 0.02 * i)), LOOK.color('wickmother-gas', '#5a5a48'), 0.014 + 0.006 * i, 0.5 + 0.1 * i, 0.12);   // what is left of it, out of a shut mouth
     // it burns what the stream is on, where it is now: further out, what left her mouth a moment ago
     const far = hypot(this.px - ax, this.pz - az) / R, k = min(1, far) * LAG, a = this.aim(S, t - k);
-    if (!this.caught && t - k >= w && t - k < out && coneHits(this.spot(ax, az, _c), _dir.set(sin(a), 0, cos(a)), R, THICK, this.P, this.jelly)) { this.caught = true; this.struck(S.dmg, _c, S.knock); }
+    if (!this.caught && t - k >= w && t - k < out && coneHits(this.spot(ax, az, _c), _dir.set(sin(a), 0, cos(a)), R, S.stream, this.P, this.jelly, S.half)) { this.caught = true; this.struck(S.dmg, _c, S.knock); }
     return t >= this.secs;
   }
   // the stream, from her mouth as it is this frame to where the fire lands
@@ -418,7 +418,7 @@ export class Wickmother {
     const J = this.model.jet; if (this.move !== 'breath' || !this.jetting || this.e?.state !== 'windup') { J.hide(); return; }
     const { w, out } = this.when, t = this.t, m = this.model.mouth, ax = this.home.x + this.x + sin(this.yaw) * NOSE, az = this.home.z + this.z + cos(this.yaw) * NOSE, end = (a) => _w.set(ax + sin(a) * S.reach - m.x, 0, az + cos(a) * S.reach - m.z);
     end(this.aim(S, t)); const yaw = atan2(_w.x, _w.z), long = hypot(_w.x, _w.z); end(this.aim(S, t - LAG)); const last = atan2(_w.x, _w.z), land = this.model.ground(m.x + _w.x - this.home.x, m.z + _w.z - this.home.z) + this.home.y;
-    J.draw(m, { yaw, long, bend: wrap(yaw - last), fall: clamp(m.y - land - 0.045, -0.05, 0.3), wide: S.reach * THICK * 1.35, front: min(1.15, 0.1 + (t - w) / LAG), back: (t - out) / LAG, on: LOOK.num('wickmother-breath', 0.62) });
+    J.draw(m, { yaw, long, bend: wrap(yaw - last), fall: clamp(m.y - land - 0.045, -0.05, 0.3), wide: S.reach * S.stream * 1.35, front: min(1.15, 0.1 + (t - w) / LAG), back: (t - out) / LAG, on: LOOK.num('wickmother-breath', 0.62) });
     const G = this.owner.fx.glow; for (const k of [0.25, 0.7]) G.hold(_a.set(m.x + sin(last) * long * k, m.y - (m.y - land) * k + 0.03, m.z + cos(last) * long * k), this.model.glow, 0.2 + 0.25 * k, 0.2);
   }
   wedge(half) { return (this.geos ||= {})[half] ||= new THREE.RingGeometry(0, 1, 20, 9, -half, 2 * half).rotateX(-PI / 2).rotateY(-PI / 2); }   // (ringed, so it lies on the bumps)
@@ -631,7 +631,7 @@ const board = (c) => {
   // (it has normals only so that it shares the other Warnings' shader)
   return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)).setAttribute('normal', new THREE.BufferAttribute(new Float32Array(at.length).fill(1), 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)).setIndex(ix);
 };
-const THICK = 0.13, LAG = 0.12, HOLD = 0.1, NOSE = 0.08;                     // breath: half how wide its stream is (rad); how long the fire takes to reach its end, and how long it is held on either side (s); how far ahead of her shoulders the cone begins (m)
+const LAG = 0.12, HOLD = 0.1, NOSE = 0.08;                     // breath: how long the fire takes to reach its end, and how long it is held on either side (s); how far ahead of her shoulders the cone begins (m)
 const KINDLE = 0.52, DEEP = -9, ACROSS = 5, _hot = new THREE.Color();                // KINDLE: from her head going round to the flame reaching the tip of her tail (s); DEEP: the ribbon hangs from here, its points at their true height (a Warning near the ground is laid over it by the shader, flat across); ACROSS: points across it
 // flames handed to the model this frame, from a pool: nothing is allocated
 const POOL = Array.from({ length: 192 }, () => ({ x: 0, y: 0, z: 0, size: 0, on: 1, seed: 0.5, lx: 0, lz: 0, low: 0 })); let next = 0;

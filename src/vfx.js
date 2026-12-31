@@ -73,7 +73,7 @@ export class TeleMaterial extends THREE.ShaderMaterial {
         uFlow: { value: shape === 'circle' ? 1 : -1 },   // stripes run in to the middle of a circle, out along a wedge or strip
         uGlow: { value: LOOK.num('warning-floor-glow', 1.45) },
         uPlain: { value: new THREE.Vector4(LOOK.num('warning-line', 0.004), LOOK.num('warning-fill', 0.04), LOOK.num('warning-filled', 0.07), LOOK.num('warning-front', 0.45)) },   // (without a wash) how wide its outline is (m), and how strong the inside, what has filled and the filling edge are
-        uSpot: { value: new THREE.Vector4() },   // on open hills, with a far end: bright only round a spot of the map (x, z), whole up to z from it and nearly dark past w (lightRound)
+        uSpot: { value: new THREE.Vector4(0, 0, 0, 0) },   // (a Vector4's own last number is 1.) On open hills, with a far end: bright only round a spot of the map (x, z), whole up to z from it and nearly dark past w (lightRound)
         uCut: { value: 0 },    // over 0, on open hills: none of it is drawn where the ground is further than this (m) above or below its middle. The hit has to end there too
         ...(hills.map && { uHills: { value: hills.map }, uHillsMap: { value: new THREE.Vector2(hills.scale, hills.offset) } }),
       },
@@ -397,10 +397,11 @@ export const shotHits = (pos, size, feet, body) => blastHits(pos, size, feet, bo
 // `dir` along the floor, `len` long, `half` its half-angle), under the drawn cone's top: CONE_RISE
 // times its half-width as far out as the jelly's body reaches, so it is low near the muzzle (jump
 // over it there) and too tall to jump further out; stepping out of the wedge clears it too.
-export function coneHits(apex, dir, len, half, feet, body) {
+// `tall`: the half-angle its height goes by, for a narrow stream that sweeps a wider cone.
+export function coneHits(apex, dir, len, half, feet, body, tall = half) {
   const dx = feet.x - apex.x, dz = feet.z - apex.z;
   const along = dx * dir.x + dz * dir.z, across = Math.abs(dx * dir.z - dz * dir.x);
-  const top = apex.y + CONE_RISE * Math.min(len, along + body.radius) * Math.tan(half);
+  const top = apex.y + CONE_RISE * Math.min(len, along + body.radius) * Math.tan(tall);
   return along > 0 && along < len + body.radius && across < along * Math.tan(half) + body.radius / Math.cos(half)
     && feet.y > apex.y - body.height && feet.y < top;
 }

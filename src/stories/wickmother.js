@@ -73,20 +73,20 @@ wmStory('breath-burns-in-front-only', "Her breath burns the cone before her: in 
   return ok(hits(a).length === 1 && hits(a)[0].amount === S.dmg && !hits(b).length, say({ stood: hits(a).map((d) => d.amount), behind: hits(b).length }));
 });
 
-wmStory('breath-comes-out-of-her-mouth', "Her breath is one stream of fire: it starts at her mouth wherever her head is, swings across the cone from one side to the other, the other way round the next time, and burns you once, as it passes over you, not before.", () => {
+wmStory('breath-comes-out-of-her-mouth', "Her breath is one stream of fire: it starts at her mouth wherever her head is, swings across the cone from one side to the other, the other way round the next time, and burns you once, as it passes over you, not before. A hop doesn't clear it.", () => {
   const S = SK().breath, out = [];
-  for (const side of [-1, 1, 0]) {                                             // (stand on one side of the cone, on the other, in the middle)
-    const e = startWick('breath', { at: [0, 0.35] }), B = e.brain, J = B.model.jet, log = record('damage_taken'), o = { side, gap: 0, shown: 0 }; let yaw = null;
+  for (const [side, up = 0] of [[-1], [1], [0], [0, 0.09]]) {                   // (stand on one side of the cone, on the other, in the middle; and there again 9 cm up)
+    const e = startWick('breath', { at: [0, 0.35] }), B = e.brain, J = B.model.jet, log = record('damage_taken'), o = { side, up, gap: 0, shown: 0 }; let yaw = null;
     whole(e, () => {
       if (B.move !== 'breath') { if (J.mesh.visible) o.left = true; return; }
       if (hits(log).length && o.at === undefined) o.at = (B.t - B.when.w) / S.burn;
       if (J.mesh.visible) { o.shown++; o.gap = Math.max(o.gap, J.uniforms.uFrom.value.distanceTo(B.model.mouth)); const y = J.uniforms.uTo.value.x - B.yaw, a = Math.atan2(Math.sin(y), Math.cos(y)); o.from ??= a; o.to = a; }
-      if (B.t > S.windup * S.lock + 0.05) { yaw ??= B.yaw; const a = yaw + side * S.half * 0.8; put(e, B.x + Math.sin(a) * 0.3, B.z + Math.cos(a) * 0.3); }
+      if (B.t > S.windup * S.lock + 0.05) { yaw ??= B.yaw; const a = yaw + side * S.half * 0.8; put(e, B.x + Math.sin(a) * 0.3, B.z + Math.cos(a) * 0.3); G().player.position.y += up; }
     });
     out.push({ ...o, n: hits(log).length });
   }
   const [l, r, m] = out, first = Math.sign(l.from);
-  return ok(out.every((o) => o.n === 1 && o.gap < 0.03 && o.shown > 30 && !o.left && o.from * o.to < 0 && Math.abs(o.to - o.from) > S.half) && m.at > 0.3 && m.at < 0.8 && [l, r].every((o) => (Math.sign(o.from) === o.side ? o.at < 0.35 : o.at > 0.6)), say({ first, out }));
+  return ok(out.every((o, i) => o.n === 1 && o.gap < 0.03 && o.shown > 30 && !o.left && (!i || Math.sign(o.from) !== Math.sign(out[i - 1].from)) && o.from * o.to < 0 && Math.abs(o.to - o.from) > S.half) && m.at > 0.3 && m.at < 0.8 && [l, r].every((o) => (Math.sign(o.from) === o.side ? o.at < 0.35 : o.at > 0.6)), say({ first, out }));
 });
 
 // play her squares; go(B) runs before every frame of them. blows: each turn's colour, how far off a half beat of the song it went up, and what its Warning gave
@@ -107,14 +107,15 @@ wmStory('squares-go-up-in-turn', 'Further off she beats time with her tail and c
   return ok(all.every((o) => o.blows.length === 8 && o.blows.every((b) => b.off < 0.04) && once(o.tune) && o.took.length >= 3 && o.took.length <= 5 && o.took.every((d) => d === S.dmg) && !o.left && o.tall > 5) && twice(calm.tune) === S.double && twice(angry.tune) === S.angryDouble, say(all.map((o) => ({ tune: o.tune, took: o.took, tall: o.tall, left: o.left, blows: o.blows.map((b) => [b.at, b.off, b.warned]) }))));
 });
 
-wmStory('squares-are-lit-round-you', 'Her squares cover her whole ground, but their Warning is bright and their flames stand only round you, and go where you go: the rest of the board stays dim, and she stays in sight.', () => {
+wmStory('squares-are-lit-round-you', 'Her squares cover her whole ground, but their Warning is bright and their flames stand only round you, and go where you go: the rest of the board stays dim, and she stays in sight. Every other Warning is as bright at one end as at the other.', () => {
   let off = 0, dim = 0, far = 0, tall = 0;
   squares({ at: [0, 0.48] }, (B) => {
     const m = B.marks.find((q) => q.w); if (B.t > 0.5) put(wick(), Math.sin((B.t - 0.5) * 0.6) * 0.3, 0.48);
     if (m && B.t > m.from + 0.05 && B.t < m.at) { const u = m.w[0].material.uniforms, s = u.uSpot.value, h = u.uHillsMap.value; off = Math.max(off, Math.hypot((s.x - h.y) / h.x - B.home.x - B.px, (s.y - h.y) / h.x - B.home.z - B.pz)); dim = Math.max(dim, s.w / h.x); }
     const f = B.model.flames, F = f.at.array, n = f.mesh.geometry.instanceCount; for (let i = 0; i < n; i++) if (F[i * 4 + 3] * 3.35 > 0.45) { tall++; far = Math.max(far, Math.hypot(F[i * 4] - B.home.x - B.px, F[i * 4 + 2] - B.home.z - B.pz)); }
   });
-  return ok(off < 0.03 && dim > 0.4 && dim < 0.8 && tall > 20 && far < 0.75, say({ off, dim, far, tall }));
+  const e = startWick('breath', { at: [0, 0.35] }); step(20); const others = shownWarnings().floor.map((f) => f.material.uniforms.uSpot.value.w); e.cool = 1e9;
+  return ok(others.length > 0 && others.every((w) => w === 0) && off < 0.03 && dim > 0.4 && dim < 0.8 && tall > 20 && far < 0.75, say({ off, dim, far, tall, others }));
 });
 
 wmStory('squares-can-be-stepped', "A jelly that does nothing till 0.3 s after each Warning, then swims to the nearest unlit square at no more than 0.42 m/s, is never burnt, wherever on her ground she starts it, calm or angry. The squares reach as far as her level ground does, so there is no edge to wait behind.", () => {
