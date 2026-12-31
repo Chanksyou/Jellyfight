@@ -225,13 +225,14 @@ tcStory('can-be-dodged', 'Every attack of its can be dodged by a jelly with +30%
   return ok(!bad.length, { bad, ...out });
 });
 
-tcStory('a-stun-breaks-nothing', 'Stunned over and over while the jelly stands still, it goes on: its body stays whole through a Strike, a Treefall, a Noose, a Charge and a Slam.', () => {
-  const bad = [], done = [];
-  for (const name of ['strike', 'fell', 'noose', 'charge', 'slam']) {
+tcStory('a-stun-breaks-nothing', 'Stunned as each of its attacks begins, the first it does in the fight, and over and over after that while the jelly stands still, it goes on: its body stays whole to the end of every one.', () => {
+  const bad = [], done = [], ALL = Object.keys(EVERY_ATTACK.jungle.tanglecrown);
+  for (const name of ALL) {
     const B = tangleFight(), id = G().enemies.list.find((e) => e.proxy === B).id; startTangle(name, B); holdJelly();
-    step(60 * 14, () => { if (Math.floor(B.t) % 2 === 0) bus.emit('status_applied', { targetId: id, status: 'stun', duration: 1 }); if (![B.hd.x, B.hd.y, B.hd.z, B.ran?.x ?? 0].every(Number.isFinite)) bad.push(name); return B.state !== name; }); if (B.state !== name) done.push(name);
+    const stun = () => bus.emit('status_applied', { targetId: id, status: 'stun', duration: 1 }); stun();
+    step(60 * 14, () => { if (Math.floor(B.t) % 2 === 0) stun(); if (![B.hd.x, B.hd.y, B.hd.z, B.ran?.x ?? 0].every(Number.isFinite)) bad.push(name); return B.state !== name; }); if (B.state !== name) done.push(name);
   }
-  return ok(!bad.length && done.length === 5, { bad: [...new Set(bad)], done });
+  return ok(!bad.length && done.length === ALL.length, { bad: [...new Set(bad)], done });
 });
 
 tcStory('fights-in-combos-on-the-beat', "It fights in the combos its content writes: an attack that isn't a combo's last runs straight on into the next, only the last leaves it open, and every bite, fall, squeeze and slam lands on a beat or half beat of the fight's own song.", () => {

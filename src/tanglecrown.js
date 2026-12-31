@@ -349,7 +349,8 @@ export class Tanglecrown {
     this.tickShots(dt, P);
     this.tickQuakes(dt, P);
     const st = this.state;
-    if (st === 'rise') this.rise(dt, P);
+    if (!dt && !this.st);      // (Stunned just as an attack begins: it begins once its clock runs again, or what it sets up first is never set)
+    else if (st === 'rise') this.rise(dt, P);
     else if (st === 'stalk') this.stalk(dt, P);
     else if (st === 'shed') this.shed(dt, P);
     else if (st === 'death') this.passing(dt);

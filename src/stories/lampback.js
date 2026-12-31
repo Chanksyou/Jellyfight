@@ -16,6 +16,8 @@ function keepAt(e, d, way) {
   const { player, APT } = G(), P = player.position, a = way ?? Math.atan2(P.x - e.base.x, P.z - e.base.z);
   P.x = e.base.x + Math.sin(a) * d; P.z = e.base.z + Math.cos(a) * d; P.y = APT.jungle.land.at(P.x, P.z) + 0.001;
 }
+// the jelly at (x, z) from its spot's middle, on the ground or `up` over it
+function put(e, x, z, up = 0) { const { player, APT } = G(), P = player.position; P.x = e.brain.home.x + x; P.z = e.brain.home.z + z; P.y = APT.jungle.land.at(P.x, P.z) + 0.001 + up; }
 // play one attack to its end; each(i) runs before every frame
 function whole(e, each = () => {}, most = 900) {
   let began = false, n = 0;
@@ -30,18 +32,35 @@ lbStory('every-attack-warns', "Each of its attacks shows a floor shape with a vo
   return ok(!bad.length, { bad, ...out });
 });
 
-lbStory('it-picks-by-where-you-are', 'Close in front it slams, further off it makes a row, close behind it whips its tail, every third attack is its roll wherever you are, and a row is never followed by a row.', () => {
+lbStory('it-picks-by-where-you-are', 'Close it dances, but never twice running; further off it makes a row, never twice running either; close behind it whips its tail; every third attack is its roll wherever you are, never two running.', () => {
   const e = startLamp(null), B = e.brain, out = {};
   const at = (d, back) => { keepAt(e, d, B.yaw + (back ? Math.PI : 0)); B.px = G().player.position.x - B.home.x; B.pz = G().player.position.z - B.home.z; B.far = Math.hypot(B.px - B.x, B.pz - B.z); };
-  B.count = 0; at(0.2); out.close = B.pick(); at(0.6); out.far = B.pick(); B.count = 0; out.again = B.pick(); B.count = 2; at(0.2, true); out.behind = B.pick(); at(0.2); out.fourth = B.pick();
-  return ok(out.close === 'slam' && out.far === 'row' && out.again === 'roll' && out.behind === 'roll' && out.fourth === 'slam' && (B.count = 1, at(0.2, true), B.pick()) === 'tail', out);
+  const pick = (count, did, d, back) => { B.count = count; B.did = did; at(d, back); return B.pick(); };
+  out.close = pick(0, null, 0.2); out.closeAgain = pick(0, 'stomp', 0.2); out.far = pick(0, null, 0.6); out.farAgain = pick(0, 'row', 0.6); out.behind = pick(0, null, 0.2, true); out.third = pick(2, null, 0.2); out.rolled = pick(2, 'roll', 0.6);
+  return ok(out.close === 'stomp' && out.closeAgain === 'row' && out.far === 'row' && out.farAgain === 'roll' && out.behind === 'tail' && out.third === 'roll' && out.rolled === 'row', out);
 });
 
-lbStory('slam-crashes-down-in-front', 'Slam: it rears up and crashes its front down on a wedge before it. In the wedge it hits once; just past its edge it misses.', () => {
-  const S = SK().slam, e = startLamp('slam', { at: [0, 0.18] }), a = record('damage_taken'); let high = 0;
-  whole(e, () => { high = Math.max(high, e.brain.pose.pitch); });
-  const stood = hits(a).map((d) => d.amount), f = startLamp('slam', { at: [0, S.radius + 0.1] }), b = record('damage_taken'); whole(f);
-  return ok(stood.length === 1 && stood[0] === S.dmg && !hits(b).length && high > 0.8, say({ stood, past: hits(b).length, high }));
+// its dance, the jelly doing: 'sway' (over the line to the side that is dark, at `fast` m/s, and off its landing), or nothing
+function dance(e, how, fast = 0.42) {
+  const B = e.brain, P = G().player.position, r = { feet: [], beats: [], high: 0, sides: [] }, el = G().run.elites;
+  whole(e, () => {
+    if (B.move !== 'stomp') return; for (const b of B.blows) if (b.w && !b.seen) { b.seen = true; const on = el.beat + (b.at - B.t) * el.bpm / 60; r.beats.push(Math.abs(on - Math.round(on))); r.sides.push(b.side); }
+    r.high = Math.max(r.high, B.pose.y); if (how !== 'sway') return;
+    const b = B.blows.find((q) => q.w && !q.done), L = B.flop; let gx = P.x, gz = P.z; const X = P.x - B.home.x, Z = P.z - B.home.z;
+    if (b) { const far = 0.26, side = -b.side, y = B.aim.yaw, tx = B.x + Math.sin(y) * far + side * 0.075 * Math.cos(y), tz = B.z + Math.cos(y) * far - side * 0.075 * Math.sin(y); gx += tx - X; gz += tz - Z; } else if (L.w) { const a = Math.atan2(X - L.x, Z - L.z); gx += Math.sin(a); gz += Math.cos(a); if (Math.hypot(X - L.x, Z - L.z) > 0.3) return; }
+    const dx = gx - P.x, dz = gz - P.z, d = Math.hypot(dx, dz) || 1, k = Math.min(d, fast / 60) / d; put(e, X + dx * k, Z + dz * k);
+  }, 1500);
+  return r;
+}
+lbStory('stomp-is-swayed-with', "Stomp: a foot on every beat, one half of the ground round it and then the other, and at the end it leaps up and flops on its belly. Stand still and it hits you; sway across with it, at a new jelly's speed, and it never does; hurt it dances on after that, and still can be.", () => {
+  const S = SK().stomp, out = {}, bad = [];
+  for (const angry of [false, true]) {
+    let e = startLamp('stomp', { at: [0, 0.26], angry }), log = record('damage_taken'); keepAt(e, 0.26); const still = dance(e), n = S.beats + (angry ? S.more : 0), key = angry ? 'hurt' : 'calm';
+    out[key] = { stood: hits(log).map((h) => h.amount), blows: still.sides.length, off: Math.max(...still.beats), high: still.high };
+    e = startLamp('stomp', { at: [0, 0.26], angry }); log = record('damage_taken'); keepAt(e, 0.26); dance(e, 'sway'); out[key].swayed = hits(log).length; const o = out[key];
+    const turns = still.sides.slice(1, S.beats).every((q, i) => q === -still.sides[i]); if (!(o.stood.length >= 2 && o.stood.length <= 4 && o.stood.every((d) => d === S.dmg) && o.blows === n && o.off < 0.04 && turns && o.high > 0.15 && !o.swayed)) bad.push(key);
+  }
+  return ok(!bad.length, say({ bad, ...out }));
 });
 
 // round it at a walk: always a little ahead of the row's next bud, on a circle about the middle of its ground; each(): before every frame
@@ -67,44 +86,81 @@ lbStory('row-creeps-after-you-and-is-led-round', 'Row: a sick bud comes up every
   return ok(!bad.length, say({ bad, ...out }));
 });
 
-lbStory('tail-is-jumped', "Tail: the tail cracks round the half circle behind it, low. Standing there it hits hard; in the air over it, it misses; and in front of it nothing comes.", () => {
+lbStory('tail-is-jumped', "Tail: it cracks round the half circle behind it, low, and two beats later comes down over its back on the lane where you were. Standing there it hits hard, once; jump the first and step off the lane, and neither does; jumping doesn't clear the second; and in front of it nothing comes.", () => {
   const S = SK().tail, out = {};
-  for (const [name, d, up, back] of [['behind', 0.2, 0, true], ['jumping', 0.2, 0.07, true], ['front', 0.2, 0, false]]) {
-    const e = startLamp('tail', { at: [0, 0.2] }), log = record('damage_taken'); keepAt(e, d, e.brain.yaw + (back ? Math.PI + 0.4 : 0));
-    const keep = { ...G().player.position }; whole(e, () => { const P = G().player.position; P.x = keep.x; P.z = keep.z; P.y = G().APT.jungle.land.at(P.x, P.z) + up; });
+  for (const [name, back, up, off] of [['behind', true, 0, 0], ['jumped', true, 0.07, 0], ['cleared', true, 0.07, 0.16], ['front', false, 0, 0]]) {
+    const e = startLamp('tail', { at: [0, 0.2] }), log = record('damage_taken'), B = e.brain; keepAt(e, 0.2, B.yaw + (back ? Math.PI + 0.4 : 0)); const x = G().player.position.x - B.home.x, z = G().player.position.z - B.home.z;
+    whole(e, () => { const w = B.when, k = w && B.t > w.h ? Math.min(off, (B.t - w.h) * 0.42) : 0, a = Math.atan2(x - B.x, z - B.z); put(e, x + Math.cos(a) * k, z - Math.sin(a) * k, up); });
     out[name] = hits(log).map((h) => h.amount);
   }
-  return ok(out.behind.length === 1 && out.behind[0] === S.dmg && !out.jumping.length && !out.front.length, out);
+  const one = (h) => h.length === 1 && h[0] === S.dmg;
+  return ok(one(out.behind) && one(out.jumped) && !out.cleared.length && !out.front.length, out);
 });
 
 lbStory('its-tail-cracks-fast', 'The tail whip is quick and goes far: the tip crosses the whole half circle in about a fifth of a second, and overshoots.', () => {
-  const S = SK().tail, e = startLamp('tail', { at: [0, 0.3] }), M = e.brain.model, w = S.windup; let a0 = null, a1 = null, most = 0, last = null;
-  whole(e, () => { const t = e.brain.t, c = e.base, a = Math.atan2(M.tip.x - c.x, M.tip.z - c.z); if (e.brain.move === 'tail') { if (t > w - 0.02 && a0 === null) a0 = a; if (t > w + S.whip + 0.08 && a1 === null) a1 = a; if (last !== null) most = Math.max(most, Math.abs(Math.atan2(Math.sin(a - last), Math.cos(a - last))) * 60); last = a; } });
+  const S = SK().tail, e = startLamp('tail', { at: [0, 0.3] }), M = e.brain.model, w = () => e.brain.when?.w ?? 9; let a0 = null, a1 = null, most = 0, last = null;
+  whole(e, () => { const t = e.brain.t, c = e.base; if (t > w() + 0.5) return; const a = Math.atan2(M.tip.x - c.x, M.tip.z - c.z); if (e.brain.move === 'tail') { if (t > w() - 0.02 && a0 === null) a0 = a; if (t > w() + S.whip + 0.08 && a1 === null) a1 = a; if (last !== null) most = Math.max(most, Math.abs(Math.atan2(Math.sin(a - last), Math.cos(a - last))) * 60); last = a; } });
   const swept = Math.abs(Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)));
   return ok(swept > 2.2 && most > 12, say({ swept, fastest: most }));
 });
 
-lbStory('roll-ends-on-its-side', "Roll: a lane, then it rolls down it and can't stop. What's in the lane is hit; at its end it lies on its side, kicking, for its whole opening, where hits do their normal damage.", () => {
-  const S = SK().roll, e = startLamp('roll', { at: [0, 0.35] }), a = record('damage_taken'); let n = 0, tipped = 0, busy = false, rolled = 0; const from = { ...e.base };
-  whole(e, () => { rolled = Math.max(rolled, flat(e.base, from)); });
-  const hp = e.hp; e.damage(10); const took = hp - e.hp;
-  for (; n < 400 && e.brain.move === 'tip'; n++) { step(1); tipped++; busy ||= shownWarnings().floor.length > 0; }
-  return ok(hits(a).length === 1 && hits(a)[0].amount === S.dmg && Math.abs(tipped / 60 - S.tip) < 0.1 && took === 10 && !busy && rolled > 0.3, say({ hits: hits(a).length, tipped: tipped / 60, took, rolled }));
-});
-
-lbStory('it-walks-on-its-feet', "Walking and turning, every foot stays put on the ground until it is lifted, they go two at a time across from each other, and the body never leaves them behind.", () => {
-  const e = startLamp(null, { at: [0, 0.3], hold: false }), B = e.brain, F = B.feet; let slid = 0, steps = 0, odd = 0, apart = 0; const was = F.map((f) => ({ x: f.x, z: f.z, t: f.t }));
-  for (let k = 0; k < 60 * 8; k++) {
-    keepAt(e, 0.6, k / 60 * 0.9); e.cool = 1;                           // the jelly swims round it (no attacks): it turns, and walks after
-    step(1);
-    F.forEach((f, i) => { const p = was[i]; if (f.t >= 1 && p.t >= 1) slid = Math.max(slid, Math.hypot(f.x - p.x, f.z - p.z)); if (f.t < 1 && p.t >= 1) { steps++; const pair = i === 0 || i === 3 ? [0, 3] : [1, 2]; if (F[pair[0]].t >= 1 || F[pair[1]].t >= 1) odd++; } apart = Math.max(apart, Math.hypot(f.x - B.x, f.z - B.z)); Object.assign(p, { x: f.x, z: f.z, t: f.t }); });
+lbStory('roll-is-a-star-then-comes-at-you', "Roll: five buds in a ring round you, and it is knocked from one to the next on the beat, its next ways lit two beats before. The middle of the star is safe all through it, and what's in its way is hit; last it comes straight at where you are, and step off that and it goes by. It ends on its side, kicking, for its whole opening, where hits do their normal damage.", () => {
+  const S = SK().roll, out = {}, el = G().run.elites;
+  for (const where of ['middle', 'way', 'walks']) {
+    const e = startLamp('roll', { at: [0, 0.2] }), log = record('damage_taken'), B = e.brain, r = out[where] = { warn: 9, off: 0, buds: 0, dark: true }; let c = null, hitAt = [];
+    whole(e, () => {
+      const A = B.star; if (!A) return; const V = A.V; c ||= { x: V.reduce((s, v) => s + v.x, 0) / 5, z: V.reduce((s, v) => s + v.z, 0) / 5 }; r.buds = Math.max(r.buds, B.marks.filter((m) => m.bud?.on).length);
+      for (const l of A.legs) if (l.w && !l.seen) { l.seen = true; r.warn = Math.min(r.warn, l.from - B.t); const on = el.beat + (l.from - B.t) * el.bpm / 60; r.off = Math.max(r.off, Math.abs(on - Math.round(on))); }
+      const l = A.legs[A.at]; if (where === 'way' && A.at < 5) put(e, (V[0].x + V[1].x) / 2, (V[0].z + V[1].z) / 2);
+      else if (where === 'walks' && l && A.at > 4) { const k = Math.min(0.16, Math.max(0, B.t - l.show) * 0.42); put(e, c.x + Math.cos(l.yaw) * k, c.z - Math.sin(l.yaw) * k); } else put(e, c.x, c.z);
+      if (hits(log).length > hitAt.length) hitAt.push(A.at);
+    }, 1500);
+    r.hits = hitAt; r.dmg = hits(log).map((h) => h.amount); r.end = B.move;
+    if (where === 'walks') { const hp = e.hp; e.damage(10); r.took = hp - e.hp; let n = 0, lit = false; for (; n < 400 && B.move === 'tip'; n++) { step(1); lit ||= shownWarnings().floor.length > 0; } r.tipped = n / 60; r.lit = lit; r.left = B.model.plants.filter((p) => p.on).length; }
   }
-  return ok(slid < 1e-6 && steps >= 16 && !odd && apart < 0.16, say({ slid, steps, odd, apart }));
+  const m = out.middle, w = out.way, k = out.walks;
+  return ok(m.hits.length === 1 && m.hits[0] === 5 && w.hits[0] === 0 && k.hits.length === 0 && m.dmg[0] === S.dmg && k.buds === 5 && k.warn > 1 && k.off < 0.04 && k.end === 'tip' && Math.abs(k.tipped - S.tip) < 0.1 && k.took === 10 && !k.lit && !k.left, say(out));
 });
 
-lbStory('its-feet-keep-up-while-it-aims', "While it turns to aim a slam or a roll at a jelly circling close, its feet step under it: none falls far behind, and none jumps across the ground in one frame.", () => {
+// the jelly round it for `secs`, never close enough to fight: what its feet and its body do
+function watch(e, secs) {
+  const B = e.brain, F = B.feet, r = { slid: 0, steps: 0, up: 0, apart: 0, went: 0, tall: 1, low: 0, sway: 0, hands: 0 }, was = F.map((f) => ({ x: f.x, z: f.z, t: f.t })), from = B.yaw;
+  for (let k = 0; k < 60 * secs; k++) {
+    const t = k / 60; put(e, Math.sin(from + t * 0.8) * 0.85, Math.cos(from + t * 0.8) * 0.85); e.cool = 1; const x = B.x, z = B.z; step(1); if (k < 60) { F.forEach((f, i) => Object.assign(was[i], { x: f.x, z: f.z, t: f.t })); continue; }
+    const legs = B.tall > 0.5 ? [2, 3] : [0, 1, 2, 3]; r.went += Math.hypot(B.x - x, B.z - z); r.tall = Math.min(r.tall, B.tall); r.low = Math.max(r.low, B.tall); r.sway = Math.max(r.sway, Math.abs(B.over)); r.up = Math.max(r.up, legs.filter((i) => F[i].t < 1).length);
+    for (const i of legs) { const f = F[i], p = was[i]; if (f.t >= 1 && p.t >= 1) r.slid = Math.max(r.slid, Math.hypot(f.x - p.x, f.z - p.z)); if (f.t < 1 && (p.t >= 1 || f.t < p.t)) r.steps++; r.apart = Math.max(r.apart, Math.hypot(f.x - B.x, f.z - B.z)); }
+    F.forEach((f, i) => Object.assign(was[i], { x: f.x, z: f.z, t: f.t }));
+  }
+  return r;
+}
+lbStory('it-walks-upright-and-gallops-when-hurt', "It walks upright on its back legs, one foot at a time, leaning over the one it stands on; hurt, it drops to all fours and gallops after you, twice as fast. Either way a foot that is down stays exactly where it is until it lifts, and its body never leaves its feet behind.", () => {
+  const a = watch(startLamp(null, { at: [0, 0.3] }), 7), b = watch(startLamp(null, { at: [0, 0.3], angry: true }), 6);
+  return ok(a.slid < 1e-6 && a.steps >= 14 && a.up === 1 && a.apart < 0.13 && a.tall > 0.9 && a.sway > 0.4 && b.slid < 1e-6 && b.steps >= 30 && b.up >= 2 && b.apart < 0.19 && b.low < 0.1 && b.went / 5 > a.went / 6 * 1.6, say({ upright: a, gallop: b }));
+});
+
+lbStory('it-walks-back-from-its-roll', "Its roll ends well out from its spot, on its level ground still: it gets up there and walks back, never jumping across the ground between one frame and the next, calm or hurt, wherever you went; with no room left to roll at you, it tips over there and then.", () => {
+  const out = [];
+  for (const [angry, d, a] of [[false, 0.35, 0], [false, 0.7, 2.1], [true, 0.7, -2], [true, 0.85, 0]]) {
+    const e = startLamp('roll', { at: [0, 0.35], angry }), B = e.brain; let short = 9, jump = 0, far = 0, up = 0, x = B.x, z = B.z;
+    for (let k = 0; k < 1500 && up < 150; k++) {
+      if (k === 200) put(e, d * Math.sin(a), d * Math.cos(a)); const on = B.move === 'tip' || B.move === 'stand'; step(1);
+      for (const l of B.star?.legs || []) short = Math.min(short, l.long); if (on && B.move !== 'roll') jump = Math.max(jump, Math.hypot(B.x - x, B.z - z)); if (B.move === 'stand' && e.state === 'idle') { e.cool = 9; up++; } far = Math.max(far, Math.hypot(B.x, B.z)); x = B.x; z = B.z;
+    }
+    out.push({ short, jump, far, up, left: Math.hypot(B.x, B.z) });
+  }
+  return ok(out.every((o) => o.up === 150 && o.jump < 0.012 && o.short >= 0.2 && o.far < 0.8 && o.left < o.far), say(out));
+});
+
+lbStory('its-face-is-seen-while-it-dances', "Up on its back legs its face stood behind the health bar in the player's own view, so while it's awake the view flattens and looks ahead: its eyes and the jelly both stay in it, and the view is yours again once you leave.", () => {
+  const { tpc } = G(), tilt = tpc.pitch, e = startLamp('stomp', { at: [0, 0.3] }), P = G().player.position, at = (p) => p.clone().project(tpc.camera).toArray(); let top = -9, low = 9, tall = 0, n = 0;
+  for (let k = 0; k < 150; k++) { tpc.yaw = Math.atan2(P.x - e.base.x - e.brain.x, P.z - e.base.z - e.brain.z); step(1); if (k < 60) continue; n++; tall = Math.max(tall, e.brain.tall); top = Math.max(top, at(e.brain.model.headAt)[1]); low = Math.min(low, at(P)[1]); }
+  const view = tpc.viewPitch, far = lampSpot(0, 2.4); tp(far.x, far.y, far.z); step(240);
+  return ok(tall > 0.9 && top < 0.72 && low > -0.95 && view < tilt - 0.2 && Math.abs(tpc.viewPitch - tilt) < 0.05, say({ n, tall, top, low, view, tilt, after: tpc.viewPitch }));
+});
+
+lbStory('its-feet-keep-up-while-it-aims', "While it turns to aim its dance or its roll at a jelly circling close, its feet step under it: none falls far behind, and none jumps across the ground in one frame.", () => {
   const out = {};
-  for (const atk of ['slam', 'roll']) {
+  for (const atk of ['stomp', 'roll']) {
     const e = startLamp(atk, { at: [0, 0.2] }), B = e.brain, F = B.feet, was = F.map((f) => ({ x: f.x, z: f.z })); let jump = 0, apart = 0, way = 0;
     whole(e, () => { way += 2.2 / 60; keepAt(e, 0.2, way); F.forEach((f, i) => { jump = Math.max(jump, Math.hypot(f.x - was[i].x, f.z - was[i].z)); if (B.pose.curl < 0.3) apart = Math.max(apart, Math.hypot(f.x - B.x, f.z - B.z)); Object.assign(was[i], { x: f.x, z: f.z }); }); }, 60 * 2);
     out[atk] = { jump: +jump.toFixed(3), apart: +apart.toFixed(3) };
@@ -112,13 +168,13 @@ lbStory('its-feet-keep-up-while-it-aims', "While it turns to aim a slam or a rol
   return ok(Object.values(out).every((o) => o.jump < 0.035 && o.apart < 0.16), say(out));
 });
 
-lbStory('frightened-it-panics', "Under 65% Health a bud on its back opens and its Glimmers fly to the jelly; then it panics: it slams twice, its row splits, it rolls back along its lane, and is up again sooner.", () => {
+lbStory('frightened-it-panics', "Under 65% Health a bud on its back opens and its Glimmers fly to the jelly; then it panics: it dances on, its row splits, it rolls at you twice, and is up again sooner.", () => {
   const S = SK(), out = {}, e = startLamp(null); e.hp = e.maxHp * 0.6; let glim = 0;
   step(60 * 3, () => { glim = Math.max(glim, e.brain.model.motes.filter((m) => m.on).length); return false; }); out.open = e.brain.model.open; out.glimmers = glim;
-  const s = startLamp('slam', { angry: true, at: [0, 0.18] }), slams = cueLog(() => 0); whole(s); cueLog(null); const crashes = slams.filter((c) => c.cue === 'lampSlam').length; out.slams = crashes;
+  const s = startLamp('stomp', { angry: true, at: [0, 0.18] }), slams = cueLog(() => 0); whole(s, () => {}, 1500); cueLog(null); const crashes = slams.filter((c) => c.cue === 'lampSlam').length; out.slams = crashes;
   const l = startLamp('row', { angry: true, at: [0, 0.6] }); let rows = 0; whole(l, () => { rows = Math.max(rows, l.brain.heads?.length || 0); }, 1200); out.rows = rows;
-  const r = startLamp('roll', { angry: true, at: [0, 0.35] }); let legs = 0; whole(r, () => { legs = Math.max(legs, r.brain.leg || 0); }); let n = 0; for (; n < 300 && r.brain.move === 'tip'; n++) step(1); out.back = legs; out.tip = n / 60;
-  return ok(out.open >= 0 && glim >= 8 && crashes === 2 && rows === 2 && legs === 1 && Math.abs(out.tip - S.roll.angryTip) < 0.1, say(out));
+  const r = startLamp('roll', { angry: true, at: [0, 0.35] }); let legs = 0; whole(r, () => { legs = Math.max(legs, r.brain.star?.legs.length || 0); }, 1500); let n = 0; for (; n < 300 && r.brain.move === 'tip'; n++) step(1); out.back = legs; out.tip = n / 60;
+  return ok(out.open >= 0 && glim >= 8 && crashes === S.stomp.beats + S.stomp.more + 1 && rows === 2 && legs === 7 && Math.abs(out.tip - S.roll.angryTip) < 0.1, say(out));
 });
 
 lbStory('beaten-it-heals', "Beaten, it isn't broken: it lies on its side as its colours come back, gets up, and goes off about its own business, harmless. Its root is well again.", () => {
@@ -193,15 +249,15 @@ lbStory('real-bubbles-reach-it', "The jelly's own Bubbles find it, low as it is,
 });
 
 lbStory('it-gives-up-when-you-leave', 'Swim far off its high ground in the middle of an attack and it stops: its Warnings go, and it walks back to its spot and curls up.', () => {
-  const e = startLamp('roll'); step(60, () => shownWarnings().floor.length > 0); const shown = shownWarnings().floor.length, P = lampSpot(0, 2.4); tp(P.x, P.y, P.z); step(90); const w = shownWarnings();
+  const e = startLamp('roll'); step(150, () => shownWarnings().floor.length > 0); const shown = shownWarnings().floor.length, P = lampSpot(0, 2.4); tp(P.x, P.y, P.z); step(90); const w = shownWarnings();
   step(60 * 8); const home = Math.hypot(e.brain.x, e.brain.z);
   return ok(shown === 1 && !w.floor.length && !w.volume.length && e.state === 'idle' && e.brain.move === 'alone' && home < 0.02, say({ shown, left: w.floor.length, move: e.brain.move, home }));
 });
 
 lbStory('a-new-run-starts-it-afresh', 'Start a new run in the middle of any of its attacks: the next one shows its Warning like the first, and no bud is left in the ground.', () => {
   const out = {};
-  for (const name of ['slam', 'row', 'tail', 'roll']) { startLamp(name); step(60 * 3, () => shownWarnings().volume.length > 0); step(20); const e = startLamp(name); let shown = 0; whole(e, () => { shown = Math.max(shown, volumePairs().filter(([, f]) => f).length); }); out[name] = shown; out[name + 'Buds'] = e.brain.marks.length + e.brain.model.plants.filter((p) => p.on).length; }
-  return ok(['slam', 'row', 'tail', 'roll'].every((n) => out[n] >= 1 && !out[n + 'Buds']), out);
+  for (const name of ['stomp', 'row', 'tail', 'roll']) { startLamp(name); step(60 * 3, () => shownWarnings().volume.length > 0); step(20); const e = startLamp(name); let shown = 0; whole(e, () => { shown = Math.max(shown, volumePairs().filter(([, f]) => f).length); }); out[name] = shown; out[name + 'Buds'] = e.brain.marks.length + e.brain.model.plants.filter((p) => p.on).length; }
+  return ok(['stomp', 'row', 'tail', 'roll'].every((n) => out[n] >= 1 && !out[n + 'Buds']), out);
 });
 
 lbStory('it-is-cheap-to-draw', 'Four draws and nothing built for it in a whole fight, and it stays one connected animal whatever it does (no point of it further than its own length from its chest; what it plants, last in its leaves, stays in the ground).', () => {
@@ -219,7 +275,7 @@ lbStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real 
   await wait(1500); const missing = [];
   for (const [role, r] of Object.entries(packs['elite-lampback'].roles)) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(350); }
   const log = cueLog(() => 0);
-  for (const [name, at] of [['slam', [0, 0.18]], ['row', [0, 0.6]], ['tail', [0, 0.2]], ['roll', [0, 0.35]]]) { const e = startLamp(name, { at }); whole(e); for (let i = 0; i < 200 && e.brain.move === 'tip'; i++) step(1); }
+  for (const [name, at] of [['stomp', [0, 0.18]], ['row', [0, 0.6]], ['tail', [0, 0.2]], ['roll', [0, 0.35]]]) { const e = startLamp(name, { at }); whole(e, () => {}, 1500); for (let i = 0; i < 200 && e.brain.move === 'tip'; i++) step(1); }
   cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['lampRear', 'lampSlam', 'lampLob', 'lampBud', 'lampWind', 'lampWhip', 'lampRoll', 'lampBump', 'lampTip', 'lampKick', 'lampRattle'].filter((c) => !seen.has(c));
   return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
 });

@@ -1,5 +1,5 @@
 // Stories: the Sourmere itself (src/mire.js, its land, plants, water and the Underbell), played on bog number 7. What bites is in ./mire-hazards.js. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp, calmScenery } from './kit.js';
+import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp, calmScenery, softLights } from './kit.js';
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { CORRUPT_LOOKS } from '../enemies.js';
@@ -151,7 +151,7 @@ story('mire/its-corruption-is-violet', {
 });
 
 story('mire/corruption-streaks-leave-a-bugs-own-colours', {
-  about: 'Whichever way its streaks lie, a corrupted Scorpionfly shows some violet on less than a third of it, and its own yellows and reds are still plain.',
+  about: 'Whichever way its streaks lie, a corrupted Scorpionfly shows violet on less than a third of it (and on a twenty-fifth or more, over all the ways they lie), and its own yellows and reds are still plain.',
   mire: true, readback: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false }); },
   play() {
@@ -165,7 +165,8 @@ story('mire/corruption-streaks-leave-a-bugs-own-colours', {
       let body = 0, violet = 0, red = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 40) { body++; if (a[k + 2] > 110 && a[k + 2] > a[k + 1] * 1.4 && a[k + 2] * 1.2 > a[k]) violet++; else if (a[k] > 90 && a[k] > a[k + 2] * 1.25) red++; }
       looks[e.corrupt] = { body, violet: r3(violet / body), red: r3(red / body) }; enemies.clear(); step(1);
     }
-    return ok(looks.length === CORRUPT_LOOKS && looks.every((l) => l.body > 300 && l.violet > 0.02 && l.violet < 0.33 && l.red > 0.2), { looks });
+    const some = r3(looks.reduce((n, l) => n + l.violet, 0) / looks.length);   // (over them all: a bug whose streaks lie on its far side shows next to none from here)
+    return ok(looks.length === CORRUPT_LOOKS && looks.every((l) => l.body > 300 && l.violet > 0.005 && l.violet < 0.33 && l.red > 0.2) && some > 0.04, { some, looks });
   },
 });
 
@@ -252,4 +253,5 @@ story('mire/a-phone-can-draw-it', {
   },
 });
 
+story('mire/soft-lights-draw-no-square', softLights('mire', 'mire wisps'));
 story('mire/its-colours-sit-back-from-a-fight', calmScenery('mire', [[-0.29, -2.58, 4.6], [2.15, 1.47, 0.6]]));
