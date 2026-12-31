@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1382 starts the Farbell's reflection in the wet sand at its true size: once you hurt it the giant shows underneath, and it grows as the first Health bar runs out, whole by stage 2.
+
 v1381 lowers every attack of the Tanglecrown by 1 Health, and what each ring of the Veilcrane's Waltz steps takes from 3 Health to 2 (its stamping feet still take 3).
 
 v1380 reworks the Underbell's and the Tanglecrown's attacks. Both now fight in set combos: each attack runs straight into the next, blows land on the beat of their music, every other one goes for where you are heading, and only the last of a combo leaves them open to hit. Warnings are shorter. The Underbell drums her arms on her middle and her rim by turns (Drum), sends two waves through each other in her last part (Pulse), and turns in lurches on the beat. The Tanglecrown circles you and bites in across the ring (Noose), and its slam sends out a second shock. Both hit as hard as before, but far more often if you don't dodge, and several attacks now commit too late for a jelly at its starting speed to walk out of: Move speed helps.
