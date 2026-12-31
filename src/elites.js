@@ -693,7 +693,7 @@ function barrowbackModel(spec) {
 // the Wrackhound (the Paleshore, shore.js; wrackhound-model.js): the same, on four legs
 function wrackhoundModel(spec) {
   const brain = new spec.brain(spec);
-  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.12, 0), r: 0.14, barY: 0.34, hitAt: new THREE.Vector3(0, 0.06, 0) };
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.12, 0), r: 0.14, barY: 0.38, hitAt: new THREE.Vector3(0, 0.06, 0) };
 }
 // the Gloamwing (gloamwing-model.js): the same, on the wing (hit under its chest, in a new jelly's Range all the way round its circle)
 function gloamwingModel(spec) {

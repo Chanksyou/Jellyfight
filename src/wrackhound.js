@@ -10,8 +10,8 @@
 //            keeps running, aiming anew each time, until it slips
 //   abreast  close in front: it rears and comes down, and its reflection comes up out of the floor as a whole row of hounds, right across its ground, taller
 //            than you can jump. One is missing. Row after row crosses you on the beat, and each has its gap one lane over from the last one's (0, 1, 2, 1, 0,
-//            then the other way): read the row behind, and slide over as this one goes by
-//   shake    close, but not in front (it never does either of these two twice running): it shakes its coat out like a wet dog and the salt flies.
+//            then the other way), and it runs there itself, so the row parts round it: read the row behind, or it, and slide over as this one goes by
+//   shake    close, but not in front (it never does either of these two twice running): it throws its coat out like a wet dog, nose to tail, once a ring, and the salt flies.
 //            The outer ring of beads lands first, then the inner: start close, step out through the ring that has landed
 // Under angry= of its Health it makes its own company: three reflections run three lanes, each from where the last one ended,
 // overlapping, and the body runs them all in that order; the gap in its rows skips a lane, and it shakes a third ring out.
@@ -40,6 +40,7 @@ export const STAND = { ...REST, ahead: 0, look: 1 }, CH = Object.keys(STAND);   
 export const NOSE = 0.24;                                             // its nose, ahead of its middle (m)
 const RUMP = 0.12;                                                    // how much of it behind its middle can hurt you as it runs
 const LANES = 13, LONGWAYS = 28;                                      // `abreast`: the most hounds in a row, and how finely each lane's mark lies on the bumps
+const BEADS = 200, THROW = 0.42;                                     // `shake`: drops in the air at most; how long before a ring lands the throw that sends it starts at its nose (s)
 const ROAM = 0.34, RUNROAM = 0.95, STROLL = 0.17, TURN = 2.4, STEP = 0.05;   // how far from its spot it walks, and runs; its walk (m/s) and turn (rad/s); STEP: the most the ground may rise or fall under it (m)
 // how its body follows what it is told, channel by channel: how fast (Hz), how damped (under 1 it swings past and settles), how much it leads.
 // The trunk is quick and heavy, the neck and the head follow it, looser
@@ -47,7 +48,7 @@ const FLOW = { y: [4.6, 0.55, 1.5], ahead: [4.6, 0.6, 1.6], pitch: [4.2, 0.5, 1.
   neck: [3.8, 0.5, 1.6], hp: [4.2, 0.48, 1.6], nyaw: [3.6, 0.5, 1.5], hyaw: [4.4, 0.48, 1.6], htilt: [3.4, 0.42, 1.3], mane: [2.6, 0.55, 1], snarl: [5, 0.8, 1] };
 const FLOWS = Object.keys(FLOW);
 const ORDER = [2, 0, 3, 1];                                           // a hyena's walk: left hind, left fore, right hind, right fore, one after another
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3(), _hot = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3();
+const _up = new THREE.Vector3(0, 1, 0), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3(), _hot = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
 
 // ------------------------------------------------------------------ what it does between attacks
 // waking: its head comes up out of what it was doing, it looks at you, the mane goes up, and it whoops, low and rising
@@ -85,7 +86,7 @@ export class Wrackhound {
     const ph = IS_TOUCH ? '-phone' : ''; this.camera = { distance: LOOK.num('wrackhound-camera-distance' + ph, 0.85), pitch: LOOK.num('wrackhound-camera-tilt' + ph, 0.72), ahead: LOOK.num('wrackhound-camera-ahead' + ph, 0.15) };   // its fight view (elites.js `view`): back and lower, so it, you and a whole lane are in it
     this.below = 0.12;                                                // (hit low in the chest, in a new jelly's Range)
     // the beads it shakes off, in flight: one draw
-    this.beads = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: LOOK.color('wrackhound-bead', '#dfe9f4') }), 96); this.beads.frustumCulled = false; this.beads.visible = false;
+    this.beads = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshBasicMaterial({ color: LOOK.color('wrackhound-bead', '#dfe9f4') }), BEADS); this.beads.frustumCulled = false; this.beads.visible = false;
     this.beads.userData.noCollide = this.beads.userData.noCameraFade = true; this.jungle.root.add(this.beads); this.flying = [];
     this.life = new Life(this); this.flow = Object.fromEntries(FLOWS.map((q) => [q, { y: NaN, v: 0, x: NaN }]));   // (its body's springs: where each is, how fast it goes, and what it was last told)
     this.reset();
@@ -365,7 +366,7 @@ export class Wrackhound {
       if (i) { if (abs(k + way * step) > 2 || !open(k + way * step)) way = -way; if (open(k + way * step)) k += way * step; }
       return { go: go + i * every, cross: go + i * every + from, gap: mid + k, nose: T.from };
     });
-    const end = this.rows[n - 1].cross + S.settle * Q; this.Q = Q; this.when = { go, end };
+    const end = this.rows[n - 1].cross + S.settle * Q; this.Q = Q; this.when = { go, end }; this.led = { i: 0, s: min((this.x - T.x) * dx + (this.z - T.z) * dz, -0.5), spring: 0 };
     // its body: it sinks, coils and shuts its mouth, rears, and comes down on the beat with its head thrown up as the first row comes out of the floor; for each row after,
     // it dips and barks them on; then it lets go of it, shakes its head, and is itself again
     const K = { look: [[0, 1], [go - 0.1, 0.3], [go + Q, 0.6], [end, 1]], y: [[0, 0], [go * 0.55, -0.055]], pitch: [[0, 0], [go * 0.5, -0.1]], ahead: [[0, 0], [go * 0.55, -0.05]], arch: [[0, 0.1], [go * 0.55, 0.5]], neck: [[0, 0], [go * 0.5, -0.42]], hp: [[0, 0], [go * 0.5, -0.3]],
@@ -380,9 +381,11 @@ export class Wrackhound {
     this.play('abreast', end, K); sfx.wrackGrowl();
   }
   abreast(S) {
-    const t = this.t, R = this.rows, T = this.track, P = this.P, M = this.model.pack, { go } = this.when, body = this.jelly, long = T.to - T.from, mine = (this.px - T.x) * T.dx + (this.pz - T.z) * T.dz;
+    const t = this.t, R = this.rows, T = this.track, P = this.P, M = this.model.pack, { go } = this.when, body = this.jelly, long = T.to - T.from, mine = (this.px - T.x) * T.dx + (this.pz - T.z) * T.dz, over = (this.px - T.x) * T.dz - (this.pz - T.z) * T.dx;
     if (t < go) this.turnTo(T.yaw, 8, this.dt, 5);
+    if (t < go * 0.6 && (this.x - T.x) * T.dx + (this.z - T.z) * T.dz > this.led.s) this.amble(-0.16, this.dt);   // (its weight goes back as it sinks)
     this.rear = smooth(go * 0.55, go - 0.12, t) * smooth(go, go - 0.09, t);
+    if (t >= go) this.lead(S, t);
     if (this.now(go - 0.02)) { sfx.wrackLoose(); this.quake(this.x, this.z, 1.6); juice.feel('impact-big'); }
     if (this.now(go)) this.say('angry');
     const beat = (t - go) / this.Q; M.n = 0; M.x = T.x; M.z = T.z; M.yaw = T.yaw; M.beat = beat;
@@ -396,10 +399,10 @@ export class Wrackhound {
         if (i) { sfx.wrackGhost(S.from * this.Q); this.quake(this.x, this.z, 0.9); }
       }
       const to = ahead ? ahead.nose - S.depth : T.to, back = r.nose - S.depth; this.lay(r, on ? back : T.from, to, long, S); this.fill(r.warn, on ? (r.nose - T.from) / long : 0);
-      // its hounds: up out of the floor where their lane begins, gone into it where it ends, or once they are past you, so they don't stand in your view
+      // its hounds: up out of the floor where their lane begins, gone into it where it ends, or once they are past you, so they don't stand in your view; and only the lanes near yours have theirs up
       for (let k = 0; on && k < LANES; k++) {
         const l = T.lanes[k], s = r.nose - S.depth / 2; if (k === r.gap || l.b - l.a < 0.1) continue;
-        const show = smooth(l.a - 0.02, l.a + 0.16, s) * smooth(l.b + 0.06, l.b - 0.06, s) * smooth(mine + 0.22, mine - 0.06, back), x = T.x + T.dx * s + T.dz * l.o, z = T.z + T.dz * s - T.dx * l.o; if (show < 0.02) continue;
+        const show = smooth(l.a - 0.02, l.a + 0.16, s) * smooth(l.b + 0.06, l.b - 0.06, s) * smooth(mine + 0.22, mine - 0.06, back) * smooth(S.lane * 3.2, S.lane * 2.2, abs(l.o - over)), x = T.x + T.dx * s + T.dz * l.o, z = T.z + T.dz * s - T.dx * l.o; if (show < 0.02) continue;
         M.put(x, z, show);
         if (this.near && s > l.a && s < l.b && abs(l.o) < 0.5) { if (Math.floor(beat * 2) !== Math.floor((t - this.dt - go) / this.Q * 2)) this.splash(x, z, 3, 0.75); if (Math.random() < 9 * this.dt) this.streak(this.spot(x, z, _c, 0.1 + 0.4 * Math.random()), -T.dx * 0.4, -T.dz * 0.4, 0.013); }
       }
@@ -416,6 +419,20 @@ export class Wrackhound {
     });
     if (t < this.when.end || R.some((r) => !r.done)) return false;
     this.rows = null; return true;
+  }
+  // it leads them: it runs in the gap of the row that is on it, a stride or two along with them, and as they pull away it springs across to the next row's gap, a little back again.
+  // So the row parts round it, and where it goes the way through is
+  lead(S, t) {
+    const T = this.track, R = this.rows, L = this.led, dt = this.dt, s = (this.x - T.x) * T.dx + (this.z - T.z) * T.dz, by = (r) => r.cross + (L.s + 0.12 - RUMP) / S.speed;   // (when a row's noses have come up to its hips)
+    let i = 0; while (i < R.length - 1 && t > by(R[i + 1]) - 0.42) i++;   // (the row it is with, or springs to)
+    const r = R[i], u = t - by(r), mine = (this.px - T.x) * T.dx + (this.pz - T.z) * T.dz, side = abs((this.px - T.x) * T.dz - (this.pz - T.z) * T.dx - T.lanes[r.gap].o);
+    if (!i && u < -0.45) return;                                       // (it calls first)
+    if (L.i !== i) { L.i = i; L.spring = i ? 1 : 0; if (i) { sfx.wrackScrabble(); this.splash(this.x, this.z, 6, 0.5); } }
+    const o = T.lanes[r.gap].o, along = 0.16 * smooth(0, 0.55, u), most = side < 0.45 ? mine - 0.4 : 9, to = min(L.s + along, most), x = T.x + T.dx * to + T.dz * o, z = T.z + T.dz * to - T.dx * o, dx = x - this.x, dz = z - this.z, d = hypot(dx, dz);
+    const v = min(d / max(dt, 1e-5), min(0.95, d * 9 + 0.05)); if (d > 1e-4 && dt > 0) { const X = this.x + dx / d * v * dt, Z = this.z + dz / d * v * dt; if (this.firm(X, Z, 0.12)) { this.x = X; this.z = Z; } }
+    const moves = smooth(0.12, 0.4, v); this.run = moves > this.run ? min(moves, this.run + dt * 12) : this.run; this.gait += (v * dt / STRIDE + (moves > 0.1 ? dt * 0.8 : 0)) * (dx * sin(this.yaw) + dz * cos(this.yaw) < -0.5 * d ? -1 : 1);   // (backing off, its legs go backwards)
+    this.turnTo(T.yaw + clamp((dx * T.dz - dz * T.dx) * 3, -0.75, 0.75) * moves, 12, dt, 7);
+    if (L.spring && this.run < 0.35 && u > -0.12) { L.spring = 0; this.brake = 0.6; this.bounce(2); this.quake(this.x, this.z, 0.7); this.splash(this.x, this.z, 5, 0.4); }
   }
   // a row's mark: a strip down every lane that will be run (white: the one that won't), from its hounds to the tails of the row before. One shape, one draw
   band(i, white) {
@@ -441,15 +458,26 @@ export class Wrackhound {
   shakeStart(S) {
     const n = this.e.angry ? S.angryWaves : S.waves, w = S.windup; this.when = { lands: Array.from({ length: n }, (_, i) => w + i * S.every) }; const last = this.when.lands[n - 1], end = last + S.settle;
     this.rings = []; this.x1 = this.x; this.z1 = this.z; this.y1 = this.yaw;
-    this.play('shake', end, { look: [[0, 0.6], [0.15, 0]], y: [[0, 0], [0.16, -0.035], [0.34, -0.008], [last, -0.014], [last + 0.16, 0.012], [end, 0]], shake: [[0, 0], [0.12, 0.2], [0.3, 1.1, 'out'], [(w + last) / 2, 0.75], [last - 0.14, 1.15], [last + 0.06, 0]], htilt: [[0, 0], [0.16, 0.4], [0.32, 0], [last, 0], [last + 0.14, -0.25], [end, 0]], nyaw: [[0, 0], [0.16, 0.3], [0.34, 0]], arch: [[0, 0], [0.16, 0.35], [0.4, 0.05], [last, 0.1], [last + 0.14, -0.2], [end, 0]], snarl: [[0, 0.4], [0.3, 0.7], [end, 0.4]], mane: [[0, 0.8], [0.3, 1], [last, 1], [end, 0.5]], ears: [[0, 0.5], [0.2, 1], [last, 1], [end, 0.4]],
-      eye: [[0, 1], [0.2, 0.05], [last, 0.05], [last + 0.15, 1.2]], jaw: [[0, 0.1], [0.3, 0.35], [last, 0.3], [end, 0.1]], neck: [[0, 0], [0.16, -0.25], [0.34, -0.08], [last - 0.04, -0.12], [last + 0.14, 0.34, 'out'], [end, 0]], hp: [[last, 0], [last + 0.14, 0.28, 'out'], [end, 0]], tl: [[0, 0.2], [0.3, 0.6], [end, 0.2]] });
+    // for each ring one throw of its whole coat: its head goes down and off to one side, whips over, and that runs down its neck, its mane, its back, its hips and out at the tip of its tail
+    const K = { look: [[0, 0.6], [0.12, 0]], whip: [[0, 0]], wave: [[0, -0.2]], shake: [[0, 0]], y: [[0, 0]], pitch: [[0, 0]], ahead: [[0, 0]], arch: [[0, 0]], neck: [[0, 0]], hp: [[0, 0]], nyaw: [[0, 0]], htilt: [[0, 0]], sway: [[0, 0]], tl: [[0, 0.2]], ty: [[0, 0]], squash: [[0, 0]], mane: [[0, 0.6]], jaw: [[0, 0.1]],
+      snarl: [[0, 0.4], [0.3, 0.7], [end, 0.4]], ears: [[0, 0.5], [0.2, 1], [last, 1], [end, 0.4]], eye: [[0, 1], [0.2, 0.05], [last, 0.05], [last + 0.15, 1.2]] };
+    this.when.lands.forEach((at, i) => {
+      const q = i % 2 ? -1 : 1, t = at - THROW, on = (c, ...v) => K[c].push(...v.map(([a, x, how]) => [t + a, x, how]));
+      on('whip', [-0.04, 0], [0.04, 1, 'out'], [0.4, 0.9], [0.48, 0]); on('wave', [-0.04, -0.2], [0.02, -0.05], [0.4, 1.05]);
+      on('y', [-0.02, -0.05], [0.16, 0.012, 'out'], [0.3, -0.015], [0.44, 0]); on('pitch', [-0.02, -0.12], [0.18, 0.1, 'out'], [0.34, -0.06], [0.46, 0]); on('ahead', [-0.02, 0.045], [0.24, -0.03], [0.46, 0]); on('arch', [-0.02, 0.4], [0.2, -0.22], [0.34, 0.25], [0.46, 0.05]);
+      on('neck', [-0.02, -0.5], [0.16, 0.12, 'out'], [0.42, 0]); on('hp', [-0.02, -0.3], [0.16, 0.2, 'out'], [0.42, 0]); on('nyaw', [-0.02, 0.5 * q], [0.1, -0.35 * q, 'out'], [0.26, 0.12 * q], [0.4, 0]); on('htilt', [-0.02, 0.5 * q], [0.1, -0.4 * q, 'out'], [0.3, 0]);
+      on('sway', [0.1, 0], [0.24, 0.3 * q], [0.36, -0.2 * q], [0.46, 0]); on('squash', [-0.02, 0.35], [0.16, -0.2, 'out'], [0.4, 0]); on('mane', [-0.02, 0.15], [0.14, 1, 'out'], [0.42, 0.8]); on('jaw', [-0.02, 0.05], [0.1, 0.4], [0.4, 0.15]); on('tl', [0.2, 0.1], [0.36, 1.1, 'out'], [0.5, 0.3]);
+    });
+    K.neck.push([last + 0.14, 0.34, 'out'], [end, 0]); K.hp.push([last + 0.14, 0.28, 'out'], [end, 0]); this.play('shake', end, K);
     sfx.wrackShake(last - 0.05);
   }
   shake(S) {
     const t = this.t, { lands } = this.when, O = this.owner;
+    // the water leaves it as the throw goes by: off its head, its mane, its back
+    lands.forEach((at) => { for (let k = 0; k < 4; k++) if (this.now(at - THROW + 0.08 + k * 0.06)) { const f = 0.17 - 0.09 * k; this.owner.fx.burst(this.spot(this.x + sin(this.yaw) * f, this.z + cos(this.yaw) * f, _b, 0.24 - 0.02 * k), LOOK.list('wrackhound-splash', ['#dfe9f4', '#8fa6c0', '#c8d4e2']), 9, 0.004, 0.75, this.home.y); } });
     lands.forEach((at, i) => {
       const near = i % 2, n = near ? S.inners : S.outers, R = near ? S.inner : S.outer, spin = this.y1 + (near ? PI / n : 0) + (i > 1 ? PI / n : 0), from = at - S.tell;
-      if (this.now(from)) { this.rings[i] = this.warn('disc', this.x1, this.z1, this.beadGeo(i, n, R, S.radius, spin), this.tele('circle'), _a.set(1, 1, 1), _c.set(R + S.radius, S.height, R + S.radius), spin); for (let k = 0; k < n; k++) if (this.bead(spin + k * TAU / n, R)) for (let b = 0; b < 4; b++) this.flying.push({ t: -Math.random() * 0.1, long: S.tell - 0.02, a: spin + k * TAU / n, r: R, dx: (Math.random() - 0.5) * S.radius * 1.3, dz: (Math.random() - 0.5) * S.radius * 1.3, high: 0.12 + 0.16 * Math.random(), size: 0.007 + 0.009 * Math.random(), spin: Math.random() * 9 }); }
+      if (this.now(from)) { this.rings[i] = this.warn('disc', this.x1, this.z1, this.beadGeo(i, n, R, S.radius, spin), this.tele('circle'), _a.set(1, 1, 1), _c.set(R + S.radius, S.height, R + S.radius), spin); for (let k = 0; k < n; k++) if (this.bead(spin + k * TAU / n, R)) for (let b = 0; b < 10; b++) { const u = Math.random(), off = S.tell - THROW + 0.1 + 0.16 * u; this.flying.push({ t: -off, long: S.tell - 0.02 - off, from: 0.15 - 0.28 * u, a: spin + k * TAU / n, r: R, dx: (Math.random() - 0.5) * S.radius * 1.3, dz: (Math.random() - 0.5) * S.radius * 1.3, high: 0.05 + 0.1 * Math.random(), size: 0.003 + 0.004 * Math.random() }); } }
       const w = this.rings[i]; if (!w) return;
       if (t < at - 1e-7) { this.fill(w, (t - from) / S.tell); return; }
       this.drop(w); this.rings[i] = null; juice.feel('impact'); this.quake(this.x1, this.z1, 0.9);
@@ -476,9 +504,10 @@ export class Wrackhound {
   fly(dt) {
     const B = this.beads; let n = 0; if (!this.flying.length) { B.visible = false; return; }
     for (const f of this.flying) {
-      f.t += dt; if (f.t < 0 || f.t > f.long || n >= 96) continue;
-      const u = f.t / f.long, r = mix(0.06, f.r, u), p = this.spot(this.x1 + sin(f.a) * r + f.dx * u, this.z1 + cos(f.a) * r + f.dz * u, _b); p.y += mix(0.2, 0.004, u) + f.high * 4 * u * (1 - u);
-      B.setMatrixAt(n++, _m.compose(p, _q.setFromEuler(_e.set(f.spin + f.t * 11, f.spin * 2 + f.t * 7, 0)), _s.setScalar(f.size)));
+      f.t += dt; if (f.t < 0 || f.t > f.long || n >= BEADS) continue;
+      // off its back, over and down: a drop, drawn out along the way it flies
+      const u = f.t / f.long, X = this.x1 + sin(this.y1) * f.from, Z = this.z1 + cos(this.y1) * f.from, tx = this.x1 + sin(f.a) * f.r + f.dx, tz = this.z1 + cos(f.a) * f.r + f.dz, p = this.spot(mix(X, tx, u), mix(Z, tz, u), _b); p.y += mix(0.23, 0.004, u) + f.high * 4 * u * (1 - u);
+      _dir.set(tx - X, -0.226 + f.high * 4 * (1 - 2 * u), tz - Z); const v = _dir.length() || 1; B.setMatrixAt(n++, _m.compose(p, _q.setFromUnitVectors(_up, _dir.divideScalar(v)), _s.set(f.size, f.size * 5, f.size)));
     }
     if (this.flying.every((f) => f.t > f.long)) this.flying.length = 0;
     B.count = n; B.visible = n > 0; B.instanceMatrix.needsUpdate = true;
@@ -517,7 +546,7 @@ export class Wrackhound {
     O.run = this.run; O.gait = this.gait; if (this.move !== 'forerun') { this.tense = max(0, this.tense - dt * 5); if (this.move !== 'slip') this.run = max(0, this.run - dt * 6); }
     // low and loaded before it runs, treading from hip to hip, faster and wider as its reflection nears the end; its head up and its forelegs out to stop
     const T = this.tense, rock = T * (0.5 + 0.5 * (this.lanes[this.at]?.f || 0)) * sin(c * 17); O.y -= 0.052 * T; O.ahead -= 0.045 * T; O.pitch -= 0.09 * T; O.arch += 0.28 * T; O.neck -= 0.2 * T; O.hp += 0.12 * T; O.jaw += 0.12 * T; O.sway += 0.14 * rock; O.bend += 0.08 * rock; O.ty += 0.4 * rock;
-    if (this.run > 0) { O.neck += 0.1 * this.run; O.jaw += 0.35 * this.run; }
+    if (this.run > 0) { O.neck += 0.1 * this.run; O.jaw += this.move === 'abreast' ? 0 : 0.35 * this.run; }   // (calling its pack, its mouth is for that)
     const stop = this.brake * (1 - this.run * 0.6); O.pitch -= 0.17 * stop; O.neck += 0.42 * stop; O.arch += 0.42 * stop; O.ahead += 0.06 * stop; O.y -= 0.022 * stop;
     // walking: everything comes from its feet. The chest turns with the foreleg that reaches, the hips with the hind one, so its back winds from side to side; the side
     // whose foot is off the ground drops; it sinks between two strides, head after shoulders

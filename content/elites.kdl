@@ -237,13 +237,13 @@ elite "barrowback" name="The Barrowback" icon="🐢" hp=495 aggro=1.2 angry=0.65
 //   abreast: closer than near=, in front (or close anywhere, right after a shake). rows= rows (angryRows=) of its reflection run right across its ground, one hound
 //            in every lane= m but the gap's. In beats: the first comes up warn= in, one every every= after (angryEvery=), and from= after it comes up it is where you
 //            stood, at speed= m/s. The gap moves step= lanes a row (angryStep=). Each hound hits in width= of its lane, depth= m long and height= tall: no
-//            jump clears it. settle= beats after the last row, it is done
+//            jump clears it. It runs with them itself, in each row's gap (`lead`). settle= beats after the last row, it is done
 //   shake:   close, but not in front (or in front, right after the rows). For windup= s it winds up, then shakes out waves= rings of salt beads (angryWaves=), every= s
 //            apart: outers= domes outer= m out, then inners= inner= m out. Each dome is radius= wide, height= tall, and shows tell= s
 // settle= is how long each takes to come to rest, rest= the breath before the next
 elite "wrackhound" name="The Wrackhound" icon="🐺" hp=990 aggro=1.2 angry=0.65 touch=4 test=#true tip="Watch the floor, not the Wrackhound. Its reflection runs first. Hit it when its feet slip." proof="shore/wrackhound-third-run-slips" {
     forerun dmg=5 windup=0.55 angryWindup=0.45 lock=0.8 ahead=0.42 angryAhead=0.36 every=0.62 again=0.05 speed=3.4 length=1.0 short=0.35 past=0.3 width=0.17 height=0.14 pack=3 slip=2.0 angrySlip=1.7 slide=0.14 knock=1.2 rest=0.35
-    abreast dmg=3 near=0.45 rows=6 angryRows=5 warn=2 every=2 angryEvery=3 from=3 speed=0.8 lane=0.2 step=1 angryStep=2 width=0.15 depth=0.26 height=0.6 settle=2.5 knock=0.9 rest=1.2
+    abreast dmg=3 near=0.45 rows=6 angryRows=5 warn=2 every=2 angryEvery=3 from=3 speed=0.8 lane=0.2 step=1 angryStep=2 width=0.15 depth=0.26 height=0.4 settle=2.5 knock=0.9 rest=1.2
     shake dmg=2 windup=0.7 tell=0.6 every=0.5 outer=0.62 inner=0.33 outers=10 inners=6 radius=0.115 height=0.1 waves=2 angryWaves=3 settle=0.4 knock=0.6 rest=0.3
 }
 
