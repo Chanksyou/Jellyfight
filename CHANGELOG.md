@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1396 calms the ground in the Loomwalker's Tune. It used to light everything nearest the three strings it taps, as a web of lines and bright dots over more than half its ground. Now each of those strings lights one narrow strip (14 cm) with a thin outline and a nearly clear inside, and only the strips hurt: about a third of its ground. Its rhythm, damage and height are as they were, so it is a little easier. Its Spear reaches further (65 cm, was 42), so standing between two strips at the far edge isn't a safe spot for the whole fight. The width is `width=` on `tune` in `content/elites.kdl`, the look `--loomwalker-silk` in `content/look.css`.
+
+v1395 no longer freezes for about a second as the real pillow grows back on Act 4's sofa after the Mushroom Pillow Elite, or for half a second as the Clog arrives: the bugs' map of the floor is redone a little each frame, once the furniture stands still. And when the browser itself holds the game to 30 frames a second (Chrome's Energy Saver on a low battery), the picture stays sharp instead of going blurry: the game now asks the graphics chip whether it is really the slow one.
+
 v1394 labels the new story pieces a run found on its end screen ("New story pieces found: 10") and shows their pictures, instead of bare names; a tap or click opens them to read.
 
 v1393 makes the Shield look like real energy: a clear dome of even hex panels with a bright blue edge, a soft highlight and a slow band of light climbing it, in place of the faint, jagged net. It is clear in the middle, so your jelly shows through it in every color and land. A hit it soaks lights up the side it came from, and it still fills from the floor up as it recharges. How much it protects is unchanged.
