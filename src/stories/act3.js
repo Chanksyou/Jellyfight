@@ -633,14 +633,13 @@ act3('final-health-by-act',{
 });
 
 act3('new-world-health-climbs-like-the-apartment',{
-  about:'The new world\'s Bosses climb in Health from act to act as the apartment\'s do, 1 : 2.5 : 8.3 : 37.5, and each of its Elites has the Health of the apartment\'s Elite it is paired with (the Lampback with the Kettle, the rest as the others of their act).',setup(){},
-  play(){const E=CONTENT.elites,B=CONTENT.bosses,climb=(l)=>l.map((v)=>v/l[0]),hp=(ids)=>ids.map((id)=>E[id].hp);
-    const boss=(ids,k)=>climb(ids.map((id,i)=>B[id].hp*k[i]));
+  about:'Each of the new world\'s Bosses has the Health of the apartment\'s Boss of its act (960, 2400, 8000 and 36000), and each of its Elites has the Health of the apartment\'s Elite it is paired with (the Lampback with the Kettle, the rest as the others of their act).',setup(){},
+  play(){const E=CONTENT.elites,B=CONTENT.bosses,hp=(ids)=>ids.map((id)=>E[id].hp);
+    const boss=(ids,k)=>ids.map((id,i)=>Math.round(B[id].hp*k[i]));
     const got={bosses:boss(['tanglecrown','underbell','stillclaw','farbell'],[1,1,1,1]),home:boss(['vacuum','clog','shark','encore'],[...STAGES.slice(0,3).map((s)=>s.bossHp),STAGES[3].stageDoor.to.bossHp]),
       elites:hp(['veilcrane','loomwalker','lampback','barrowback','gloamwing','wickmother','wrackhound','saltwright','shellwarden','nightmantle','holdfast','broodkeeper']),
       homeElites:hp(['controller','mug','kettle','soap','clock','whipper','croc','bull','coffer','bowl','pillow','headphones'])};
-    const near=(a,b)=>a.every((v,i)=>Math.abs(v/b[i]-1)<.01);
-    return ok(near(got.bosses,got.home)&&got.elites.join()===got.homeElites.join(),got);},
+    return ok(got.bosses.join()===got.home.join()&&got.elites.join()===got.homeElites.join(),got);},
 });
 
 act3('dust-drifts-in-the-moonlight', {

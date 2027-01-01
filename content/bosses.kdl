@@ -188,14 +188,14 @@ boss "encore" name="The Encore" icon="🎧" hp=18000 contact=0 {
     }
 }
 
-// The new world's four Bosses climb in Health act by act as the apartment's do once their act's bossHp is on
-// (960, 2400, 8000, 36000), 1 : 2.5 : 8.3 : 37.5 from the Tanglecrown's 1400. Theirs is all here: no bossHp on top.
+// The new world's four Bosses have the Health the apartment's Bosses have once their act's bossHp is on
+// (960, 2400, 8000, 36000). Theirs is all here: no bossHp on top.
 // Their hits are all here too: a `dmg` below is the Health it takes, whatever the act (`bossPower` is 1 on their stages). Chan's ranges, Dec 28 2026: Tanglecrown 2 to 5 (lowered twice, Dec 31), Underbell 6 to 12,
 // Stillclaw 8 to 12, Farbell 10 to 16, but for what bites over and over: flames, the poison cloud, a burn and the Undertow.
 
 // The Tanglecrown: the test jungle's Boss (?jungle=1), a constrictor grown out of strangler fig (src/tanglecrown.js), fought
 // in its Hollow under the Elderbell (src/jungle-hollow.js). test=#true: it lives only in the test world, so no book lists it.
-boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#true tip="It strikes more than once. After the last one its fangs stick in the soil: hit it while it pulls free." proof="tanglecrown/strike-sticks-its-fangs" {
+boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=960 contact=0 test=#true tip="It strikes more than once. After the last one its fangs stick in the soil: hit it while it pulls free." proof="tanglecrown/strike-sticks-its-fangs" {
     // between attacks it keeps `near` m off, circling: `time` s (`angryTime` once it has shed, `furyTime` under `fury` of its Health) at `speed` m/s, rushing at `dash` m/s when far;
     // it races round the Hollow at `race` m/s to come off the taproot or out of a hole, and to bring its tail round to the jelly for `fell` or `sweep` (`raceTime` s at the most, then it does something else)
     stalk   time=0.45 angryTime=0.25 furyTime=0.12 fury=0.25 speed=0.52 dash=1.0 near=0.75 race=2.9 raceTime=2.0 link=1.7
@@ -268,7 +268,7 @@ boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#tr
 }
 
 // The Underbell: the Sourmere's Boss (?mire=1), a jelly as old as the Elderbell (src/underbell.js). test=#true: it lives only in the test world, so no book lists it.
-boss "underbell" name="The Underbell" icon="🔔" hp=3500 contact=0 test=#true tip="Everything she lets out, she takes back. A glowing root holds you still when she pulls." proof="mire/underbell-arrives" {
+boss "underbell" name="The Underbell" icon="🔔" hp=2400 contact=0 test=#true tip="Everything she lets out, she takes back. A glowing root holds you still when she pulls." proof="mire/underbell-arrives" {
     // how long one breath of hers is (s) in each part of the fight: every attack goes out on the first half of it and comes home on the second
     breath  first=4.2 second=3.6 third=2.9
     // Her combos in each part (first, second, third): attacks that run straight on into each other, the last leaving her open. `a+b`: b (toll or sting) laid over a.
@@ -343,7 +343,7 @@ boss "underbell" name="The Underbell" icon="🔔" hp=3500 contact=0 test=#true t
 }
 
 // The Stillclaw: the Paleshore's Boss (?shore=1), a crab as old as the shore (src/stillclaw.js). test=#true: it lives only in the test world, so no book lists it.
-boss "stillclaw" name="The Stillclaw" icon="🦀" hp=11700 contact=0 test=#true tip="What it puts down, stays. Bait its charge to break the walls." proof="shore/stillclaw-arrives" {
+boss "stillclaw" name="The Stillclaw" icon="🦀" hp=8000 contact=0 test=#true tip="What it puts down, stays. Bait its charge to break the walls." proof="shore/stillclaw-arrives" {
     // `most` pieces of salt stand at once: over that, the oldest crumbles
     salt    most=6
     // it shows itself for `start` s before the first attack. Between two attacks it stands dead still, bursts round the jelly, or makes as if to strike: `still` s is one stillness in the first part (shorter
@@ -407,7 +407,7 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=11700 contact=0 test=#true 
 }
 
 // The Farbell: the Boss of the Morrowstrand (?coast=1; src/farbell.js). Every number is a first guess. `windup` is how long its ribs fill before it does it, `rest` how long it is spent after
-boss "farbell" name="The Farbell" icon="🔔" hp=52500 contact=0 test=#true tip="It does what you do. Look down: the wet sand shows you where it is." proof="coast/farbell-meets-you-over-the-light" {
+boss "farbell" name="The Farbell" icon="🔔" hp=36000 contact=0 test=#true tip="It does what you do. Look down: the wet sand shows you where it is." proof="coast/farbell-meets-you-over-the-light" {
     // each part has a Health bar of its own: the first three hold this much of all its Health. The rest is the last one's, inside it: a like piece of that for each of `hits`, however hard a hit is
     bars    one=0.216 two=0.256 three=0.256 hits=11
     // it stands `start` s before the first attack. Between two attacks it is across the Well from the jelly for `one`, `two` or `three` s (by part), as far out as the jelly but `near`..`far` m, `speed` m/s at most. While its arms do the work (Volley, Grasp) it goes round the jelly, `stalks` m/s, and backs off from one nearer than `keeps` m.
