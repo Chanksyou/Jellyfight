@@ -709,11 +709,12 @@ wildNight('underbell', 2, 'mire', 'the Underbell brings down 5 arms in place of 
   return { arms: marks.size, secs: +secs.toFixed(2), came, ends: ends.join(' '), fits: ends.join(' ') === (bad ? 'takeback limp limp' : 'limp limp') && marks.size === (bad ? 5 : 4) && marks.size === S.fall.times && secs < S.breath.first && came === (bad ? 12 : 8) };
 });
 
-wildNight('stillclaw', 3, 'shore', 'the Stillclaw keeps up to 7 pieces of salt standing in place of 6, and throws 7 in place of 5 when it throws everything.', (def, bad) => {
+wildNight('stillclaw', 3, 'shore', 'the Stillclaw keeps up to 7 pieces of salt standing in place of 6, and throws 7 in place of 5 when it throws everything; and within 25 s of its first blow, and again within 75 s of that, it does Dead Still, which it never does in the plain fight.', (def, bad) => {
   const B = stillFight(); for (let i = 0; i < 10; i++) { B.salt.put([{ x: Math.sin(i) * 0.9 - 0.1, z: Math.cos(i) * 0.9 }, { x: Math.sin(i) * 0.9 + 0.1, z: Math.cos(i) * 0.9 }]); step(2); }
   const stand = B.salt.standing.length, C = startStill('throwing', { d: 0.95, a: 0.2 }), marks = new Set();
   step(60 * 16, () => { for (const w of C.warn) marks.add(w); return C.state !== 'throwing'; });
-  return { stand, thrown: marks.size, fits: stand === (bad ? 7 : 6) && marks.size === (bad ? 7 : 5) };
+  const D = startStill('rest', { d: 0.95 }), looks = []; let was = ''; delete D.next; D.def = G().run.mods.badNight.includes('stillclaw') ? withBadNight(def) : def; step(60 * 100, (f) => { if (D.state !== was && (was = D.state) === 'stare') looks.push(+(f / 60).toFixed(1)); return looks.length > 1; });
+  return { stand, thrown: marks.size, looks, fits: stand === (bad ? 7 : 6) && marks.size === (bad ? 7 : 5) && (bad ? looks[0] < 25 && looks[1] - looks[0] < 75 : !looks.length) };
 });
 
 wildNight('farbell', 4, 'coast', 'the Farbell grabs with 5 arms in a row in place of 4, 8 in place of 7 once the others stand up, each with an arm of its own, and lets 14 lights fall in place of 12.', (def, bad) => {

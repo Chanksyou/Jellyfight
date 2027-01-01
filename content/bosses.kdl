@@ -403,6 +403,10 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=8000 contact=0 test=#true t
     bad-night {
         salt     most=7
         throwing count=7
+        // Dead Still (src/stillclaw-stare.js): `first` s into the fight, and `every` s after each. Its eyes are shut for `hush` s; then `times` times it looks, `least` to `most` half beats, and blinks:
+        // its claw comes down a beat after it blinks (a beat and a half the first `easy` times), `radius` m round where the jelly was `grace` s into the look, and half a beat later it looks again.
+        // A jelly told to move while it looks, `grace` s in, takes `seen` at once; the claw does `dmg`. It comes after the place at `comes` m/s in its blink, its middle `off` m from it. Then it lies open for `spent` s
+        attack "stare" first=16 every=40 hush=1.5 times=7 easy=2 least=2 most=5 grace=0.3 radius=0.14 falls=0.13 off=0.6 comes=1.1 dmg=10 seen=9 knock=0.8 spent=2.4
     }
 }
 

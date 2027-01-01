@@ -1115,7 +1115,8 @@ EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.ma
 // What a Boss does on a Bad Night only (`attack "<name>"` in its bad-night block), by Boss: apart from EVERY_ATTACK, so the plain fight's stories never begin it.
 // Checked by bosses/bad-night-adds-an-attack; each goes off in its own Boss's stories
 export const NIGHT_ATTACKS = { tanglecrown: { strangle: { is: 'volume', start: () => startStrangle(), end: () => step(60 * 20, () => G().run.boss.state !== 'strangle') } },
-  underbell: { takeback: { is: 'volume', start: () => startBack(), end: () => step(60 * 20, () => G().run.boss.state !== 'takeback') } }  };
+  underbell: { takeback: { is: 'volume', start: () => startBack(), end: () => step(60 * 20, () => G().run.boss.state !== 'takeback') } } ,
+  stillclaw: { stare: { is: 'volume', start: () => startStill('stare', { d: 0.9, night: true }), end: () => step(60 * 30, () => G().run.boss.state !== 'stare') } } };
 // The Tanglecrown on a Bad Night, off the taproot, the jelly swimming round it: and its Stranglehold begun
 export function startStrangle(B = tangleFight(), raw = false) {
   B.def = withBadNight({ ...B.def, badNight: CONTENT.bosses.tanglecrown.badNight }); B.shedDone = raw; uncoil(B); B.combo = []; B.go('strangle'); return B;
