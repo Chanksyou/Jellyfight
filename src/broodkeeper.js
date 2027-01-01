@@ -64,7 +64,7 @@ export class Broodkeeper {
     this.model = new BroodkeeperModel(this.jungle, this.home); this.pose = { ...REST }; this.base = { ...REST }; this.from = { ...REST };
     const ph = IS_TOUCH ? '-phone' : ''; this.camera = { distance: LOOK.num('broodkeeper-camera-distance' + ph, 0.95), pitch: LOOK.num('broodkeeper-camera-tilt' + ph, 0.62), ahead: LOOK.num('broodkeeper-camera-ahead' + ph, 0.2) };   // his fight view (elites.js `view`): lower and further back, so he and his wall are in it
     this.below = 0.09; this.aloft = true; this.flow = Object.fromEntries(FLOWS.map((q) => [q, { y: NaN, v: 0, x: NaN }]));
-    this.eightFx = new Eight(this.jungle, this.model.holder); this.survey(); this.life = new Life(this); this.reset();
+    this.eightFx = new Eight(this.jungle, this.model.holder, this.model.leaves); this.survey(); this.life = new Life(this); this.reset();
   }
   // what his ground is like: his wall in his own measures, where he can hang (`posts`), and where the weed stands
   survey() {

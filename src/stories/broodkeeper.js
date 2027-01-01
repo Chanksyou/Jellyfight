@@ -186,6 +186,12 @@ bkStory('has-room-on-every-coast', 'On eight coasts his wall and its arch stand 
   return ok(maps.every((m) => m.posts > 60 && m.holes === 4 && m.lane > 0.2 && m.weed === 8 && abs(m.arch) < 0.08 && m.tris < 30000), say({ maps }));
 });
 
+bkStory('drags-up-water-and-weed', "While he swims his eight, torn water stands over the way he has come, as high as he hits, and ribbons of weed in his leaves' own colours stream after him in it; a loop that pulls tight is walls of the same water. All one draw, under 4,000 triangles, and gone when he stops.", () => {
+  const S = SK().eight, e = startBrood('eight'), B = e.brain, m = B.eightFx.mesh, sheets = new Set(), P = m.geometry.attributes.position, before = m.visible; for (let i = 0; i < P.count; i++) sheets.add(P.getZ(i)); step(200, () => B.move === 'eight' && B.t > B.when.w - 0.1);
+  const U = B.eightFx.uniforms, his = B.model.leaves, weeds = [...sheets].filter((k) => k > 9.5).length, same = ['uLeafA', 'uLeafB'].every((k) => U[k] && U[k].value.equals(his[k].value)), tall = U.uTall.value, swimming = m.visible, tris = m.geometry.index.count / 3; G().GAME.render(); step(900, () => B.move !== 'eight');
+  return ok(!before && swimming && !m.visible && weeds >= 12 && same && abs(tall - S.height) < 1e-6 && tris < 4000, say({ before, swimming, after: m.visible, weeds, same, tall, tris }));
+});
+
 bkStory('light-to-draw', 'He, his leaves and all the weed are three draws (what stands over his figure of eight is one more, while he swims it): 45,000 triangles or fewer in a fight, 15,000 from far off; his body has nothing in it that is not a number.', () => {
   // counted: what each of his meshes draws of its index (near: `full`; from over --broodkeeper-detail away: `far`), times how many of it there are. The other Elites are 33,000 to 146,000
   const e = startBrood(null), M = e.brain.model, of = (set) => M.meshes.reduce((n, m) => n + (m.geometry.userData[set] / 3) * (m.geometry.isInstancedBufferGeometry ? m.geometry.instanceCount : 1), 0), near = of('full'), far = of('far'), bad = M.uniforms.uP.value.some((v) => !Number.isFinite(v.x + v.y + v.z));
