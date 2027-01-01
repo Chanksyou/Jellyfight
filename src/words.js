@@ -688,40 +688,79 @@ export const ENEMY_WORDS = {
     }),
   },
 
-  skip: {
-    doc: 'Within `range` m every `every` s or so, hangs still for `windup` s while an egg swells at the end of its tail (the aim locks `lock` of the way through), then flicks it at the ground, and it skips on at `speed` m/s: it comes down three times in a line, `gap` m apart and hopping `hop` m high (low enough to jump), the middle one where you were. Each has a Warning circle `radius` m wide each way from the throw on, and is a Blast; the egg hurts you once, for `dmg`. With `lead` (0 to 1: 0 aims at where you are, 1 at where you will be when it gets there) it leads you. It rests `rest` s. List it after the flying word.',
-    phases: { wind: 'build', flicked: 'fire' }, thrown: true, lock: { wind: (p) => p.lock }, timer: { wind: 'skipT', flicked: 'skipT' },   // how its attack moves (src/attack-motion.js)
-    props: { range: 0.8, every: 4, windup: 0.5, lock: 0.6, speed: 0.5, gap: 0.2, hop: 0.05, radius: 0.08, dmg: 3, rest: 0.5, lead: 0 },
+  stitch: {
+    doc: 'Within `range` m every `every` s or so, stops dead level with you and points its nose at you for `windup` s, its aim following you until the last `lock` s, then darts `length` m straight that way at `speed` m/s, through where you were: `dmg` if it runs into you. Then round again, `times` darts in all, each after `next` s. Nothing shows on the ground: its nose is the sign, and each dart comes on the same count. Then it rests `rest` s. List it after the flying word.',
+    phases: { aim: 'build', dash: 'swing', rest: 'recoil' }, span: { dash: (p) => p.length / p.speed },   // how its attack moves (src/attack-motion.js)
+    props: { range: 0.55, every: 4, windup: 1, next: 0.5, lock: 0.26, times: 3, length: 0.66, speed: 1.65, dmg: 2, rest: 0.9 },
     make: (_, p) => ({
-      init(e) { e.skipCd = 4 + Math.random() * 2; e.whirlAt = new THREE.Vector3(); e.skipT = 0; },
+      rollDmg: p.dmg,   // running into you in a dart hits this hard (Run.contactDamage)
+      init(e) { e.stitchCd = 1.5 + Math.random() * 2; e.stitchDir = new THREE.Vector3(); e.stitchN = 0; },
       tick(e, c, en) {
         const live = c.slow > 0 ? 1 : 0;
-        e.skipCd -= c.dt;
-        if (e.state === 'wind') {
-          if (!live || e.dodgeLeft > 0) { e.state = 'approach'; e.faceLock = false; e.skipCd = 1.5; if (!live) e.flyHeld = false; return; }   // frozen, stunned or dodging: it draws the egg back in (a dodge holds it itself)
-          e.vel.set(0, 0, 0);
-          e.skipT -= c.dt;
-          if (1 - e.skipT / p.windup < p.lock) { aimAhead(e, c, en, p); e.root.rotation.y = Math.atan2(c.toP.x, c.toP.z); }
-          if (e.skipT <= 0) { en.skipEgg(e, c, p); e.state = 'flicked'; e.skipT = p.rest; }
-        } else if (e.state === 'flicked') {
-          e.skipT -= c.dt * live;
-          if (e.skipT <= 0) { e.state = 'approach'; e.flyHeld = e.faceLock = false; e.skipCd = p.every; }
-        } else if (e.state === 'approach' && live && !e.flyHeld && e.skipCd <= 0 && c.dist < p.range && go(c)) {
-          e.state = 'wind'; e.skipT = p.windup; e.flyHeld = e.faceLock = true;   // its own timer: other attack words run stateT down too
-          e.vel.set(0, 0, 0);
-          aimAhead(e, c, en, p);
-          en.skipWind(p.windup);
+        e.stitchCd -= c.dt;
+        const off = (cd) => { e.state = 'approach'; e.faceLock = false; e.stitchCd = cd; };
+        if (e.state === 'aim' || e.state === 'dash') { if (!live) { off(1.5); e.flyHeld = false; return; } if (e.dodgeLeft > 0) return off(1.5); }   // frozen, stunned or dodging: broken off (a dodge holds it itself)
+        if (e.state === 'approach') {
+          if (live && !e.flyHeld && e.stitchCd <= 0 && c.dist < p.range && go(c)) { e.state = 'aim'; e.stateT = p.windup; e.stitchN = 0; e.stitchLock = false; e.flyHeld = e.faceLock = true; e.stitchDir.copy(c.flatDir); en.stitchWind(p.windup); }
+        } else if (e.state === 'aim') {
+          e.stateT -= c.dt;
+          e.stitchLock = e.stateT <= p.lock;
+          if (!e.stitchLock) { e.stitchDir.copy(c.flatDir); swing(e, Math.atan2(c.flatDir.x, c.flatDir.z), 14, c.dt); }
+          else e.root.rotation.y = Math.atan2(e.stitchDir.x, e.stitchDir.z);
+          const y = Math.max(c.pc.y, en.landAt(e.pos.x, e.pos.z, e.pos.y) + e.r * 1.1);   // down (or up) level with your middle
+          e.vel.set(0, e.stitchLock ? 0 : Math.max(-0.6, Math.min(0.6, (y - e.pos.y) * 9)), 0); en.move(e, e.vel, c.dt);
+          if (e.stateT <= 0) { e.state = 'dash'; e.stitchLeft = p.length; e.stitchN++; en.stitchGo(e); }
+        } else if (e.state === 'dash') {
+          const step = Math.min(e.stitchLeft, p.speed * c.dt), x = e.pos.x, z = e.pos.z, low = en.landAt(x, z, e.pos.y) + e.r * 0.9;
+          e.vel.copy(e.stitchDir).multiplyScalar(p.speed).setY(e.pos.y < low ? 0.5 : 0);   // over whatever rises under it
+          en.move(e, e.vel, step / p.speed); en.stitchTrail(e);
+          e.stitchLeft -= step;
+          if (e.stitchLeft > 1e-4 && Math.hypot(e.pos.x - x, e.pos.z - z) > step * 0.3) return;   // (else it is there, or something is in its way)
+          e.vel.multiplyScalar(0.1);
+          e.stitchLock = false;
+          if (e.stitchN < p.times) { e.state = 'aim'; e.stateT = p.next; en.stitchWind(p.next); } else { e.state = 'rest'; e.stateT = p.rest; }
+        } else if (e.state === 'rest') {
+          e.vel.multiplyScalar(Math.exp(-6 * c.dt)); en.move(e, e.vel, c.dt * live);
+          if ((e.stateT -= c.dt * live) <= 0) { off(p.every); e.flyHeld = false; }
         }
       },
     }),
   },
 
-  swat: {
-    doc: 'Up close (within `range` m) every `every` s or so, rears up with its forelegs raised and opened for `windup` s (nothing shows on the floor: the rearing up is the warning; the aim locks halfway through), then lunges and snaps them shut, sweeping `arc` degrees across and `reach` m out: `dmg` if you are in that wedge. It rests `rest` s. With `mark` that wedge does show on the floor, filling as it rears. List it after the walking word.',
-    phases: { windup: 'build', swat: 'swing', rest: 'recoil' }, lock: { windup: 0.5 },   // how its attack moves (src/attack-motion.js)
-    props: { range: 0.16, windup: 0.55, reach: 0.19, arc: 80, dmg: 3, rest: 0.8, every: 1.6, mark: false },
+  shadow: {
+    doc: 'Runs in your shadow: within `near` m of you it keeps `behind` m behind you as you swim, at up to `speed` m/s, and holds back the swat listed after it. Stand still for `still` s with it there and it strikes. Swim on for `run` s and it sprints round you, over `round` s, to `ahead` m in front, and strikes at whatever swims into it. Nothing shows on the ground: where it runs, and its rearing up, are the signs. List it after the walking word and before swat (whose own `every` then counts only while it goes for a decoy).',
+    props: { near: 0.7, behind: 0.17, speed: 0.62, still: 0.25, run: 2.6, round: 0.5, ahead: 0.5 },
     make: (_, p) => ({
-      init(e) { e.swatCd = 0.8 + Math.random(); e.swatDir = new THREE.Vector3(0, 0, 1); if (p.mark) e.swatMark = p; },
+      init(e) { e.trail = new THREE.Vector3(0, 0, 1); e.trailT = e.stillT = e.roundT = 0; e.roundWay = Math.random() < 0.5 ? -1 : 1; },
+      tick(e, c, en) {
+        const v = en.player?.velocity, fast = v ? Math.hypot(v.x, v.z) : 0;
+        if (e.state !== 'approach' || !e.grounded || c.lured || c.flat > p.near) { e.trailT = e.stillT = e.roundT = 0; if (e.state === 'approach' && !(c.lured && c.flat < p.behind + 0.08)) e.swatCd = Math.max(e.swatCd, 0.1); return; }   // (after a decoy, it bites once it is there)
+        const live = c.slow > 0 ? c.dt : 0;
+        if (fast > 0.1) { e.trail.lerp(_want.set(v.x / fast, 0, v.z / fast), 1 - Math.exp(-7 * live)); e.stillT = 0; } else e.stillT += live;
+        const h = Math.atan2(e.trail.x, e.trail.z);
+        let a = h + Math.PI, r = p.behind, most = p.speed, there = false;
+        if (e.roundT > 0) {   // sprinting round: from behind you to in front, a little wider
+          e.roundT = Math.max(1e-6, e.roundT - live); const k = 1 - e.roundT / p.round;
+          a += e.roundWay * Math.PI * k; r += (p.ahead - p.behind) * k; most = p.speed * 4; there = k > 0.99; if (!there) en.shadowDust(e);
+        } else {
+          e.trailT += live;
+          if (e.trailT > p.run) { e.roundT = p.round; e.roundWay = -e.roundWay; en.shadowGo(e); }
+        }
+        _spot.set(c.foot.x + Math.sin(a) * r - e.pos.x, 0, c.foot.z + Math.cos(a) * r - e.pos.z);
+        const far = _spot.length();
+        if (there ? far < 0.07 : e.stillT > p.still && c.flat < p.behind + 0.08) { e.swatCd = 0; e.vel.multiplyScalar(0.4); } else e.swatCd = 0.1;   // in place: it digs its feet in and swat takes over
+        if (far < 0.004) { c.speed = 0; return; }
+        c.dir.copy(_spot.divideScalar(far)); c.speed = Math.min(most, far * 14) * c.slow; e.navDir?.copy(c.dir);
+      },
+    }),
+  },
+
+  swat: {
+    doc: 'Up close (within `range` m) every `every` s or so, rears up with its forelegs raised and opened for `windup` s (nothing shows on the floor: the rearing up is the warning; the aim locks halfway through), then lunges and snaps them shut, sweeping `arc` degrees across and `reach` m out: `dmg` if you are in that wedge. It rests `rest` s.',
+    phases: { windup: 'build', swat: 'swing', rest: 'recoil' }, lock: { windup: 0.5 },   // how its attack moves (src/attack-motion.js)
+    props: { range: 0.16, windup: 0.55, reach: 0.19, arc: 80, dmg: 3, rest: 0.8, every: 1.6 },
+    make: (_, p) => ({
+      init(e) { e.swatCd = 0.8 + Math.random(); e.swatDir = new THREE.Vector3(0, 0, 1); },
       tick(e, c, en) {
         const live = c.slow > 0 ? 1 : 0;
         e.stateT -= c.dt * live;
@@ -808,9 +847,9 @@ export const ENEMY_WORDS = {
   },
 
   'charge-shot': {
-    doc: 'Within `range` m every `every` s or so, stops, turns to you and charges a ball between its jaws for `charge` s (it grows, crackling; the aim locks `lock` of the way through, so stepping aside after that dodges), then fires it at your middle: a Shot `size` m across at `speed` m/s for up to `life` s. It explodes on whatever it meets (you, furniture, the floor, or the end of its flight): a Blast `blast` m round, `dmg` and a `knock` shove to anything of you inside it. It rests `rest` s. Freezing or stunning it breaks the charge off. List it after the walking word. With `boil` it turns its back to you and fires a gout of boiling liquid from its tail instead, down a straight line at the ground where you were when it locked: the line and a circle the size of the Blast fill as it heats.',
+    doc: 'Within `range` m every `every` s or so, stops, turns to you and charges a ball between its jaws for `charge` s (it grows, crackling; the aim locks `lock` of the way through, so stepping aside after that dodges), then fires it at your middle: a Shot `size` m across at `speed` m/s for up to `life` s. It explodes on whatever it meets (you, furniture, the floor, or the end of its flight): a Blast `blast` m round, `dmg` and a `knock` shove to anything of you inside it. It rests `rest` s. Freezing or stunning it breaks the charge off. List it after the walking word.',
     phases: { charge: 'build', rest: 'fire' }, lock: { charge: (p) => p.lock }, thrown: true,   // how its attack moves (src/attack-motion.js)
-    props: { range: 0.6, charge: 1, lock: 0.6, speed: 1.2, dmg: 3, size: 0.011, blast: 0.05, knock: 0.5, life: 1.2, rest: 0.7, every: 3.5, boil: false },
+    props: { range: 0.6, charge: 1, lock: 0.6, speed: 1.2, dmg: 3, size: 0.011, blast: 0.05, knock: 0.5, life: 1.2, rest: 0.7, every: 3.5 },
     make: (_, p) => ({
       init(e) { e.shotCd = 1 + Math.random() * 1.5; e.shotDir = new THREE.Vector3(0, 0, 1); e.shotAt = new THREE.Vector3(); e.ballK = 0; },
       tick(e, c, en) {
@@ -821,7 +860,7 @@ export const ENEMY_WORDS = {
           if (c.dist < p.range && e.shotCd <= 0 && live && go(c)) {
             e.state = 'charge'; e.stateT = p.charge; e.aimLocked = false; e.ballK = 0; e.faceLock = true;
             e.vel.set(0, 0, 0);
-            if (p.boil) en.boilAim(e, c, p); else en.sparkCharge(e, p.charge);
+            en.sparkCharge(e, p.charge);
           }
         } else if (e.state === 'charge') {
           c.speed = 0;
@@ -831,20 +870,58 @@ export const ENEMY_WORDS = {
           if (!e.aimLocked) {                                        // it turns after you until its aim locks
             e.shotDir.copy(c.flatDir);
             e.shotAt.copy(c.pc);
-            if (p.boil) en.boilAim(e, c, p);
-            swing(e, Math.atan2(c.flatDir.x, c.flatDir.z) + (p.boil ? Math.PI : 0), 5, c.dt);
+            swing(e, Math.atan2(c.flatDir.x, c.flatDir.z), 5, c.dt);
             if (e.ballK >= p.lock) e.aimLocked = true;
           }
-          if (e.stateT <= 0) { if (p.boil) en.boilShot(e, p); else en.sparkShot(e, e.shotAt, p); e.state = 'rest'; e.stateT = p.rest; e.ballK = 0; e.firedT = 0.3; }
+          if (e.stateT <= 0) { en.sparkShot(e, e.shotAt, p); e.state = 'rest'; e.stateT = p.rest; e.ballK = 0; e.firedT = 0.3; }
         } else if (e.state === 'rest') {
           c.speed = 0;
           e.stateT -= c.dt * live;
-          if (p.boil && live && e.stateT < p.rest * 0.6) swing(e, Math.atan2(c.flatDir.x, c.flatDir.z), 9, c.dt);   // and round again to look
           if (e.stateT <= 0) { e.state = 'approach'; e.faceLock = false; e.shotCd = p.every; }
         }
         if (e.firedT > 0) e.firedT -= c.dt;
       },
     }),
+  },
+
+  hose: {
+    doc: 'Within `range` m every `every` s or so, turns its back on you and swings its tail out to one side of you over `windup` s, heating, then hoses `shots` Shots out of it, one every `gap` s at `speed` m/s for `life` s, sweeping at an even pace from `wide` radians on that side of you to `wide` on the other. Each bursts on what it meets; one hose hurts you once, for `dmg`, with a shove (`knock`). Stand on a rock and it lobs them over the edge on to its top. Nothing shows on the ground: its tail is the sign. Then it stands spent for `rest` s.',
+    phases: { charge: 'build', hose: 'swing', rest: 'recoil' }, lock: { charge: 0.3 }, thrown: true,   // how its attack moves (src/attack-motion.js)
+    props: { range: 0.6, every: 3.5, windup: 1.15, shots: 9, gap: 0.15, wide: 0.92, speed: 0.95, life: 0.75, size: 0.028, dmg: 5, knock: 0.6, rest: 1.2 },
+    make: (_, p, where) => {
+      if (!(Number.isInteger(p.shots) && p.shots >= 2)) throw new Error(`${where}: hose shots= must be a whole number, 2 or more`);
+      return {
+        init(e) { e.hoseCd = 1 + Math.random() * 1.5; e.hoseMid = 0; e.hoseWay = Math.random() < 0.5 ? -1 : 1; e.ballK = 0; e.hoseN = 0; },
+        tick(e, c, en) {
+          const live = c.slow > 0 ? 1 : 0;
+          e.hoseCd -= c.dt;
+          if ((e.state === 'charge' || e.state === 'hose') && !live) { e.state = 'approach'; e.faceLock = false; e.ballK = 0; e.hoseCd = 1.5; return; }   // frozen or stunned: it goes off the boil
+          const tail = (a) => { e.root.rotation.y = a + Math.PI; };
+          if (e.state === 'approach') {
+            if (c.dist < p.range && e.hoseCd <= 0 && live && go(c)) { e.state = 'charge'; e.stateT = p.windup; e.ballK = 0; e.faceLock = true; e.vel.set(0, 0, 0); e.hoseFrom = e.root.rotation.y - Math.PI; e.hoseWay = -e.hoseWay; }
+          } else if (e.state === 'charge') {
+            c.speed = 0; e.vel.set(0, 0, 0);
+            e.stateT -= c.dt; const k = e.ballK = Math.min(1, 1 - e.stateT / p.windup);
+            if (k < 0.3) { e.hoseMid = Math.atan2(c.flatDir.x, c.flatDir.z); e.hoseUp = en.hoseUp(e, c); }   // where you are as its back comes round: that is the middle of the sweep
+            const to = e.hoseMid - e.hoseWay * p.wide, u = Math.min(1, k / 0.7), d = to - e.hoseFrom;
+            tail(e.hoseFrom + Math.atan2(Math.sin(d), Math.cos(d)) * u * u * (3 - 2 * u));
+            if (e.stateT <= 0) { e.state = 'hose'; e.stateT = p.gap * (p.shots - 1) + 0.05; e.hoseN = 0; e.hoseHit = { hurt: false }; }
+          } else if (e.state === 'hose') {
+            c.speed = 0; e.vel.set(0, 0, 0); e.ballK = 0;
+            e.stateT -= c.dt; const t = p.gap * (p.shots - 1) + 0.05 - e.stateT, at = (i) => e.hoseMid + e.hoseWay * p.wide * (2 * Math.min(1, i / (p.shots - 1)) - 1);
+            tail(at(t / p.gap));
+            if (e.hoseN < p.shots && t >= e.hoseN * p.gap) { en.hoseShot(e, at(e.hoseN), p); e.hoseN++; e.hoseT = 0; }
+            e.hoseT += c.dt;
+            if (e.stateT <= 0) { e.state = 'rest'; e.stateT = p.rest; e.firedT = p.rest * 0.7; }
+          } else if (e.state === 'rest') {
+            c.speed = 0; e.stateT -= c.dt * live;
+            if (live && e.stateT < p.rest * 0.4) swing(e, Math.atan2(c.flatDir.x, c.flatDir.z), 9, c.dt);   // and round again to look
+            if (e.stateT <= 0) { e.state = 'approach'; e.faceLock = false; e.hoseCd = p.every; }
+          }
+          if (e.firedT > 0) e.firedT -= c.dt;
+        },
+      };
+    },
   },
 
   hatch: {
@@ -960,6 +1037,44 @@ export const ENEMY_WORDS = {
         } else if (e.state === 'down') {
           if (e.stateT <= 0) { e.state = 'rest'; e.stateT = p.rest; e.whipCd = p.every; }
         } else if (e.state === 'rest' && e.stateT <= 0) e.state = 'approach';
+      },
+    }),
+  },
+
+  metronome: {
+    doc: 'Within `range` m every `every` s or so, lays itself down to one side of you for `windup` s, then swings low over the ground from side to side like a metronome, `times` swings of `swing` s, one every `beat` s, each `half` radians either side of where you were: `dmg` if a swing meets you on the ground (it goes over a hop). The first reaches `reach` m, each one after that `grow` m further. Between swings it lifts its tip and waits. Nothing shows on the ground: the count is the sign. Then it sags for `rest` s. Its model lies where e.whipDir, e.whipReach and e.sweep say (critters.js buildWorm).',
+    phases: { coil: 'build', tick: 'swing', tock: 'swing', rest: 'recoil' },   // how its attack moves (src/attack-motion.js)
+    props: { range: 0.4, every: 1.2, windup: 1, beat: 0.82, swing: 0.36, times: 5, reach: 0.17, grow: 0.06, half: 1.15, width: 0.014, high: 0.02, dmg: 2, rest: 1 },
+    make: (_, p) => ({
+      init(e) { e.tickCd = 0.6 + Math.random() * 0.6; e.whipDir = new THREE.Vector3(0, 0, 1); e.whipReach = p.reach; e.sweep = { lie: 0, lag: 0, tip: 0 }; e.tickN = 0; e.tickMid = 0; e.tickWay = 1; },
+      tick(e, c, en) {
+        if (e.state === 'emerge') return;
+        const live = c.slow > 0 ? 1 : 0, W = e.sweep, from = e.emergeAt || e.pos, ease = (u) => (u = Math.max(0, Math.min(1, u)), u * u * (3 - 2 * u));
+        const lay = (a, len) => { e.tickA = a; e.whipReach = len; e.whipDir.set(Math.sin(a), 0, Math.cos(a)); };
+        e.tickCd -= c.dt; if (e.state !== 'approach') e.stateT -= c.dt * live;
+        const side = e.tickWay * (e.tickN % 2 ? 1 : -1), reach = p.reach + p.grow * e.tickN;   // (the side this swing starts from)
+        if (e.state === 'approach') {
+          W.lie = W.lag = W.tip = 0;
+          if (Math.hypot(c.foot.x - from.x, c.foot.z - from.z) < p.range && e.tickCd <= 0 && live && go(c)) { e.state = 'coil'; e.stateT = p.windup; e.tickN = 0; e.tickWay = -e.tickWay; e.tickMid = Math.atan2(c.foot.x - from.x, c.foot.z - from.z); en.tickWind(p.windup); }
+        } else if (e.state === 'coil') {
+          const k = 1 - e.stateT / p.windup;
+          if (k < 0.5) e.tickMid = Math.atan2(c.foot.x - from.x, c.foot.z - from.z);
+          W.lie = ease(k / 0.6); W.tip = 0.9 * W.lie * (k > 0.88 ? ease((1 - k) / 0.12) : 1); lay(e.tickMid + side * p.half * (1 + 0.12 * W.lie), p.reach * (0.5 + 0.5 * ease(k)));
+          if (e.stateT <= 0) { e.state = 'tick'; e.stateT = p.swing; e.tickHit = false; en.tickGo(e, p); }
+        } else if (e.state === 'tick') {
+          const was = e.tickA, k = 1 - Math.max(0, e.stateT) / p.swing; W.lie = 1; W.tip = 0;
+          lay(e.tickMid + side * p.half * (1 - 2 * ease(k)), reach); W.lag = -side * Math.sin(Math.PI * k) * 0.75;   // (its tip trails the swing)
+          if (live && en.tickSweep(e, c, p, was, e.tickHit)) e.tickHit = true;
+          if (e.stateT <= 0) { if (++e.tickN < p.times) { e.state = 'tock'; e.stateT = p.beat - p.swing; } else { e.state = 'rest'; e.stateT = p.rest; e.tickCd = p.every + p.rest; } }
+        } else if (e.state === 'tock') {
+          const k = 1 - Math.max(0, e.stateT) / (p.beat - p.swing);
+          W.lag = side * 0.35 * Math.exp(-7 * k) * Math.cos(k * 11); W.tip = 0.9 * Math.sin(Math.PI * Math.min(1, k * 1.12)) ** 0.7 || 0;   // overruns, lifts its tip, longer, and lays it down as the next begins
+          lay(e.tickMid + side * p.half * (1 + 0.12 * Math.sin(Math.PI * k)), reach - p.grow * (1 - ease(k)));
+          if (e.stateT <= 0) { e.state = 'tick'; e.stateT = p.swing; e.tickHit = false; en.tickGo(e, p); }
+        } else if (e.state === 'rest') {
+          W.lie = ease(e.stateT / p.rest * 1.6 - 0.2); W.tip = 0; W.lag *= Math.exp(-6 * c.dt);
+          if (e.stateT <= 0) e.state = 'approach';
+        }
       },
     }),
   },
@@ -1244,7 +1359,7 @@ export const ENEMY_WORDS = {
   },
 
   'on-beat': {
-    doc: 'Keeps time with the song: it pulses on every beat, and the attack words listed after it that wind up (leap, ball-charge, poke, whirlwind, swat, charge-shot, whip, dive, bite, lob, light-string, prism, sand-devil, burrow) only start on every `every`th beat (4: on the bar), so its attacks go off with the music.',
+    doc: 'Keeps time with the song: it pulses on every beat, and the attack words listed after it that wind up (leap, ball-charge, poke, whirlwind, swat, charge-shot, whip, dive, bite, lob, light-string, prism, sand-devil, stitch, hose, metronome, burrow) only start on every `every`th beat (4: on the bar), so its attacks go off with the music.',
     props: { every: 1 },
     make: (_, p, where) => {
       if (!(Number.isInteger(p.every) && p.every >= 1)) throw new Error(`${where}: on-beat every= must be a whole number of beats, 1 or more`);
