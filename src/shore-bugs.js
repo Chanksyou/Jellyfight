@@ -72,21 +72,6 @@ function beeflyParts() {
   });
   return { body, lance, eye, rump, limbs: [-1, 1].map((s) => [0.9, 1, 1.3].map((l) => limb(s, l))), wings: [sheet(-1, shape), sheet(1, shape)], wing };
 }
-// The egg it throws: dark as roe inside, rolled in wet salt till it is all crust and cubes, and the corruption burning in the cracks. The same mesh
-// grows at the end of its rump and flies when it is thrown (userData.throws), so the act's warm-up has drawn it
-function eggParts() {
-  const R = seeded(223), crust = recolor(paintWithUV(lump(R, 3, 0.16), '#a07c84'), (p, c) => {
-    const seam = abs(sin(p.x * 4.2 + 1.3 * sin(p.y * 3.1)) * cos(p.z * 3.7 + p.y * 2)); c.multiplyScalar(0.62 + 0.38 * S(seam, 0.03, 0.2)); if (seam < 0.09) c.lerp(TMP.set('#3a0c22'), 0.85); else if (sin(p.x * 31 + p.y * 17) * sin(p.z * 29) > 0.5) c.lerp(TMP.set('#a08c8c'), 0.45);
-  });
-  // veins wandering over it, just proud of the crust
-  const veins = Array.from({ length: 6 }, (_, i) => { let a = i * 1.05 + R(), h = -0.7 + R() * 0.5; const pts = Array.from({ length: 9 }, () => { a += (R() - 0.35) * 0.5; h = clamp(h + 0.19 * (0.4 + R()), -0.95, 0.95); const w = Math.sqrt(1 - h * h); return V(cos(a) * w, h, sin(a) * w).multiplyScalar(1.02 + 0.05 * R()); }); return taperedLimb(pts, pts.map((_, j) => 0.034 * sin((j + 0.6) / 9.2 * PI) + 0.004), '#ffffff', 4); });
-  return { crust: merge([crust, ...halite(R, V(0, 0, 0), V(0.98, 0.98, 0.98), 40, 0.25), ...halite(R, V(0, 0, 0), V(1.02, 1.02, 1.02), 60, 0.12)]), veins: merge(veins) };
-}
-export function makeEgg() {
-  const G = (GEO.egg ||= eggParts()), g = new THREE.Group();
-  g.add(new THREE.Mesh(G.crust, mats().matte), new THREE.Mesh(G.veins, burn()));
-  return g;
-}
 export function buildBeefly() {
   const G = (GEO.beefly ||= beeflyParts()), M = mats();
   MAT.beeflyWing ||= clearWing(G.wing, 0.28);
@@ -97,56 +82,52 @@ export function buildBeefly() {
   head.position.set(0, -0.04, 0.7);
   const blades = G.lance.map((g, j) => { const m = new THREE.Mesh(g, M.shell); head.add(m); return { m, s: j ? 1 : -1 }; });
   rump.position.set(0, 0, -0.32); rump.add(new THREE.Mesh(G.rump, M.velvet));
-  const egg = makeEgg(); egg.name = 'egg'; rump.add(egg); outer.userData.throws = { key: 'egg', make: makeEgg };
   const wings = [-1, 1].map((s, j) => { const beat = new THREE.Group(), turn = new THREE.Group(); beat.position.set(s * 0.26, 0.34, 0.06); beat.add(turn); turn.add(new THREE.Mesh(G.wings[j], MAT.beeflyWing)); body.add(beat); return { beat, turn, s }; });
   const legs = [-1, 1].flatMap((s, j) => [0, 1, 2].map((i) => { const hip = new THREE.Group(), knee = new THREE.Group(), L = G.limbs[j][i]; hip.position.set(s * 0.18, -0.3, 0.2 - i * 0.19); knee.position.set(s * 0.26, -0.3 * [0.9, 1, 1.3][i], 0); hip.add(new THREE.Mesh(L.femur, M.chitin), knee); knee.add(new THREE.Mesh(L.shin, M.chitin)); body.add(hip); return { hip, knee, s, i, own: i * 1.9 + j * 0.8, sp: { x: 0, v: 0 } }; }));
   const curl = { x: 0, v: 0 }, sway = { x: 0, v: 0 }, nod = { x: 0, v: 0 };
-  let t = 0, beat = 0, fwd = 0, side = 0;
-  // its throw (attack-motion "throw"): the wings go to a whine and it climbs, tipping its face down at you, while the rump curls under it and an
-  // egg swells in the comb at its end; at the lock it stops dead; then the rump cracks forward between its legs and the egg is gone, and it is
-  // flung up and back on its tail, legs flying, before the wings bite again
+  let t = 0, beat = 0, fwd = 0, side = 0, set = 0;
+  // its stitches (attack-motion "throw"; words.js stitch): it stops dead and draws itself out straight behind its beak, wings laid back, the whole
+  // of it one line pointed at you; at the lock it draws back on that line and goes still; then it is an arrow, legs flat along it, and pulls up
+  // short with its rump swinging through under it. After the last it hangs there, winded, before the wings bite again
   const anim = (dt, e) => {
     t += dt;
     const near = 1 - Math.exp(-14 * dt), ry = e.root?.rotation.y || 0, v = e.vel;
     fwd += ((v ? v.x * sin(ry) + v.z * cos(ry) : 0) - fwd) * near; side += ((v ? v.x * cos(ry) - v.z * sin(ry) : 0) - side) * near;
     const A = e.atk, ph = A ? A.phase : 'idle', ek = e?.entryK || 0;
-    let wind = 0, fling = 0, back = 0, rise = 0, lean = 0, roll = 0, len = 1, shake = 0, load = 0, busy = 0, kick = 0;
+    let wind = 0, fling = 0, back = 0, rise = 0, lean = 0, roll = 0, len = 1, shake = 0, busy = 0, kick = 0;
     if (ph === 'build') {
-      wind = coil(A.k, A.style.hold, A.style.over) * A.vary; busy = min(1, wind); load = S(A.k, 0.08, 0.75);
-      back = -0.22 * wind; rise = 0.3 * wind; lean = 0.42 * wind + (lockBeat(A) ? 0.14 : 0); shake = A.still ? 0 : quiver(A.k, A.t, e.phase) * A.quiet;
+      wind = coil(A.k, A.style.hold, A.style.over) * A.vary; busy = min(1, wind); set += ((e.stitchLock ? 1 : 0) - set) * near;
+      back = -0.5 * set; lean = 0.05 * wind; shake = e.stitchLock ? 0 : quiver(A.k, A.t, e.phase) * A.quiet; len = 1 - 0.1 * set;
     } else if (ph === 'swing') {
-      const s = snap(min(1, A.pt / A.style.strike), A.tier.over);
-      wind = max(0, 1 - s); fling = s; busy = 1; back = -0.22 * wind + 0.12 * s; rise = 0.3 * (1 - s) + 0.1 * s; lean = 0.42 * wind - 0.5 * s; len = A.smear ? 1 + (knobs().smear - 1) * 0.6 : 1 + (A.tier.stretch - 1) * min(1, s);
+      set = 0; fling = 1; wind = 0.6; busy = 1; back = 0.25; lean = 0.08; len = 1.12 + (knobs().smear - 1) * (A.smear ? 0.6 : 0.2);
     } else if (ph === 'recoil') {
-      const u = min(1, A.k / A.tier.end), b = settle(u, A.style.bounces, A.style.damp) * min(1, A.pt / 0.04); kick = recoilBell(u);
-      fling = max(0, 1 - u * 2.6); busy = fling; back = -0.4 * knobs().recoilKick * b; rise = 0.42 * knobs().recoilKick * b; lean = -0.75 * b; roll = A.side * 0.4 * kick; len = 1 - A.tier.squash * kick;
-    }
-    // the rump: carried level, trailing its turns; curled right under to load; cracked forward to throw
-    if (ph === 'swing') { curl.x = mix(-1.5, -2.75, min(1.1, fling)); curl.v = 0; } else spring(curl, -0.12 - 1.4 * wind - 2.3 * fling + 0.5 * clamp(fwd, -0.5, 0.6) * (1 - busy) + 0.05 * sin(t * 3.1 + e.phase), 0.06, 1.7, dt);
-    spring(sway, clamp(-side * 0.5, -0.5, 0.5), 0.1, 1.7, dt);
-    rump.rotation.set(curl.x + shake * 0.07, sway.x, 0);
-    const swell = max(0.001, ph === 'build' ? load * LOOK.num('egg-size', 0.42) * (1 + 0.07 * shake) : 0);   // (never quite nothing, so it is always drawn: the warm-up has it)
-    egg.position.set(0, 0, -0.98 - 0.5 * swell); egg.scale.setScalar(swell); egg.rotation.set(t * 1.3, t * 2.1, 0);
+      const u = min(1, A.k / A.tier.end), b = settle(u, A.style.bounces, A.style.damp) * min(1, A.pt / 0.04); kick = recoilBell(u); set = 0;
+      fling = max(0, 1 - u * 2.6); busy = fling; back = 0.2 * b; rise = -0.12 * kick; lean = -0.5 * b; roll = A.side * 0.4 * kick; len = 1 - A.tier.squash * kick;
+    } else set = 0;
+    // the rump: carried level, trailing its turns; drawn out straight behind its beak; swinging through as it pulls up
+    spring(curl, -0.12 + 0.1 * busy + 0.5 * clamp(fwd, -0.5, 0.6) * (1 - busy) - 0.9 * kick + 0.05 * sin(t * 3.1 + e.phase) * (1 - busy), 0.06, 1.7, dt);
+    spring(sway, clamp(-side * 0.5, -0.5, 0.5) * (1 - busy), 0.1, 1.7, dt);
+    rump.rotation.set(curl.x + shake * 0.05, sway.x, 0);
     // two wings, held flat out: a blur you can only see the edges of, faster and higher as it winds up, thrown forward by the kick
     beat += dt * (96 + 40 * wind);
     for (const W of wings) {
       W.beat.rotation.set(0.1 * cos(beat), 0, W.s * (0.1 + sin(beat) * (0.62 - 0.2 * wind) + 0.3 * wind + 0.5 * kick));
-      W.turn.rotation.y = -W.s * (1.28 + 0.3 * wind - 0.75 * kick - 0.5 * ek);
+      W.turn.rotation.y = -W.s * (1.28 - 0.4 * set - 0.55 * fling - 0.75 * kick - 0.5 * ek);
     }
     const hang = clamp(fwd * 1.6, -0.6, 1.1);
     for (const L of legs) {
-      spring(L.sp, 0.3 + hang + [-0.55, 0, 0.4][L.i] - 0.5 * wind * (2 - L.i) + 1.4 * fling * (L.i > 0 ? -1 : 1) - 1.1 * kick + 0.09 * sin(t * 2.3 + L.own) * (1 - busy), 0.07 + 0.018 * L.i, 1.9, dt);
-      L.hip.rotation.set(L.sp.x, 0, L.s * (0.12 + 0.55 * max(wind, fling))); L.knee.rotation.x = 0.3 + 0.5 * wind - 0.5 * fling + 0.12 * sin(t * 2.9 + L.own) * (1 - busy);
+      spring(L.sp, 0.3 + hang + [-0.55, 0, 0.4][L.i] + 1.15 * max(wind * 0.6, fling) - 1.5 * kick + 0.09 * sin(t * 2.3 + L.own) * (1 - busy), 0.07 + 0.018 * L.i, 1.9, dt);
+      L.hip.rotation.set(L.sp.x, 0, L.s * (0.12 - 0.08 * max(wind, fling))); L.knee.rotation.x = 0.3 + 0.5 * wind - 0.5 * fling + 0.12 * sin(t * 2.9 + L.own) * (1 - busy);
     }
     // its beak: aimed at you, the blades scissoring as it means harm
-    spring(nod, 0.12 * sin(t * 1.7 + e.phase) * (1 - busy) + 0.18 * wind - 0.35 * kick, 0.05, 2, dt);
-    head.rotation.set(nod.x, 0, 0); for (const b of blades) b.m.rotation.y = b.s * (0.015 + 0.1 * wind * abs(sin(t * 31)) + 0.16 * kick);
+    spring(nod, 0.12 * sin(t * 1.7 + e.phase) * (1 - busy) - 0.02 * wind - 0.35 * kick, 0.05, 2, dt);
+    head.rotation.set(nod.x, 0, 0); for (const b of blades) b.m.rotation.y = b.s * (0.015 + 0.06 * wind * abs(sin(t * 31)) * (1 - set) + 0.16 * kick);
     body.position.set(0, sin(t * 2.6 + e.phase) * 0.05 * (1 - busy) + 0.018 * sin(beat) + rise - 0.3 * ek, back);
     body.rotation.set(clamp(fwd * 0.55, -0.35, 0.5) * (1 - busy) + lean + shake * 0.04, shake * 0.04, clamp(-side * 0.8, -0.6, 0.6) * (1 - busy) + roll);
     stretch(body, len);
     if (A) eyes(face, A);
   };
-  anim.reset = () => { t = beat = fwd = side = 0; for (const q of [curl, sway, nod]) q.x = q.v = 0; for (const L of legs) L.sp.x = L.sp.v = 0; stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); rump.rotation.set(0, 0, 0); restEyes(face); };
+  anim.reset = () => { t = beat = fwd = side = set = 0; for (const q of [curl, sway, nod]) q.x = q.v = 0; for (const L of legs) L.sp.x = L.sp.v = 0; stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); rump.rotation.set(0, 0, 0); restEyes(face); };
   return { body: outer, face: new THREE.Group(), anim, deathRig: { limbs: legs.map((L) => L.hip), detach: [...wings.map((W) => ({ mesh: W.beat, mode: 'flutter' })), rump, head], eyes: face } };
 }
 
@@ -265,7 +246,7 @@ export function buildCamelSpider({ dead = false } = {}) {
 
 // ------------------------------------------------------------------ salt worm
 // What lives in the camel spider: long, pale and ringed, wet with brine, salt grown on it in cubes, with a mouth like a lamprey's. It comes out
-// of the split in the husk and whips as the horsehair worm does (critters.js buildWorm moves it)
+// of the split in the husk and swings low over the ground like a metronome (words.js metronome; critters.js buildWorm moves it)
 function wormParts() {
   const R = seeded(331), pale = '#e8c4b4', wet = '#b0707a';
   // one ring of it along +z (a unit long, a unit round): a fat fold, a pinched seam, two rows of warts, a grain of salt
@@ -349,16 +330,16 @@ export function buildBombardier() {
   const { legs, gait } = sixLegs(body, [[0.5, 0.72, 0.28, 0.4, 0.68, 0.96, 1.0], [0.52, 0.76, 0.4, 0.38, 0.12, 1.16, 0.06], [0.62, 0.98, 0.4, 0.38, -0.3, 1.08, -1.0]].map(([L1, L2, x, y, z, rx, rz], i) => ({ femur: G.femurs[i], tibia: G.shins[i], L1, L2, x, y, z, rx, rz })), M.chitin, { stride: 0.5, stepH: 0.2, stepDur: 0.13 });
   const aim = { x: 0, v: 0 }, swing = { x: 0, v: 0 }, out = { x: 0, v: 0 }, lift = { x: 0, v: 0 };
   let t = 0, k = 0;
-  // its shot (attack-motion "throw"; words.js charge-shot, boil): it shuffles right round, rump up, and the turret slides out and hunts for you,
-  // swelling, shuddering harder as it heats; at the lock it sets; then it goes off in a string of cracks, each one kicking it along the ground,
-  // wing cases jumping. Spent, it lets the rump down, smoking, and comes round to look
+  // its hose (attack-motion "throw"; words.js hose): it shuffles round, rump up, and swings its tail out to one side of you, swelling, shuddering
+  // harder as it heats; then it goes off in a string of cracks as it turns, each one kicking it along the ground, wing cases jumping. Spent, it
+  // lets the rump down, smoking, and comes round to look
   const anim = (dt, e) => {
     t += dt;
     k += (min(1, hypot(e.vel.x, e.vel.z) * 8) - k) * (1 - Math.exp(-8 * dt));
-    const A = e.atk, ph = A ? A.phase : 'idle', heat = ph === 'build' ? e.ballK || 0 : 0, set = ph === 'build' && A.lockT >= 0, ek = e?.entryK || 0;
+    const A = e.atk, ph = A ? A.phase : 'idle', heat = ph === 'build' ? e.ballK || 0 : ph === 'swing' ? 0.7 : 0, ek = e?.entryK || 0;
     let plant = 0, kick = 0, bell = 0, len = 1, shake = 0, pop = 0, spent = 0;
     if (ph === 'build') { plant = S(A.k, 0.05, 0.4); shake = (A.still ? 0.3 : 1) * heat * heat * A.quiet; }
-    else if (ph === 'swing') { const s = snap(min(1, A.pt / A.style.strike), A.tier.over); plant = 1; kick = s; pop = s; len = A.smear ? 1 + (knobs().smear - 1) * 0.6 : 1 + (A.tier.stretch - 1) * min(1, s); }
+    else if (ph === 'swing') { const s = Math.exp(-14 * (e.hoseT || 0)); plant = 1; kick = 0.35 + 0.65 * s; pop = s; len = 1 + (A.tier.stretch - 1) * 0.7 * s; }
     else if (ph === 'recoil') { const u = min(1, A.k / A.tier.end), jets = max(0, 1 - u * 1.9); plant = 1 - S(u, 0.45, 1); kick = (1 - S(u, 0.1, 0.9)) * (1 + 0.35 * abs(sin(A.pt * 42)) * jets); pop = jets * abs(sin(A.pt * 42)); bell = recoilBell(u); spent = sin(PI * u); len = 1 - A.tier.squash * bell; }
     const step = t * (2.6 + 10 * k) + e.phase, hot = sin(t * (24 + 30 * heat)), bodyY = abs(sin(step)) * 0.02 * k + 0.16 * plant - 0.06 * bell;
     spring(lift, 0.3 * plant - 0.12 * bell, 0.07, 1.9, dt);
@@ -367,11 +348,11 @@ export function buildBombardier() {
     stretch(body, len);
     gait.update(dt, e, { bodyY, bend: 0.6 * plant, skidZ: -0.2 * kick, trigPhase: step, trigAmp: k });
     // the rump: tucked in as it walks; out, up and hunting; steady once it has locked; blown in by each jet
-    spring(out, 0.34 * plant - 0.3 * pop, 0.035, 1.8, dt); spring(aim, -lift.x - 0.2 * plant + 0.2 * pop, 0.05, 1.8, dt); spring(swing, plant && !set ? 0.4 * sin(t * 5.2) * (1 - heat) : -gait.turnRate * 0.05, 0.05, 1.8, dt);
+    spring(out, 0.34 * plant - 0.3 * pop, 0.035, 1.8, dt); spring(aim, -lift.x - 0.2 * plant + 0.2 * pop, 0.05, 1.8, dt); spring(swing, -gait.turnRate * (plant ? 0.12 : 0.05), 0.05, 1.8, dt);
     rump.position.set(0, 0.42, -0.62 - out.x); rump.rotation.set(aim.x + shake * hot * 0.03, swing.x, 0);
     const fat = 1 + 0.2 * heat + 0.07 * shake * hot - 0.16 * pop + 0.05 * spent * sin(t * 20); rump.scale.set(fat, fat, 1 + 0.12 * heat);
     // the gout at its nozzles, boiling out of them, gone the frame it is fired (never quite nothing, so it is always drawn: the warm-up has it)
-    const load = max(0.001, S(heat, 0.18, 1) * LOOK.num('boil-size', 0.4) * (1 + 0.09 * shake * sin(t * 47)));
+    const load = max(0.001, (ph === 'swing' ? min(1, (e.hoseT || 0) * 9) * 0.7 : S(heat, 0.18, 1)) * LOOK.num('boil-size', 0.4) * (1 + 0.09 * shake * sin(t * 47)));
     boil.position.set(0, 0, -0.9 - 0.75 * load); boil.scale.set(load, load, load); boil.rotation.set(0, PI, t * 2.2);
     for (const W of shells) W.p.rotation.set(0.05 * heat + 0.12 * pop, W.s * -(0.05 * heat + 0.16 * pop), W.s * (0.07 * heat + 0.025 * shake * hot + 0.3 * pop));
     for (const a of ants) { spring(a.x, 0.14 * sin(t * (2 + 6 * k) + a.s * 1.6) * (1 - plant) + 0.35 * plant - 0.5 * pop, 0.06, 1.8, dt); spring(a.y, a.s * (0.12 * sin(t * 1.7 + a.s) - 0.5 * plant), 0.07, 1.8, dt); a.p.rotation.set(a.x.x, a.y.x, 0); }

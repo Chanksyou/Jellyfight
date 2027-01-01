@@ -252,7 +252,7 @@ fbStory('rush-is-a-beat-each', "They hurl themselves across the flat, each down 
   const out = { singles: [beats.length, singles.length], stars, lanes, off: r3(max(...off)), sees: r3(min(...sees)), apart: [r3(min(...apart)), r3(max(...apart))], mineAt, left, warn: B.warn.length }; return ok(beats.length === S.count + 1 && singles.length === S.count + S.pairs + 1 && stars.every((n) => n === S.lanes) && out.off < 0.12 && out.sees > S.sees * Q * 0.9 && out.apart[0] > 0.85 && out.apart[1] < 1.15 && !mineAt.length && !left && !out.warn, out);
 });
 
-fbStory('rush-hits-in-its-lane', 'A jelly that stands still is hit again and again; one with +30% Move speed that sees each lane 0.25 s after it shows and walks out of it comes through nearly all of it untouched, wherever it began: under one blow a rush.', () => {
+fbStory('rush-hits-in-its-lane', 'A jelly that stands still is hit again and again; one with +30% Move speed that sees each lane 0.25 s after it shows and walks out of it comes through nearly all of it untouched, wherever it began: about one blow a rush.', () => {
   const B = swift(bellFight({ part: 2 })), stood = [], log = record('damage_taken'); for (const d of [0.5, 1.3]) { startBell('rush', { B, z: d }); log.length = 0; through(B, 60 * 20); stood.push(hits(log, 'rush').length); } const w = caughtOften(B, 'rush', [0.4, 1.0, 1.6], 10, 60 * 20); return ok(stood[0] + stood[1] >= 8 && w.hits <= w.runs * 1.4 && w.most <= 4, { stood, ...w });
 });
 
