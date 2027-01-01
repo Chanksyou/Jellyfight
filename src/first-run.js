@@ -38,7 +38,7 @@ export const STOPS = {
   jump: { text: (touch) => touch ? 'Tap Jump to jump. Hold it to jump higher.' : 'Press Space to jump. Hold it to jump higher.' },
   spinTreasure: { text: () => SPIN_LINES('Treasure', 'Treasure') },
   spinLevelup: { text: () => SPIN_LINES('level-up', 'upgrade') },
-  blightMap: { text: (touch, name) => `The gold dot in thorns on the map is the next corrupted ${name}, with a Treasure inside. It stays until you break it. Red diamonds are Elites: beat one for a rarer Treasure and XP.` },
+  blightMap: { text: (touch, name) => `The gold dot in thorns on the map is the next corrupted ${name}, with a Treasure inside. It stays until you break it or the Boss comes. Red diamonds are Elites: beat one for a rarer Treasure and XP.` },
   map: { text: (touch, stay) => `Gold on the map is a Treasure. You have ${stay} s. Red diamonds are Elites: beat one for a rarer Treasure and XP.` },
 };
 const readTaught = () => { try { return new Set((localStorage.getItem(TAUGHT_KEY) || '').split(',').filter(Boolean)); } catch { return new Set(); } };

@@ -363,8 +363,8 @@ class Shore {
     const e = camera.matrixWorld.elements, down = Math.max(0.35, e[9]), far = Math.max(0.2, e[13] - P.y) / down; E.x = e[12] - e[8] * far; E.z = e[14] - e[10] * far; const d = Math.hypot(E.x - P.x, E.z - P.z); if (d > 0.6) { E.x = P.x + (E.x - P.x) * 0.6 / d; E.z = P.z + (E.z - P.z) * 0.6 / d; }
     E.r = far * Math.tan(camera.fov * Math.PI / 360) * Math.hypot(1, camera.aspect); view.eye = E;
     view.sees = (x, y, z, more = 0) => { const w = M[3] * x + M[7] * y + M[11] * z + M[15]; return w > 0 && Math.abs(M[0] * x + M[4] * y + M[8] * z + M[12]) < w * (1 + more) && Math.abs(M[1] * x + M[5] * y + M[9] * z + M[13]) < w * (1 + more); };
-    // whom an animal minds (`foes`): every bug, an Elite once it is awake, and a Boss that is up. (Elites and Bosses stand in the bugs' list as stand-ins, `proxy`: src/enemies.js)
-    const F = view.foes = this.foes ||= []; F.length = 0; for (const e of view.bugs) if (!e.dead && (!e.proxy || !(e.proxy.dead || e.proxy.decor || (e.proxy.awake === false && e.proxy.state === 'idle')))) F.push(e);
+    // whom an animal minds (`foes`): every bug, an Elite once it is awake, and a Boss that is up, not a Blight (`conf`), which only stands there. (Elites and Bosses stand in the bugs' list as stand-ins, `proxy`: src/enemies.js)
+    const F = view.foes = this.foes ||= []; F.length = 0; for (const e of view.bugs) if (!e.dead && (!e.proxy || !(e.proxy.dead || e.proxy.decor || e.proxy.conf || (e.proxy.awake === false && e.proxy.state === 'idle')))) F.push(e);
     this.view = view;
   }
   // every animal in the picture just now: [{ kind, x, y, z, moving }]

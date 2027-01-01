@@ -36,8 +36,8 @@ export class Blight {
   center(out = new THREE.Vector3()) { return out.copy(this.position).setY(this.position.y + TALL * 0.45); }
 
   // n: how many have stood before it this act, from 0 (which bugs it holds)
-  show(at, n, { slot = null, gift = false, hits = 0, quiet = false } = {}) {
-    Object.assign(this, { n, slot, gift, hp: HITS - hits, active: true, asleep: false, dead: false, born: quiet || juice.calm ? 9 : 0, wither: 0, t: random() * 9, heart: random(), wait: 0, kick: 0, kickV: 0, dir: 0, turn: random() * PI * 2, pingT: 1.2, moteT: 0, nudge: 3 });
+  show(at, n, { slot = null, gift = false, hits = 0, sink = 0, quiet = false } = {}) {
+    Object.assign(this, { n, slot, gift, sink, veil: 0, hp: HITS - hits, active: true, asleep: false, dead: false, born: quiet || juice.calm ? 9 : 0, wither: 0, t: random() * 9, heart: random(), wait: 0, kick: 0, kickV: 0, dir: 0, turn: random() * PI * 2, pingT: 1.2, moteT: 0, nudge: 3 });
     this.position.copy(at); this.mesh.visible = true;
     const g = this.u.uGone.value; for (let i = 0; i < HITS; i++) g.setComponent(i, i < hits ? 9 : -1); this.u.uCrack.value = this.crack(); this.u.uFlash.value = this.u.uWither.value = 0; this.pose();
     this.entry = this.enemies.addProxy(this);
@@ -77,12 +77,19 @@ export class Blight {
   pose() {
     const b = min(1, this.born / 0.9), up = b >= 1 ? 1 : 1 + 2.2 * (b - 1) ** 3 + 1.2 * (b - 1) ** 2, w = this.wither, beat = juice.calm || w ? 0 : LOOK.num('blight-pulse', 0.11) * heart(this.heart), k = this.kick;
     this.mesh.scale.set(SCALE * up * (1 + beat - k * 0.5), SCALE * up * (1 + beat * 0.45 + k) * (1 - 0.8 * w), SCALE * up * (1 + beat - k * 0.5));
-    this.mesh.position.copy(this.position); this.mesh.position.y -= 0.02 * (1 - up) + 0.04 * w; 
+    this.mesh.position.copy(this.position); this.mesh.position.y -= this.sink + 0.02 * (1 - up) + 0.04 * w; 
     this.mesh.quaternion.setFromAxisAngle(_b.set(cos(this.dir), 0, -sin(this.dir)), k * 0.5); this.mesh.quaternion.multiply(_q.setFromAxisAngle(UP, this.turn));
   }
 
-  // every frame, whatever the run is doing: `player` is the jelly
-  update(dt, player) {
+  // is it between the camera and the jelly? (its middle line, against the line from one to the other)
+  hides(eye, P) {
+    const c = this.position, dx = P.x - eye.x, dz = P.z - eye.z, k = ((c.x - eye.x) * dx + (c.z - eye.z) * dz) / (dx * dx + dz * dz || 1);
+    if (k <= 0 || k >= 1) return false;
+    const y = eye.y + (P.y + 0.05 - eye.y) * k; return y < c.y + TALL * 1.1 && Math.hypot(eye.x + dx * k - c.x, eye.z + dz * k - c.z) < R * 1.3;
+  }
+
+  // every frame, whatever the run is doing: `player` is the jelly, `eye` where the camera is
+  update(dt, player, eye) {
     for (let i = this.out.length - 1; i >= 0; i--) {      // the bugs it threw, still on their way out
       const o = this.out[i]; o.t += dt; if (o.t > THROW || o.e.dead) { this.out.splice(i, 1); continue; }
       this.enemies.move(o.e, o.dir, dt * 0.85 * (1 - o.t / THROW));
@@ -93,6 +100,7 @@ export class Blight {
     const throb = this.active ? heart(this.heart) * (juice.calm ? 0.3 : 1) : 0; this.u.uPulse.value = throb * LOOK.num('blight-pulse-glow', 1.1); this.u.uFlash.value *= exp(-14 * dt);
     if (!juice.calm) { this.kickV += (-420 * this.kick - 16 * this.kickV) * min(dt, 1 / 40); this.kick = max(-0.25, min(0.25, this.kick + this.kickV * min(dt, 1 / 40))); }
     if (this.wither) this.u.uWither.value = this.wither = min(1, this.wither + dt);
+    this.veil += ((eye && this.hides(eye, player.position || player) ? LOOK.num('blight-veil', 0.72) : 0) - this.veil) * (1 - exp(-9 * dt)); this.u.uVeil.value = this.veil;
     if (!this.active) { if ((this.away -= dt) <= 0) this.mesh.visible = false; if (this.wither) this.pose(); return; }
     this.born += dt; this.wait = max(0, this.wait - dt); this.pose();
     const hurt = (HITS - this.hp) / HITS, c = this.center(_a), breathe = 0.7 + 0.55 * throb;
@@ -110,7 +118,7 @@ export class Blight {
   }
 
   // for a save (run.js progress), and back from it
-  kept() { return this.active ? { at: this.position.toArray(), hits: HITS - this.hp, n: this.n, slot: this.slot, gift: this.gift } : null; }
+  kept() { return this.active ? { at: this.position.toArray(), hits: HITS - this.hp, n: this.n, slot: this.slot, gift: this.gift, sink: this.sink } : null; }
   restore(k) { if (k) this.show(_a.fromArray(k.at), k.n, { ...k, quiet: true }); }
 }
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3();

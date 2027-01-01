@@ -1,6 +1,6 @@
 // Stories: what the corruption grows over each scheduled Treasure in the new world (src/blights.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
-import { G, fresh, ok, step, story, stub, tp } from './kit.js';
+import { G, V, fresh, ok, step, story, stub, tp } from './kit.js';
 import { CONTENT } from '../content.js';
 
 const B = CONTENT.waves.blights, blight = () => G().run.blight, hit = (o = {}, amount = 1) => G().enemies.applyDamage(blight().entry, amount, '#fff', 'story', o);
@@ -43,6 +43,20 @@ for (const [world, act] of [['jungle', 1], ['mire', 2], ['shore', 3], ['coast', 
     },
   });
 }
+
+for (const [act, world] of ['jungle', 'mire', 'shore', 'coast'].entries()) story(`${world}/the-corruption-stands-on-the-ground`, {
+  about: 'Wherever one can turn up the ground is level as far as its foot reaches, with nothing in the way, and there are places enough; it stands lower where the ground falls away. While it is between the camera and the jelly it thins away, and comes back after.',
+  [world]: true,
+  setup() { fresh({ elites: false, treasures: true, bubbles: false, lash: false }); },
+  play() {
+    const { run, player, tpc } = G(), drops = run.spots.map((s) => run.footing([s.at[0], s.y, s.at[2]])), level = drops.every((d) => d < 0.035);
+    const P = grown(20), b = blight(), clear = b.u.uVeil.value, eye = tpc.camera.position, d = Math.hypot(b.position.x - eye.x, b.position.z - eye.z);
+    const sunk = Math.abs(b.sink - run.footing(b.position.toArray())) < 1e-6 && b.mesh.position.y <= b.position.y - b.sink + 1e-6;
+    const way = V(b.position.x - eye.x, 0, b.position.z - eye.z).divideScalar(d), behind = { position: b.position.clone().addScaledVector(way, 0.2) }, beside = { position: b.position.clone().addScaledVector(way, -0.2) };
+    for (let i = 0; i < 40; i++) b.update(1 / 60, behind, eye); const hid = b.u.uVeil.value; for (let i = 0; i < 60; i++) b.update(1 / 60, beside, eye); const back = b.u.uVeil.value;
+    return ok(level && run.spots.length >= 24 && sunk && hid > 0.6 && back < 0.05, { act: act + 1, spots: run.spots.length, rejects: run.spotRejects, worst: +Math.max(...drops).toFixed(3), sunk, clear, hid, back });
+  },
+});
 
 story('jungle/every-jelly-breaks-the-corruption', {
   about: 'Every jelly type, standing by a corrupted stump with no Treasure and no upgrade, breaks it with its own attack in under 12 s; the jelly can\'t walk through it.',

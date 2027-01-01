@@ -1006,6 +1006,7 @@
   --blight-pulse: 0.11;         /* its heartbeat: how far it swells (0.11 = 11%), */
   --blight-pulse-glow: 1.1;     /* how much brighter its streaks flare on it, */
   --blight-heart-rate: 0.85;    /* and how many a second (30% faster with each hit) */
+  --blight-veil: 0.72;         /* how much of it thins away while it is between you and your jelly */
   --blight-halo: 0.32;         /* m: the corruption's glow round it */
   --blight-count: #ffe2a8;      /* the hits still to go */
   --blight-chips-jungle: #8a6a4c, #3c1a1c, #5f7f30;   /* what flies off it, in each land */

@@ -80,7 +80,7 @@ const SHAPES = {
       }), (q, n) => (n.y < -0.25 ? ramp(['#3a2434', '#c8a890'], fine(q, 10 / size)) : ramp(hood, 0.15 + 0.55 * fine(q, 2.4 / size) + 0.3 * fine(q, 9 / size)))));
       for (let k = 0; k < (big ? 24 : 4); k++) {      // warts
         const a = R() * TAU, f = 0.12 + 0.72 * Math.sqrt(R()), r = 1.28 * sin(f * PI / 2) ** 0.9, y = 1.62 + 0.95 * cos(f * PI / 2) ** 0.8, w = (0.06 + 0.1 * R()) * (1.1 - 0.5 * f);
-        const g = sculpt(ball(1, 8, 6), (q) => { q.multiplyScalar(1 + 0.25 * noise(q.x * 2 + k, q.y * 2, q.z * 2)); q.y *= 0.75; q.multiplyScalar(w).add(v3(cos(a) * r, y, sin(a) * r)); bend(q); });
+        const g = sculpt(ball(1, 16, 11), (q) => { q.multiplyScalar(1 + 0.25 * noise(q.x * 2 + k, q.y * 2, q.z * 2)); q.y *= 0.75; q.multiplyScalar(w).add(v3(cos(a) * r, y, sin(a) * r)); bend(q); });
         out.push(part(g, (q) => ramp(['#c8b48c', '#f0e6c4'], fine(q, 12))));
       }
       for (let k = 0; k < (big ? 9 : 0); k++) {       // what drips off it
@@ -122,13 +122,14 @@ const SHAPES = {
       const wide = c + cos(b) * r, y = 0.52 + 2.55 * (1 - g) + sin(b) * r * 1.05; return put(v3(cos(w) * wide, y, sin(w) * wide));
     };
     out.push(part(skin(18, 230, (b, t) => frame(t * 0.99, b)), (q, n, b, t) => ramp(shell, 0.05 + 0.3 * (0.5 + 0.5 * sin(b * 6 + 2.5 * noise(t * 50, b))) + 0.38 * smooth(0.2, 1, cos(b - 0.5)) + 0.3 * fine(q, 7)).multiplyScalar(0.45 + 0.55 * smooth(-1, 0.1, cos(b - 0.3)))));
-    // barnacles on it and round its foot, weed, and the sand it stands in
+    // barnacles on it and round its foot, weed, and the heap of sand it is sunk in (deep enough to reach the ground where that falls away, blights.js `sink`)
+    const heap = (r) => -0.75 + 1.3 * smooth(1.6, 0.35, r);
     const barnacle = (at, dir, w) => out.push(part(stand(skin(14, 9, (a, v) => { const f = v < 0.6 ? v / 0.6 : 1, r = (v < 0.6 ? mix(1, 0.5, f ** 0.7) : mix(0.5, 0.12, (v - 0.6) / 0.4)) * (1 + 0.1 * cos(a * 7)), y = v < 0.6 ? f * 0.95 : 0.95 - (v - 0.6) * 1.5; return v3(cos(a) * r * w, y * w, sin(a) * r * w); }), at, dir), (q) => ramp(['#5a5866', '#cfc8bc', '#f6f0e4'], smooth(0, 1.1, q.distanceTo(at) / w) * 0.7 + 0.3 * fine(q, 14)).multiplyScalar(q.distanceTo(at) < w * 0.5 ? 0.35 : 1)));
     for (let k = 0; k < 16; k++) { const t = 0.05 + 0.5 * R(), b = -0.9 + 1.6 * R(), at = frame(t, b, -0.03), dir = frame(t, b, 0.4).sub(at); barnacle(at, dir, (0.1 + 0.11 * R()) * (0.5 + 0.5 * grow(t))); }
-    for (let k = 0; k < 13; k++) { const a = R() * TAU, r = 1.1 + 0.35 * R(); barnacle(v3(cos(a) * r, -0.05, sin(a) * r), v3(cos(a) * 0.4, 1, sin(a) * 0.4), 0.12 + 0.13 * R()); }
-    out.push(part(skin(48, 8, (a, v) => { const r = mix(1.6, 0.02, v) * (1 + 0.1 * noise(cos(a) * 2, 0, sin(a) * 2)); return v3(cos(a) * r, -0.3 + 0.42 * smooth(0, 0.7, v) + 0.05 * noise(cos(a) * r * 4, 2, sin(a) * r * 4), sin(a) * r); }), (q) => ramp(['#6e5a48', '#c0a684'], fine(q, 9))));
+    for (let k = 0; k < 13; k++) { const a = R() * TAU, r = 0.75 + 0.4 * R(); barnacle(v3(cos(a) * r, heap(r) - 0.04, sin(a) * r), v3(cos(a) * 0.4, 1, sin(a) * 0.4), 0.12 + 0.13 * R()); }
+    out.push(part(skin(48, 8, (a, v) => { const r = mix(1.6, 0.02, v) * (1 + 0.1 * noise(cos(a) * 2, 0, sin(a) * 2)); return v3(cos(a) * r, heap(r) + 0.05 * noise(cos(a) * r * 4, 2, sin(a) * r * 4), sin(a) * r); }), (q) => ramp(['#6e5a48', '#c0a684'], fine(q, 9))));
     for (let k = 0; k < 6; k++) {
-      const a = k / 6 * TAU + R(), r = 0.95, l = 0.8 + 0.8 * R(), d = v3(cos(a), 0, sin(a)), P = [0, 0.3, 0.65, 1].map((u) => v3(d.x * (r + u * l * 0.9), 0.05 + 0.42 * sin(u * 2.7) * l, d.z * (r + u * l * 0.9)).add(v3(-d.z, 0, d.x).multiplyScalar(0.15 * sin(u * 5 + k))));
+      const a = k / 6 * TAU + R(), r = 0.8, l = 0.8 + 0.8 * R(), d = v3(cos(a), 0, sin(a)), P = [0, 0.3, 0.65, 1].map((u) => v3(d.x * (r + u * l * 0.9), 0.05 + 0.42 * sin(u * 2.7) * l, d.z * (r + u * l * 0.9)).add(v3(-d.z, 0, d.x).multiplyScalar(0.15 * sin(u * 5 + k))));
       out.push(part(tube(P, (u) => 0.13 * sin(min(1, u * 0.9 + 0.1) * PI) ** 0.6 + 0.01, { seg: 18, sides: 8, flat: 0.22, bump: (u) => 0.3 * sin(u * 24) }), (q) => ramp(['#241a22', '#7a4a3a'], fine(q, 7))));
     }
     return out;
@@ -165,7 +166,7 @@ const made = new Map();
 export function blightLook(land) {
   if (made.has(land)) return made.get(land);
   const geo = cut(mergeGeometries((SHAPES[land] || SHAPES.jungle)()));
-  const u = { uGone: { value: new THREE.Vector4(-1, -1, -1, -1) }, uCrack: { value: 0 }, uFlash: { value: 0 }, uWither: { value: 0 }, uPulse: { value: 0 }, uGold: { value: new THREE.Color(LOOK.color('blight-gold', '#ff9a1e')) }, uGoldK: { value: LOOK.num('blight-gold-glow', 1.3) } };
+  const u = { uGone: { value: new THREE.Vector4(-1, -1, -1, -1) }, uCrack: { value: 0 }, uFlash: { value: 0 }, uWither: { value: 0 }, uPulse: { value: 0 }, uVeil: { value: 0 }, uGold: { value: new THREE.Color(LOOK.color('blight-gold', '#ff9a1e')) }, uGoldK: { value: LOOK.num('blight-gold-glow', 1.3) } };
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: land === 'shore' ? 0.28 : land === 'mire' ? 0.45 : 0.75 });
   standOut(mat, { base: LOOK.num('blight-body', 0.4), rim: LOOK.num('blight-rim', 0.5), corrupt: true });
   const lit = mat.onBeforeCompile, key = mat.customProgramCacheKey;
@@ -185,8 +186,9 @@ export function blightLook(land) {
         transformed = aShard.xyz + spin * (position - aShard.xyz) * less; transformed.xz += away * at * (2.6 + 3.4 * fract(own * 7.0)); transformed.y += up * at - 21.0 * at * at - (1.0 - less) * 0.25;
       }
       transformed.xz *= 1.0 - 0.35 * uWither;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCut; uniform float uCrack, uFlash, uWither, uPulse, uGoldK; uniform vec3 uGold;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCut; uniform float uCrack, uFlash, uWither, uPulse, uVeil, uGoldK; uniform vec3 uGold;')
       .replace('#include <lights_physical_fragment>', `{
+        if (uVeil > 0.01 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < uVeil) discard;      // (thinned out while the jelly is behind it)
         if (uCrack > 0.0 && vCut.x < -0.004) discard;
         totalEmissiveRadiance *= 1.0 + uPulse;      // (its streaks flare on every heartbeat)
         float e = vCut.x, px = fwidth(e), wide = 0.015 + 0.13 * uCrack, off = step(0.0, vCut.y), cool = exp(-2.2 * max(0.0, vCut.y));
