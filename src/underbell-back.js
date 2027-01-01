@@ -54,7 +54,7 @@ export const BACK = {
     else if (b.kind === 'disc') for (let k = 0; k < 6; k++) this.glint(b.x + 0.04 * sin(k), b.z + 0.04 * cos(k), c);
     else { const r = b.kind === 'mid' ? 0.28 : b.kind === 'rim' ? 0.74 : this.edgeOut(); for (let k = 0; k < 24; k++) put(k / 24 * TAU, r); }
   },
-  glint(x, z, c) { this.fx.glow.emit(_a.set(x, this.floorAt(x, z) + 0.012, z), c, 0.05, 0.012, 0.75, 0.9, _b.set(0, 0.05, 0)); },
+  glint(x, z, c) { this.fx.glow.emit(_a.set(x, this.floorAt(x, z) + 0.012, z), c, 0.075, 0.02, 1.0, 1, _b.set(0, 0.04, 0)); },
   edgeOut() { const T = this.skill('toll'); return this.part === 1 ? T.reach : this.part === 2 ? T.reachDown : this.skill('pulse').far; },
 
   // an arm for bearing `a`: the nearest that has nothing to do; null: none yet
