@@ -212,6 +212,7 @@ export const KNOWS = (() => {
 tcStory('can-be-dodged', 'Every attack of its can be dodged by a jelly with +30% Move speed that knows it, whole and raw, with the real controls: it stands till a lane stops turning and steps off it, hops each squeeze, the tail and the shocks, slips between the drops and leaves the circle. Standing still, it is hit by every one.', () => {
   const out = {}, bad = [];
   const B = tangleFight(), P = G().player.position; stub(G().player.cfg, 'walkSpeed', G().player.cfg.walkSpeed * 1.3);
+  stub(G().run, 'song', null);   // (its wind-ups end on the song's beat: a song another story left playing runs in real time, not the fight's)
   for (const raw of [false, true]) for (const [name, knows] of Object.entries(KNOWS)) {
     if (name === 'burrow' && !raw) continue; const r = out[name + (raw ? ' raw' : '')] = {};
     for (const how of ['knows', 'knows', 'knows', 'still', 'still', 'still']) {
