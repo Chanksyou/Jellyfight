@@ -1624,6 +1624,7 @@
   --holdfast-camera-tilt-phone: 0.4;
   --holdfast-camera-ahead-phone: 0.2;
   --holdfast-warning-glow: 0.7;        /* how bright its Warnings are: at the others' 1.45 its red goes pink */
+  --holdfast-dry-fill: 0.03;   --holdfast-dry-filled: 0.05;   /* the white ground behind a column, out of its brine: how strong, and how strong once filled */
   /* the Broodkeeper */
   --broodkeeper-olive: #41482a;  --broodkeeper-gold: #86622f;    --broodkeeper-plum: #3a1f3a;   --broodkeeper-ridge: #cbbb94;  --broodkeeper-bar: #7564a6;   --broodkeeper-thin: #7c5a5c;   /* his skin: its clouds, the bone along his rings, the bars down his sides; and beneath the leaves he tears off */
   --broodkeeper-iris: #e9b45a;   --broodkeeper-flesh: #8a2c3c;   --broodkeeper-pearl-a: #f2e4dc; --broodkeeper-pearl-b: #c9cfe6; --broodkeeper-egg: #ff9a5e;   /* his eyes; the inside of his mouth; the pearl round an egg, and the light inside */
