@@ -5,7 +5,7 @@
 //   xp     XP it drops       model  which model to build (src/critters.js, src/enemies.js)
 
 // It has no wind-up: it leans in when you are close and jabs its head as its touch lands.
-enemy "roach" name="Cockroach" hp=20 r=0.034 dmg=1 xp=1 model="roach" {
+enemy "roach" name="Cockroach" hp=17.5 r=0.034 dmg=1 xp=1 model="roach" {
     hard-shell                       // chitin: a hit ticks
     death-motion "belly-up" weight="light"
     attack-motion "nip" tier="fodder"
@@ -17,7 +17,7 @@ enemy "roach" name="Cockroach" hp=20 r=0.034 dmg=1 xp=1 model="roach" {
 // little off; then it stands, braces and coils back (its aim locks halfway through, and a dotted glow
 // line shows where the pin will fly), and throws it spinning at you. A new pin appears in its jaws. Step aside
 // as it coils. A pin that misses sticks in whatever it hits for a moment.
-enemy "ants" name="Ant" hp=40 r=0.029 dmg=1 xp=2 model="ants" tip="Ants coil back before they throw a pushpin. Step aside once it is coiled and the pin misses." proof="words/spit-dodge" {
+enemy "ants" name="Ant" hp=35 r=0.029 dmg=1 xp=2 model="ants" tip="Ants coil back before they throw a pushpin. Step aside once it is coiled and the pin misses." proof="words/spit-dodge" {
     hard-shell                       // chitin: a hit ticks
     death-motion "crumple" weight="light"
     attack-motion "throw" tier="light"
@@ -29,7 +29,7 @@ enemy "ants" name="Ant" hp=40 r=0.029 dmg=1 xp=2 model="ants" tip="Ants coil bac
 // in quick little swerves, legs dangling, darting from spot to spot. Up close it
 // stops and draws back with its whine climbing (its aim locks halfway through), then darts in and
 // bites: a small hit, and you bleed for 2 s. Bites stack. Move off as the whine climbs.
-enemy "mosquito" name="Mosquito" hp=40 r=0.05 dmg=1 xp=3 model="mosquito" tip="A Mosquito draws back with its whine climbing before it bites. Move off then and the bite misses." proof="words/bite-dodge" {
+enemy "mosquito" name="Mosquito" hp=35 r=0.05 dmg=1 xp=3 model="mosquito" tip="A Mosquito draws back with its whine climbing before it bites. Move off then and the bite misses." proof="words/bite-dodge" {
     death-motion "flutter" weight="light"
     attack-motion "lunge" tier="light"
     flit distance=0.15 above=0.05 speed=0.9 zag=0.035 swerve=0.14 every=0.8
@@ -39,7 +39,7 @@ enemy "mosquito" name="Mosquito" hp=40 r=0.05 dmg=1 xp=3 model="mosquito" tip="A
 
 // The spotted lanternfly (from 2:00): it crawls after you, then crouches (a red
 // ring marks where it will land), springs high with its red wings flashing and slams down.
-enemy "lanternfly" name="Spotted lanternfly" hp=80 r=0.045 dmg=2 xp=4 model="lanternfly" {
+enemy "lanternfly" name="Spotted lanternfly" hp=62.5 r=0.045 dmg=2 xp=4 model="lanternfly" {
     death-motion "flutter" weight="mid"
     attack-motion "pounce" tier="mid"
     chase 0.2 bursts=1.6 go=0.7     // short crawls between stops
@@ -49,7 +49,7 @@ enemy "lanternfly" name="Spotted lanternfly" hp=80 r=0.045 dmg=2 xp=4 model="lan
 // Act 2. The giant house spider: it stalks after you on eight long legs; at range it rears
 // up, front legs raised, and lobs a ball of web that arcs down onto where you were. A hit stings
 // and webs you: you swim slowly for a moment. Keep moving and it lands behind you.
-enemy "spider" name="House spider" hp=65 r=0.042 dmg=2 xp=5 model="spider" tip="A House spider lobs its web where you are now. Keep swimming and it lands behind you." proof="enemies/spider-web-dodge" {
+enemy "spider" name="House spider" hp=55 r=0.042 dmg=2 xp=5 model="spider" tip="A House spider lobs its web where you are now. Keep swimming and it lands behind you." proof="enemies/spider-web-dodge" {
     head-up 0.3   // its nose lifts while it notices you, as it comes out
     death-motion "curl-pop" weight="mid"
     attack-motion "throw" tier="mid"
@@ -61,7 +61,7 @@ enemy "spider" name="House spider" hp=65 r=0.042 dmg=2 xp=5 model="spider" tip="
 // Act 2. The house fly (from 0:30): it buzzes in close beside you, hangs there rubbing its front
 // legs and draws its head back while a short line on the floor shows where it will strike, then
 // pokes you with its straw of a mouth. A melee bug: step off the line, or back out of its reach.
-enemy "housefly" name="House fly" hp=65 r=0.05 dmg=2 xp=4 model="housefly" tip="A House fly shows a line on the floor before it pokes. Back out of its reach and the poke misses." proof="enemies/housefly-poke-dodge" {
+enemy "housefly" name="House fly" hp=55 r=0.05 dmg=2 xp=4 model="housefly" tip="A House fly shows a line on the floor before it pokes. Back out of its reach and the poke misses." proof="enemies/housefly-poke-dodge" {
     death-motion "eye-pop" weight="light"
     attack-motion "lunge" tier="light"
     hover 0.05 above=0.01 speed=0.42 circle=0.9
@@ -98,7 +98,7 @@ enemy "ladybug" name="Ladybug" hp=80 r=0.045 dmg=2 xp=9 model="ladybug" tip="A L
 // front of its head, a rising whirr; its wings beat faster and sweep forward and it leans back, then
 // freeze when its aim locks) and flings it at you: one rotor (count=1), the owner's call. It is two
 // jelly radii (size=0.075) across from its middle and flies slowly: swim to one side.
-enemy "dragonfly" name="Dragonfly" hp=85 r=0.04 dmg=1 xp=8 model="dragonfly" {
+enemy "dragonfly" name="Dragonfly" hp=73.3333 r=0.04 dmg=1 xp=8 model="dragonfly" {
     head-up 0.3   // its nose lifts while it notices you, as it comes out
     death-motion "flutter" weight="mid"
     attack-motion "throw" tier="mid"
@@ -142,7 +142,7 @@ enemy "firefly" name="Firefly" hp=700 r=0.036 dmg=2 xp=12 model="firefly" {
 // then lunges and snaps them shut across a wedge in front of it, reaching a little farther than a
 // house fly's poke.
 // When it dies, the worm that was living inside it takes its place.
-enemy "mantis" name="Praying mantis" hp=200 r=0.05 dmg=2 xp=10 model="mantis" {
+enemy "mantis" name="Praying mantis" hp=166.6666 r=0.05 dmg=2 xp=10 model="mantis" {
     head-up 0.3   // its nose lifts while it notices you, as it comes out
     attack-motion "swipe" tier="heavy"
     chase 0.4 sway=0.25 stalk=0.85 rush=0.8 rushx=1.5 lead=1.2   // a slow sway as it stalks, then a quick rush over the last stretch, and it cuts you off
@@ -156,7 +156,7 @@ enemy "mantis" name="Praying mantis" hp=200 r=0.05 dmg=2 xp=10 model="mantis" {
 // you from there like a whip: it rears back while a line on the floor shows where it will crack
 // down. It can't leave the body, so get out of its reach or jump the line. It's as big as the
 // mantis it was in.
-enemy "worm" name="Horsehair worm" hp=150 r=0.05 dmg=2 xp=8 model="worm" {
+enemy "worm" name="Horsehair worm" hp=133.3333 r=0.05 dmg=2 xp=8 model="worm" {
     death-motion "bead-scatter" weight="mid"
     attack-motion "swipe" tier="mid"
     rooted
@@ -169,7 +169,7 @@ enemy "worm" name="Horsehair worm" hp=150 r=0.05 dmg=2 xp=8 model="worm" {
 // charges an electric ball between its mandibles (sparks gather, it grows and crackles with a rising
 // whine; its aim locks part way through), then fires it at you: a big slow Shot that explodes where it
 // lands, a Blast 30 cm round. Step well aside once it locks.
-enemy "beetle" name="Stag beetle" hp=210 r=0.069 dmg=1 xp=12 model="beetle" {
+enemy "beetle" name="Stag beetle" hp=200 r=0.069 dmg=1 xp=12 model="beetle" {
     hard-shell                       // chitin: a hit ticks
     head-up 0.3   // its nose lifts while it notices you, as it comes out
     death-motion "shell" weight="heavy"
@@ -200,7 +200,7 @@ enemy "cicada" name="Cicada" hp=1200 r=0.058 dmg=1 xp=12 model="cicada" {
 // Act 3 (from 1:30, src/stage3.js nests): the wasp nest, a grey paper teardrop stuck to a wall or the side of
 // furniture in the bedroom (src/stage3.js lists where). It never moves; every 4 s a wasp crawls
 // out of the entrance at its bottom. Destroy it to stop them, but hit it and its wasps dive at you at once.
-enemy "nest" name="Wasp nest" hp=250 r=0.025 dmg=2 xp=15 model="nest" {
+enemy "nest" name="Wasp nest" hp=233.3333 r=0.025 dmg=2 xp=15 model="nest" {
     death-motion "paper-crush" weight="heavy"
     hangs size=0.13                  // hits anywhere on the nest count (it's 30 cm tall)
     defend time=4 range=2.5          // hit it and its wasps dive at once
