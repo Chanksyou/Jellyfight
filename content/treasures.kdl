@@ -24,6 +24,7 @@
 //                  Health regen, so it is also not offered once no-regen has regen at 0 (Immortal Jelly reborn)
 //   not-for="…"    never offered to a jelly type with one of these attacks (attack= in
 //                  content/jellies.kdl), because it does nothing for them (Range for tentacles)
+//   cost="more damage"  the words after a number that gets worse with each level (a number with a minus needs none)
 //   levels=N       taking the Treasure again raises its level, up to N (at most 5): each level is the
 //                  same words once more. Every number a level changes is written in the text for each
 //                  of them: text="+{10|20|30}% Crit chance." Without it a Treasure has one level and is
@@ -309,7 +310,7 @@ treasure "magnet" name="Fridge Magnet" icon="🧲" rarity="common" not-with="lin
 }
 
 // --- trade-offs and slow growers (in the spirit of Brotato's items)
-treasure "shotGlass" name="Shot Glass" icon="🥃" rarity="rare" attack=#true text="+{50|100}% Attack damage. You take {25|56}% more damage." levels=2 {
+treasure "shotGlass" cost="more damage" name="Shot Glass" icon="🥃" rarity="rare" attack=#true text="+{50|100}% Attack damage. You take {25|56}% more damage." levels=2 {
     stat bubble-damage 50 percent=#true
     damage-taken 1.25
 }
@@ -354,7 +355,7 @@ treasure "notebook" name="Notebook" icon="📓" rarity="legendary" text="Level-u
 treasure "snailShell" name="Snail Shell" icon="🐌" rarity="epic" text="Bugs move {20|36}% slower." levels=2 {
     bug-speed 0.8 least=0.4
 }
-treasure "sugar" name="Spilled Sugar" icon="🍬" rarity="epic" text="Bugs drop {15|32|52}% more XP. {25|56|95}% more bugs come out." levels=3 {
+treasure "sugar" cost="more bugs" name="Spilled Sugar" icon="🍬" rarity="epic" text="Bugs drop {15|32|52}% more XP. {25|56|95}% more bugs come out." levels=3 {
     more-bugs 1.25
     xp-mult 1.15
 }

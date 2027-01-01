@@ -31,7 +31,7 @@ A date means the owner said it in their own message; `[note]` means only a proje
 
 ## Screens and words
 - The player's jelly on loading screens and world cards (Dec 26 and 28).
-- Before-and-after numbers on level-up cards: show the current value only `[note]`.
+- Before-and-after numbers on a stat's level-up card: show the current value only `[note]`. A Treasure's next level does show them (Jan 1, 2027).
 - Next-level text on the pause screen, and a reminder line on every level-up (Dec 7).
 - Numbers in the corner of cards, and an "upgraded" badge (Dec 7).
 - A separate score list for the Deep End (Dec 15).

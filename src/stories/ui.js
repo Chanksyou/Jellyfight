@@ -558,12 +558,16 @@ story('ui/end-screens-fit-a-phone', {
 });
 
 // --- motion guards (the motion-design plan): what moves on each screen, and how
+// A Treasure the jelly has, offered at its next level
+const offerNext = () => { const { run } = G(), t = TREASURES.find((x) => x.id === 'iceCube'); run.ui.choose('A Treasure', '', [{ ...run.atNext(t), at: 2, was: t.levelText[0], text: t.levelText[1] }], (c) => run.ui.treasure(c, 2)); };
 // The HUD's own moving states, set going the way the game does; each screen's own animations come from SCREENS.
 const HUD_STATES = {
   'hud: low Health': { open() { const h = G().hud; h.resetHealth(); h.setHealth(100, 100); h.setHealth(20, 100); h.setHealth(60, 100); h.setHealth(20, 100); const e = h.hpNodes['hp-edge-track']; e.style.transitionDuration = '180ms'; e.style.transform = 'translateX(90%)'; }, close() { G().hud.resetHealth(); } },
   'hud: Shield charging': { open() { const h = G().hud; h.setShield({ hp: 1, max: 3, state: 'broken', charging: false }); h.setShield({ hp: 1, max: 3, state: 'charging', charging: true }); h.setShield({ hp: 3, max: 3, state: 'full', charging: false }); h.setShield({ hp: 1, max: 3, state: 'charging', charging: true }); }, close() { G().hud.setShield({ hp: 0, max: 0, state: null, charging: false }); } },
   'hud: Treasure pop': { open() { const items = G().hud.$('.items'), el = items.firstElementChild || items.appendChild(document.createElement('span')); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }, close() { G().hud.$('.items').querySelectorAll('.pop').forEach((e) => e.classList.remove('pop')); } },
   'treasure pick: outro': { open() { G().run.pickTreasure(); const cards = [...G().run.ui.modal.querySelectorAll('.jf-card')]; cards[0]?.classList.add('jf-sheen'); cards[0]?.click(); }, close() { G().run.ui.close(); document.querySelectorAll('.jf-flyer').forEach((e) => e.remove()); } },   // (a flyer outlives the screen by a moment: not into the next guard)
+  'treasure level-up: offer': { open: offerNext, close() { G().run.ui.close(); } },
+  'treasure level-up: taken': { open() { offerNext(); G().run.ui.modal.querySelector('.jf-card').click(); G().hud.$('.items').lastElementChild?.classList.add('up'); }, close() { G().run.ui.close(); document.querySelectorAll('.jf-flyer').forEach((e) => e.remove()); } },
   'hud: level ding': { open() { G().hud.levelDing(innerWidth / 2, innerHeight / 2); }, close() { document.querySelectorAll('.jf-ding-ring').forEach((e) => e.remove()); G().hud.$('.lvl').classList.remove('ding'); } },
 };
 // Everything animating (CSS animations and transitions) while each screen is open, as "<name>: <property>".
