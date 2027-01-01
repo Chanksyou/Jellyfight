@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1425 In Again, Little Light, scheduled Treasures no longer fade. Each one comes inside something the corruption has taken: a stump in the Living Jungle, a toadstool in the Acidic Bog, salt crystals on the Salt Flats, a shell on the Morrow Sands. It towers over the jelly and beats like a heart, faster with every hit. Four hits break it, however hard you hit, and its bugs come out with the Treasure. It waits until you break it or the Boss comes, and the next one doesn't come while it stands. It has its own mark on the map, and a first run explains it. The apartment's Treasures haven't changed.
+
 v1424 gives the Underbell something she does only on a Bad Night. Her other fights are as they were.
 
 v1423 gives the new world's Bosses the Health of the apartment's Boss of the same act: the Tanglecrown 1400 to 960, the Underbell 3500 to 2400, the Stillclaw 11700 to 8000 and the Farbell 52500 to 36000. The Farbell's last stage still takes the same number of hits.
