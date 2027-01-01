@@ -263,7 +263,7 @@ boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#tr
         // and squeezes, `squeezes` times: each brings the whole cage in by `step` m, and the jelly in the way takes `dmg`. Before each it lashes out `lashes` times from up there, down a lane
         // `width` m wide (`lashDmg`), a blow on every beat, the first after `windup` s; it stops following `lock` s before one. Then it spins (`spinWindup` s), tail out to the walls and low, round `turns` times (`rawTurns` once it has shed),
         // `turn` beats a time (`spinDmg`): jump it. It lets go with a shock (`slam`'s), the walls spring back, and it hangs there for `rest` s
-        attack "strangle" first=10 every=15 speed=2.9 windup=1.1 squeezes=5 lashes=2 step=0.15 dmg=7 knock=0.6 lashDmg=5 lashKnock=0.7 lock=0.2 reach=1.25 width=0.14 height=0.3 spinWindup=1.1 turns=2 rawTurns=3 turn=2.5 spinDmg=5 spinKnock=1.2 rest=2.4
+        attack "strangle" first=10 every=22 speed=2.9 windup=1.1 squeezes=5 lashes=2 step=0.15 dmg=7 knock=0.6 lashDmg=5 lashKnock=0.7 lock=0.2 reach=1.25 width=0.14 height=0.3 spinWindup=1.1 turns=2 rawTurns=3 turn=2.5 spinDmg=5 spinKnock=1.2 rest=2.4
     }
 }
 

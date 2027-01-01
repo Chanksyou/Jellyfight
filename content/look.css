@@ -1313,7 +1313,7 @@
   /* its Hollow (jungle-hollow.js): the Elderbell's light in the taproot, the Boss's sap in the walls and floor, the glow of the deep jungle beyond the cage; soil, moss, bark; its own haze */
   --hollow-taproot: #5fd9c6;     --hollow-sap: #ff3a12;          --hollow-deep: #3f8f8c;
   --hollow-loam: #4a3a2c;        --hollow-moss-a: #2c4030;       --hollow-moss-b: #7d9058;     --hollow-bark: #8a7660;       --hollow-bark-dark: #2b241c;
-  --hollow-haze: #17343a;        --hollow-haze-thick: 0.22;     --hollow-bug-halo: 0.32;   /* (the light round each roach in there: brighter than --jungle-corrupt-halo, its floor is darker) */
+  --hollow-haze: #17343a;        --hollow-haze-thick: 0.22;     --hollow-strangled: 0.8;      --hollow-strangled-walls: 2.2;     --hollow-bug-halo: 0.32;   /* (strangled: how bright the taproot turns while the Tanglecrown strangles it, and how much hotter the walls' sap; bug-halo: the light round each roach in there, brighter than --jungle-corrupt-halo, its floor is darker) */
   --lampback-camera-distance: 0.72;  --lampback-camera-tilt: 0.7;   --lampback-camera-ahead: 0.22;   /* its fight view: flatter and aimed ahead, so its face stays under the health bar when it stands up */
   --lampback-camera-distance-phone: 0.7; --lampback-camera-tilt-phone: 0.62; --lampback-camera-ahead-phone: 0.3;
   /* the Lampback (lampback-model.js): its hide, belly, leaves from root to tip and the moss on them; its heart; the sickness; its buds well and sick, a bud opened, a Glimmer; its eyes */

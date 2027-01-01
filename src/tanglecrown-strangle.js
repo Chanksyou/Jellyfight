@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { NB, LONG, HEAD, smooth } from './tanglecrown-model.js';
 import { RAD } from './jungle-hollow.js';
 import { LOOK } from './look.js';
-import { onBeat } from './on-beat.js';
+import { caughtUp, onBeat } from './on-beat.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { NECK, WRAP } from './tanglecrown-attacks.js';
@@ -36,7 +36,7 @@ export const STRANGLE = {
   // each frame, whatever it is doing: the clock it comes by, and a cage it has let go of (or been beaten in) springing back
   tickStrangle(dt) {
     const S = this.skill('strangle'); if (S && !this.dead && this.state !== 'rise') this.nextHold = (this.nextHold ?? S.first) - dt;
-    if (this.state !== 'strangle' || this.sub === 4) { const H = this.hollow; if (H.shut > 0 || this.sore > 0) { this.sore = max(0, (this.sore || 0) - dt * 1.2); H.close(H.shut > 0.004 ? H.shut * Math.exp(-dt * 9) : 0, this.sore); } }
+    if (this.state !== 'strangle' || this.sub === 4 && this.let_go) { const H = this.hollow; if (H.shut > 0 || this.sore > 0) { this.sore = max(0, (this.sore || 0) - dt * 1.2); H.close(H.shut > 0.004 ? H.shut * Math.exp(-dt * 9) : 0, this.sore); } }
   },
   // whether it goes into it now: all of it on the floor and free
   strangles() { return !!this.skill('strangle') && this.nextHold <= 0 && this.whole() && !this.wound; },
@@ -81,8 +81,8 @@ export const STRANGLE = {
       this.neck = min(NECK, this.neck + dt * 2); this.G.x += sin(this.yaw) * S.speed * dt; this.G.z += cos(this.yaw) * S.speed * dt; this.advance(dt, S.speed * dt, 0, 0.9);
       this.poise(dt, 0.8, 0.78, 7); this.ease('flare', 0.9, 7, dt);
       if (up < all + NECK) return;
-      this.sub = 1; this.st = 0; this.neck = NECK; this.nth = 0; this.shut0 = 0; this.from_ = 0;
-      const { Q, first } = onBeat(this.enemies); this.beat0 = first(S.windup); this.Q = Q; sfx.tangleRise(); juice.shake(0.1); if (this.husk) this.crush();
+      this.sub = 1; this.st = 0; this.neck = NECK; this.nth = 0; this.shut0 = 0; this.near = 0;
+      const { Q, first } = onBeat(this.enemies); this.beat0 = first(S.windup); this.Q = Q; this.timed = { beat: this.enemies.beat, t: 0 }; sfx.tangleRise(); juice.shake(0.1); if (this.husk) this.crush();
       return;
     }
     if (this.sub === 1) return this.wringing(dt, P, S);
@@ -103,13 +103,13 @@ export const STRANGLE = {
       _b.fromArray(this.model.points, (NB - 5) * 3).setY(this.floor + 0.02); if ((this.streak = !this.streak)) this.hollow.dust(_b, 0.13, 1, 0.3);
       if ((this.whirl = (this.whirl || 0) - by) <= 0) { this.whirl = PI; sfx.tangleWhip(); this.bits(_b, 6, 0.007, 0.8); juice.shake(0.06); }
       if (this.spun < turns * TAU - 1e-6) return;
-      this.sub = 4; this.st = 0; this.hitDone = true; this.go0 = onBeat(this.enemies).first(0.35);
+      this.sub = 4; this.st = 0; this.hitDone = true; this.let_go = false; this.go0 = onBeat(this.enemies).first(0.35);
       return;
     }
-    // it lets go
+    // it lets go, on a beat: until then the cage holds
     T.shake = 0; T.lag = 0; T.k = max(0, T.k - dt * 2); this.cool(dt, 1.2);
-    if (this.st >= this.go0) {
-      this.go0 = 9e9; this.swell = null; this.nextHold = S.every; this.quake(C, 0); sfx.tangleStuck(); sfx.tangleSqueeze(); juice.shake(LOOK.num('tanglecrown-slam-shake', 0.22)); juice.feel('impact-big');
+    if (this.st >= this.go0 && !this.let_go) {
+      this.let_go = true; this.swell = null; this.nextHold = S.every; this.quake(C, 0); sfx.tangleStuck(); sfx.tangleSqueeze(); juice.shake(LOOK.num('tanglecrown-slam-shake', 0.22)); juice.feel('impact-big');
       for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; this.hollow.dust(_a.set(C.x + sin(a) * 1.0, this.floor + 0.02, C.z + cos(a) * 1.0), 0.14, 1, 0.5); }
     }
     const k = smooth(0.3, 0.9, this.st); this.poise(dt, mix(0.8, 0.2, k), mix(0.8, 0.85, k), 6, 0.05); this.ease('jaw', 0.4, 4, dt); this.ease('pitch', -0.5 * k, 4, dt); this.ease('flare', 0.05, 4, dt); this.look_(dt, 1.05);
@@ -118,10 +118,11 @@ export const STRANGLE = {
 
   // on every beat a blow: `lashes` from its head, then the squeeze, over and over
   wringing(dt, P, S) {
+    if (dt) this.st += caughtUp(this.timed, this.enemies, dt) - dt;      // (a stun holds it up but not the song: it hurries, and `onward` has the next blow on a beat again)
     const H = this.hollow, C = this.C, N = S.lashes + 1, hit = this.nth, all = S.squeezes * N, at = (k) => this.beat0 + k * this.Q, left = at(hit) - this.st, squeeze = hit % N === S.lashes;
     this.look_(dt, 1.42, 0.22, -0.3);
     // the cage: what it takes next is marked from the squeeze before on, and it creaks in ahead of it
-    const done = Math.floor(hit / N), due = at(done * N + S.lashes), since = done ? at(done * N - 1) : 0, near = clamp((this.st - since) / (due - since)), open = S.step * done;
+    const done = Math.floor(hit / N), due = at(done * N + S.lashes), since = done ? at(done * N - 1) : 0, near = this.near = max(this.near, clamp((this.st - since) / (due - since))), open = S.step * done;
     if (!this.ring) this.ring = this.sign('plate', C, ONE, 0, 'ring', _b.set(RAD - open - S.step, 0.5, RAD - open - S.step), undefined, band(RAD - open - S.step, RAD - open));
     this.ring.set(near); const snap = smooth(0.07, 0, due - this.st);
     this.shut0 += (open - this.shut0) * (1 - Math.exp(-dt * 30)); H.close(this.shut0 + (0.018 * near * near + 0.006 * sin(this.t * 47) * smooth(0.5, 1, near)) * (1 - snap) + S.step * snap, 0.75 + 0.25 * near);
@@ -131,11 +132,12 @@ export const STRANGLE = {
       this.recoil(dt, P, 0.9, 0.76); this.ease('jaw', 0.9 * smooth(0.25, 0.05, left), 12, dt); this.ease('flare', 1, 8, dt); this.ease('pitch', 0.1, 8, dt);
       if (left > 0) return;
       const edge = RAD - open - S.step, x = P.x - C.x, z = P.z - C.z, d = hypot(x, z) || 1e-4;
-      this.unsign(this.ring); this.ring = null; this.shut0 = open + S.step; this.nth++;
+      this.unsign(this.ring); this.ring = null; this.shut0 = open + S.step; this.nth++; this.near = 0;
       if (d > edge) this.struck(S.dmg, _l.set(C.x + x / d * (RAD + 0.3), P.y, C.z + z / d * (RAD + 0.3)), S.knock, 'strangle', { position: P });
       sfx.tangleSqueeze(); sfx.tangleStuck(); juice.shake(LOOK.num('tanglecrown-strangle-shake', 0.16) * (1 + 0.15 * done)); juice.feel('impact-big');
       for (let i = 0; i < 18; i++) { const a = (i + done * 0.37) / 18 * TAU; this.hollow.dust(_a.set(C.x + sin(a) * edge, this.floor + 0.02, C.z + cos(a) * edge), 0.12, 1, 0.25); if (i % 3 === 0) this.bits(_a, 3, 0.006, 0.5); }
       if (this.nth >= all) { this.sub = 2; this.st = 0; this.wind0 = 0; }
+      else this.onward();
       return;
     }
     // a lash: back over the root, its lane out from under its neck to the jelly or where it will be, and down it
@@ -156,8 +158,10 @@ export const STRANGLE = {
     const u = clamp(1 - left / LUNGE), k = u * u * (1.6 - 0.6 * u); this.flare = max(0, 1 - u * 2.5); this.jaw = 1; this.pitch = mix(-0.35, DOWN, smooth(0.3, 0.9, u)); this.look = L.a;
     this.payOut(dt, mix(this.n0, this.n1, k)); this.hd.lerpVectors(this.h0, this.h1, k); this.hd.y = mix(this.h0.y, this.h1.y, k);
     if (u < 1) return; this.bite(L, L.len, { dmg: S.lashDmg, knock: S.lashKnock }, 'strangle', P);
-    this.unsign(L); this.lane = null; this.nth++; this.pose(0); this.model.snout(_a); this.slam(_a, 0.9); sfx.tangleStuck(); juice.shake(LOOK.num('tanglecrown-strike-shake', 0.18) * 0.7);
+    this.unsign(L); this.lane = null; this.nth++; this.onward(); this.pose(0); this.model.snout(_a); this.slam(_a, 0.9); sfx.tangleStuck(); juice.shake(LOOK.num('tanglecrown-strike-shake', 0.18) * 0.7);
   },
+  // the blow after the one that has just landed: on the next beat
+  onward() { this.beat0 = this.st + onBeat(this.enemies).first(0.75 * this.Q) - this.nth * this.Q; this.timed.beat = this.enemies.beat; this.timed.t = 0; },
   // its neck back up over the root, turning to p; how far (rad) it still has to turn
   recoil(dt, p, high, share) {
     this.payOut(dt, this.neck + clamp(0.95 - this.neck, -4 * dt, 4 * dt)); this.poise(dt, high, share, 11, 0.03);

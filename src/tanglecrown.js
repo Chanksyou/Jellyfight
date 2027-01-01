@@ -99,7 +99,7 @@ export class Tanglecrown {
   get angry() { return this.shedDone; }
   get fury() { return this.shedDone && this.hp < this.maxHp * this.def.skills.stalk.fury; }
   skill(name) { return this.def.skills[name]; }
-  get wrapped() { return this.state === 'strangle' || !!this.aloft; }   // (wound up the taproot, its neck standing out from its top loop)
+  get wrapped() { return this.state === 'strangle' || !!this.hung; }   // (wound up the taproot, its neck standing out from its top loop)
   // its fangs stuck, dazed, or lying where it came down: it can be got at
   get opening() { const s = this.state, n = this.sub; return s === 'strike' ? n === 2 : s === 'charge' ? n === 3 : s === 'slam' ? n === 2 && this.st < this.skill('slam').rest : s === 'burrow' ? n === 3 && this.st < this.skill('burrow').stuck : s === 'strangle' && n === 4; }
   leaves() { return this.lights.leaves(); }                // (run.js, as it is beaten: how each light was left)
@@ -519,7 +519,7 @@ export class Tanglecrown {
     this.dead = true; this.clearWarnings(); this.queue = null; this.dropShots(); for (const q of this.quakes) q.on = q.m.visible = q.v.visible = false; this.hollow.flood(0, 0);
     for (const p of this.pods) p.m.removeFromParent(); this.pods.length = 0;
     this.tail.shake = 0; this.swell = null;
-    sfx.tangleDeath(); this.aloft = this.state === 'strangle' && !!this.climbing; this.go('death');   // (`aloft`: up the taproot already)
+    sfx.tangleDeath(); this.hung = this.aloft = this.state === 'strangle' && !!this.climbing; this.go('death');   // (`aloft`: up the taproot already, till its neck is drawn in; `hung`: beaten up there, for good)
   }
   // on round the taproot and up it, head first, at `speed` m/s (`rise` m in a turn)
   climb(dt, speed, rise = RISE) {

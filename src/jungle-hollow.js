@@ -68,7 +68,7 @@ export class Hollow {
       uR01: { value: new THREE.Vector4(sin(this.roots[0]), cos(this.roots[0]), sin(this.roots[1]), cos(this.roots[1])) }, uR2: { value: new THREE.Vector2(sin(this.roots[2]), cos(this.roots[2])) } };
     // The same leaf shader underground, with no moonlight from either direction.
     this.uniforms.uForestLight = this.uniforms.uForestShade = this.uniforms.uHaze;
-    this.shut = 0; this.calm = this.uniforms.uRootGlow.value.clone(); this.sore = this.uniforms.uSapGlow.value.clone().multiplyScalar(0.8);   // how far (m) its walls have closed in (`close`), and the taproot's light: its own, and strangled
+    this.shut = 0; this.calm = this.uniforms.uRootGlow.value.clone(); this.sore = this.uniforms.uSapGlow.value.clone().multiplyScalar(LOOK.num('hollow-strangled', 0.8));   // how far (m) its walls have closed in (`close`), and the taproot's light: its own, and strangled
     this.build(rng(((random() * 1e9) | 0) + 3));
     // its colliders: a floor, the wall all the way round (as boxes), the taproot
     this.solids = [];
@@ -185,7 +185,7 @@ export class Hollow {
   // the radius of the floor there is left, its walls where they now stand
   get edge() { return RAD - this.shut; }
   // the cage drawn in `shut` m, its sap hot and the taproot's light turned to it by `red` (0..1): the Tanglecrown strangling it (tanglecrown-strangle.js)
-  close(shut, red) { this.shut = this.uniforms.uShut.value = shut; this.uniforms.uRootGlow.value.copy(this.calm).lerp(this.sore, red); this.uniforms.uWall.value = 1 + 2.2 * red; }
+  close(shut, red) { this.shut = this.uniforms.uShut.value = shut; this.uniforms.uRootGlow.value.copy(this.calm).lerp(this.sore, red); this.uniforms.uWall.value = 1 + LOOK.num('hollow-strangled-walls', 2.2) * red; }
   // how far sap has run out along the floor's roots (0..1 each, lit by a slam's shock ring as it passes), and how bright
   flood(k, bright) { this.uniforms.uFlood.value.set(k, k, k, bright); }
   dispose() { this.group.removeFromParent(); this.group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }
