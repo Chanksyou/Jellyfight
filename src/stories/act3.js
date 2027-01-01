@@ -633,14 +633,14 @@ act3('final-health-by-act',{
 });
 
 act3('new-world-health-climbs-like-the-apartment',{
-  about:'The new world\'s Bosses and Elites climb in Health from act to act as the apartment\'s do: Bosses 1 : 2.5 : 8.3 : 37.5, Elites 1 : 4 : 9 : 16 (each act\'s three on average).',setup(){},
-  play(){const E=CONTENT.elites,B=CONTENT.bosses,climb=(l)=>l.map((v)=>v/l[0]),avg=(l)=>l.reduce((a,b)=>a+b)/l.length;
-    const boss=(ids,k)=>climb(ids.map((id,i)=>B[id].hp*k[i])),elite=(acts)=>climb(acts.map((ids,i)=>avg(ids.map((id)=>E[id].hp))*STAGES[i].eliteHp));
+  about:'The new world\'s Bosses climb in Health from act to act as the apartment\'s do, 1 : 2.5 : 8.3 : 37.5, and each of its Elites has the Health of the apartment\'s Elite it is paired with (the Lampback with the Kettle, the rest as the others of their act).',setup(){},
+  play(){const E=CONTENT.elites,B=CONTENT.bosses,climb=(l)=>l.map((v)=>v/l[0]),hp=(ids)=>ids.map((id)=>E[id].hp);
+    const boss=(ids,k)=>climb(ids.map((id,i)=>B[id].hp*k[i]));
     const got={bosses:boss(['tanglecrown','underbell','stillclaw','farbell'],[1,1,1,1]),home:boss(['vacuum','clog','shark','encore'],[...STAGES.slice(0,3).map((s)=>s.bossHp),STAGES[3].stageDoor.to.bossHp]),
-      elites:elite([['veilcrane','loomwalker','lampback'],['barrowback','gloamwing','wickmother'],['wrackhound','saltwright','shellwarden'],['nightmantle','holdfast','broodkeeper']]),
-      homeElites:climb([['controller'],['soap'],['croc'],['bowl']].map(([id],i)=>E[id].hp*STAGES[i].eliteHp))};
+      elites:hp(['veilcrane','loomwalker','lampback','barrowback','gloamwing','wickmother','wrackhound','saltwright','shellwarden','nightmantle','holdfast','broodkeeper']),
+      homeElites:hp(['controller','mug','kettle','soap','clock','whipper','croc','bull','coffer','bowl','pillow','headphones'])};
     const near=(a,b)=>a.every((v,i)=>Math.abs(v/b[i]-1)<.01);
-    return ok(near(got.bosses,got.home)&&near(got.elites,got.homeElites),got);},
+    return ok(near(got.bosses,got.home)&&got.elites.join()===got.homeElites.join(),got);},
 });
 
 act3('dust-drifts-in-the-moonlight', {

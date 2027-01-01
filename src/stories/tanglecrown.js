@@ -67,7 +67,7 @@ tcStory('hits-where-it-marks', "What each of its attacks marks on the floor is w
   };
   for (const name of ['strike', 'coil', 'fell', 'sweep', 'charge', 'slam', 'burrow']) {
     const D = G().player.cfg.radius, r = out[name] = { marks: 0, outside: 0, missed: 0 };
-    for (let tries = 0; tries < 12 && !r.marks; tries++) {   // (again, if it had the room for none)
+    for (let tries = 0; tries < 40 && !r.marks; tries++) {   // (again, if it had the room for none: a slam needed up to 12 goes in 48 measured)
       startTangle(name, B, name === 'strike', /strike|charge|slam/.test(name)); let shown = new Map(), gone = [], last = [], coils = [];
       // what of a mark's middle nothing has gone through, and how far outside it anything went
       const judge = (s, through) => {

@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1420 lowers the Health of most bugs in acts 1 to 3, in the apartment and the new world alike. Act 1: Cockroach and Tiger beetle 16 to 14, Ant, Mosquito, Leafcutter ant and Vampire moth 32 to 28, Spotted lanternfly and Peacock katydid 64 to 50. Act 2: House fly, House spider, Scorpionfly and Diving bell spider 130 to 110. Act 3: Dragonfly and Bee fly 255 to 220, Horsehair worm and Salt worm 450 to 400, Praying mantis and Camel spider 600 to 500, Stag beetle and Bombardier beetle 630 to 600, Wasp nest and Potter wasps' pots 750 to 700. The new world's Elites now have the Health of the apartment's: act 1's Veilcrane and Loomwalker 240 to 200 and Lampback 240 to 220, act 2's Barrowback 990, Wickmother 960 and Gloamwing 930 to 800, act 3's Wrackhound 2228, Saltwright 2160 and Shellwarden 2093 to 1800, act 4's Nightmantle 3880, Holdfast 3280 and Broodkeeper 4360 to 3200.
+
 v1419 lowers the damage of every bug and Elite in the bog, the Salt Flats and the Morrow Sands by 1: each attack, and touching their bodies. What already did 1 still does 1. The jungle, the Bosses and the apartment hit as before.
 
 v1418 - **The Gloamwing's shade is a moth's shadow now.** When its dust catches fire, the floor is no longer painted yellow: the fallen dust smoulders in drifts and all of it flares on the beat, and the safe ground under it is clear, with its own winged shadow beating in it. - **Its dive lands hard.** Its body hits first, then both wings slap down flat, with a ring of dust off each. Where and when it hits is unchanged.

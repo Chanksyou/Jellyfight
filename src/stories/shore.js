@@ -250,7 +250,7 @@ story('shore/wasps-nest-in-the-dead-trees', {
     }
     const nests = () => enemies.list.filter((e) => e.type === 'nest' && !e.dead); run.t = 89.5; step(6); const before = nests().length; step(40); const hung = nests(), spots = new Set(hung.map((e) => e.spot)).size;
     step(60 * 5); const wasps = enemies.list.filter((e) => e.type === 'wasp' && !e.dead).length;
-    return ok(all.length >= 2 && !bad.length && before === 0 && hung.length === 2 && spots === 2 && hung.every((e) => e.maxHp === 750) && wasps >= 2, { spots: all.length, bad, before, hung: hung.map((e) => e.maxHp), wasps });
+    return ok(all.length >= 2 && !bad.length && before === 0 && hung.length === 2 && spots === 2 && hung.every((e) => e.maxHp === CONTENT.enemies.nest.hp * 3) && wasps >= 2, { spots: all.length, bad, before, hung: hung.map((e) => e.maxHp), wasps });
   },
 });
 
