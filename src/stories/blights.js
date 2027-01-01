@@ -45,16 +45,16 @@ for (const [world, act] of [['jungle', 1], ['mire', 2], ['shore', 3], ['coast', 
 }
 
 for (const [act, world] of ['jungle', 'mire', 'shore', 'coast'].entries()) story(`${world}/the-corruption-stands-on-the-ground`, {
-  about: 'Wherever one can turn up the ground is level as far as its foot reaches, with nothing in the way, and there are places enough; it stands lower where the ground falls away. While it is between the camera and the jelly it thins away, and comes back after.',
+  about: 'Wherever one can turn up the ground is level as far as its foot reaches, with nothing in the way, and it is a place the land allows a Treasure (dry, clear of traps), and there are places enough; it stands lower where the ground falls away. While it is between the camera and the jelly it thins away, and comes back after.',
   [world]: true,
   setup() { fresh({ elites: false, treasures: true, bubbles: false, lash: false }); },
   play() {
-    const { run, player, tpc } = G(), drops = run.spots.map((s) => run.footing([s.at[0], s.y, s.at[2]])), level = drops.every((d) => d < 0.035);
+    const { run, player, tpc } = G(), drops = run.spots.map((s) => run.footing([s.at[0], s.y, s.at[2]])), level = drops.every((d) => d < 0.035), barred = run.spots.filter((s) => !run.stage.open(s.at[0], s.at[2])).map((s) => s.label);
     const P = grown(20), b = blight(), clear = b.u.uVeil.value, eye = tpc.camera.position, d = Math.hypot(b.position.x - eye.x, b.position.z - eye.z);
     const sunk = Math.abs(b.sink - run.footing(b.position.toArray())) < 1e-6 && b.mesh.position.y <= b.position.y - b.sink + 1e-6;
     const way = V(b.position.x - eye.x, 0, b.position.z - eye.z).divideScalar(d), behind = { position: b.position.clone().addScaledVector(way, 0.2) }, beside = { position: b.position.clone().addScaledVector(way, -0.2) };
     for (let i = 0; i < 40; i++) b.update(1 / 60, behind, eye); const hid = b.u.uVeil.value; for (let i = 0; i < 60; i++) b.update(1 / 60, beside, eye); const back = b.u.uVeil.value;
-    return ok(level && run.spots.length >= 24 && sunk && hid > 0.6 && back < 0.05, { act: act + 1, spots: run.spots.length, rejects: run.spotRejects, worst: +Math.max(...drops).toFixed(3), sunk, clear, hid, back });
+    return ok(level && !barred.length && run.spots.length >= 24 && sunk && hid > 0.6 && back < 0.05, { act: act + 1, barred, spots: run.spots.length, rejects: run.spotRejects, worst: +Math.max(...drops).toFixed(3), sunk, clear, hid, back });
   },
 });
 

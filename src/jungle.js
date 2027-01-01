@@ -426,9 +426,11 @@ class Jungle {
   makeStage() {
     const { at, slope } = this.land, spots = [], random = this.random;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.011) return false; return true; };
+    // where a Treasure may be: dry, level, clear of what grows and stands here (run.js levelSpot asks it too)
+    const open = (x, z) => !(Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.2 || Math.hypot(x, z) < 0.7 || this.land.tops.some((q) => Math.hypot(q.x - x, q.z - z) < 0.7) || slope(x, z) > 0.2 || !flat(x, z) || this.taken(x, z, 0.12));
     const fill = (random, most, apart) => { for (let t = 0; t < 6000 && spots.length < most; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
-      if (Math.hypot(x, z) < 0.7 || this.land.tops.some((q) => Math.hypot(q.x - x, q.z - z) < 0.7) || slope(x, z) > 0.2 || !flat(x, z) || this.taken(x, z, 0.12) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < apart)) continue;
+      if (!open(x, z) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < apart)) continue;
       const S = this.here(x, z);
       spots.push({ at: [x, at(x, z), z], label: S.pool < 0.4 ? 'by a pool' : S.heart < 0.5 ? 'by a Heartroot' : S.low < -0.05 ? 'on high ground' : S.thick > 0.6 ? 'in the ferns' : 'in a clearing', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
     } };
@@ -450,7 +452,7 @@ class Jungle {
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // looking across the clearing at the Elderbell and the three roads
       boss: this.bossBlock(),
       soften: (run, amount) => (amount > 0 && run.boss?.lights?.take() ? 0 : amount),   // a light freed from the Tanglecrown takes the jelly's next hit (tanglecrown-lights.js)
-      vents: [], climbs: [], walls: [], spots: this.relics.apart(spots),
+      open, vents: [], climbs: [], walls: [], spots: this.relics.apart(spots),
       elites: [{ kind: 'veilcrane', brain: Veilcrane, near: 1.55, low: 0.35 }, { kind: 'loomwalker', brain: Loomwalker, near: 1.55, low: 0.35 }, { kind: 'lampback', brain: Lampback, near: 1.55, low: 0.35 }].map(({ kind, brain, near = 2.15, low = 0.15 }, i) => { const t = this.land.tops[i], box = (s) => (s > 0 ? [near, 3.5] : [-3.5, -near]),   // (near, low: how far down its road it still fights you; one with a long reach needs room to be dodged)
         [x0, x1] = box(t.sx), [z0, z1] = box(t.sz); return { kind, brain, jungle: this, at: [t.x, at(t.x, t.z), t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, t.y - low, z0], max: [x1, t.y + 0.9, z1] } }; }),
       // where bugs come out: beside the stones and Heartroots

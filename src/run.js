@@ -2876,7 +2876,7 @@ export class Run {
     if (this.footing(sp.at) < LEVEL) return sp;
     for (const d of [0.1, 0.2, 0.3, 0.45, 0.6]) for (let k = 0; k < 12; k++) {
       const a = k / 12 * Math.PI * 2, x = sp.at[0] + Math.cos(a) * d, z = sp.at[2] + Math.sin(a) * d, hit = this.world.castAll(_ground.set(x, sp.y + 0.15, z), DOWN, 0.3);
-      if (!hit || !(this.footing([x, hit.point.y, z]) < LEVEL)) continue;
+      if (!hit || this.stage.open?.(x, z) === false || !(this.footing([x, hit.point.y, z]) < LEVEL)) continue;
       const r = this.openSpot([x, hit.point.y, z]); if (r.ok) return { ...sp, at: [x, r.y, z], y: r.y };
     }
     return null;
