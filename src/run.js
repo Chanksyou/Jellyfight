@@ -2192,17 +2192,17 @@ export class Run {
       : shuffle(threeOfAKindTreasures(this.rollChest(source, 3, Math.random, luck), TREASURES.filter((t) => this.takeable(t)), Math.random, M.spinMatch));
     if (!left.length) { if (bonus || owed) this.resume(); return; }
     this.treasureOnOffer = { title, sub, source, bonus, spun, more: this.treasureMore || 0, ids: left.map((t) => t.id) };   // owed if the page goes before the pick ends (keepProgress)
-    // each says which level it'd be and what that level gives
-    left = left.map((t) => {
-      const next = this.owned.count(t.id) + 1, text = t.levelText[next - 1];
-      // the pick card's delta line (old → new), only when this take grows the treasure
-      const delta = next > 1 ? `Lv ${next - 1} → Lv ${next}` : t.levels.length > 1 ? 'Lv 1' : null;
-      return { ...t, tier: treasureTier(t), text, delta };
-    });
+    left = left.map((t) => this.atNext(t));
     const pool = TREASURES.filter((t) => CHEST_WEIGHTS[source][t.rarity] > 0 && this.takeable(t));   // what the chest could hold (the Luck panel's odds)
     const L = this.S.luck + luck;
     this.offer(title, sub, left, then, { kind: 'treasure', ...(!spun && this.spinFirst('treasure')), rollOne: (rng) => this.rollChest(source, 1, rng, luck), luck: L, odds: tierOdds('treasure', { luck: L, source, pool, rarityMult: M.chestRarityMult }) }, false,
       (shown) => this.treasureActions(title, sub, source, then, bonus, spun, shown));
+  }
+
+  // A Treasure as a pick's card shows it: the level it'd be (`at`), what that level gives, and what the level you have gives (`was`), if you do
+  atNext(t) {
+    const at = this.owned.count(t.id) + 1;
+    return { ...t, tier: treasureTier(t), at, text: t.levelText[at - 1], was: t.levelText[at - 2] };
   }
 
   // The Plunder Jelly's buttons on a Treasure pick (treasure-respin, spin-option): [{ id, label, key, disabled, run(done) }].
@@ -2284,7 +2284,7 @@ export class Run {
   dealLegendary(title, sub, then, left, all) {
     this.keepPick('gift', left);
     const again = () => this.dealLegendary(title, sub, then, [...shuffle(all.filter((t) => !left.includes(t))), ...shuffle(left)].slice(0, 3), all);
-    this.offer(title, sub, shuffle(left).map((t) => ({ ...t, tier: treasureTier(t) })), then, null, true, () => [this.rerollAction(again)].filter(Boolean));
+    this.offer(title, sub, shuffle(left).map((t) => (t.levels ? this.atNext(t) : { ...t, tier: treasureTier(t) })), then, null, true, () => [this.rerollAction(again)].filter(Boolean));
   }
 
   // a throw's somersault (radians, about the jelly's middle): eases out to whole turns as the tumble ends; none under Reduce effects

@@ -119,6 +119,9 @@ body.calm #hud .shield-bar.charging > i::after { animation: none; opacity: 0; }
 #hud .items span.pop:where(:not(.jf-landing)) { animation: jf-pop var(--ui-mid) var(--ui-ease-settle); }
 #hud .items span.pop:where(:not(.jf-landing))::before { animation: jf-glow var(--ui-slow) ease-out; }
 #hud .items :where(span:not(.jf-landing)) sub.bump { animation: jf-bump var(--ui-mid) var(--ui-ease-arrive); }
+#hud .items span.up::before { box-shadow: 0 0 0 3px var(--ui-gold), 0 0 22px 4px var(--ui-gold); }   /* a level up lands in gold */
+#hud .items span.up:where(:not(.jf-landing)) { animation: jf-pop var(--ui-mid) var(--ui-ease-settle); }
+#hud .items span.up:where(:not(.jf-landing))::before { animation: jf-glow calc(2 * var(--ui-slow)) ease-out; }
 @keyframes jf-pop { from { transform: scale(.72, .86); } 45% { transform: scale(1.1, .94); } 72% { transform: scale(.98, 1.06); } }
 @keyframes jf-bump { from { transform: translateY(-3px) scale(1.28); } to { transform: none; } }
 @keyframes jf-glow { from { opacity: 1; } to { opacity: 0; } }
@@ -186,10 +189,10 @@ body.calm #hud .card.on b { animation: none; }
 @keyframes jf-ring { from { transform: scale(.25); opacity: 1; } to { transform: scale(3.2); opacity: 0; } }
 /* reduced motion: nothing scales or turns; the toast fades (its transition), a Treasure going off and the combo glow instead */
 body.calm #hud .toast.stamp.on, body.calm #hud .lvl.ding { animation: none; }
-body.calm #hud .items span.pop::before, body.calm #hud :is(.items span.pop, .items sub.bump, .combo.punch b) { animation: none; }
+body.calm #hud .items span:is(.pop, .up)::before, body.calm #hud :is(.items span.pop, .items span.up, .items sub.bump, .combo.punch b) { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   #hud .toast.stamp.on, #hud .lvl.ding, #hud .combo.punch b, #hud .card.on b { animation: none; }
-  #hud .items span.pop::before, #hud :is(.items span.pop, .items sub.bump) { animation: none; }
+  #hud .items span:is(.pop, .up)::before, #hud :is(.items span.pop, .items span.up, .items sub.bump) { animation: none; }
 }
 #hud .hurt { position: absolute; inset: 0; box-shadow: inset 0 0 120px 30px #ff6a20; opacity: 0; transition: opacity var(--ui-slow); }
 #hud .hurt.on { opacity: .5; transition: none; }
@@ -493,7 +496,7 @@ export class Hud {
       now[id] = n;
       if (!was) continue;
       if (!(id in was)) el.classList.add('pop');
-      else if (n > was[id]) sub?.classList.add('bump');
+      else if (n > was[id]) { sub?.classList.add('bump'); el.classList.add('up'); }
     }
   }
 

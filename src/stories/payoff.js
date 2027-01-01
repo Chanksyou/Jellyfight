@@ -42,7 +42,7 @@ story('payoff/level-up-dings-then-deals-like-a-pick', {
 });
 
 story('payoff/every-pick-is-the-one-kit-card', {
-  about: 'A Treasure pick, a level-up and an Attack upgrade all deal the kit\'s .ui-card: icon, name, a rarity label that says the tier in words (an Attack upgrade says so instead), body text with every number, percentage and unit in a <b> (and nothing in the text taken as HTML), and the New! and count badges together in the top corner.',
+  about: 'A Treasure pick, a level-up and an Attack upgrade all deal the kit\'s .ui-card: icon, name, a rarity label that says the tier in words (an Attack upgrade says so instead), body text with every number, percentage and unit in a <b> (and nothing in the text taken as HTML), and the New! badge beside the gems of its levels.',
   setup() { fresh({ elites: false, levels: true }); },
   play() {
     const { run, menus } = G(), t = TREASURES.find((x) => x.rarity === 'rare') || TREASURES[0];
@@ -51,14 +51,14 @@ story('payoff/every-pick-is-the-one-kit-card', {
     // a Treasure pick: the number highlight, the text kept as text, the badges in one place
     // (its New! as written: an earlier story in the same page may have found this Treasure already)
     stub(run, 'markNew', (kind, choices) => choices);
-    run.offer('Pick', '', [{ ...t, text: 'Fire 40% faster for 8 s, reach +22 cm, ×3 <i>hits</i>', fresh: true, delta: 'Lv 1 → Lv 2' }].map((c) => ({ ...c, tier: treasureTier(c) })));
+    run.offer('Pick', '', [{ ...t, text: 'Fire 40% faster for 8 s, reach +22 cm, ×3 <i>hits</i>', fresh: true, at: 2, levels: [1, 2, 3] }].map((c) => ({ ...c, tier: treasureTier(c) })));
     const [c] = cards(), tierName = treasureTier(t).name;
     const parts = {
       kit: c.classList.contains('jf-card') && !!c.querySelector('.ui-card-icon') && !!c.querySelector('.ui-card-name') && !!body(c),
       rarity: c.dataset.rarity === tierName.toLowerCase() && c.querySelector('.ui-card-rarity').textContent === tierName,
       numbers: [...body(c).querySelectorAll('b')].map((b) => b.textContent).join('|'),
       asText: !body(c).querySelector('i') && body(c).textContent.includes('<i>hits</i>'),
-      badges: [...c.querySelectorAll('.jf-badges .jf-new, .jf-badges .ui-card-count')].map((b) => b.textContent).join('|'),
+      badges: [...c.querySelectorAll('.jf-badges .jf-new, .jf-badges .jf-gems')].map((b) => b.getAttribute('aria-label') || b.textContent).join('|'),
     };
     c.click(); step(60);
     // a level-up: the same card, its "now" line highlighted
@@ -69,7 +69,7 @@ story('payoff/every-pick-is-the-one-kit-card', {
     run.ui.choose('Upgrade', '', [{ icon: '⚔️', name: 'Wider', text: 'Reach 12 cm more', tier: { name: 'Attack upgrade' } }], () => {});
     const [u] = cards(), upgrade = u.querySelector('.ui-card-rarity').textContent === 'Attack upgrade' && u.style.getPropertyValue('--rarity') === 'var(--ui-mint)' && body(u).querySelector('b')?.textContent === '12 cm';
     u.click(); step(60);
-    return ok(parts.kit && parts.rarity && parts.numbers === '40%|8 s|+22 cm|×3' && parts.asText && parts.badges === 'New!|Lv 1 → Lv 2' && levelUp && upgrade && !menus.open, { parts, levelUp, upgrade });
+    return ok(parts.kit && parts.rarity && parts.numbers === '40%|8 s|+22 cm|×3' && parts.asText && parts.badges === 'New!|Level 2 of 3' && levelUp && upgrade && !menus.open, { parts, levelUp, upgrade });
   },
 });
 

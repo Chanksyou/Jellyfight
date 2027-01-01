@@ -95,6 +95,20 @@ they never change the offer, which is rolled first.
 Only level-up and Treasure picks spin, never boss rewards or Attack upgrades.
 Odds don't change except the three-of-a-kind upgrade
 
+## A Treasure offered again at its next level (the level-up card)
+
+`run.atNext` in `src/run.js` (`at`: the level on offer, `was`: what the level you have does);
+`gains`, `gems`, `rise`, `flyIcon` and the `.jf-up` rules in `src/ui.js`;
+the HUD slot's gold `.up` in `src/hud.js`;
+`sfx.treasureLevel`;
+`--treasure-up-*` in `content/look.css`
+
+It works from each Treasure's own level texts, so a new Treasure with levels gets it with nothing added.
+`gains` matches the two texts word by word and lights each number that changed, the old one struck out before it.
+The top level (`.jf-top`) has the most light.
+Reduce effects keeps the gems, the gold numbers and still light.
+Story `treasures/level-up-card-shows-what-gets-better` checks every level of every Treasure.
+
 ## How the plain bubble looks and moves
 
 Covers: (its soap film, drawn size, launch wobble, the pop)
