@@ -1046,11 +1046,11 @@ export const ENEMY_WORDS = {
     phases: { coil: 'build', tick: 'swing', tock: 'swing', rest: 'recoil' },   // how its attack moves (src/attack-motion.js)
     props: { range: 0.4, every: 1.2, windup: 1, beat: 0.82, swing: 0.36, times: 5, reach: 0.17, grow: 0.06, half: 1.15, width: 0.014, high: 0.02, dmg: 2, rest: 1 },
     make: (_, p) => ({
-      init(e) { e.tickCd = 0.6 + Math.random() * 0.6; e.whipDir = new THREE.Vector3(0, 0, 1); e.whipReach = p.reach; e.sweep = { lie: 0, lag: 0, tip: 0, drop: 0 }; e.tickN = 0; e.tickMid = 0; e.tickWay = 1; },
+      init(e) { e.tickCd = 0.6 + Math.random() * 0.6; e.whipDir = new THREE.Vector3(0, 0, 1); e.whipReach = p.reach; e.sweep = { lie: 0, lag: 0, tip: 0 }; e.tickN = 0; e.tickMid = 0; e.tickWay = 1; },
       tick(e, c, en) {
         if (e.state === 'emerge') return;
         const live = c.slow > 0 ? 1 : 0, W = e.sweep, from = e.emergeAt || e.pos, ease = (u) => (u = Math.max(0, Math.min(1, u)), u * u * (3 - 2 * u));
-        const lay = (a, len) => { e.tickA = a; e.whipReach = len; e.whipDir.set(Math.sin(a), 0, Math.cos(a)); W.drop = (en.landAt(from.x + e.whipDir.x * len, from.z + e.whipDir.z * len, e.pos.y) - e.pos.y) / e.r; };
+        const lay = (a, len) => { e.tickA = a; e.whipReach = len; e.whipDir.set(Math.sin(a), 0, Math.cos(a)); };
         e.tickCd -= c.dt; if (e.state !== 'approach') e.stateT -= c.dt * live;
         const side = e.tickWay * (e.tickN % 2 ? 1 : -1), reach = p.reach + p.grow * e.tickN;   // (the side this swing starts from)
         if (e.state === 'approach') {

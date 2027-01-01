@@ -221,6 +221,31 @@ story('words/metronome', {
   },
 });
 
+story('shore/a-salt-worm-lies-over-the-ground', {
+  about: 'On sloping ground too, uphill, downhill and across, a Salt worm swings its body over the salt and not through it: what is about to hit you can be seen.',
+  shore: true,
+  setup() { meet('worm', 0, -0.16, 0.02); },
+  play() {
+    const L = shore().land, { player } = G(), all = [], p = V(0, 0, 0), s = V(0, 0, 0);
+    for (let x = -2.4; x <= 2.4; x += 0.2) for (let z = -2.4; z <= 2.4; z += 0.2) {
+      const y = L.at(x, z), fall = L.at(x, z - 0.2) - y, side = L.at(x + 0.2, z) - y; if ([0, -0.2, -0.4].some((k) => L.water(x, z + k) > 0) || Math.abs(fall) > 0.13 || Math.max(Math.abs(fall), Math.abs(side)) < 0.05) continue;
+      G().world.focus(V(x, y, z), 1); let clear = true; for (let i = 0; i < 25 && clear; i++) { const q = V(x + (i % 5 - 2) * 0.1, 0, z - 0.2 + (Math.floor(i / 5) - 2) * 0.1), g = L.at(q.x, q.z), top = G().world.groundBelow(q.setY(g + 0.6)); clear = top !== null && top - g < 0.02; }
+      if (clear) all.push({ x, z, fall: +fall.toFixed(2), side: +side.toFixed(2) });
+    }
+    const out = all.filter((_, i) => i % Math.ceil(all.length / 12) === 0).map((d) => {
+      const e = meet('worm', 0, -0.2, 0.02, {}, d), parts = []; e.root.traverse((o) => { if (o.name === 'worm piece') parts.push(o); });
+      step(60 * 4, () => e.state === 'approach'); e.tickCd = 0.1; let sunk = 0, high = 0, n = 0;
+      step(60 * 8, () => {
+        player.position.set(d.x, L.at(d.x, d.z) + 0.005, d.z); player.velocity.set(0, 0, 0); if (e.state !== 'tick') return e.state === 'rest';
+        e.root.updateMatrixWorld(true); let under = 0; for (const b of parts) { b.getWorldPosition(p); b.getWorldScale(s); const over = p.y - L.at(p.x, p.z); if (over < -0.3 * s.x) under++; if (b === parts.at(-1)) high = Math.max(high, over); }
+        n++; sunk = Math.max(sunk, under / parts.length);
+      });
+      return [d.fall, d.side, +sunk.toFixed(2), +high.toFixed(3), n];
+    });
+    return ok(out.length > 7 && out.every((o) => o[4] > 90 && o[2] < 0.1 && o[3] < 0.05), { spots: all.length, out });
+  },
+});
+
 story('shore/an-earwig-throws-its-tongs-over', {
   about: "Close to you a Shore earwig's tail comes up over its back with the tongs open; its touch landing throws them down past its head, and they are back behind it once it is off you.",
   shore: true,

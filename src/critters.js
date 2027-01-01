@@ -2851,7 +2851,7 @@ export function buildWorm({ carcass = buildMantis({ dead: true }), skin = null, 
   body.updateMatrixWorld(true);
   const base = carcass.rig.tail.getWorldPosition(new THREE.Vector3());   // in the outer group's space (radius units)
   const beads = [];   // born too small to see, not hidden: the warm-up shows a worm before it moves, and a hidden piece builds no shader
-  for (let i = 0; i < WORM.n; i++) { const b = new THREE.Mesh((i === WORM.n - 1 && head) || bead || GEO.wormBead, skin || M.worm); b.scale.setScalar(0.001); outer.add(b); beads.push(b); }
+  for (let i = 0; i < WORM.n; i++) { const b = new THREE.Mesh((i === WORM.n - 1 && head) || bead || GEO.wormBead, skin || M.worm); b.name = 'worm piece'; b.scale.setScalar(0.001); outer.add(b); beads.push(b); }
   const pts = Array.from({ length: WORM.n + 1 }, () => new THREE.Vector3()), tmp = new THREE.Vector3(), PA = new THREE.Vector3(), PB = new THREE.Vector3();
   const UPV = V(0, 1, 0), FWD = V(0, 0, 1), q = new THREE.Quaternion(), dir = new THREE.Vector3();
   // the poses, s from 0 (in the head) to 1 (the tip); d: the way it lashes (local, flat)
@@ -2863,9 +2863,18 @@ export function buildWorm({ carcass = buildMantis({ dead: true }), skin = null, 
     const lift = Math.sin(s * Math.PI * 0.9);
     return out.set(base.x - d.x * lift * 1.3 + Math.sin(s * 12 + t * 8) * 0.06 * wig, base.y + s * 2.8 - Math.max(0, s - 0.75) * 2.4, base.z - d.z * lift * 1.3);
   };
-  const sweep = (s, len, d, W, out) => {   // the metronome word: lying out along d, its tip trailing the swing (lag), lifted (tip), down to the ground there (drop)
-    const a = Math.atan2(d.x, d.z) + W.lag * s * s, r = Math.sin(s * 1.5) / Math.sin(1.5);
-    return out.set(base.x + Math.sin(a) * len * r, 0.09 + base.y * (1 - s) * (1 - s) + W.drop * s + W.tip * s * s, base.z + Math.cos(a) * len * r);
+  // the metronome word: lying out toward `yaw` (in the world), its tip trailing the swing (lag), lifted (tip). It follows the ground under it, whichever way the
+  // slope tips the rest of the body: `lay` reads the land at 17 places along it, `sweep` lies over them
+  // (All of it in the world, in metres, and back: the body may be tipped, and is drawn a little bigger or smaller than its radius)
+  const B = new THREE.Vector3(), TO = new THREE.Matrix4(), LIE = 16, gs = new Float32Array(LIE + 1);
+  const along = (e, s, yaw, W, out) => { const a = yaw + W.lag * s * s, r = Math.sin(s * 1.5) / Math.sin(1.5) * e.whipReach, k = (1 - s) * (1 - s), E = e.emergeAt; return out.set(E.x + (B.x - E.x) * k + Math.sin(a) * r, 0, E.z + (B.z - E.z) * k + Math.cos(a) * r); };
+  const lay = (e, yaw, W) => {
+    outer.updateWorldMatrix(true, false); TO.copy(outer.matrixWorld).invert(); B.copy(base).applyMatrix4(outer.matrixWorld);   // where it comes out, as drawn (the hits count it from emergeAt)
+    for (let j = 0; j <= LIE; j++) { along(e, j / LIE, yaw, W, PB); gs[j] = e.crawl ? e.crawl.land(PB.x, PB.z) : e.pos.y; }
+  };
+  const sweep = (e, s, yaw, W, out) => {
+    const j = Math.min(LIE - 1, (s * LIE) | 0), g = gs[j] + (gs[j + 1] - gs[j]) * (s * LIE - j), clear = 0.24 * e.r; along(e, s, yaw, W, out);
+    out.y = g + clear + Math.max(0, B.y - gs[0] - clear) * (1 - s) * (1 - s) + W.tip * s * s * e.r; return out.applyMatrix4(TO);
   };
   const lash = (s, len, d, out) => out.set(base.x + d.x * s * len, 0.06 + base.y * (1 - s) * (1 - s), base.z + d.z * s * len);
   const smooth = (u) => { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); };
@@ -2898,6 +2907,7 @@ export function buildWorm({ carcass = buildMantis({ dead: true }), skin = null, 
       sway = settle(K.k, K.style.bounces, K.style.damp) * Math.min(1, K.pt / 0.15) * 0.35 * K.side;
     }
     const W = e.sweep; if (W) { wind = out = thin = rip = sway = 0; rise = -1; }   // (the metronome word lays it out itself)
+    const yaw = W ? Math.atan2(e.whipDir.x, e.whipDir.z) : 0; if (W?.lie > 0) lay(e, yaw, W);
     // the carcass twitches while the worm is coming
     body.rotation.x = emerging ? Math.sin(t * 40) * 0.05 * Math.min(1, t) : 0;
     for (let i = 0; i <= WORM.n; i++) {
@@ -2908,7 +2918,7 @@ export function buildWorm({ carcass = buildMantis({ dead: true }), skin = null, 
       // on the floor along its line: lashing, the tip arrives last (a whip's crack); lifting off, the base goes first
       const u = W ? 0 : ph === 'swing' ? smooth(out * 1.6 - s * 0.6) : rise >= 0 ? 1 - smooth(rise * 1.8 - s * 0.8) : 0;
       if (u > 0) PA.lerp(lash(s, len, dir, PB), u);
-      if (W?.lie > 0) PA.lerp(sweep(s, len, dir, W, PB), smooth(W.lie * 1.5 - (1 - s) * 0.5));
+      if (W?.lie > 0) PA.lerp(sweep(e, s, yaw, W, PB), smooth(W.lie * 1.5 - (1 - s) * 0.5));
       if (rip) { const g = (s - at) / 0.12; PA.y += rip * Math.exp(-g * g); }
       if (sway) { const w = sway * s * (1 - u); PA.x += dir.z * w; PA.z -= dir.x * w; }
       pts[i].copy(PA);
