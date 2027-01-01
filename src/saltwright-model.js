@@ -25,6 +25,7 @@ export const REST = {
   x: 0, z: 0, yaw: 0, y: 0.045, pitch: 0, roll: 0, squash: 0, shake: 0,   // its chest: where, which way, how far its underside is off the ground, nose up, left side up, pressed flat, a shudder
   rear: 0.35, bend: 0, curl: 0, fan: 0.35,                             // its front third raised; its back curled aside (+ its tail to its left); its tail tucked under (- thrown up); its tail fan spread
   twist: 0, arch: 0, long: 0, sway: 0,                                 // its front turned on its hips (+ to its left); its back humped (- hollow, its tail up), a wave that runs down it; its body drawn out (- bunched up); its back swung aside by its steps
+  hoist: 0, brace: 0, surge: 0, gather: 0,                             // behind a blow, at once: its tail thrown up over it; its fan flung open; its rings bunched and humped, and where: at its tail (0) to its shoulders (1)
   hyaw: 0, hp: 0, htilt: 0, perk: 0,                                   // its head: turned, nodding, cocked; its eyes and paddles stood up and out (- tucked in)
   cl: 0, cr: 0, wide: 0,                                               // each big arm: -1 drawn back, 0 folded, 1 its hammer on `hits`; both thrown wide to show the eyes painted on them
   fuss: 0.2, scan: 0.6, feel: 0.3, hot: 0,                             // small arms busy; its eyes wandering (0 both on `look`); its feelers reaching; its hammers glowing
@@ -250,17 +251,17 @@ export class SaltwrightModel {
     // --- behind it: each ring goes the way its chest went a moment before, and lies along the ground
     { let y = F[CHEST].p.y, tilt = P0, x, z; const c = RINGS[CHEST]; _a.copy(F[CHEST].p).addScaledVector(F[CHEST].Z, -c.l * drawn);
       for (let i = CHEST + 1; i <= NR; i++) {
-        const tail = i === NR, r = tail ? TAIL : RINGS[i], q = (i - CHEST) / (NR - CHEST), p = this.ago(0.03 + 0.045 * (i - CHEST)), f = F[tail ? BONES.tail : i], back = 0.012 + 0.032 * (i - CHEST), k = 1 + (tail ? 0.04 : 0.12) * p.long, l = r.l * k;
+        const tail = i === NR, r = tail ? TAIL : RINGS[i], q = (i - CHEST) / (NR - CHEST), p = this.ago(0.03 + 0.045 * (i - CHEST)), f = F[tail ? BONES.tail : i], back = 0.012 + 0.032 * (i - CHEST), bunch = o.surge * exp(-(((1 - q - o.gather) / 0.24) ** 2)), k = (1 + (tail ? 0.04 : 0.12) * p.long) * (1 - 0.3 * bunch), l = r.l * k;
         // which way: as its chest pointed then, leaning over to where its chest was then, and curled aside
         const dx = p.x - o.x, dz = p.z - o.z, off = dx * cos(p.yaw) - dz * sin(p.yaw), h = p.yaw - clamp(off * 0.8 / (back + 0.05), -0.7, 0.7) - (p.bend * 1.35 + p.sway) * q * q ** 0.2;
         x = -sin(h); z = -cos(h);
         // how steep: to the height its underside is carried at over the ground there, never turning far from the ring before
-        const w = tail ? 0.030 : r.h * 0.76, gx = this.ground(_a.x + x * l, _a.z + z * l), want = gx + (CLEAR[i] * (o.y / STANDING) + w) * flat + 0.036 * p.arch * (1 - 0.35 * q) * sin(3.6 * q);
-        let a = asin(clamp((_a.y - want) / l, -0.8, 0.8)); a = clamp(clamp(a, tilt - 0.34, tilt + 0.34), -0.65, 0.65); tilt = a;
-        a += p.curl < 0 ? p.curl * 2.0 * q * q : p.curl * (2.2 * smooth(0.45, 1, q) - 0.55 * exp(-(((q - 0.35) / 0.22) ** 2))); a = clamp(a, -2.4, 2.4);
+        const w = tail ? 0.030 : r.h * 0.76, gx = this.ground(_a.x + x * l, _a.z + z * l), want = gx + (CLEAR[i] * (o.y / STANDING) + w) * flat + 0.036 * p.arch * (1 - 0.35 * q) * sin(3.6 * q) + 0.042 * bunch;
+        let a = asin(clamp((_a.y - want) / l, -0.8, 0.8)); a = clamp(clamp(a, tilt - 0.34 - 0.3 * bunch, tilt + 0.34 + 0.3 * bunch), -0.65, 0.65); tilt = a;
+        a += p.curl < 0 ? p.curl * 2.0 * q * q : p.curl * (2.2 * smooth(0.45, 1, q) - 0.55 * exp(-(((q - 0.35) / 0.22) ** 2))); a -= 1.9 * o.hoist * q ** 1.6; a = clamp(a, -2.4, 2.4);
         this.aim(f, atan2(-x, -z), a, mix(R0, p.roll + shake * 1.5 * sin(i), q) * (1 - 0.55 * q)); f.p.copy(_a);
         _b.copy(_a).addScaledVector(f.Z, -l); const low = this.ground(_b.x, _b.z) + w * 0.92 * flat + 0.004; if (_b.y < low) { _b.y = low; f.Z.subVectors(_a, _b).normalize(); square(f.X, f.Z, UP); f.Y.crossVectors(f.Z, f.X); _b.copy(_a).addScaledVector(f.Z, -l); _b.y = max(_b.y, low); }
-        this.send(tail ? BONES.tail : i, broad, flat * (tail ? 1 : breath), k); _a.copy(_b); y = _a.y;
+        this.send(tail ? BONES.tail : i, broad * (1 + 0.2 * bunch), flat * (tail ? 1 : breath) * (1 + 0.12 * bunch), k); _a.copy(_b); y = _a.y;
       } }
     for (let i = 0; i <= CHEST; i++) this.send(i, broad, flat * breath, drawn); this.send(S, broad, flat * breath);
     this.fan(o); this.face(o, dt, now, raise); this.arms(o, raise, dt); this.legs(o); this.dark(o);
@@ -271,7 +272,7 @@ export class SaltwrightModel {
 
   // its tail fan: two blades a side, folded along its tail shield or spread
   fan(o) {
-    const T = this.F[BONES.tail], p = this.ago(0.4), open = clamp(p.fan) + 0.05 * sin(this.t * 1.3);
+    const T = this.F[BONES.tail], p = this.ago(0.4), open = clamp(max(p.fan, o.brace)) + 0.05 * sin(this.t * 1.3);
     for (let s = 0; s < 2; s++) for (let k = 0; k < 2; k++) { const m = s ? -1 : 1, b = BONES.fan(s, k), f = this.F[b], a = m * (k ? 0.10 + 0.55 * open : 0.16 + 1.0 * open), dip = -0.10 - 0.05 * k; this.on(BONES.tail, FAN[k][0] * m, FAN[k][1], FAN[k][2], f.p);
       f.Z.copy(T.Z).multiplyScalar(cos(a)).addScaledVector(T.X, -sin(a)).addScaledVector(T.Y, -dip).normalize(); f.X.copy(T.X); square(f.X, f.Z, T.Y); f.Y.crossVectors(f.Z, f.X);
       _b.copy(f.p).addScaledVector(f.Z, -0.06); const low = this.ground(_b.x, _b.z) + 0.004; if (_b.y < low) { f.Z.y -= (low - _b.y) / 0.06; f.Z.normalize(); square(f.X, f.Z, T.Y); f.Y.crossVectors(f.Z, f.X); }

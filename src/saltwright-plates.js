@@ -312,7 +312,7 @@ const SEAM_VERTEX = /* glsl */`
 uniform float uT; uniform vec3 uFrom; uniform vec2 uSeam; attribute vec4 aUp; varying vec2 vUp;      // aUp: its foot (0) or its top, how far along (m), which way the crack goes there
 void main() {
   float d = distance(position.xz, uFrom.xy), on = smoothstep(uFrom.z, uFrom.z - 0.05, d), lick = 0.72 + 0.28 * sin(aUp.y * 71.0 + uT * 23.0) * sin(aUp.y * 29.0 - uT * 17.0);
-  vUp = vec2(aUp.x, on * uSeam.x * (1.0 + 1.6 * smoothstep(0.16, 0.0, uFrom.z - d)));
+  vUp = vec2(aUp.x, on * uSeam.x * (1.0 + 2.6 * smoothstep(0.2, 0.0, uFrom.z - d)) * (0.45 + 0.9 * smoothstep(0.7, 0.0, d)));      // (brightest where it runs, and round the fists it comes from)
   vec3 at = position + vec3(0.0, 0.002 + aUp.x * uSeam.y * lick, 0.0), aside = normalize(cross(vec3(aUp.z, 0.0, aUp.w), cameraPosition - at));      // (and a few millimetres wide to the eye, or one that runs straight away from it would not be seen)
   vec4 mv = viewMatrix * vec4(at + aside * (aUp.x - 0.5) * 0.009, 1.0); mv.xyz *= 0.996; gl_Position = projectionMatrix * mv;
   #include <logdepthbuf_vertex>
