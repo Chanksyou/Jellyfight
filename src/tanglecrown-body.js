@@ -86,6 +86,8 @@ export class Trail {
     }
     this.measure();
   }
+  // all of it turned round c by `a`
+  turn(c, a) { const p = this.p, s = Math.sin(a), k = cos(a); for (let i = 0; i < this.n; i++) { const o = this.at(i), x = p[o] - c.x, z = p[o + 2] - c.z; p[o] = c.x + x * k + z * s; p[o + 2] = c.z + z * k - x * s; } }
   // the newest `long` m of it drawn in toward c by `f`
   tighten(c, f, long) { const p = this.p; for (let i = 0; i < this.n && this.arc[i] < long; i++) { const k = this.at(i), w = 1 + (f - 1) * smooth(long, long - 0.4, this.arc[i]); p[k] = c.x + (p[k] - c.x) * w; p[k + 2] = c.z + (p[k + 2] - c.z) * w; } }
 }
@@ -138,7 +140,7 @@ function sweep() {
 }
 
 // the taproot (its middle at C, standing on `y0`): a point `r` thick is kept out of it, and one wound round it up off the floor lies close against it
-export function hug(P, i, r, C, y0) {
-  const dx = P[i * 3] - C.x, dz = P[i * 3 + 2] - C.z, d = hypot(dx, dz) || 1e-6, y = P[i * 3 + 1] - y0, want = tapR(y) + r, on = d < want + 0.09 ? smooth(0.16, 0.30, y) : 0, to = d < want ? want : d + (want - d) * on;
+export function hug(P, i, r, C, y0, cling = 1) {
+  const dx = P[i * 3] - C.x, dz = P[i * 3 + 2] - C.z, d = hypot(dx, dz) || 1e-6, y = P[i * 3 + 1] - y0, want = tapR(y) + r, on = d < want + 0.09 ? smooth(0.16, 0.30, y) * cling : 0, to = d < want ? want : d + (want - d) * on;
   P[i * 3] = C.x + dx / d * to; P[i * 3 + 2] = C.z + dz / d * to;
 }

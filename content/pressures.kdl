@@ -120,7 +120,7 @@ pressure "bigFinish" name="Big Finish" icon="👑" text="Bosses have more Health
     }
 }
 // Bad Night: each rank adds the next act's Boss, the apartment's and the new world's, to the Bosses fighting their
-// bad-night block (content/bosses.kdl: only raised numbers, never a Warning or windup)
+// bad-night block (content/bosses.kdl: raised numbers, never a Warning or windup, and for some an attack they have on no other night)
 // The words stay vague on purpose (Chan, Dec 26): what gets harder is for players to find out.
 pressure "badNight" name="Bad Night" icon="🌩️" text="Bosses fight harder." {
     rank depth=1 text="The act 1 Boss fights harder." short="Harder act 1 Boss" next="" {

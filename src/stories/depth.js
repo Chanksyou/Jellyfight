@@ -11,7 +11,7 @@ import { PEARLS_KEY } from '../cosmetics.js';
 import { depthBonus } from '../score.js';
 import { DEEP_INTRO_KEY } from '../deep-end.js';
 import { EASY_KEY } from '../easy.js';
-import { G, STORIES, bellFight, startBell, startStill, startTangle, startUnder, stillFight, tangleFight, underFight, clogAgain, clogFight, holdJelly, record, sharkFight, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp, toWorld } from './kit.js';
+import { G, NIGHT_ATTACKS, STORIES, bellFight, startBell, startStill, startTangle, startUnder, stillFight, tangleFight, underFight, clogAgain, clogFight, holdJelly, record, sharkFight, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp, toWorld } from './kit.js';
 import { typeLock } from '../jelly-types.js';
 import { bus } from '../events.js';
 import { TYPES } from '../enemies.js';
@@ -637,7 +637,7 @@ story('bosses/bad-night-vacuum', {
 });
 
 story('bosses/bad-night-keeps-every-warning', {
-  about: 'A Bad Night only raises how many of a thing a Boss does (NIGHT_KEYS), or brings an `every` in beats down to a whole beat, 1 at least (NIGHT_SOONER): every other number, each windup, lock, tell, Warning, time, speed and size, is the plain fight\'s, and content/bosses.kdl refuses a bad-night block that lowers a number or names any other key.',
+  about: 'Of what a Boss does in its plain fight, a Bad Night only raises how many (NIGHT_KEYS), or brings an `every` in beats down to a whole beat, 1 at least (NIGHT_SOONER): every other number, each windup, lock, tell, Warning, time, speed and size, is the plain fight\'s, and content/bosses.kdl refuses a bad-night block that lowers a number or names any other key.',
   setup() {},
   play() {
     const changed = [], nights = [];
@@ -659,6 +659,22 @@ story('bosses/bad-night-keeps-every-warning', {
   },
 });
 
+story('bosses/bad-night-adds-an-attack', {
+  about: 'attack "<name>" in a bad-night block is one the Boss has on a Bad Night only: its numbers join that night\'s skills and no plain fight\'s. A name the fight already has, or a setting that is not a number, is refused. Every one there is has its place on the attack scoreboard (NIGHT_ATTACKS).',
+  setup() {},
+  play() {
+    const problems = [], extra = {};
+    for (const def of Object.values(CONTENT.bosses)) {
+      const own = Object.keys(def.badNight || {}).filter((s) => !def.skills[s]); if (own.length) extra[def.id] = own;
+      for (const s of own) if (!withBadNight(def).skills[s]) problems.push(`${def.id} ${s} missing on its night`);
+      if (own.sort().join() !== Object.keys(NIGHT_ATTACKS[def.id] || {}).sort().join()) problems.push(`${def.id}: ${own} against NIGHT_ATTACKS`);
+    }
+    const make = (block) => { try { return compileBosses(parse(`boss "x" icon="x" hp=1 contact=1 {\n flies windup=1 count=4\n bad-night {\n ${block}\n }\n}`, 'test.kdl')).x; } catch (e) { return e.message; } };
+    const fine = make('attack "crush" windup=1 dmg=7'), bad = withBadNight(fine).skills, refused = [make('attack "flies" count=6'), make('attack "crush" dmg="big"'), make('attack dmg=7')];
+    return ok(!problems.length && !fine.skills.crush && bad.crush.dmg === 7 && bad.flies.count === 4 && /already has one/.test(refused[0]) && /must be a number/.test(refused[1]) && /takes a name/.test(refused[2]), { problems, extra, refused });
+  },
+});
+
 // The new world's four: act N's Boss joins at rank N, as the apartment's does. `play` counts what its raised attacks do, once plain and once on that rank
 const wildNight = (kind, act, world, about, play) => story('bosses/bad-night-' + kind, {
   about: `Bad Night rank ${act} in the new world: ${about} The rank below leaves it plain, and the plain fight's numbers in content/bosses.kdl are untouched.`,
@@ -672,13 +688,16 @@ const wildNight = (kind, act, world, about, play) => story('bosses/bad-night-' +
 });
 const nightOf = (def, bad) => (bad ? withBadNight(def) : def).skills;
 
-wildNight('tanglecrown', 1, 'jungle', 'the Tanglecrown strikes 4 times in a row in place of 3 and its tail falls 4 times in place of 3, one more of each once it has shed.', (def, bad) => {
+wildNight('tanglecrown', 1, 'jungle', 'the Tanglecrown strikes 4 times in a row in place of 3 and its tail falls 4 times in place of 3, one more of each once it has shed; and within 20 s of its rise, and again within 45 s of that, it does its Stranglehold, which it never does in the plain fight.', (def, bad) => {
   const S = nightOf(def, bad), B = tangleFight(), got = {};
   for (const name of ['strike', 'fell']) {
     startTangle(name, B); let most = 0; step(60 * 14, () => { most = Math.max(most, B.nth); return B.state === 'stalk'; }); got[name] = most;
     B.shedDone = true; got[name + 'Angry'] = B.times(B.skill(name)); B.shedDone = false;
   }
-  return { ...got, fits: got.strike === S.strike.times && got.fell === S.fell.times && got.strikeAngry === S.strike.rawTimes && got.fellAngry === S.fell.rawTimes && S.strike.times === (bad ? 4 : 3) && S.fell.times === (bad ? 4 : 3) };
+  const C = tangleFight(), holds = []; let was = ''; C.def = G().run.mods.badNight.includes('tanglecrown') ? withBadNight(def) : def;
+  step(60 * 64, (f) => { if (C.state !== was && (was = C.state) === 'strangle') holds.push(+(f / 60).toFixed(1)); return holds.length > 1; });
+  got.holds = holds; const held = bad ? holds[0] < 20 && holds[1] - holds[0] < 45 : !holds.length;
+  return { ...got, fits: held && got.strike === S.strike.times && got.fell === S.fell.times && got.strikeAngry === S.strike.rawTimes && got.fellAngry === S.fell.rawTimes && S.strike.times === (bad ? 4 : 3) && S.fell.times === (bad ? 4 : 3) };
 });
 
 wildNight('underbell', 2, 'mire', 'the Underbell brings down 5 arms in place of 4, all home again within a breath, and calls 12 sleeping bugs in place of 8.', (def, bad) => {

@@ -12,6 +12,7 @@
 //   At half Health it sheds: its skin tears off and stays where it lay, a hollow husk that stops a strike and that
 //            the jelly can hide behind; under it the body is raw and red, faster, burrows, and does more of everything in a row.
 //   Under a quarter of its Health (`fury`) it hardly waits between attacks.
+//   On a Bad Night (the Deep End) it also strangles the Elderbell, and the Hollow closes in (tanglecrown-strangle.js).
 //   At 75, 50 and 25% Health the walls split and 8 roaches pour out of the gaps at the jelly.
 //   Beaten, it climbs the taproot and coils round it, and the Elderbell's light runs up it from the tail: the
 //   soldiers' lights caught in it fly home.
@@ -19,7 +20,8 @@ import * as THREE from 'three';
 import { TanglecrownModel, NB, SEG, LONG, HEAD, girth, smooth } from './tanglecrown-model.js';
 import { Lights } from './tanglecrown-lights.js';
 import { Trail, over, hug } from './tanglecrown-body.js';
-import { ATTACKS, NECK, TAIL } from './tanglecrown-attacks.js';
+import { ATTACKS, NECK, TAIL, WRAP } from './tanglecrown-attacks.js';
+import { STRANGLE } from './tanglecrown-strangle.js';
 import { ranBy } from './on-beat.js';
 import { RAD } from './jungle-hollow.js';
 import { CONTENT } from './content.js';
@@ -33,7 +35,7 @@ import { IS_TOUCH } from './touch.js';
 const TAU = Math.PI * 2, { sin, cos, atan2, asin, hypot, max, min, abs, exp, PI, sqrt } = Math;
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const turn = (a) => atan2(sin(a), cos(a));                 // an angle brought to -PI..PI
-const WRAP = 0.29, RISE = 0.25;                            // coiled round the taproot: m from its middle the front goes round it, and m it climbs in a turn (thicker than its body, so the loops lie clear of each other)
+const RISE = 0.25;                                         // m it climbs in a turn round the taproot (thicker than its body, so the loops lie clear of each other)
 const BEND = 0.30;                                         // m, the tightest it steers
 const G_ = (i) => girth(i / (NB - 1));                     // its radius at body point i
 const V = () => new THREE.Vector3();
@@ -97,8 +99,9 @@ export class Tanglecrown {
   get angry() { return this.shedDone; }
   get fury() { return this.shedDone && this.hp < this.maxHp * this.def.skills.stalk.fury; }
   skill(name) { return this.def.skills[name]; }
+  get wrapped() { return this.state === 'strangle' || !!this.hung; }   // (wound up the taproot, its neck standing out from its top loop)
   // its fangs stuck, dazed, or lying where it came down: it can be got at
-  get opening() { const s = this.state, n = this.sub; return s === 'strike' ? n === 2 : s === 'charge' ? n === 3 : s === 'slam' ? n === 2 && this.st < this.skill('slam').rest : s === 'burrow' && n === 3 && this.st < this.skill('burrow').stuck; }
+  get opening() { const s = this.state, n = this.sub; return s === 'strike' ? n === 2 : s === 'charge' ? n === 3 : s === 'slam' ? n === 2 && this.st < this.skill('slam').rest : s === 'burrow' ? n === 3 && this.st < this.skill('burrow').stuck : s === 'strangle' && n === 4; }
   leaves() { return this.lights.leaves(); }                // (run.js, as it is beaten: how each light was left)
 
   damage(amount, color = '#fff', feedback = {}) {
@@ -122,7 +125,7 @@ export class Tanglecrown {
     Hd.F.set(lx * cp, sp, lz * cp); Hd.U.set(-lx * sp, cp, -lz * sp);
     if (D > 0) { this.along(0, _a); this.along(0.1, _b); _way.subVectors(_a, _b).normalize(); Hd.F.lerp(_way, D).normalize(); const flat = max(1e-3, hypot(Hd.F.x, Hd.F.z)); Hd.U.set(-Hd.F.x / flat * Hd.F.y, flat, -Hd.F.z / flat * Hd.F.y); }   // (head first along its path)
     this.quick = this.poised === null;
-    this.raise(N, Hd, dt); const up = this.stood, X = this.stand;
+    this.raise(N, Hd, dt); const held = this.wrapped, up = this.stood, X = this.stand;
     let tx = 0, ty = 0, tz = 0, hx = 0, hz = 1, by = 0, s = 0, py = NaN, lx_ = 0, ly_ = 0, lz_ = 0;
     if (T.k === 0) T.wall = 0;
     const club = T.long > TAIL ? 0.9 * T.k : 0;           // (the tail it strikes with swells into a club)
@@ -143,7 +146,7 @@ export class Tanglecrown {
         const up = T.up * 1.5 * smooth(0, 0.55, j) + T.shake * 0.05 * sin(t * 74 + j * 4) * j, sway = 0.10 * sin(t * 2.3 + j * 3) * j * T.up;
         const way = own + clamp(turn(T.dir - own) + T.sweep - T.lag * whole * j * j, -most, most) * smooth(0, T.bends, j) + sway, yaw = lies + (by += turn(way - lies - by)) * T.k, tilt = mix(asin(clamp((y - ly_) / SEG, -1, 1)), up, T.k);
         lx_ = x; ly_ = y; lz_ = z;
-        const go = cos(tilt) * SEG, ox = tx - C.x, oz = tz - C.z, out = RAD - g; tx += sin(yaw) * go; tz += cos(yaw) * go; ty = max(ty + sin(tilt) * SEG, this.floor + g * 0.92);
+        const go = cos(tilt) * SEG, ox = tx - C.x, oz = tz - C.z, out = this.hollow.edge - g; tx += sin(yaw) * go; tz += cos(yaw) * go; ty = max(ty + sin(tilt) * SEG, this.floor + g * 0.92);
         if (hypot(tx - C.x, tz - C.z) > out) {              // at the wall it bends along it, round to the side it already goes
           const o = hypot(ox, oz) || 1, along = (cos(yaw) * ox - sin(yaw) * oz) / o; if (!T.wall || along * T.wall < -0.5) T.wall = along < 0 ? -1 : 1;
           const a = atan2(ox, oz) - T.wall * go / out; tx = C.x + sin(a) * min(o, out); tz = C.z + cos(a) * min(o, out);
@@ -154,7 +157,7 @@ export class Tanglecrown {
       }
       if (i <= foot) { lx_ = x; ly_ = y; lz_ = z; }
       P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; this.air[i] = air;
-      if (i > 2) hug(P, i, g, C, this.floor);
+      if (i > 2) hug(P, i, g, C, this.floor, held ? smooth(up, up + 9, i) : 1);   // (what stands up off the taproot, and the first of what it stands up from, doesn't cling to it)
       // muscle bunching along it as it goes, and its scales on end in a wave from the tail when it is roused
       M.fat[i] = (this.swell?.[i] ?? 1) * (1 + club * smooth(0.70, 0.88, u / LONG)) * (1 + 0.035 * idle * sin(this.phase * 1.7 + u * 11));
       M.lift[i] = this.ruffle * (0.55 + 0.45 * sin(u * 7 + t * 11));
@@ -204,7 +207,7 @@ export class Tanglecrown {
     if (K) B.side = K.side; else { const to = atan2(dx, dz); for (let q = 0; q < 3; q++) { this.reach(N, PIECES); B.side = clamp(B.side + turn(to - atan2(TIP[0], TIP[2])) * 1.4, -1.3 * supple, 1.3 * supple); } }
     const A = this.bent, k = this.quick ? 1 : 1 - exp(-22 * dt); for (const w of BENDS) A[w] = mix(A[w], B[w], k);   // (it never snaps from one bend to another but when it strikes)
     this.reach(N, n, X, f, A); H.fromArray(X, 0); this.faces = was + A.turn;
-    for (let i = n - 1; i >= 0; i--) { const r = this.r_[i] || g; X[i * 3 + 1] = max(X[i * 3 + 1], y0 + r * 0.92); hug(X, i, this.wound ? mix(r, 0.25, smooth(0.08, 0.2, X[i * 3 + 1] - y0)) : r, C, y0); }   // (and clear of the loops it is still wound in)
+    const held = this.wrapped; for (let i = n - 1; i >= 0; i--) { const r = this.r_[i] || g; X[i * 3 + 1] = max(X[i * 3 + 1], y0 + r * 0.92); hug(X, i, this.wound && !held ? mix(r, 0.25, smooth(0.08, 0.2, X[i * 3 + 1] - y0)) : r, C, y0, held ? 0 : 1); }   // (and clear of the loops it is still wound in, but for the top one it stands up from)
     this.stood = n;
   }
   // how far toward `want` a neck can turn before the taproot or a wall is in its way (it never swings through either)
@@ -277,9 +280,9 @@ export class Tanglecrown {
   // the steady point has gone `go` m: the lead weaves about it, and the trail is laid up to the lead
   advance(dt, go, amp, wave) {
     const G = this.G;
-    this.inn = mix(this.inn, this.wound && !this.dead && !this.deep ? 0.47 : 0.27, 1 - exp(-dt * 4));   // (outside its own loops for as long as it is still wound in them)
+    this.inn = mix(this.inn, this.wound && !this.dead && !this.deep && this.state !== 'strangle' ? 0.47 : 0.27, 1 - exp(-dt * 4));   // (outside its own loops for as long as it is still wound in them)
     this.keepIn(G);
-    if (!this.climbing) G.y = mix(G.y, this.floor, 1 - exp(-dt * mix(2.6, 14, smooth(0.36, 0.55, hypot(G.x - this.C.x, G.z - this.C.z)))));   // (off the taproot, down to the floor)
+    if (!this.climbing && !this.aloft) G.y = mix(G.y, this.floor, 1 - exp(-dt * mix(2.6, 14, smooth(0.36, 0.55, hypot(G.x - this.C.x, G.z - this.C.z)))));   // (off the taproot, down to the floor)
     this.phase += TAU * go / wave; this.sliding = mix(this.sliding ?? 0, min(1, go / max(dt, 1e-4) / 0.3), 1 - exp(-dt * 5));
     this.amp = mix(this.amp ?? amp, amp, 1 - exp(-dt * 4));
     const w = this.amp * sin(this.phase);
@@ -303,8 +306,8 @@ export class Tanglecrown {
 
   // ---------------------------------------------------------------- Warnings
   // a floor shape and the volume over it, in its colour, filling together (vfx.js), removed together
-  mark(shape, at, size, yaw, kind, vsize, half) {
-    const m = new THREE.Mesh(shape === 'strip' ? STRIP : shape === 'wedge' ? WEDGE[half] ||= new THREE.CircleGeometry(1, 32, -half, half * 2).rotateX(-PI / 2) : FLAT, new TeleMaterial(this.color, shape, half));
+  mark(shape, at, size, yaw, kind, vsize, half, geo) {
+    const m = new THREE.Mesh(geo || (shape === 'strip' ? STRIP : shape === 'wedge' ? WEDGE[half] ||= new THREE.CircleGeometry(1, 32, -half, half * 2).rotateX(-PI / 2) : FLAT), new TeleMaterial(this.color, shape, half));
     m.position.copy(at).setY(this.floor + 0.003); m.scale.copy(size); m.rotation.y = yaw; m.renderOrder = 3; m.name = 'tanglecrown warning'; m.userData.noCollide = true;
     this.scene.add(m);
     const v = this.fx.volume(this.color, kind, _m.copy(at).setY(this.floor), vsize); v.rotation.y = shape === 'wedge' ? yaw + PI / 2 : yaw;
@@ -348,6 +351,7 @@ export class Tanglecrown {
     this.tickPods(dt, P);
     this.tickShots(dt, P);
     this.tickQuakes(dt, P);
+    this.tickStrangle(dt);
     const st = this.state;
     if (!dt && !this.st);      // (Stunned just as an attack begins: it begins once its clock runs again, or what it sets up first is never set)
     else if (st === 'rise') this.rise(dt, P);
@@ -366,7 +370,7 @@ export class Tanglecrown {
     this.layTail();
     for (const w of this.signs) this.unmark(w); this.signs.length = 0;   // (an attack cut short takes its Warnings with it)
     this.lane = this.ring = this.ring2 = this.half = null; this.nth = 0; this.deep = 0;
-    this.swell = null;
+    this.swell = null; this.climbing = null;
     this.state = state; this.turning = null; this.woundFor = null; this.linking = 0; this.st = 0; this.sub = 0; this.hitDone = false; this.lunged = 0;
     const T = this.tail; T.shake = 0; T.dir0 = null; if (T.k <= 0) { T.long = TAIL; T.bends = 0.6; }
   }
@@ -383,6 +387,7 @@ export class Tanglecrown {
     const P = player.position, R = player.cfg.radius, pts = this.model.points; _push.set(0, 0, 0);
     if (!this.dead) for (let i = 2; i < NB - 4; i += 2) shove(P, R, pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2], G_(i) * this.model.fat[i]);
     if (this.husk) for (let i = 0; i < this.husk.length; i += 4) shove(P, R, this.husk[i], this.husk[i + 1], this.husk[i + 2], this.husk[i + 3]);
+    this.wallsPush(P, R, _push);
     const l = _push.length(); if (l > 1.6) _push.multiplyScalar(1.6 / l);
     return _push;
   }
@@ -429,6 +434,7 @@ export class Tanglecrown {
     // (straight on into the next of its combo, as soon as there is a way into it: the first it might be, or after half a second any)
     if (this.linking > 0) { this.linking -= dt; const can = this.can(P), next = this.combo[0].split('/').find((n, i) => can[n] >= 1 && (!i || this.st > 0.5)); if (next) { this.combo.shift(); this.picked(next); this.begin(next, P); } else if (this.linking <= 0) this.combo.length = 0; else if (this.st > 0.4 && this.combo.length > 1) { this.combo.shift(); this.st = 0; } return; }
     if (this.st < long || pull && this.st < 3) return;
+    if (this.strangles()) return this.go('strangle');
     this.begin(this.choose(P), P);
   }
   begin(name, P) {
@@ -490,7 +496,7 @@ export class Tanglecrown {
     if (!this.queue?.length) return;
     for (let i = this.queue.length - 1; i >= 0; i--) {
       const q = this.queue[i]; q.t -= dt; if (q.t > 0) continue;
-      const at = _a.set(this.C.x + sin(q.a) * (RAD - 0.06), this.floor + 0.002, this.C.z + cos(q.a) * (RAD - 0.06));
+      const at = _a.set(this.C.x + sin(q.a) * (this.hollow.edge - 0.06), this.floor + 0.002, this.C.z + cos(q.a) * (this.hollow.edge - 0.06));
       this.enemies.spawn('roach', at.clone(), 1.3);
       this.hollow.dust(at, 0.11, 4, 0.35);
       this.fx.burst(_b.copy(at).setY(this.floor + 0.04), LOOK.list('tanglecrown-bits', ['#4a3826', '#2a1e14', '#ff3a12']), 4, 0.004, 0.4, this.floor);
@@ -513,29 +519,33 @@ export class Tanglecrown {
     this.dead = true; this.clearWarnings(); this.queue = null; this.dropShots(); for (const q of this.quakes) q.on = q.m.visible = q.v.visible = false; this.hollow.flood(0, 0);
     for (const p of this.pods) p.m.removeFromParent(); this.pods.length = 0;
     this.tail.shake = 0; this.swell = null;
-    sfx.tangleDeath(); this.go('death');
+    sfx.tangleDeath(); this.hung = this.aloft = this.state === 'strangle' && !!this.climbing; this.go('death');   // (`aloft`: up the taproot already, till its neck is drawn in; `hung`: beaten up there, for good)
+  }
+  // on round the taproot and up it, head first, at `speed` m/s (`rise` m in a turn)
+  climb(dt, speed, rise = RISE) {
+    const go = speed * dt, W = this.climbing, G = this.G, rh = WRAP; W.a += this.side * go / rh; W.h += go / (TAU * rh) * rise * smooth(0, 0.3, W.h + 0.06);
+    G.set(this.C.x + sin(W.a) * rh, this.floor + W.h, this.C.z + cos(W.a) * rh);
+    this.yaw = W.a + this.side * PI / 2; this.look += turn(this.yaw - this.look) * 0.1; this.advance(dt, go, 0, 0.7);
   }
   passing(dt) {   // (not `dying`: main.js starts the cat's finish on a Boss's `dying`)
-    const U = this.model.uniforms, G = this.G, rh = WRAP;
+    const U = this.model.uniforms, G = this.G;
     U.uHeal.value = smooth(0.7, 3.2, this.st); U.uRage.value = max(0, U.uRage.value - dt); U.uHeat.value = max(0, U.uHeat.value - dt * 2); this.tail.k = max(0, this.tail.k - dt * 2);
     this.ease('ruffle', this.st < 0.6 ? 1 : 0, 6, dt); this.look_(dt, 1.1, -0.1, 0.2);
     if (this.st < 0.95) {                                   // thrown back, crown wide, then down it comes
       const up = smooth(0, 0.3, this.st), down = smooth(0.55, 0.8, this.st); this.ease('neck', NECK, 8, dt);
-      this.poise(dt, mix(0.25 + 0.45 * up, 0.075, down), 0.74 + 0.16 * down, 14, 0, 0.4 * sin(this.st * 16) * (1 - down));
+      this.poise(dt, mix(0.25 + 0.45 * up, this.aloft ? 0.5 : 0.075, down), 0.74 + 0.16 * down, 14, 0, 0.4 * sin(this.st * 16) * (1 - down));
       this.pitch = mix(0.7 * up, -0.1, down); this.jaw = up * (1 - 0.8 * down); this.flare = up * (1 - down);
-      if (down >= 1 && !this.fell) { this.fell = true; this.slam(_e.copy(this.hd), 1.6); juice.shake(LOOK.num('tanglecrown-slam-shake', 0.22)); }
+      if (down >= 1 && !this.fell && !this.aloft) { this.fell = true; this.slam(_e.copy(this.hd), 1.6); juice.shake(LOOK.num('tanglecrown-slam-shake', 0.22)); }
       return;
     }
-    this.ease('jaw', 0, 3, dt); this.ease('pitch', 0.15, 2, dt); this.ease('flare', this.climbing ? 0.6 : 0, 3, dt); this.ease('neck', 0.35, 2.5, dt);   // then, quieted, up round the taproot, its crown opening to the light
-    if (!this.climbing) {
+    this.ease('jaw', 0, 3, dt); this.ease('pitch', 0.15, 2, dt); this.ease('flare', this.climbing ? 0.6 : 0, 3, dt); if (!this.aloft) this.ease('neck', 0.35, 2.5, dt);   // then, quieted, up round the taproot, its crown opening to the light
+    if (this.aloft) {                                       // (its neck drawn back in to its top loop, and on up from there)
+      this.payOut(dt, max(0.15, this.neck - 1.6 * dt)); if (this.neck <= 0.15) { this.aloft = false; this.homing = true; this.climbing = { a: atan2(G.x - this.C.x, G.z - this.C.z), h: G.y - this.floor }; }
+    } else if (!this.climbing) {
       this.side ||= 1; if (!this.homing) { this.homing = true; this.side = this.sideOf(this.C); }
-      const off = this.orbit(dt, this.C, rh, this.side, 1.0, 0.03); this.face(dt, this.C.x, this.C.z, 3);
+      const off = this.orbit(dt, this.C, WRAP, this.side, 1.0, 0.03); this.face(dt, this.C.x, this.C.z, 3);
       if (abs(off) < 0.03) this.climbing = { a: atan2(G.x - this.C.x, G.z - this.C.z), h: 0 };
-    } else {
-      const go = 0.8 * dt, W = this.climbing; W.a += this.side * go / rh; W.h += go / (TAU * rh) * RISE * smooth(0, 0.3, W.h + 0.06);
-      G.set(this.C.x + sin(W.a) * rh, this.floor + W.h, this.C.z + cos(W.a) * rh);
-      this.yaw = W.a + this.side * PI / 2; this.look += turn(this.yaw - this.look) * 0.1; this.advance(dt, go, 0, 0.7);
-    }
+    } else this.climb(dt, 0.8);
     this.poise(dt, 0.12, 0.9, 6, 0.03);
     // the soldiers' lights it still has let go and fly home, up through the hole (tanglecrown-lights.js)
     this.lights.letGo(this.st);
@@ -550,4 +560,4 @@ export class Tanglecrown {
     this.model.dispose();
   }
 }
-Object.assign(Tanglecrown.prototype, ATTACKS);
+Object.assign(Tanglecrown.prototype, ATTACKS, STRANGLE);

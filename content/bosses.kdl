@@ -16,6 +16,7 @@
 //            fight has, and only counts (src/content.js NIGHT_KEYS: count, max, waves, times…); never a
 //            windup, lock, tell, Warning, time, speed or size. A lowered number is refused, but for
 //            `every` in beats (NIGHT_SOONER: the Encore's), which may come down to a whole beat.
+//            attack "<name>" key=number … in it is one the Boss has on a Bad Night only.
 
 boss "vacuum" name="The Vacuum" icon="🤖" hp=1200 contact=2 tip="The Vacuum lights a lane before it charges. Jump as it rams underneath and the charge misses." proof="boss/vacuum-charge-jumped-clear" {
     chase   time=2.6 speed=0.3
@@ -258,6 +259,11 @@ boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#tr
     bad-night {
         strike times=4 rawTimes=5
         fell   times=4 rawTimes=5
+        // Stranglehold (src/tanglecrown-strangle.js): `first` s into the fight, and `every` s after the last one, it winds up the Elderbell's taproot at `speed` m/s
+        // and squeezes, `squeezes` times: each brings the whole cage in by `step` m, and the jelly in the way takes `dmg`. Before each it lashes out `lashes` times from up there, down a lane
+        // `width` m wide (`lashDmg`), a blow on every beat, the first after `windup` s; it stops following `lock` s before one. Then it spins (`spinWindup` s), tail out to the walls and low, round `turns` times (`rawTurns` once it has shed),
+        // `turn` beats a time (`spinDmg`): jump it. It lets go with a shock (`slam`'s), the walls spring back, and it hangs there for `rest` s
+        attack "strangle" first=10 every=22 speed=2.9 windup=1.1 squeezes=5 lashes=2 step=0.15 dmg=7 knock=0.6 lashDmg=5 lashKnock=0.7 lock=0.2 reach=1.25 width=0.14 height=0.3 spinWindup=1.1 turns=2 rawTurns=3 turn=2.5 spinDmg=5 spinKnock=1.2 rest=2.4
     }
 }
 

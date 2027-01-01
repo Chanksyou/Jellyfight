@@ -1106,6 +1106,13 @@ EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.ma
   loomwalker: Object.fromEntries(ELITE_ATTACKS.loomwalker.map((name) => [name, { is: 'volume', start: () => startLoom(name, { at: name === 'tune' ? [0, 0.4] : name === 'snap' ? [0, 0.16] : [0, 0.3] }) }])),
   // and its Boss, the Tanglecrown (tanglecrown.js; checked by tanglecrown/every-attack-warns)
   tanglecrown: Object.fromEntries(['strike', 'coil', 'noose', 'fell', 'sweep', 'charge', 'slam', 'spit', 'burrow'].map((name) => [name, { is: name === 'spit' ? 'shot' : 'volume', start: () => startTangle(name, tangleFight(), name === 'strike'), ...(name === 'slam' && { end: () => step(60 * 6) }) }])) };
+// What a Boss does on a Bad Night only (`attack "<name>"` in its bad-night block), by Boss: apart from EVERY_ATTACK, so the plain fight's stories never begin it.
+// Checked by bosses/bad-night-adds-an-attack; each goes off in its own Boss's stories
+export const NIGHT_ATTACKS = { tanglecrown: { strangle: { is: 'volume', start: () => startStrangle(), end: () => step(60 * 20, () => G().run.boss.state !== 'strangle') } } };
+// The Tanglecrown on a Bad Night, off the taproot, the jelly swimming round it: and its Stranglehold begun
+export function startStrangle(B = tangleFight(), raw = false) {
+  B.def = withBadNight({ ...B.def, badNight: CONTENT.bosses.tanglecrown.badNight }); B.shedDone = raw; uncoil(B); B.combo = []; B.go('strangle'); return B;
+}
 // The Tanglecrown's fight (the test jungle's Boss), straight in: roots, fade, its Hollow, and its rise skipped; the jelly held `d` m in front of its head
 export function tangleFight({ hurt = false } = {}) {
   fresh({ bubbles: false, lash: false, elites: false, hurt });

@@ -64,10 +64,11 @@ export class Hollow {
     const c = (n, d) => ({ value: lit(n, d) });
     this.uniforms = { ...uniforms, uDetail: { value: closeUp() }, uFloor: { value: this.y }, uC: { value: this.center }, uRootGlow: c('hollow-taproot', '#5fd9c6'), uSapGlow: c('hollow-sap', '#ff3a12'), uDeep: c('hollow-deep', '#3f8f8c'),
       uLoam: c('hollow-loam', '#4a3a2c'), uMossA: c('hollow-moss-a', '#2c4030'), uMossB: c('hollow-moss-b', '#7d9058'), uBark: c('hollow-bark', '#8a7660'), uBarkDark: c('hollow-bark-dark', '#2b241c'), uCrust: c('jungle-rim-lichen', '#7c897c'),
-      uHaze: c('hollow-haze', '#17343a'), uHazeK: { value: LOOK.num('hollow-haze-thick', 0.22) }, uFlood: { value: new THREE.Vector4(0, 0, 0, 0) }, uWall: { value: 1 },
+      uHaze: c('hollow-haze', '#17343a'), uHazeK: { value: LOOK.num('hollow-haze-thick', 0.22) }, uFlood: { value: new THREE.Vector4(0, 0, 0, 0) }, uWall: { value: 1 }, uShut: { value: 0 },
       uR01: { value: new THREE.Vector4(sin(this.roots[0]), cos(this.roots[0]), sin(this.roots[1]), cos(this.roots[1])) }, uR2: { value: new THREE.Vector2(sin(this.roots[2]), cos(this.roots[2])) } };
     // The same leaf shader underground, with no moonlight from either direction.
     this.uniforms.uForestLight = this.uniforms.uForestShade = this.uniforms.uHaze;
+    this.shut = 0; this.calm = this.uniforms.uRootGlow.value.clone(); this.sore = this.uniforms.uSapGlow.value.clone().multiplyScalar(LOOK.num('hollow-strangled', 0.8));   // how far (m) its walls have closed in (`close`), and the taproot's light: its own, and strangled
     this.build(rng(((random() * 1e9) | 0) + 3));
     // its colliders: a floor, the wall all the way round (as boxes), the taproot
     this.solids = [];
@@ -175,12 +176,16 @@ export class Hollow {
   leave() {
     if (!this.on) return; this.on = false; this.group.visible = false;
     for (const o of this.hidden || []) o.visible = true; this.hidden = null;
-    this.uniforms.uFlood.value.set(0, 0, 0, 0);
+    this.uniforms.uFlood.value.set(0, 0, 0, 0); this.close(0, 0);
   }
   update(dt, renderer) {
     this.t += dt; this.clouds.update();
     if (renderer) { const h = renderer.getDrawingBufferSize(_size).y; this.motes.material.uniforms.uSize.value = h / 900; }
   }
+  // the radius of the floor there is left, its walls where they now stand
+  get edge() { return RAD - this.shut; }
+  // the cage drawn in `shut` m, its sap hot and the taproot's light turned to it by `red` (0..1): the Tanglecrown strangling it (tanglecrown-strangle.js)
+  close(shut, red) { this.shut = this.uniforms.uShut.value = shut; this.uniforms.uRootGlow.value.copy(this.calm).lerp(this.sore, red); this.uniforms.uWall.value = 1 + LOOK.num('hollow-strangled-walls', 2.2) * red; }
   // how far sap has run out along the floor's roots (0..1 each, lit by a slam's shock ring as it passes), and how bright
   flood(k, bright) { this.uniforms.uFlood.value.set(k, k, k, bright); }
   dispose() { this.group.removeFromParent(); this.group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }
@@ -246,7 +251,7 @@ const COMMON_F = /* glsl */`
 ${SHARED}
 #include <common>
 #include <logdepthbuf_pars_fragment>
-uniform vec3 uC, uRootGlow, uSapGlow, uDeep, uLoam, uMossA, uMossB, uBark, uBarkDark; uniform float uFloor, uWall; uniform vec4 uFlood, uR01; uniform vec2 uR2;   // which way its three floor roots run
+uniform vec3 uC, uRootGlow, uSapGlow, uDeep, uLoam, uMossA, uMossB, uBark, uBarkDark; uniform float uFloor, uWall, uShut; uniform vec4 uFlood, uR01; uniform vec2 uR2;   // which way its three floor roots run
 ${WOOD}
 vec4 detail(float layer, vec2 p) { vec4 t = texture(uDetail, vec3(p, layer)); t.xy = t.xy * 2.0 - 1.0; return t; }
 // the pool of moonlight under the hole, broken by leaves far overhead
@@ -289,11 +294,12 @@ void main() {
   // fallen leaves lying about
   vec3 col = mix(moss, soil, bare), n = normalize(vec3(0.0, 1.0, 0.0) + vec3(mix(m.x, s.x, bare), 0.0, mix(m.y, s.y, bare)) * 1.3);
   vec3 L = hollowLight(vAt, n);
-  float under = smoothstep(${(RAD + 0.25).toFixed(2)}, ${(RAD - 0.25).toFixed(2)}, d) * 0.65 + 0.35; under *= 1.0 - 0.6 * smoothstep(0.30, 0.12, d);
+  float under = smoothstep(${(RAD + 0.25).toFixed(2)}, ${(RAD - 0.25).toFixed(2)}, d + uShut) * 0.65 + 0.35; under *= 1.0 - 0.6 * smoothstep(0.30, 0.12, d);
   for (int i = 0; i < 3; i++) { vec2 w = i == 0 ? uR01.xy : i == 1 ? uR01.zw : uR2; float along = dot(q, w), across = abs(q.x * w.y - q.y * w.x + 0.08 * along * sin(along * 3.5)); if (along > 0.0) under *= 1.0 - 0.55 * smoothstep(0.10, 0.03, across); }
   col *= L * under;
   float wet = bare * smoothstep(0.45, 0.7, broad.b) * (0.4 + 0.6 * s.b);   // damp soil glints
   col += (uMoon * pool(vAt) * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 22.0) * 0.5 + uRootGlow * 0.10 / (d * d + 0.1) * pow(max(0.0, dot(n, normalize(v + normalize(vec3(uC.x, uFloor + 0.4, uC.z) - vAt)))), 16.0)) * (0.08 + wet);
+  col *= 1.0 - 0.8 * smoothstep(0.02, 0.30, d + uShut - ${RAD.toFixed(2)}) * smoothstep(0.0, 0.2, uShut);   // (dark behind the cage as it closes in)
   // its sap in the ground, out by the walls: this is its ground
   float vein = smoothstep(0.022, 0.0, abs(texture2D(uNoise, vAt.xz * 0.55 + 0.1 * mid.rg).g - 0.5)) * smoothstep(0.75, ${(RAD).toFixed(2)}, d) * smoothstep(0.50, 0.62, texture2D(uNoise, vAt.xz * 0.21 + 0.4).r);
   col += uSapGlow * vein * bare * (0.25 + 0.15 * sin(uT * 2.0 + d * 4.0)) * uWall;
@@ -320,8 +326,11 @@ ${END}`;
 const BARK_V = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
-attribute vec4 aOwn; varying vec3 vAt, vN; varying vec4 vOwn; varying vec2 vSkin;
-void main() { vAt = position; vN = normal; vOwn = aOwn; vSkin = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+attribute vec4 aOwn; uniform vec3 uC; uniform float uFloor, uShut; varying vec3 vAt, vN; varying vec4 vOwn; varying vec2 vSkin;
+void main() {
+  vAt = position;
+  if (aOwn.x < 1.5) { vec2 o = position.xz - uC.xz; float d = length(o); vAt.xz -= o / (d + 1e-4) * uShut * smoothstep(0.8, 1.35, d) * (1.0 - 0.55 * smoothstep(0.7, 2.3, position.y - uFloor)); }   // (the cage drawn in, its foot the most)
+  vN = normal; vOwn = aOwn; vSkin = uv; gl_Position = projectionMatrix * viewMatrix * vec4(vAt, 1.0);
   #include <logdepthbuf_vertex>
 }`;
 const BARK_F = /* glsl */`
