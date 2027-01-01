@@ -1841,7 +1841,7 @@ story('jungle/a-cliff-feathers-the-moonlight', {
 story('jungle/moon-beams-fall-on-moonlit-ground', {
   about: 'One or two broad, faint shafts of moonlight slant down to the brightest moonlit patches near the jelly, none on dim ground, well apart, and thin out before a hillside can cut them off. Low has none, and all of them, dust and all, cost one draw.',
   jungle: true,
-  setup() { fresh({ bubbles: false }); stand(0.6, 0.9); },
+  setup() { fresh({ bubbles: false }); stand(0.6, 0.9); for (const s of jungle().beams.slots) s.want = s.k = 0; },   // (a beam the story before left standing stays as long as it is in view, however far off)
   play() {
     const { gfx, player, APT } = G(), J = jungle(), B = J.beams, P = player.position;
     step(420);
