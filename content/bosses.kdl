@@ -337,8 +337,8 @@ boss "underbell" name="The Underbell" icon="🔔" hp=3500 contact=0 test=#true t
         sleepers count=12
         // Taken Back (src/underbell-back.js): at the end of the first combo of a part and of every `every`th after it, if it had at least `least` blows, she goes still for `hush` s, and `each` s more for every blow:
         // there, one by one, the last first, the places she struck light up. Then every blow (the last `most` of them) comes again in that order, `next` beats apart (two waves, twice that), shown for `shown` s, `dmg` each
-        // (a drum beat or a cross after another only once that has landed); a stab is `radius` m round, a wave `faster` times as fast. From the second part on a wave rolls in from the edge every `rolls` beats meanwhile. Then she lies open
-        attack "takeback" every=2 least=3 most=14 hush=0.9 each=0.13 next=0.5 shown=0.55 radius=0.16 faster=1.25 rolls=2 dmg=7 knock=0.35
+        // (a drum beat or a cross after another only once that has landed); a stab is `radius` m round and `high` m tall (a hop is no way out), a wave `faster` times as fast. From the second part on a wave rolls in from the edge every `rolls` beats meanwhile (none beside one of her own), and between two of them a stab comes down by turns where the jelly is and where it will be, `seeks` s after it shows. Then she lies open
+        attack "takeback" every=2 least=3 most=14 hush=0.9 each=0.13 next=0.5 shown=0.55 radius=0.16 high=0.3 faster=1.25 rolls=2 seeks=0.9 dmg=7 knock=0.35
     }
 }
 

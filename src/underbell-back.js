@@ -2,13 +2,13 @@
 // Everything she lets out, she takes back. So at the end of a combo, in place of what would have ended it, she goes still and takes back every blow of it:
 //
 //   the hush   nothing moves, her lamps go down, and one after another, each on a note, the places she struck light up again: the last of them first. It is the order they will come in
-//   the rest   every one of those blows once more in that order, one on every half beat: twice as fast as she threw them. Once she hangs, she draws the water in with them: wave after wave from the edge. Then she lies open
+//   the rest   every one of those blows once more in that order, one on every half beat: twice as fast as she threw them. Once she hangs, she draws the water in with them: wave after wave from the edge, and between two of them an arm for the jelly itself. Then she lies open
 //
 // A blow is kept as it lands (`threw`), as little as it takes to strike there again: `lane` (Fall), `mid` and `rim` (Drum), `cross` (Turn: where her four arms stopped), `disc` (Reach; and the way
 // the Kept swam), `wave` (Toll, Pulse: this time in from the edge). She has the attack only if her numbers do (`attack "takeback"` in her bad-night block, content/bosses.kdl).
 import * as THREE from 'three';
 import { ARMS, clamp, mix, smooth } from './underbell-body.js';
-import { blastHits, laneHits } from './vfx.js';
+import { laneHits } from './vfx.js';
 import { halfBeat } from './on-beat.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
@@ -16,7 +16,7 @@ import { sfx } from './sfx.js';
 const TAU = Math.PI * 2, { sin, cos, atan2, hypot, max, min, abs, PI } = Math;
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _d = V();
 const turn = (a) => atan2(sin(a), cos(a)), wide = (b) => b.kind === 'mid' || b.kind === 'rim' || b.kind === 'cross';      // (wide: takes so much of the floor that two at once would leave none)
-const QUARTER = PI / 2, DROP = 0.14, UP = 0.14;            // s an arm takes to come down, and stays there
+const QUARTER = PI / 2, DROP = 0.14, UP = 0.14, SET = 0.25;      // s an arm takes to come down, and stays there; and how near landing nothing puts a blow off
 
 export const BACK = {
   threw(kind, at) { if (this.skill('takeback')) this.thrown.push({ kind, ...at }); },
@@ -27,23 +27,25 @@ export const BACK = {
     const S = this.skill('takeback'), W = this.want, t = this.st;
     if (this.was === 0) {
       const all = this.thrown.splice(0).slice(-S.most).reverse(), on = this.on = this.beat(S.hush + all.length * S.each); let at = 0;
-      this.home_ = all.map((b, i) => { const was = all[i - 1], gap = i ? (b.kind === 'wave' && was.kind === 'wave' ? 2 : 1) * S.next : 0; at += gap; return { ...b, at: on + at * this.Q, shown: i && wide(b) && wide(was) ? gap * this.Q : S.shown }; });
-      const from = this.home_.find((b) => b.kind !== 'wave')?.at, end = this.home_.at(-1).at; this.rolls = []; if (this.part > 1) for (let u = from; u < end; u += S.rolls * this.Q) this.rolls.push({ kind: 'wave', roll: true, at: u, shown: S.shown });
+      this.home_ = all.map((b, i) => { const was = all[i - 1], gap = i ? (b.kind === 'wave' && was.kind === 'wave' ? 2 : 1) * S.next : 0; at += gap; return { ...b, at: on + at * this.Q, shown: i && wide(b) && wide(was) ? min(S.shown, gap * this.Q * (b.kind === 'cross' && was.kind === 'cross' ? 1.5 : 1)) : S.shown }; });
+      const end = this.home_.at(-1).at; this.rolls = []; if (this.part > 1) for (let u = on, n = 0; u < end; u += S.rolls * this.Q, n++) { if (!this.home_.some((b) => b.kind === 'wave' && abs(b.at - u) < this.Q * 0.9)) this.rolls.push({ kind: 'wave', roll: true, at: u, shown: S.shown }); this.rolls.push({ kind: 'disc', roll: true, seeks: 1 + n % 2, at: u + S.rolls * this.Q / 2, shown: S.seeks }); }
       this.lit = 0; sfx.underHold(on);
     }
-    const all = this.home_; if (!all?.length) return this.next(); if (!this.song && dt) this.onward(t); const last = all.at(-1).at;
+    const all = this.home_; if (!all?.length) return this.next(); if (!this.song && dt && this.enemies.timeScale(this) >= 1) this.onward(t); const last = all.at(-1).at;
     if (this.part === 3) W.arms = 'short';
     if (t < this.on) {                                       // all still; where each will come, in the order they will
       this.air = 0; W.clench = this.part > 1 ? 0.35 : 0; W.lamps = mix(0.7, 0.06, smooth(0, 0.4, t));
       for (; this.lit < min(all.length, Math.floor((t - S.hush * 0.5) / S.each) + 1); this.lit++) { sfx.underLampOn(this.lit); this.scar(all[this.lit]); }
     } else { this.air = -0.5; W.lamps = 1.3; if (this.now(this.on)) sfx.underIn(last - this.on); }
     for (const b of all) { const left = b.at - t; if (left < max(b.shown, 0.5) && !b.gone) this.again(b, left, P, S); }
-    for (const b of this.rolls) if (b.at - t < b.shown && !b.gone) this.again(b, b.at - t, P, S);
+    for (const b of this.rolls) if (b.at - t < b.shown && !b.gone) { if (b.seeks && b.x === undefined) this.seek(b, P); this.again(b, b.at - t, P, S); }
     if (t > last + 0.3 && !this.waves.some((w) => w.on)) { this.home_ = null; if (this.part < 3) this.combo = [['limp']]; this.next(); }
   },
-  // a stun has put her off the song: what is not marked yet goes on from the half beat nearest
+  // where the one among them comes down that she never threw: by turns on the jelly, and where it will be
+  seek(b, P) { const k = b.seeks > 1 ? b.shown * 0.85 : 0, out = this.def.skills.current[this.part === 2 ? 'bank' : 'inside'], x = P.x + this.ran.x * k, z = P.z + this.ran.z * k, far = min(1, out / (hypot(x, z) || 1)); b.x = x * far; b.z = z * far; },
+  // a stun has put her off the song: what is not about to land goes on from the half beat nearest (a mark that is up waits)
   onward(t) {
-    this.song = { beat: this.enemies.beat, t: 0 }; const rest = [...this.home_, ...this.rolls].filter((b) => b.at - t > b.shown); if (!rest.length) return;
+    this.song = { beat: this.enemies.beat, t: 0 }; const rest = [...this.home_, ...this.rolls].filter((b) => b.at - t > SET); if (!rest.length) return;
     const left = min(...rest.map((b) => b.at)) - t, by = halfBeat(this.enemies, left - 0.05).at - left; if (rest.includes(this.home_[0])) this.on += by; for (const b of rest) b.at += by;
   },
   // the light where blow b came down
@@ -55,13 +57,13 @@ export const BACK = {
     else { const r = b.kind === 'mid' ? 0.28 : b.kind === 'rim' ? 0.74 : this.edgeOut(); for (let k = 0; k < 24; k++) put(k / 24 * TAU, r); }
   },
   glint(x, z, c) { this.fx.glow.emit(_a.set(x, this.floorAt(x, z) + 0.012, z), c, 0.075, 0.02, 1.0, 1, _b.set(0, 0.04, 0)); },
-  edgeOut() { const T = this.skill('toll'); return this.part === 1 ? T.reach : this.part === 2 ? T.reachDown : this.skill('pulse').far; },
+  edgeOut() { const T = this.skill('toll'); return this.part === 1 ? T.reach : this.part === 2 ? this.def.skills.current.bank + 0.1 : this.skill('pulse').far; },
 
   // an arm for bearing `a`: the nearest that has nothing to do; null: none yet
   spare(a) { return this.hand.every(Boolean) ? null : this.armFor(a); },
   // blow b, `left` s before it lands (less than 0: since)
   again(b, left, P, S) {
-    const F = this.skill('fall'), D = this.skill('drum'), R = this.skill('spokes'), down = smooth(DROP, 0, left), k = clamp(1 - left / b.shown), hot = smooth(0.5, 0.05, left);
+    const F = this.skill('fall'), D = this.skill('drum'), R = this.skill('spokes'), down = smooth(DROP, 0, left), k = b.k = max(b.k || 0, clamp(1 - left / b.shown)), hot = smooth(0.5, 0.05, left);
     if (left <= 0 && !b.down) { b.down = true; this.kick = 1; b.m = this.unsign(b.m); if (b.more) for (const m of b.more) this.unsign(m); juice.shake(0.09); this.lands(b, P, S); }
     if (left < -UP || b.kind === 'wave' && b.down) { b.gone = true; for (let i = 0; i < ARMS; i++) if (this.hand[i]?.of === b) this.hand[i] = null; return; }
     if (b.kind === 'lane') {
@@ -71,7 +73,7 @@ export const BACK = {
     } else if (b.kind === 'disc') {
       const y = this.floorAt(b.x, b.z); if (!b.h) { const i = this.spare(atan2(b.x, b.z)); if (i !== null) b.h = this.hand[i] = { of: b, at: 'stab', p: V().set(b.x, y + 0.4, b.z), w: 14, lag: 0.4, run: 2, light: 1 }; }
       if (b.h) { b.h.p.y = y + mix(0.45, -0.012, down); b.h.w = left < DROP ? 60 : 14; b.h.lag = left < DROP ? 0.1 : 0.4; b.h.hot = max(hot, 0.3); }
-      if (left > 0 && left < b.shown) { b.m ||= this.sign('disc', b.x, b.z, { r: S.radius }); b.m.set(k); }
+      if (left > 0 && left < b.shown) { b.m ||= this.sign('disc', b.x, b.z, { r: S.radius, height: S.high, kind: 'disc' }); b.m.set(k); }
     } else if (b.kind === 'cross') {                         // the four of the cross before go on to this one, up and over, by the short way
       const gap = S.next * this.Q; if (left < gap && !b.four) {
         const was = this.home_.findLast((q) => q.four && q.at < b.at && q.at > b.at - gap * 1.5); b.from = was ? b.a - ((turn(b.a - was.a) % QUARTER + QUARTER * 1.5) % QUARTER - QUARTER / 2) : b.a;
@@ -90,7 +92,7 @@ export const BACK = {
     const F = this.skill('fall'), D = this.skill('drum'), R = this.skill('spokes'), y = this.floorAt(P.x, P.z); let hit = false; _c.set(0, y - 0.01, 0);
     if (b.kind === 'wave') { const T = this.skill('toll'); this.wave(this.edgeOut(), 0, T.speed * S.faster, -1, false); sfx.underTollBack(); return; }
     if (b.kind === 'lane') { _d.set(sin(b.a), 0, cos(b.a)); sfx.underStab(1); for (const r of [0.35, 0.8]) this.thud(_b.copy(_d).multiplyScalar(r), 0.8); hit = laneHits(_c, _d, F.reach, F.width, F.height, P, this.body); _a.copy(_d).multiplyScalar(max(0.1, hypot(P.x, P.z) - 0.1)); }
-    else if (b.kind === 'disc') { sfx.underStab(0.9); this.tilt?.(b.x, b.z, 0.1); this.thud(_b.set(b.x, 0, b.z), 0.9); _a.set(b.x, this.floorAt(b.x, b.z), b.z); hit = blastHits(_a, S.radius, P, this.body); }
+    else if (b.kind === 'disc') { sfx.underStab(0.9); this.tilt?.(b.x, b.z, 0.1); this.thud(_b.set(b.x, 0, b.z), 0.9); _a.set(b.x, this.floorAt(b.x, b.z), b.z); hit = hypot(P.x - b.x, P.z - b.z) < S.radius + this.body.radius && P.y - y < S.high; }      // (the whole arm comes down: over it is no way out)
     else if (b.kind === 'cross') { sfx.underStab(0.9); for (let k = 0; k < 4 && !hit; k++) { const a = b.a + k * QUARTER, r = R.from * 0.8; _d.set(sin(a), 0, cos(a)); hit = laneHits(_c.copy(_d).multiplyScalar(r).setY(y - 0.01), _d, R.reach - r, R.width, R.height, P, this.body); } for (let k = 0; k < 4; k++) this.thud(_b.set(sin(b.a + k * QUARTER) * 0.8, 0, cos(b.a + k * QUARTER) * 0.8), 0.7); _a.copy(P).addScaledVector(_d.set(cos(b.a), 0, -sin(b.a)), 0.1); }
     else {      // (as Drum's: its middle decides)
       const rim = b.kind === 'rim', d = hypot(P.x, P.z); sfx.underStab(1); this.ripple = { r: rim ? 0.9 : 0.05, way: rim ? -1 : 1, t: 0 }; for (const h of this.hand) if (h?.of === b) this.thud(_b.copy(h.p), 0.8);

@@ -238,26 +238,42 @@ ubStory('takes-a-combo-back', "Taken Back (a Bad Night only): at the end of a pa
   return ok(!bad.length, { bad, ...out });
 });
 
-// what a jelly that remembers her blows does: of 8 ways to go, and standing still, one from which it can be clear of each of the next three in time
-export function backKnows(B, P) {
-  const S = B.skill('takeback'), F = B.skill('fall'), D = B.skill('drum'), T = B.skill('spokes'), { player } = G(), R = player.cfg.radius + 0.025, v = player.cfg.walkSpeed * 0.8, room = [0.84, 1.15, 0.76][B.part - 1];
+// what a jelly that remembers her blows does: of all the ways through what is still to come (a step to each blow, 12 ways and how far), the one that is clear of every one of them as it lands; and hops the waves.
+// The stab that seeks it, it knows only 0.15 s after that shows, and it keeps `wide` m clear of it
+export function backKnows(B, P, wide = 0.04) {
+  const S = B.skill('takeback'), F = B.skill('fall'), D = B.skill('drum'), T = B.skill('spokes'), { player } = G(), R = player.cfg.radius + 0.02, room = [0.84, 1.2, 0.76][B.part - 1], t = B.st; if (!B.home_) return swim(0, 0);
   const off = (a, x, z, from, w) => x * sin(a) + z * cos(a) < from - R || abs(x * cos(a) - z * sin(a)) > w / 2 + R;
-  const clear = (b, x, z) => { const d = hypot(x, z); return b.kind === 'lane' ? off(b.a, x, z, 0, F.width) : b.kind === 'mid' ? d > D.split + 0.03 : b.kind === 'rim' ? d < D.split - 0.03 : b.kind === 'disc' ? hypot(x - b.x, z - b.z) > S.radius + R : [0, 1, 2, 3].every((k) => off(b.a + k * PI / 2, x, z, T.from * 0.8, T.width)); };
-  const next = B.home_?.filter((b) => b.kind !== 'wave' && b.at > B.st + 0.01).slice(0, 3) ?? []; waves(B, P); if (!next.length) return swim(0, 0);
-  if (next[0].kind === 'mid' || next[0].kind === 'rim') { const d = hypot(P.x, P.z) || 1, by = D.split + (next[0].kind === 'mid' ? 0.035 : -0.035) - d; return abs(by) < 0.01 ? swim(0, 0) : swim(P.x / d * Math.sign(by), P.z / d * Math.sign(by)); }      // (by turns her middle and her rim: along the line between them)
-  const plan = (x, z, t, i, most) => {
-    if (i >= most) return true; const b = next[i], by = (b.at - t) * v;
-    for (const k of [0, 0.04, 0.08, 0.12, 0.2, 0.4]) for (let n = 0; n < (k && k <= by ? 8 : !k); n++) { const a = n / 8 * 2 * PI, X = x + sin(a) * k, Z = z + cos(a) * k; if (hypot(X, Z) < room && clear(b, X, Z) && plan(X, Z, b.at, i + 1, most)) return [X - x, Z - z]; }
-    return null;
-  };
-  let way = null; for (let n = next.length; n && !way; n--) way = plan(P.x, P.z, B.st, 0, n); if (way && hypot(...way) > 0.01) swim(...way); else swim(0, 0);
+  const clear = (b, x, z) => { const d = hypot(x, z); return b.kind === 'lane' ? off(b.a, x, z, 0, F.width) : b.kind === 'mid' ? d > D.split + 0.02 : b.kind === 'rim' ? d < D.split - 0.02 : b.kind === 'disc' ? hypot(x - b.x, z - b.z) > S.radius + R + wide : [0, 1, 2, 3].every((k) => off(b.a + k * PI / 2, x, z, T.from * 0.8, T.width)); };
+  const all = [...B.home_, ...B.rolls.filter((b) => b.x !== undefined && b.at - t < b.shown - 0.15)].filter((b) => b.kind !== 'wave' && !b.down && b.at > t).sort((a, b) => a.at - b.at), key = all.map((b) => b.at.toFixed(2)).join();
+  if (B.knew !== key) {      // (thought out anew as a blow lands or one more shows)
+    B.knew = key; for (const v of [0.72, 0.85, 1].map((k) => k * player.cfg.walkSpeed)) {      // (in no hurry, if it can)
+    let ways = [{ x: P.x, z: P.z, at: t + 0.08, cost: 0 }], best = ways[0], stuck = false;
+    for (const b of all) {
+      const by = min(0.5, max(0.01, b.at - best.at) * v), next = new Map(), now = all.filter((q) => abs(q.at - b.at) < 0.02); if (b !== now[0]) continue;
+      for (const w of ways) for (const k of [0, 0.15, 0.3, 0.5, 0.75, 1]) for (let n = 0; n < (k ? 12 : 1); n++) { const g = k * by, a = Math.atan2(w.x, w.z) + n * PI / 6, x = w.x + sin(a) * g, z = w.z + cos(a) * g; if (hypot(x, z) > room || !now.every((q) => clear(q, x, z))) continue; const q = Math.round(x * 25) * 1000 + Math.round(z * 25), cost = w.cost + (g / max(0.01, b.at - best.at)) ** 2 * (b === all[0] ? 0.5 : 1); if (!(next.get(q)?.cost <= cost)) next.set(q, { x, z, at: b.at, cost, after: w }); }
+      if (!next.size) { stuck = true; break; } ways = [...next.values()].sort((a, b) => a.cost - b.cost).slice(0, 250); best = ways[0];
+    }
+    if (stuck && B.goes) continue; B.goes = []; for (let w = best; w.after; w = w.after) B.goes.unshift(w); if (!stuck) break; }      // (no way: on as it was going)
+  }
+  // where a wave meets it on its way; a hop is over them from 0.2 s to 0.89 s after it starts and down by 1.16 s: the latest one with enough to spare for this wave and the next ones
+  const far = (s) => { let a = { x: P.x, z: P.z, at: t }; for (const b of B.goes) if (b.at > t) { if (b.at >= s) { const k = (s - a.at) / (b.at - a.at); return hypot(a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k); } a = b; } return hypot(a.x, a.z); };
+  const W = B.skill('toll').speed * S.faster, meets = (r, from) => { for (let s = from; s < from + 1.5; s += 0.02) if (r - (s - from) * W <= far(s)) return s - t; return 9; };
+  const due = [...B.waves.filter((w) => w.on && !w.hit && w.r > hypot(P.x, P.z) - 0.05).map((w) => meets(w.r, t)), ...[...B.home_, ...B.rolls].filter((b) => b.kind === 'wave' && !b.down && b.at > t && b.at < t + 2.5).map((b) => meets(B.edgeOut(), b.at))].sort((a, b) => a - b);
+  const over = (from, i = 0, deep = 3) => { let best = [9, i < due.length ? -9 : 9]; if (i < due.length && deep) for (let h = due[i] - 0.21; h >= max(from, due[i] - 0.87); h -= 0.04) { let n = i; while (due[n] < h + 0.89) n++; const room = min(0.06, due[i] - h - 0.2, h + 0.89 - due[n - 1], over(h + 1.16, n, deep - 1)[1]); if (room > best[1]) best = [h, room]; } return deep ? best : [9, 9]; };
+  const here = hypot(P.x, P.z), near = B.waves.some((w) => w.on && !w.hit && w.r > here && w.r - here < 0.25 * W); if (player.grounded && (near || over(0)[0] < 0.02)) hop();
+  const g = B.goes.find((b) => b.at > t) || B.goes.at(-1), V = player.velocity, x = g ? g.x - P.x - V.x * 0.1 : 0, z = g ? g.z - P.z - V.z * 0.1 : 0;      // (it takes a moment to stop)
+  if (hypot(x, z) > 0.008) swim(x, z); else swim(0, 0);
 }
-ubStory('taken-back-can-be-dodged', 'All of Taken Back can be dodged, in each part, by a jelly with +30% Move speed that remembers what she threw: clear of each blow before it lands, over each wave. One that stands still is hit by it, and so is one at twice the Move speed that swims round her and remembers nothing.', () => {
+ubStory('taken-back-can-be-dodged', 'There is a way through all of Taken Back, after every combo of every part, for a jelly with +30% Move speed that remembers what she threw: clear of each blow before it lands, over each wave (the best of up to five tries, each a little further from the stabs that seek it). Nothing less will do: one that stands still, one that stands still and hops the waves, one that keeps to the edge and hops them, and one at twice the Move speed that swims round her are all hit by it.', () => {
   const out = {}, bad = [];
-  for (const part of [1, 2, 3]) for (const how of ['knows', 'still', 'fast']) {
-    const B = startBack(part), { player } = G(), P = player.position, log = record('damage_taken'); delete player.update; stub(player.cfg, 'walkSpeed', player.cfg.walkSpeed * (how === 'fast' ? 2 : 1.3)); B.last = {}; const d = [0.62, 0.9, 0.5][part - 1], blows = B.home_.map((b) => b.kind).join(" ");
-    step(60 * 20, () => { if (how === 'knows') backKnows(B, P); else if (how === 'fast') { const l = hypot(P.x, P.z) || 1, k = (d - l) * 2; swim(P.z / l + P.x / l * k, -P.x / l + P.z / l * k); } else swim(0, 0); return B.state !== 'takeback'; }); swim(0, 0);
-    const n = hits(log); (out[part] ||= { blows })[how] = n.map((h) => h.from.slice(10)).join(' '); if (how === 'knows' ? n.length : !n.length) bad.push(part + how);
+  const play = (part, n, how, wide) => {
+    const B = startBack(part, n), { player } = G(), P = player.position, log = record('damage_taken'); delete player.update; stub(player.cfg, 'walkSpeed', player.cfg.walkSpeed * (how === 'fast' ? 2 : 1.3)); B.last = {}; const d = [0.62, 0.9, 0.5][part - 1];
+    step(60 * 20, () => { const l = hypot(P.x, P.z) || 1; if (how === 'knows') { backKnows(B, P, wide); if (hits(log).length) return true; } else if (how === 'fast') { const k = (d - l) * 2; swim(P.z / l + P.x / l * k, -P.x / l + P.z / l * k); } else { if (how !== 'still') waves(B, P); swim(...(how === 'edge' ? [P.x / l, P.z / l] : [0, 0])); } return B.state !== 'takeback'; }); swim(0, 0);
+    return hits(log).map((q) => q.from.slice(10)).join(' ');
+  };
+  for (const part of [1, 2, 3]) {
+    for (const how of ['still', 'hops', 'edge', 'fast']) { const h = out[part + how] = play(part, 0, how); if (h.split(' ').filter(Boolean).length < (how === 'hops' || how === 'edge' ? 2 : 1)) bad.push(part + how); }
+    for (const n of Object.values(CONTENT.bosses.underbell.combos)[part - 1].keys()) { const tries = [0.08, 0.05, 0.06, 0.1, 0.04].findIndex((wide) => !play(part, n, 'knows', wide)); out[part + 'knows' + n] = tries; if (tries < 0) bad.push(part + 'knows' + n); }
   }
   return ok(!bad.length, { bad, ...out });
 });

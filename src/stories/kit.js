@@ -1043,8 +1043,9 @@ export function startUnder(name, { d, a = 0.4, ...more } = {}) {
   underHold(B, d ?? [0.62, 0.9, 0.5][part - 1], a); B.go(name); return B;
 }
 // The Underbell on a Bad Night, her first combo of `part` thrown at a jelly that goes round her at a walk, and Taken Back begun
-export function startBack(part = 1) {
+export function startBack(part = 1, n = 0) {      // (`n`: which of that part's combos she takes back)
   const B = underFight({ part }); B.def = withBadNight({ ...B.def, badNight: CONTENT.bosses.underbell.badNight }); const d = [0.62, 0.9, 0.5][part - 1]; underHold(B, d, 0.4);
+  B.round = { part, n: 0 }; B.combo = Object.values(B.def.combos)[part - 1][n].slice(); B.thrown.length = 0;
   B.goOn(); step(60 * 30, (f) => { const a = 0.4 + f / 60 * 0.42 / d, x = Math.sin(a) * d, z = Math.cos(a) * d; tp(x, B.floorAt(x, z) + 0.01, z); return B.state === 'takeback'; }); step(1); return B;
 }
 export function underHold(B, d, a = 0) { const x = Math.sin(a) * d, z = Math.cos(a) * d; tp(x, B.floorAt(x, z) + 0.01, z); return holdJelly(); }
