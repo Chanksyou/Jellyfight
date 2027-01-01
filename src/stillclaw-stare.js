@@ -49,7 +49,7 @@ export const STARE = {
     if (left > S.falls) { c.open = 0.8; c.w = 14; c.to.set(x - dx / l * 0.12, this.y0 + 0.62, z - dz / l * 0.12); c.way.set(dx / l * 0.5, -0.8, dz / l * 0.5).normalize(); W.pitch = -0.12; W.crouch = looking ? 0.2 : 0.7; }
     else if (!A.fell) { A.fell = true; c.blow(_a.set(x, this.y0 + 0.03, z), _b.set(dx / l * 0.35, -1, dz / l * 0.35).normalize(), left + dt, { past: 0.03 }); }
     if (t < A.hit) return;
-    A.mark = this.unsign(A.mark); sfx.stillSet(); juice.shake(0.16); this.slam(x, z, dx / l, dz / l, 1, 0.12); if (blastHits(_a.set(x, this.y0, z), S.radius, P, this.body)) this.struck(S.dmg, _a, S.knock, 'stare', P, 0.06, 0); this.salt.put([{ x, z }], { r: 0.05, h: 0.18 });
+    A.mark = this.unsign(A.mark); sfx.stillSet(); juice.shake(0.16); this.slam(x, z, dx / l, dz / l, 1, 0.12); if (blastHits(_a.set(x, this.y0, z), S.radius, P, this.body)) this.struck(S.dmg, _a, S.knock, 'stare', P, 0.06, 0); if (this.salt.standing.length > 2) this.salt.crumble(this.salt.standing[0]); this.salt.put([{ x, z }], { r: 0.045, h: 0.06 });      // (low, and three at most: it must never wall the jelly in, or hide it)
   },
   // it has stared itself dull: its lids hang, both claws lie there
   dull(dt, on, S) {
