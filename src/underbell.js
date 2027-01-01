@@ -9,6 +9,7 @@
 //   part 2   from `turn.at` of her Health: the roots tear, she tips it off, rolls over in the air and hangs the right way up: Turn, Reach, then Drop, with Toll and Sting laid over them
 //   part 3   from `settle.at`: her bell comes down over it, and the ones she keeps swim its own way after it: the Kept, Pulse; at `held.at`, the Held breath
 //   She fights in combos (`combos` in content/bosses.kdl): attacks that run straight on into each other, each blow on a beat of the fight's song, the last leaving her open.
+//   On a Bad Night (the Deep End) she also takes a whole combo back, blow for blow (underbell-back.js).
 //   At the start of parts 2 and 3 bugs walk in to her asleep; each that gets there heals her.
 //   Beaten, she stops in the middle of a breath, and the Elderbell's beat comes down the great root and takes her over.
 //
@@ -17,6 +18,7 @@ import * as THREE from 'three';
 import { UnderbellModel } from './underbell-model.js';
 import { ARMS, HANGS, LIES, NODES, Skin, clamp, girth, mix, smooth } from './underbell-body.js';
 import { ATTACKS } from './underbell-attacks.js';
+import { BACK } from './underbell-back.js';
 import { caughtUp, ranBy } from './on-beat.js';
 import { Kept, MOST } from './underbell-kept.js';
 import { CONTENT } from './content.js';
@@ -44,7 +46,7 @@ export class Underbell {
     this.pos = V(); this.r = 0.07; this.t = 0; this.st = 0; this.state = 'first'; this.part = 1; this.breaths = 0; this.combo = null; this.hurtT = 0; this.dt = 0;
     this.air = 0; this.flow = 0; this.gust = 1; this.held = 0;             // her breath as the jelly feels it: where it is going, how it blows now, how much harder than usual; how firmly a root holds the jelly
     this.hand = new Array(ARMS).fill(null);                                 // what each arm is doing (underbell-attacks.js `place`); null: nothing of its own
-    this.warn = []; this.signs = []; this.waves = []; this.seeds = []; this.holes = []; this.queue = []; this.walkers = [];
+    this.warn = []; this.signs = []; this.waves = []; this.seeds = []; this.holes = []; this.queue = []; this.walkers = []; this.thrown = [];
     this.want = {}; this.lamps = 0.7; this.told = 0; this.healed = mire.freed || 0;
     this.kept = new Kept(scene, mire, this);
     this.shapes(mire);
@@ -160,7 +162,8 @@ export class Underbell {
   // Close, Drop and the Held breath leave her open by themselves
   next() {
     this.breaths++;
-    if (!this.combo?.length) { const all = Object.values(this.def.combos)[this.part - 1], n = this.round?.part === this.part ? this.round.n + 1 : 0, can = all.filter((c) => c !== this.lastCombo); this.round = { part: this.part, n }; this.lastCombo = n < all.length ? all[n] : can[Math.floor(Math.random() * can.length)]; this.combo = this.lastCombo.slice(); }
+    if (this.gives()) return this.go('takeback');
+    if (!this.combo?.length) { this.thrown.length = 0; const all = Object.values(this.def.combos)[this.part - 1], n = this.round?.part === this.part ? this.round.n + 1 : 0, can = all.filter((c) => c !== this.lastCombo); this.round = { part: this.part, n }; this.lastCombo = n < all.length ? all[n] : can[Math.floor(Math.random() * can.length)]; this.combo = this.lastCombo.slice(); }
     const [what, over] = this.combo.shift(); this.go(what === 'kept' ? 'keep' : what === 'limp' && this.heldOnce ? 'hold' : what); this.over = over || null; if (over) { const w = this.skill(over).windup; this.late = this.beat(0.3 + w) - w; }
   }
   // spent: she lies open, her lamps low
@@ -259,4 +262,4 @@ function flatShape(shape, inner, half) {
   if (shape === 'ring') { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = hypot(x, y), k = (0.4 + 0.6 * (r - inner) / (1 - inner)) / r * 0.5; uv.setXY(i, x * k + 0.5, y * k + 0.5); } }
   return g.rotateX(-PI / 2);
 }
-Object.assign(Underbell.prototype, ATTACKS);
+Object.assign(Underbell.prototype, ATTACKS, BACK);

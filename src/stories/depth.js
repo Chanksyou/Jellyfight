@@ -11,7 +11,7 @@ import { PEARLS_KEY } from '../cosmetics.js';
 import { depthBonus } from '../score.js';
 import { DEEP_INTRO_KEY } from '../deep-end.js';
 import { EASY_KEY } from '../easy.js';
-import { G, NIGHT_ATTACKS, STORIES, bellFight, startBell, startStill, startTangle, startUnder, stillFight, tangleFight, underFight, clogAgain, clogFight, holdJelly, record, sharkFight, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp, toWorld } from './kit.js';
+import { G, NIGHT_ATTACKS, STORIES, bellFight, startBell, startStill, startTangle, startUnder, stillFight, tangleFight, underFight, underHold, clogAgain, clogFight, holdJelly, record, sharkFight, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp, toWorld } from './kit.js';
 import { typeLock } from '../jelly-types.js';
 import { bus } from '../events.js';
 import { TYPES } from '../enemies.js';
@@ -700,12 +700,13 @@ wildNight('tanglecrown', 1, 'jungle', 'the Tanglecrown strikes 4 times in a row 
   return { ...got, fits: held && got.strike === S.strike.times && got.fell === S.fell.times && got.strikeAngry === S.strike.rawTimes && got.fellAngry === S.fell.rawTimes && S.strike.times === (bad ? 4 : 3) && S.fell.times === (bad ? 4 : 3) };
 });
 
-wildNight('underbell', 2, 'mire', 'the Underbell brings down 5 arms in place of 4, all home again within a breath, and calls 12 sleeping bugs in place of 8.', (def, bad) => {
+wildNight('underbell', 2, 'mire', 'the Underbell brings down 5 arms in place of 4, all home again within a breath, and calls 12 sleeping bugs in place of 8; and she ends her first combo, and not her second, with Taken Back, which she never does in the plain fight.', (def, bad) => {
   const S = nightOf(def, bad), B = startUnder('fall'), marks = new Set(); let secs = 0;
   step(60 * 12, () => { for (const w of B.warn) if (w.floor.material.shape === 'strip') marks.add(w); secs = Math.max(secs, B.state === 'fall' ? B.st : 0); return B.state !== 'fall'; });
   const C = underFight(); let came = 0; const was = C.wake8.bind(C); stub(C, 'wake8', () => { was(); came = C.queue.length; });
   C.go('tear'); step(60 * 12, () => came);
-  return { arms: marks.size, secs: +secs.toFixed(2), came, fits: marks.size === (bad ? 5 : 4) && marks.size === S.fall.times && secs < S.breath.first && came === (bad ? 12 : 8) };
+  const E = underFight(), go = E.go, ends = []; E.def = G().run.mods.badNight.includes('underbell') ? withBadNight(def) : def; underHold(E, 0.62, 0.4); E.go = function (s) { if (s === 'limp' || s === 'takeback') ends.push(s); return go.call(this, s); }; E.goOn(); step(60 * 60, () => ends.filter((s) => s === 'limp').length > 1);
+  return { arms: marks.size, secs: +secs.toFixed(2), came, ends: ends.join(' '), fits: ends.join(' ') === (bad ? 'takeback limp limp' : 'limp limp') && marks.size === (bad ? 5 : 4) && marks.size === S.fall.times && secs < S.breath.first && came === (bad ? 12 : 8) };
 });
 
 wildNight('stillclaw', 3, 'shore', 'the Stillclaw keeps up to 7 pieces of salt standing in place of 6, and throws 7 in place of 5 when it throws everything.', (def, bad) => {
