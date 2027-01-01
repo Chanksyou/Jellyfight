@@ -105,6 +105,7 @@ the HUD slot's gold `.up` in `src/hud.js`;
 
 It works from each Treasure's own level texts, so a new Treasure with levels gets it with nothing added.
 `gains` matches the two texts word by word and lights each number that changed, the old one struck out before it.
+A cost that grows is never gold: a number with a minus is found by itself, any other needs `cost=` in `content/treasures.kdl`.
 The top level (`.jf-top`) has the most light.
 Reduce effects keeps the gems, the gold numbers and still light.
 Story `treasures/level-up-card-shows-what-gets-better` checks every level of every Treasure.

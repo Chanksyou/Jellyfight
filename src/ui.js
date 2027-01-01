@@ -30,17 +30,19 @@ const tierCard = ({ i, tier, icon: ic, frame = '', name, body, badges = '', foot
 };
 // What a Treasure you already have does at its next level, beside what it does now (`was`): each number that changes is the old one
 // struck out and the new one lit (`jf-gain`, which lands a beat after its card), and a number only the new level has is lit alone.
+// A cost that grows (a minus, or a number before the words `cost` names) is not a gain: it lands in the warning colour instead.
 // The two texts are matched word by word, any number matching any number, so a level that says more still pairs the right ones
-const PARTS = new RegExp(`${NUM.source}|[^\\s\\d]+|\\s+|\\d`, 'g'), isNum = (w) => /\d/.test(w);
-export const gains = (was, text) => {
+const PARTS = new RegExp(`(?<=^|\\s)-\\d+%?|${NUM.source}|[^\\s\\d]+|\\s+|\\d`, 'g'), isNum = (w) => /\d/.test(w);
+export const gains = (was, text, cost = null) => {
   const a = was.match(PARTS).filter((w) => w.trim()), b = text.match(PARTS), same = (x, y) => x === y || (isNum(x) && isNum(y));
   const L = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));   // the longest match of what is left of both
   for (let i = a.length; i-- > 0;) for (let j = b.length; j-- > 0;) L[i][j] = same(a[i], b[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
   let i = 0;
+  const costs = (w, j) => w[0] === '-' || (!!cost && b.slice(j + 1).join('').trimStart().startsWith(cost));
   return b.map((w, j) => {
     while (i < a.length && !same(a[i], w) && L[i + 1][j] >= L[i][j + 1] && L[i + 1][j] === L[i][j]) i++;
     const old = i < a.length && same(a[i], w) ? a[i++] : null;
-    return !isNum(w) ? esc(w) : old === w ? `<b>${esc(w)}</b>` : `<span class="jf-pair">${old ? `<s class="jf-was">${esc(old)}</s> ` : ''}<b class="jf-gain">${esc(w)}</b></span>`;
+    return !isNum(w) ? esc(w) : old === w ? `<b>${esc(w)}</b>` : `<span class="jf-pair">${old ? `<s class="jf-was">${esc(old)}</s> ` : ''}<b class="jf-gain${costs(w, j) ? ' jf-cost' : ''}">${esc(w)}</b></span>`;
   }).join('');
 };
 // A Treasure's levels as gems: the ones you have lit, the one on offer (or just gained) waking, the rest empty
@@ -326,6 +328,7 @@ body.calm .jf-cards:has(.jf-focus) { animation: none; }
 @keyframes jfBurnTint { to { opacity: .75; } }
 /* a Treasure you have, offered again at its next level (choose: was): light wells up from the card's foot and sparks rise through it
    (more of both the nearer the top level), its gems say how far it has come, and the numbers that get better are gold beside the old.
+   (A stat's own before and after line would say the same again, so these cards leave it out.)
    The light lies over the card's own back and under its words. Only transform and opacity move */
 .jf-gems { display: inline-flex; gap: 3px; vertical-align: middle; }
 .jf-gems i { position: relative; width: 13px; height: 16px; clip-path: polygon(50% 0, 100% 36%, 50% 100%, 0 36%); background: color-mix(in srgb, var(--ui-gold) 30%, var(--ui-deep)); }
@@ -335,6 +338,7 @@ body.calm .jf-cards:has(.jf-focus) { animation: none; }
 .jf-lv { color: var(--ui-gold); font: 700 calc(var(--ui-size-label) * var(--pick-text-scale, 1))/1.3 var(--ui-font-text); white-space: nowrap; }
 .jf-cards .jf-gain { display: inline-block; color: var(--ui-gold); animation: jfGain var(--ui-slow) var(--ui-ease-arrive) calc(var(--d, 0ms) + var(--treasure-up-wait, 420ms)) backwards; }
 @keyframes jfGain { from { opacity: 0; transform: translateY(70%) scale(.6); } 55% { opacity: 1; transform: scale(1.25); } }
+.jf-cards .jf-gain.jf-cost { color: var(--ui-boss); }
 .jf-pair { white-space: nowrap; }
 .jf-pair .jf-was { margin: 0; opacity: .75; }
 .jf-cards .jf-up .ui-card-body { text-shadow: 0 1px 3px var(--ui-shade), 0 0 5px var(--ui-shade); }
@@ -755,7 +759,7 @@ export class UI {
       const at = dealDelays(choices.map((c) => c.tier?.name));
       this.dealSound(at, choices.map((c) => c.tier?.name));
       this.modal.innerHTML = `<div${pod ? ' class="wild-pod"' : ''}><h2 class="ui-pop">${title}</h2><p class="sub">${sub}</p>
-        <div class="jf-cards jf-pick">${choices.map((c, i) => tierCard({ i, tier: c.tier, icon: rewardArt(c), frame: rewardFrame(c), name: esc(c.name), body: (c.was ? gains(c.was, c.text) : hi(c.text)) + changeLines(c.changes), d: at[i], cls: c.was ? ` jf-up${c.at === c.levels.length ? ' jf-top' : ''}` : '', foot: c.was ? rise(c.at, c.levels.length) : '',
+        <div class="jf-cards jf-pick">${choices.map((c, i) => tierCard({ i, tier: c.tier, icon: rewardArt(c), frame: rewardFrame(c), name: esc(c.name), body: (c.was ? gains(c.was, c.text, c.cost) : hi(c.text) + changeLines(c.changes)), d: at[i], cls: c.was ? ` jf-up${c.at === c.levels.length ? ' jf-top' : ''}` : '', foot: c.was ? rise(c.at, c.levels.length) : '',
           badges: `${c.fresh && !c.was ? '<span class="jf-new">New!</span>' : ''}${c.at && c.levels.length > 1 ? gems(c.at, c.levels.length) + (c.was ? levelName(c.at, c.levels.length) : '') : ''}` })).join('')}</div>${actions?.length ? `<div class="btns jf-pick-actions jf-btn-in">${actions.map((a) => `<button type="button" class="ui-btn" data-act="${a.id}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)} <span class="jf-key">[${a.key}]</span></button>`).join('')}</div>` : ''}${onSkip ? `<p class="jf-skip jf-btn-in"><button type="button" class="ui-btn" data-skip>${esc(skipText || 'Skip')}</button></p>` : ''}</div>`;
       this.handOver(fromRects, at);
     };

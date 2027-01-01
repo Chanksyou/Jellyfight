@@ -207,8 +207,10 @@ export function compileTreasures(nodes, file = 'content/treasures.kdl') {
       notFor: notFor(n.props['not-for'], where, id),            // never offered to a run with one of these attacks
       id, name: n.props.name, icon: n.props.icon, text: textAt(n.props.text, 0), attack: !!n.props.attack, rarity,
       effects: levels[0], levels, levelText: lv.length ? [n.props.text, ...lv.map((L) => L.props.text)] : levels.map((_, i) => textAt(n.props.text, i)),
+      cost: n.props.cost ?? null,   // the words after a number that is this Treasure's cost, so its next level's card doesn't show it as a gain (ui.js gains)
       vocabulary,
     });
+    if (n.props.cost && !n.props.text.includes(`% ${n.props.cost}`)) throw new Error(`${where}: "${id}" cost="${n.props.cost}", but its text has no number before those words`);
   }
   for (const t of out) if (t.needs && !seen.has(t.needs)) throw new Error(`${file}: "${t.id}" needs="${t.needs}", but there is no treasure called that`);
   for (const t of out) for (const id of t.notWith) if (!seen.has(id)) throw new Error(`${file}: "${t.id}" not-with="${id}", but there is no treasure called that`);

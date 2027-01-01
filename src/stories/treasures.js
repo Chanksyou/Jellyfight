@@ -1123,7 +1123,7 @@ story('treasures/aura', {
 });
 
 story('treasures/level-up-card-shows-what-gets-better', {
-  about: 'Every Treasure with levels, offered at each level after its first, gets the level-up card: a gem for each level with the one on offer waking, the old number struck out beside the gold new one, and light rising (more at the top level). Without the old numbers its words are exactly that level\'s. A first take has the gems and nothing else of it. Taking one names it and its new level with the gems, and its slot in the HUD lights up in gold.',
+  about: 'Every Treasure with levels, offered at each level after its first, gets the level-up card: a gem for each level with the one on offer waking, the old number struck out beside the gold new one, and light rising (more at the top level). A cost that grows is in the warning colour, never gold. Without the old numbers its words are exactly that level\'s. A first take has the gems and nothing else of it. Taking one names it and its new level with the gems, and its slot in the HUD lights up in gold.',
   setup() { setupFight({ bubbles: false, lash: false }); },
   async play() {
     const { run } = G(), ui = run.ui, bad = [], own = {}, real = run.owned.count;
@@ -1141,8 +1141,18 @@ story('treasures/level-up-card-shows-what-gets-better', {
       seen += up;
       delete own[t.id];
     }
+    // what it costs is no gain: in the warning colour, its minus with it, and no stat said twice
+    const cost = {};
+    for (const id of ['chili', 'fangs', 'shotGlass', 'sugar']) {
+      own[id] = 1;
+      const t = run.atNext(TREASURES.find((x) => x.id === id)); delete own[id];
+      ui.choose('A Treasure', '', [{ ...t, changes: [{ stat: 'range', from: 20, to: 15 }] }], () => {});
+      cost[id] = [...ui.modal.querySelectorAll('.jf-pair')].filter((p) => p.querySelector('.jf-cost')).map((p) => p.textContent).join();
+      if (ui.modal.querySelector('.jf-now')) bad.push([id, 'says a stat twice']);
+    }
     stop?.();
     ui.close();
+    const paid = cost.chili === '-30% -51%' && cost.fangs === '-5 -10' && cost.shotGlass === '25% 56%' && cost.sugar === '25% 56%';
     // a real take, from the chest to the HUD
     give('bobbyPin'); step(2);
     run.offer('A Treasure', '', [run.atNext(TREASURES.find((t) => t.id === 'bobbyPin'))]);
@@ -1152,7 +1162,7 @@ story('treasures/level-up-card-shows-what-gets-better', {
     const toast = ui.pop.textContent, lit = ui.pop.querySelectorAll('.jf-gems .on').length;
     step(50);
     const slot = run.hud.$('.items [data-id="bobbyPin"]').classList.contains('up');
-    return ok(!bad.length && seen > 100 && words === 'Attacks pierce up to 4 8 enemies.' && toast.includes('Bobby Pin') && toast.includes('Level 2') && !toast.includes('pierce') && lit === 2 && slot, { bad: bad.slice(0, 5), seen, words, toast, lit, slot });
+    return ok(!bad.length && paid && seen > 100 && words === 'Attacks pierce up to 4 8 enemies.' && toast.includes('Bobby Pin') && toast.includes('Level 2') && !toast.includes('pierce') && lit === 2 && slot, { bad: bad.slice(0, 5), cost, seen, words, toast, lit, slot });
   },
 });
 
