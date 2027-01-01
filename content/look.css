@@ -613,6 +613,9 @@
   --wild-stops-treasure: 1250ms 1800ms 2350ms;
   --wild-hold-levelup: 260ms;
   --wild-hold-treasure: 480ms;
+  --treasure-up-charge: 200ms;    /* a Treasure taken at its next level swells this long in its ring of light before its icon flies (ui.js flyIcon) */
+  --treasure-up-light: #ff9d2e;   /* the light that wells up in the card of a Treasure offered at its next level */
+  --treasure-up-wait: 420ms;      /* after its card is dealt, when the numbers that get better land on it */
   --wild-pick-give: 420;          /* ms the choices take to settle where their reels stood */
   --wild-pick-fly: 520;           /* ms a light takes from the Underbell or the pod to the place its choice lands (wild-pick.js) */
   --wild-pick-trail: 6;           /* how many beads each of those lights is made of */

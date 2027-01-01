@@ -1595,6 +1595,13 @@ export const sfx = {
     if (tier === 3) noise(7000, 1, 0.3, 0.02, 'highpass', delay + 0.04);
   },
   pick() { if (!ready()) return; if (sample('menu-pick')) return; tone('sine', 320, 140, 0.12, 0.16); noise(900, 1, 0.05, 0.06, 'lowpass'); },
+  // a Treasure taken again goes up to level n: a breath in, then a chime that climbs, a step higher for each level
+  treasureLevel(n = 2) {
+    if (!ready()) return;
+    const k = Math.pow(2, (Math.min(n, 5) - 2) * 2 / 12);
+    noise(700, 1, 0.24, 0.05, 'bandpass', 0, 4200); tone('sine', 220 * k, 660 * k, 0.24, 0.07);
+    [0, 4, 7, 12].forEach((s, i) => { const f = 587 * k * Math.pow(2, s / 12); tone('triangle', f, f, 0.3 + i * 0.06, 0.06, 0.2 + i * 0.055); tone('sine', f * 2, f * 2, 0.22, 0.025, 0.2 + i * 0.055); });
+  },
   burn() { if (!ready()) return; if (sample('discard')) return; noise(3200, 0.7, 0.38, 0.03, 'highpass', 0.06, 1200); },
   // a number counting up (k 0..1: how far along), then where it lands
   count(k = 0) { if (!ready() || !gap('count', 45)) return; const f = 520 * (1 + k); tone('square', f, f, 0.025, 0.02); },

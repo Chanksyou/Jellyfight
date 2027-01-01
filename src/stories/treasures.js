@@ -124,15 +124,15 @@ story('treasures/chest-rolls-have-no-minimum-rarity', {
   },
 });
 story('treasures/pick-screen-order-and-rarity', {
-  about: 'The treasure pick screen (UI.choose): the kit card: the big icon, the rarity written out above the name, then the text, and a delta badge in the corner when the treasure grows (Lv 1 → Lv 2). The whole card wears its rarity: an Epic card washes and glows harder than a Common one, a Legendary gets the animated sheen. Picking pulses the won card while the other two burn away, and the modal closes a beat later.',
+  about: 'The treasure pick screen (UI.choose): the kit card: the big icon, the rarity written out above the name, then the text, and its levels as gems when it has more than one. The whole card wears its rarity: an Epic card washes and glows harder than a Common one, a Legendary gets the animated sheen. Picking pulses the won card while the other two burn away, and the modal closes a beat later.',
   setup() { setupFight({ lash: false }); },
   async play() {
     const { run } = G(), ui = run.ui;
     let picked = null;
     ui.choose('✨ A treasure!', 'Pick one to keep.', [
       { icon: '🧲', name: 'Plain Magnet', text: 'Pulls XP in.', tier: { name: 'Common', color: '#cfd6e0' } },
-      { icon: '🔮', name: 'Deep Orb', text: 'Does something epic.', tier: { name: 'Epic', color: '#c77bff' }, delta: 'Lv 1 → Lv 2' },
-      { icon: '👑', name: 'Old Crown', text: 'Rule changer.', tier: { name: 'Legendary', color: '#ffe9a0' }, delta: 'Lv 2 → Lv 3' },
+      { icon: '🔮', name: 'Deep Orb', text: 'Does something epic.', tier: { name: 'Epic', color: '#c77bff' }, at: 2, levels: [1, 2, 3] },
+      { icon: '👑', name: 'Old Crown', text: 'Rule changer.', tier: { name: 'Legendary', color: '#ffe9a0' }, at: 3, levels: [1, 2, 3] },
     ], (c) => { picked = c; });
     const cards = [...ui.modal.querySelectorAll('.jf-card')];
     const inOrder = cards.every((el) => {
@@ -140,7 +140,7 @@ story('treasures/pick-screen-order-and-rarity', {
       return at('.ic') < at('.rar') && at('.rar') < at('.ui-card-name') && at('.ui-card-name') < at('.ui-card-body') && el.classList.contains('ui-card');
     });
     const tints = cards.map((el) => el.style.getPropertyValue('--tint'));
-    const deltas = cards.map((el) => el.querySelector('.jf-badges .ui-card-count')?.textContent || null);
+    const deltas = cards.map((el) => el.querySelector('.jf-badges .jf-gems')?.getAttribute('aria-label') || null);
     const sheen = cards.map((el) => el.classList.contains('jf-sheen'));
     const sheenAnim = getComputedStyle(cards[2], '::before').animationName;   // (the sheen is the card's ::before)
     cards[1].click();
@@ -149,7 +149,7 @@ story('treasures/pick-screen-order-and-rarity', {
     step(45);   // the outro runs on the game's clock: ~0.64 s of steps closes the modal
     const closed = ui.modal.hidden;
     ui.close();
-    return ok(cards.length === 3 && inOrder && tints.join() === '18%,36%,48%' && deltas.join() === ',Lv 1 → Lv 2,Lv 2 → Lv 3'
+    return ok(cards.length === 3 && inOrder && tints.join() === '18%,36%,48%' && deltas.join() === ',Level 2 of 3,Level 3 of 3'
       && sheen.join() === 'false,false,true' && sheenAnim.includes('jfSheen') && outro.join() === 'burn,won,burn' && resolvedAtOnce && closed,
       { tints, deltas, sheen, sheenAnim, outro, resolvedAtOnce, closed });
   },
@@ -205,13 +205,13 @@ story('treasures/held-key-recovers-after-focus-loss', {
 });
 
 story('treasures/levels', {
-  about: 'Treasures with level blocks (Fairy Lights) level up when taken again: 3 bulbs, then 4, then 5; the pick offers only the next level ("Lv 2" with what it adds), and nothing past level 3.',
+  about: 'Treasures with level blocks (Fairy Lights) level up when taken again: 3 bulbs, then 4, then 5; the pick offers only the next level, with what it does, and nothing past level 3.',
   setup() { setupFight({ lash: false }); },
   play() {
     const { run } = G(), TREASURES_ALL = () => CONTENT.treasures;
     const bulbs = [], cards = [];
     // what the pick card would say: the only treasure left to offer is the Fairy Lights
-    stub(run.ui, 'choose', (title, sub, list) => { cards.push(list.map((t) => `${t.name} | ${t.text} | ${t.delta || ''}`).join()); });
+    stub(run.ui, 'choose', (title, sub, list) => { cards.push(list.map((t) => `${t.name} | ${t.text} | ${t.at || ''}`).join()); });
     const all = TREASURES_ALL();
     for (let k = 0; k < 3; k++) {
       all.forEach((t) => { if (t.id !== 'fairyLights') while (run.owned.count(t.id) < t.levels.length) run.owned.add(t.id); });
@@ -220,8 +220,8 @@ story('treasures/levels', {
     }
     const before = cards.length; run.pickTreasure(undefined, undefined, 'elite');
     const offeredPast3 = cards.length > before && cards[cards.length - 1].includes('Fairy');
-    const lv2 = /Lv 2/.test(cards[1]) && /4 bulbs/.test(cards[1]), lv3 = /Lv 3/.test(cards[2]) && /5 .*bulbs/.test(cards[2]);
-    return ok(bulbs.join() === '3,4,5' && lv2 && lv3 && /Lv 1/.test(cards[0]) && !offeredPast3, { bulbs, cards, offeredPast3 });
+    const lv2 = /\| 2$/.test(cards[1]) && /4 bulbs/.test(cards[1]), lv3 = /\| 3$/.test(cards[2]) && /5 .*bulbs/.test(cards[2]);
+    return ok(bulbs.join() === '3,4,5' && lv2 && lv3 && /\| 1$/.test(cards[0]) && !offeredPast3, { bulbs, cards, offeredPast3 });
   },
 });
 story('pickups/big-xp-drops', {
@@ -1122,24 +1122,47 @@ story('treasures/aura', {
   },
 });
 
-story('treasures/upgrades-show-current-effect-once', {
-  about: 'An upgrade card shows the complete current effect and one level comparison. Picking it confirms its name and resulting level without repeating the description.',
-  setup() { setupFight({ bubbles: false, lash: false }); give('bobbyPin'); },
-  play() {
-    const { run } = G(), ui = run.ui;
-    const count = run.owned.count.bind(run.owned);
-    stub(run.owned, 'count', (id) => id === 'bobbyPin' ? count(id) : 99);
-    stub(run, 'twin', () => false);   // (99 of every Treasure includes Twin Cherries, whose extra level isn't what this story looks at)
-    run.chestsOpened = 0;
-    run.pickTreasure();
-    const cards = [...ui.modal.querySelectorAll('.jf-card')], card = cards[0];
-    const name = card?.querySelector('.ui-card-name').textContent, text = card?.querySelector('.ui-card-body').textContent, delta = card?.querySelector('.ui-card-count').textContent;
-    card?.click();
-    const toast = ui.pop.textContent;
-    const good = cards.length === 1 && name === 'Bobby Pin' && text === 'Attacks pierce up to 8 enemies.' && delta === 'Lv 1 → Lv 2'
-      && toast.includes('Bobby Pin') && toast.includes('Level 2') && !toast.includes('pierce');
-    step(45);
-    return ok(good, { name, text, delta, toast });
+story('treasures/level-up-card-shows-what-gets-better', {
+  about: 'Every Treasure with levels, offered at each level after its first, gets the level-up card: a gem for each level with the one on offer waking, the old number struck out beside the gold new one, and light rising (more at the top level). A cost that grows is in the warning colour, never gold. Without the old numbers its words are exactly that level\'s. A first take has the gems and nothing else of it. Taking one names it and its new level with the gems, and its slot in the HUD lights up in gold.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  async play() {
+    const { run } = G(), ui = run.ui, bad = [], own = {}, real = run.owned.count;
+    const stop = stub(run.owned, 'count', (id) => own[id] ?? real.call(run.owned, id));
+    let seen = 0;
+    for (const t of TREASURES) for (let have = 0; have < t.levels.length; have++) {
+      own[t.id] = have;
+      ui.choose('A Treasure', '', [run.atNext(t)], () => {});
+      const card = ui.modal.querySelector('.jf-card'), gems = [...card.querySelectorAll('.jf-gems i')], body = card.querySelector('.ui-card-body').cloneNode(true), up = have > 0;
+      const gold = [...body.querySelectorAll('.jf-gain')].map((b) => b.textContent), old = [...body.querySelectorAll('.jf-was')].map((b) => b.textContent);
+      for (const s of body.querySelectorAll('.jf-was')) { s.nextSibling.data = s.nextSibling.data.slice(1); s.remove(); }
+      const good = body.textContent === t.levelText[have] && card.classList.contains('jf-up') === up && !!card.querySelector('.jf-rise') === up && (gold.length > 0) === up && old.every((x) => !gold.includes(x) || gold.length > 1)
+        && gems.length === (t.levels.length > 1 ? t.levels.length : 0) && gems.filter((g) => g.classList.contains('on')).length === (gems.length ? have + 1 : 0) && card.classList.contains('jf-top') === (up && have + 1 === t.levels.length);
+      if (!good) bad.push([t.id, have + 1, body.textContent, gold, old]);
+      seen += up;
+      delete own[t.id];
+    }
+    // what it costs is no gain: in the warning colour, its minus with it, and no stat said twice
+    const cost = {};
+    for (const id of ['chili', 'fangs', 'shotGlass', 'sugar']) {
+      own[id] = 1;
+      const t = run.atNext(TREASURES.find((x) => x.id === id)); delete own[id];
+      ui.choose('A Treasure', '', [{ ...t, changes: [{ stat: 'range', from: 20, to: 15 }] }], () => {});
+      cost[id] = [...ui.modal.querySelectorAll('.jf-pair')].filter((p) => p.querySelector('.jf-cost')).map((p) => p.textContent).join();
+      if (ui.modal.querySelector('.jf-now')) bad.push([id, 'says a stat twice']);
+    }
+    stop?.();
+    ui.close();
+    const paid = cost.chili === '-30% -51%' && cost.fangs === '-5 -10' && cost.shotGlass === '25% 56%' && cost.sugar === '25% 56%';
+    // a real take, from the chest to the HUD
+    give('bobbyPin'); step(2);
+    run.offer('A Treasure', '', [run.atNext(TREASURES.find((t) => t.id === 'bobbyPin'))]);
+    const card = ui.modal.querySelector('.jf-card'), words = card.querySelector('.ui-card-body').textContent;
+    stub(run, 'twin', () => false);
+    card.click();
+    const toast = ui.pop.textContent, lit = ui.pop.querySelectorAll('.jf-gems .on').length;
+    step(50);
+    const slot = run.hud.$('.items [data-id="bobbyPin"]').classList.contains('up');
+    return ok(!bad.length && paid && seen > 100 && words === 'Attacks pierce up to 4 8 enemies.' && toast.includes('Bobby Pin') && toast.includes('Level 2') && !toast.includes('pierce') && lit === 2 && slot, { bad: bad.slice(0, 5), cost, seen, words, toast, lit, slot });
   },
 });
 
