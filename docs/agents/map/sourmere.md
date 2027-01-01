@@ -175,6 +175,11 @@ the stage's `boss` block is `Hush.block()` in `src/mire-hush.js`;
 numbers in `content/bosses.kdl` (`underbell`);
 looks in `content/look.css` (`--underbell-*`, `--hostile-underbell`)
 
+On a Bad Night (the Deep End) she has one attack more, Taken Back: `src/underbell-back.js`, mixed into her class, numbers in `attack "takeback"` of her `bad-night` block.
+Every attack that can come back tells it each blow as it lands (`threw(kind, at)`), so a new attack of hers needs that line too.
+It ends every second combo (`gives`), and `scar` is the light where each blow fell.
+Stories `bosses/bad-night-underbell`, `mire/underbell-taken-back-*`, `mire/underbell-takes-a-combo-back`
+
 Everything she lets out she takes back: an attack goes out on her breath out and comes home on her breath in.
 Her springs are solved exactly for any step, so she moves alike at 20, 30 and 60 frames a second (`mire/underbell-whole-fight-at-any-frame-rate`).
 Trees and tall plants between the eye and her thin out (`aside` in `src/mire-water.js`), so anything tall and new in the bog needs it too.

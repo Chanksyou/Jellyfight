@@ -72,7 +72,7 @@ export const ATTACKS = {
         if (left < S.shown && !F.mark) F.mark = this.sign('strip', 0, 0, { width: S.width, len: S.reach, yaw: F.a, height: S.height }); F.mark?.turn(F.a); F.mark?.set(1 - left / S.shown); continue;
       }
       if (!F.down) {
-        F.down = true; this.kick = 1; F.mark = this.unsign(F.mark); H.tilt = PI / 2; juice.shake(LOOK.num('underbell-fall-shake', 0.16)); way(F.a, _d);
+        F.down = true; this.threw('lane', { a: F.a }); this.kick = 1; F.mark = this.unsign(F.mark); H.tilt = PI / 2; juice.shake(LOOK.num('underbell-fall-shake', 0.16)); way(F.a, _d);
         for (const r of [0.3, 0.58, 0.86]) this.thud(_b.copy(_d).multiplyScalar(r), 0.8); if (laneHits(this.mid(-0.01), _d, S.reach, S.width, S.height + 0.02, P, this.body)) this.struck(S.dmg, _b.copy(_d).multiplyScalar(max(0.1, hypot(P.x, P.z) - 0.1)).setY(P.y), S.knock, 'fall', P, 0.06, 0.4);
       }
       H.w = 26; H.hot = max(0.25, 1 - (this.st - hit) * 2); if (i < n - 1 && this.st > hit + 0.25) this.hand[F.k] = null;      // (up again at once: lying there it would fence the jelly in under the next)
@@ -97,7 +97,7 @@ export const ATTACKS = {
   ringUp(t, wind, times = 1) {
     const S = this.skill('toll'), W = this.want, k = clamp(t / wind);
     if (t < wind) { this.ring_ ||= this.sign('disc', 0, 0, { r: S.from, height: S.height }); this.ring_.set(k); if (this.part === 1) W.curl += 0.25 * k; else W.clench = -0.3 * k; }
-    for (let i = 0; i < times; i++) if (this.now(wind + i * S.apart * this.Q)) { this.ring_ = this.unsign(this.ring_); this.wave(S.from * 0.8, S.reach, S.speed, 1); sfx.underToll(); this.kick = 1; juice.shake(0.06); this.thud(_b.set(0, 0, 0), 1); }
+    for (let i = 0; i < times; i++) if (this.now(wind + i * S.apart * this.Q)) { this.ring_ = this.unsign(this.ring_); this.threw('wave'); this.wave(S.from * 0.8, S.reach, S.speed, 1); sfx.underToll(); this.kick = 1; juice.shake(0.06); this.thud(_b.set(0, 0, 0), 1); }
     if (t > wind && t < wind + 0.3) { if (this.part > 1) W.clench = 0.7; }
   },
   // a low wave from `r` m out, going to `far` and (`home`) back
@@ -145,7 +145,7 @@ export const ATTACKS = {
       b.m ||= b.rim ? this.sign('ring', 0, 0, { r: S.reach, inner: S.split, height: S.height }) : this.sign('disc', 0, 0, { r: S.split, height: S.height, kind: 'disc' }); b.m.set(1 - left / long);
       if (left <= 0.12 && !b.sung) { b.sung = true; if (!b.rim) sfx.underFall(max(0.02, left)); }
       if (left > 0) continue;
-      b.done = true; b.m = this.unsign(b.m); this.kick = 1; this.ripple = { r: b.rim ? 0.9 : 0.05, way: b.rim ? -1 : 1, t: 0 }; if (b.rim) sfx.underStab(1); juice.shake(0.09); const d = hypot(P.x, P.z);      // (its middle decides: half beats leave no time for its edges)
+      b.done = true; this.threw(b.rim ? 'rim' : 'mid'); b.m = this.unsign(b.m); this.kick = 1; this.ripple = { r: b.rim ? 0.9 : 0.05, way: b.rim ? -1 : 1, t: 0 }; if (b.rim) sfx.underStab(1); juice.shake(0.09); const d = hypot(P.x, P.z);      // (its middle decides: half beats leave no time for its edges)
       for (const h of this.hand.filter((x, k) => x && k % 2 === b.rim)) this.thud(_b.copy(h.p), 0.8);
       if ((b.rim ? d > S.split - 0.004 : d < S.split + 0.004) && P.y - this.floorAt(P.x, P.z) < S.height) this.struck(S.dmg, _b.set(P.x * (b.rim ? 1.4 : 0.6), P.y, P.z * (b.rim ? 1.4 : 0.6)), S.knock, 'drum', P, 0.05, 0.2);
     }
@@ -209,7 +209,7 @@ export const ATTACKS = {
     for (const l of L) {
       const u = (t - l.at) / l.time, near = l.at - t; by += u > 0 ? l.by * ease(u) : near < 0.2 ? -Math.sign(l.by) * 0.05 * smooth(0.2, 0.04, near) : 0; if (u > 0 && u < 1) moving = Math.sign(l.by);
       if (near < S.shown && u < 1) { l.m ||= this.set.map((s) => this.sign('wedge', 0, 0, { r: S.reach, half: abs(l.by) / 2, yaw: s.a + l.from + l.by / 2, height: S.height })); for (const m of l.m) { m.set(1 - near / S.shown); m.fade(u > 0 ? 1 - u : 1); } } else if (l.m) { for (const m of l.m) this.unsign(m); l.m = null; }
-      if (this.now(l.at)) { this.kick = 0.6; if (l !== L.at(-1)) sfx.underStab(0.8); else sfx.underDrag(l.time); }
+      if (this.now(l.at)) { this.threw('cross', { a: this.set[0].a + l.from + l.by }); this.kick = 0.6; if (l !== L.at(-1)) sfx.underStab(0.8); else sfx.underDrag(l.time); }
     }
     this.by = by; W.y = this.rest.y - S.low * smooth(0, this.on, t) * smooth(end + 0.4, end, t); this.air = t < L[2].at ? 0.5 : -0.5; W.twist = by;
     for (const s of this.set) {
@@ -254,7 +254,7 @@ export const ATTACKS = {
         if (left > S.lock) { this.aim(P, i, left, _b); p.x += clamp(_b.x - p.x, -S.follow * dt, S.follow * dt); p.z += clamp(_b.z - p.z, -S.follow * dt, S.follow * dt); s.m.move(p.x, p.z); }
         const k = 1 - left / S.shown, y = this.floorAt(p.x, p.z), strike = smooth(0.13, 0, left); s.m.set(k); h.p.set(p.x, y + mix(0.42 + 0.1 * k, -0.01, strike), p.z); h.w = left < 0.13 ? 60 : 9; h.lag = left < 0.13 ? 0.1 : 0.45; h.hot = smooth(0, 0.7, k); h.run = k * 1.3; continue;
       }
-      if (!s.down) { s.down = true; this.kick = 0.7; this.tilt?.(p.x, p.z, 0.13); s.m = this.unsign(s.m); h.p.y = this.floorAt(p.x, p.z) - 0.015; h.w = 40; sfx.underStab(0.7 + 0.3 * i / n); juice.shake(0.07); this.thud(_b.copy(p), 0.9); if (blastHits(_c.set(p.x, this.floorAt(p.x, p.z), p.z), S.radius, P, this.body)) this.struck(S.dmg, _c, S.knock, 'reach', P, 0.06, 0.3); }
+      if (!s.down) { s.down = true; this.threw('disc', { x: p.x, z: p.z }); this.kick = 0.7; this.tilt?.(p.x, p.z, 0.13); s.m = this.unsign(s.m); h.p.y = this.floorAt(p.x, p.z) - 0.015; h.w = 40; sfx.underStab(0.7 + 0.3 * i / n); juice.shake(0.07); this.thud(_b.copy(p), 0.9); if (blastHits(_c.set(p.x, this.floorAt(p.x, p.z), p.z), S.radius, P, this.body)) this.struck(S.dmg, _c, S.knock, 'reach', P, 0.06, 0.3); }
       h.hot = max(0.15, h.hot - dt * 2);
       // and out again in the order they went in, the hole they leave filling
       const pull = out + i * back, go = pull + fuse;
@@ -286,7 +286,7 @@ export const ATTACKS = {
     for (const p of this.pairs) {
       for (const [way_, go] of [['out', p.out], ['in', p.in]]) {
         const left = go - t, key = 'm_' + way_; if (left > 0 && left < 0.5) { p[key] ||= way_ === 'out' ? this.sign('disc', 0, 0, { r: T.from, height: T.height }) : this.sign('ring', 0, 0, { r: S.far, inner: S.far - 0.1, height: T.height }); p[key].set(1 - left / 0.5); }
-        if (left <= 0 && !p[way_ + '_']) { p[way_ + '_'] = true; if (p[key]) this.unsign(p[key]); if (way_ === 'out') { this.wave(in0, S.far, S.speed, 1, false); sfx.underToll(); this.kick = 1; } else { this.wave(S.far, 0, S.speed, -1, false); sfx.underStab(0.8); } }
+        if (left <= 0 && !p[way_ + '_']) { p[way_ + '_'] = true; if (p[key]) this.unsign(p[key]); if (way_ === 'out') { this.threw('wave'); this.wave(in0, S.far, S.speed, 1, false); sfx.underToll(); this.kick = 1; } else { this.wave(S.far, 0, S.speed, -1, false); sfx.underStab(0.8); } }
       }
       const by = p.at - t; if (abs(by) < 0.3) beat = max(beat, 1 - abs(by) / 0.3); if (this.now(p.at)) { juice.shake(0.06); this.kick = 1; }
     }
@@ -297,7 +297,7 @@ export const ATTACKS = {
   // ---------------------------------------------------------------- the Kept
   keep(dt, P) {
     const S = this.skill('kept'), t = this.st, W = this.want, n = min(S.most, this.breaths < 3 ? 1 : this.breaths < 6 ? 2 : 3), end = this.breath; W.arms = 'short';
-    if (this.was === 0) { this.kept.call(n, S); sfx.underKept(); } this.air = t < end * 0.5 ? 0.5 : -0.7; if (this.now(end * 0.55)) this.kept.back(S);
+    if (this.was === 0) { this.kept.call(n, S); sfx.underKept(); for (const k of this.kept.list.slice(0, n)) for (let j = 5; j < 48; j += 9) this.threw('disc', { x: k.way[j * 3], z: k.way[j * 3 + 2] }); } this.air = t < end * 0.5 ? 0.5 : -0.7; if (this.now(end * 0.55)) this.kept.back(S);
     if (this.kept.tick(dt, P, S, this.body)) this.struck(S.dmg, _b.copy(this.kept.where), S.knock, 'kept', P);
     if (t >= end && !this.kept.busy) this.next();
   },
@@ -341,8 +341,8 @@ export const ATTACKS = {
       if (s.r <= 0.12) { this.fx.free(s.m); this.seeds.splice(i, 1); }
     }
   },
-  ringUp_(t) { const S = this.skill('toll'), wind = S.windup; if (t < wind) { this.ring_ ||= this.sign('disc', 0, 0, { r: S.from, height: S.height }); this.ring_.set(t / wind); } else if (this.ring_) { this.ring_ = this.unsign(this.ring_); this.wave(S.from * 0.8, S.reachDown, S.speed, 1); sfx.underToll(); this.thud(_b.set(0, 0, 0), 1); } },
-  clearAll() { this.clearWarnings(); this.signs.length = 0; this.dropSeeds(); for (const w of this.waves) { w.on = false; w.m.visible = false; } this.kept.away(); this.edge = this.ring_ = this.mid_ = this.set = this.wide = this.over = this.combo = null; this.hand.fill(null); },
+  ringUp_(t) { const S = this.skill('toll'), wind = S.windup; if (t < wind) { this.ring_ ||= this.sign('disc', 0, 0, { r: S.from, height: S.height }); this.ring_.set(t / wind); } else if (this.ring_) { this.ring_ = this.unsign(this.ring_); this.threw('wave'); this.wave(S.from * 0.8, S.reachDown, S.speed, 1); sfx.underToll(); this.thud(_b.set(0, 0, 0), 1); } },
+  clearAll() { this.clearWarnings(); this.signs.length = 0; this.dropSeeds(); for (const w of this.waves) { w.on = false; w.m.visible = false; } this.kept.away(); this.edge = this.ring_ = this.mid_ = this.set = this.wide = this.over = this.combo = this.home_ = null; this.thrown.length = 0; this.hand.fill(null); },
 
   // ---------------------------------------------------------------- beaten
   die() {

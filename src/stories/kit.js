@@ -1042,6 +1042,11 @@ export function startUnder(name, { d, a = 0.4, ...more } = {}) {
   const part = ['spokes', 'drop', 'reach'].includes(name) ? 2 : ['keep', 'pulse', 'hold'].includes(name) ? 3 : 1, B = underFight({ part, ...more });
   underHold(B, d ?? [0.62, 0.9, 0.5][part - 1], a); B.go(name); return B;
 }
+// The Underbell on a Bad Night, her first combo of `part` thrown at a jelly that goes round her at a walk, and Taken Back begun
+export function startBack(part = 1) {
+  const B = underFight({ part }); B.def = withBadNight({ ...B.def, badNight: CONTENT.bosses.underbell.badNight }); const d = [0.62, 0.9, 0.5][part - 1]; underHold(B, d, 0.4);
+  B.goOn(); step(60 * 30, (f) => { const a = 0.4 + f / 60 * 0.42 / d, x = Math.sin(a) * d, z = Math.cos(a) * d; tp(x, B.floorAt(x, z) + 0.01, z); return B.state === 'takeback'; }); step(1); return B;
+}
 export function underHold(B, d, a = 0) { const x = Math.sin(a) * d, z = Math.cos(a) * d; tp(x, B.floorAt(x, z) + 0.01, z); return holdJelly(); }
 // the Paleshore's own (src/shore.js; checked by shore/<kind>-every-attack-warns)
 EVERY_ATTACK.shore = {
@@ -1108,7 +1113,8 @@ EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.ma
   tanglecrown: Object.fromEntries(['strike', 'coil', 'noose', 'fell', 'sweep', 'charge', 'slam', 'spit', 'burrow'].map((name) => [name, { is: name === 'spit' ? 'shot' : 'volume', start: () => startTangle(name, tangleFight(), name === 'strike'), ...(name === 'slam' && { end: () => step(60 * 6) }) }])) };
 // What a Boss does on a Bad Night only (`attack "<name>"` in its bad-night block), by Boss: apart from EVERY_ATTACK, so the plain fight's stories never begin it.
 // Checked by bosses/bad-night-adds-an-attack; each goes off in its own Boss's stories
-export const NIGHT_ATTACKS = { tanglecrown: { strangle: { is: 'volume', start: () => startStrangle(), end: () => step(60 * 20, () => G().run.boss.state !== 'strangle') } } };
+export const NIGHT_ATTACKS = { tanglecrown: { strangle: { is: 'volume', start: () => startStrangle(), end: () => step(60 * 20, () => G().run.boss.state !== 'strangle') } },
+  underbell: { takeback: { is: 'volume', start: () => startBack(), end: () => step(60 * 20, () => G().run.boss.state !== 'takeback') } }  };
 // The Tanglecrown on a Bad Night, off the taproot, the jelly swimming round it: and its Stranglehold begun
 export function startStrangle(B = tangleFight(), raw = false) {
   B.def = withBadNight({ ...B.def, badNight: CONTENT.bosses.tanglecrown.badNight }); B.shedDone = raw; uncoil(B); B.combo = []; B.go('strangle'); return B;

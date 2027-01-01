@@ -1,10 +1,10 @@
 // Stories: the Underbell's fight (src/underbell.js), the Sourmere's Boss, on bog number 7. How the night comes to it is in ./mire-hush.js. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { PLAYER, bus } from '../events.js';
-import { CONTENT } from '../content.js';
+import { CONTENT, withBadNight } from '../content.js';
 import { sfx } from '../sfx.js';
 import * as THREE from 'three';
 import { LOOK } from '../look.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, holdJelly, hop, ok, record, shownWarnings, startUnder, step, story, stub, swim, tp, underFight, underHold, withDead } from './kit.js';
+import { EVERY_ATTACK, G, NIGHT_ATTACKS, checkAttack, fresh, holdJelly, hop, ok, record, shownWarnings, startBack, startUnder, step, story, stub, swim, tp, underFight, underHold, withDead } from './kit.js';
 
 const SK = () => CONTENT.bosses.underbell.skills, r3 = (v) => +v.toFixed(3), { sin, cos, hypot, abs, max, min, PI } = Math;
 const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source === 'boss' && (!what || d.from === 'underbell-' + what));
@@ -175,11 +175,11 @@ ubStory('presses-the-jelly', 'She keeps coming: over the first breaths of each p
   return ok([1, 2, 3].every((p) => out[p].blows >= least[p] && !out[p].left), out);
 });
 
+// hops each wave of hers as it comes in
+const waves = (B, P) => { const d = hypot(P.x, P.z), T = B.skill('toll'), due = (w) => (d - w.r) * w.dir / (w.speed * (w.back ? T.faster : 1)); if (B.waves.some((w) => w.on && !w.hit && due(w) > 0 && due(w) < 0.25)) hop(); };
 // what a jelly that knows each attack does, frame by frame: to a distance from her middle, and off a lane that has stopped turning
 export const KNOWS = (() => {
   const to = (P, d, near = 0.012) => { const l = hypot(P.x, P.z) || 1, by = d - l; swim(...(abs(by) < near ? [0, 0] : [P.x / l * Math.sign(by), P.z / l * Math.sign(by)])); }, round = (P, s) => { const l = hypot(P.x, P.z) || 1; swim(P.z / l * s, -P.x / l * s); };
-  // hops each wave of hers as it comes in
-  const waves = (B, P) => { const d = hypot(P.x, P.z), T = B.skill('toll'), due = (w) => (d - w.r) * w.dir / (w.speed * (w.back ? T.faster : 1)); if (B.waves.some((w) => w.on && !w.hit && due(w) > 0 && due(w) < 0.25)) hop(); };
   const all = {
     // stands till a lane stops turning, then steps off it by the nearer side; once clear of it, minds the next. Hops the last one's drag home
     fall: (B, P, S) => { const off = (F) => { const a = Math.atan2(P.x, P.z) - F.a; return Math.atan2(sin(a), cos(a)) * hypot(P.x, P.z); }, i = B.at_.findIndex((t, k) => t > B.st && t - B.st < S.lock && B.falls[k] && abs(off(B.falls[k])) < S.width / 2 + 0.06); if (i >= 0) round(P, off(B.falls[i]) < 0 ? -1 : 1); else swim(0, 0); if (B.wide && B.at_.at(-1) + S.rest - B.st < 0.15 && !B.hopped) { B.hopped = true; hop(); } },
@@ -217,6 +217,47 @@ ubStory('can-be-dodged', 'Fall, Drum, Toll, Close, Turn, Drop, Reach, Pulse and 
       swim(0, 0); r[how] = n; if (n) r['by_' + how] = by.join(' ');
     }
     if (r.knows || !r.round) bad.push(key);
+  }
+  return ok(!bad.length, { bad, ...out });
+});
+
+// On a Bad Night only: Taken Back (src/underbell-back.js)
+ubStory('taken-back-warns', 'Taken Back, the attack she has on a Bad Night only, shows its Warnings the same way.', () => { const r = checkAttack('underbell', 'takeback', NIGHT_ATTACKS.underbell.takeback); return ok(r.shown && r.filling && r.gone && r.newShaders === 0, r); });
+
+ubStory('takes-a-combo-back', "Taken Back (a Bad Night only): at the end of a part's first combo she goes still, with no Warning and no water moving, while the places she struck light up one by one, the last first; then every one of those blows comes again in that order, on every half beat, and she lies open. Once she hangs, waves roll in from the edge all the while. So does every other combo after it, and no other.", () => {
+  const out = {}, bad = [], S = CONTENT.bosses.underbell.badNight.takeback;
+  for (const part of [1, 2, 3]) {
+    const B = underFight({ part }), { run } = G(), threw = [], lit = [], came = [], ends = [], r = out[part] = { off: 0, marks: 0, flow: 0 }; stub(run, 'song', null); B.def = withBadNight({ ...B.def, badNight: CONTENT.bosses.underbell.badNight }); underHold(B, [0.62, 0.9, 0.5][part - 1], 0.4);
+    const { threw: keep, scar, lands, go } = B, as = (b) => [b.kind, ...['a', 'x', 'z'].filter((k) => k in b).map((k) => r3(b[k]))].join(' ');
+    B.threw = function (kind, at) { if (!ends.length) threw.push(as({ kind, ...at })); return keep.call(this, kind, at); }; B.scar = function (b) { if (ends.length === 1) { lit.push(as(b)); r.marks = max(r.marks, B.warn.length); r.flow = max(r.flow, abs(B.air)); } return scar.call(this, b); };
+    B.lands = function (b, ...a) { if (ends.length === 1 && !b.roll) { came.push(as(b)); const at = run.beat * 2; r.off = max(r.off, abs(at - Math.round(at)) / 2 * B.Q); } return lands.call(this, b, ...a); }; let combos = 0;
+    B.go = function (s) { if (s === 'takeback') ends.push('back'); else if (s === 'limp') { ends.push(ends.at(-1) === 'back' && B.state === 'takeback' ? 'open' : 'limp'); combos++; } return go.call(this, s); };
+    B.goOn(); step(60 * 90, () => combos === 3); const want = threw.slice(-S.most).reverse().join();
+    Object.assign(r, { blows: came.length, kinds: [...new Set(came.map((c) => c.split(' ')[0]))].join(' '), ends: ends.join(' ') }); if (lit.join() !== want || came.join() !== want || came.length < S.least || r.marks || r.flow || r.off > 0.035 || r.ends !== 'back open limp back open') bad.push(part);
+  }
+  return ok(!bad.length, { bad, ...out });
+});
+
+// what a jelly that remembers her blows does: of 8 ways to go, and standing still, one from which it can be clear of each of the next three in time
+export function backKnows(B, P) {
+  const S = B.skill('takeback'), F = B.skill('fall'), D = B.skill('drum'), T = B.skill('spokes'), { player } = G(), R = player.cfg.radius + 0.025, v = player.cfg.walkSpeed * 0.8, room = [0.84, 1.15, 0.76][B.part - 1];
+  const off = (a, x, z, from, w) => x * sin(a) + z * cos(a) < from - R || abs(x * cos(a) - z * sin(a)) > w / 2 + R;
+  const clear = (b, x, z) => { const d = hypot(x, z); return b.kind === 'lane' ? off(b.a, x, z, 0, F.width) : b.kind === 'mid' ? d > D.split + 0.03 : b.kind === 'rim' ? d < D.split - 0.03 : b.kind === 'disc' ? hypot(x - b.x, z - b.z) > S.radius + R : [0, 1, 2, 3].every((k) => off(b.a + k * PI / 2, x, z, T.from * 0.8, T.width)); };
+  const next = B.home_?.filter((b) => b.kind !== 'wave' && b.at > B.st + 0.01).slice(0, 3) ?? []; waves(B, P); if (!next.length) return swim(0, 0);
+  if (next[0].kind === 'mid' || next[0].kind === 'rim') { const d = hypot(P.x, P.z) || 1, by = D.split + (next[0].kind === 'mid' ? 0.035 : -0.035) - d; return abs(by) < 0.01 ? swim(0, 0) : swim(P.x / d * Math.sign(by), P.z / d * Math.sign(by)); }      // (by turns her middle and her rim: along the line between them)
+  const plan = (x, z, t, i, most) => {
+    if (i >= most) return true; const b = next[i], by = (b.at - t) * v;
+    for (const k of [0, 0.04, 0.08, 0.12, 0.2, 0.4]) for (let n = 0; n < (k && k <= by ? 8 : !k); n++) { const a = n / 8 * 2 * PI, X = x + sin(a) * k, Z = z + cos(a) * k; if (hypot(X, Z) < room && clear(b, X, Z) && plan(X, Z, b.at, i + 1, most)) return [X - x, Z - z]; }
+    return null;
+  };
+  let way = null; for (let n = next.length; n && !way; n--) way = plan(P.x, P.z, B.st, 0, n); if (way && hypot(...way) > 0.01) swim(...way); else swim(0, 0);
+}
+ubStory('taken-back-can-be-dodged', 'All of Taken Back can be dodged, in each part, by a jelly with +30% Move speed that remembers what she threw: clear of each blow before it lands, over each wave. One that stands still is hit by it, and so is one at twice the Move speed that swims round her and remembers nothing.', () => {
+  const out = {}, bad = [];
+  for (const part of [1, 2, 3]) for (const how of ['knows', 'still', 'fast']) {
+    const B = startBack(part), { player } = G(), P = player.position, log = record('damage_taken'); delete player.update; stub(player.cfg, 'walkSpeed', player.cfg.walkSpeed * (how === 'fast' ? 2 : 1.3)); B.last = {}; const d = [0.62, 0.9, 0.5][part - 1], blows = B.home_.map((b) => b.kind).join(" ");
+    step(60 * 20, () => { if (how === 'knows') backKnows(B, P); else if (how === 'fast') { const l = hypot(P.x, P.z) || 1, k = (d - l) * 2; swim(P.z / l + P.x / l * k, -P.x / l + P.z / l * k); } else swim(0, 0); return B.state !== 'takeback'; }); swim(0, 0);
+    const n = hits(log); (out[part] ||= { blows })[how] = n.map((h) => h.from.slice(10)).join(' '); if (how === 'knows' ? n.length : !n.length) bad.push(part + how);
   }
   return ok(!bad.length, { bad, ...out });
 });
