@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { ARMS, clamp, mix, smooth } from './underbell-body.js';
 import { blastHits, laneHits } from './vfx.js';
+import { halfBeat } from './on-beat.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 
@@ -30,7 +31,7 @@ export const BACK = {
       const from = this.home_.find((b) => b.kind !== 'wave')?.at, end = this.home_.at(-1).at; this.rolls = []; if (this.part > 1) for (let u = from; u < end; u += S.rolls * this.Q) this.rolls.push({ kind: 'wave', roll: true, at: u, shown: S.shown });
       this.lit = 0; sfx.underHold(on);
     }
-    const all = this.home_; if (!all?.length) return this.next(); const last = all.at(-1).at;
+    const all = this.home_; if (!all?.length) return this.next(); if (!this.song && dt) this.onward(t); const last = all.at(-1).at;
     if (this.part === 3) W.arms = 'short';
     if (t < this.on) {                                       // all still; where each will come, in the order they will
       this.air = 0; W.clench = this.part > 1 ? 0.35 : 0; W.lamps = mix(0.7, 0.06, smooth(0, 0.4, t));
@@ -39,6 +40,11 @@ export const BACK = {
     for (const b of all) { const left = b.at - t; if (left < max(b.shown, 0.5) && !b.gone) this.again(b, left, P, S); }
     for (const b of this.rolls) if (b.at - t < b.shown && !b.gone) this.again(b, b.at - t, P, S);
     if (t > last + 0.3 && !this.waves.some((w) => w.on)) { this.home_ = null; if (this.part < 3) this.combo = [['limp']]; this.next(); }
+  },
+  // a stun has put her off the song: what is not marked yet goes on from the half beat nearest
+  onward(t) {
+    this.song = { beat: this.enemies.beat, t: 0 }; const rest = [...this.home_, ...this.rolls].filter((b) => b.at - t > b.shown); if (!rest.length) return;
+    const left = min(...rest.map((b) => b.at)) - t, by = halfBeat(this.enemies, left - 0.05).at - left; if (rest.includes(this.home_[0])) this.on += by; for (const b of rest) b.at += by;
   },
   // the light where blow b came down
   scar(b) {

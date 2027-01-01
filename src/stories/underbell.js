@@ -224,16 +224,16 @@ ubStory('can-be-dodged', 'Fall, Drum, Toll, Close, Turn, Drop, Reach, Pulse and 
 // On a Bad Night only: Taken Back (src/underbell-back.js)
 ubStory('taken-back-warns', 'Taken Back, the attack she has on a Bad Night only, shows its Warnings the same way.', () => { const r = checkAttack('underbell', 'takeback', NIGHT_ATTACKS.underbell.takeback); return ok(r.shown && r.filling && r.gone && r.newShaders === 0, r); });
 
-ubStory('takes-a-combo-back', "Taken Back (a Bad Night only): at the end of a part's first combo she goes still, with no Warning and no water moving, while the places she struck light up one by one, the last first; then every one of those blows comes again in that order, on every half beat, and she lies open. Once she hangs, waves roll in from the edge all the while. So does every other combo after it, and no other.", () => {
+ubStory('takes-a-combo-back', "Taken Back (a Bad Night only): at the end of a part's first combo she goes still, with no Warning and no water moving, while the places she struck light up one by one, the last first; then every one of those blows comes again in that order, on every half beat, and she lies open. Once she hangs, waves roll in from the edge all the while. Stunned over and over she finds the beat again. So does every other combo after it, and no other.", () => {
   const out = {}, bad = [], S = CONTENT.bosses.underbell.badNight.takeback;
-  for (const part of [1, 2, 3]) {
-    const B = underFight({ part }), { run } = G(), threw = [], lit = [], came = [], ends = [], r = out[part] = { off: 0, marks: 0, flow: 0 }; stub(run, 'song', null); B.def = withBadNight({ ...B.def, badNight: CONTENT.bosses.underbell.badNight }); underHold(B, [0.62, 0.9, 0.5][part - 1], 0.4);
+  for (const how of [1, 2, 3, 'stunned']) {
+    const stuns = how === 'stunned', part = stuns ? 2 : how, B = underFight({ part }), { run, enemies } = G(), id = enemies.list.find((e) => e.proxy === B).id, threw = [], lit = [], came = [], ends = [], r = out[how] = { off: 0, mean: 0, marks: 0, flow: 0 }; stub(run, 'song', null); B.def = withBadNight({ ...B.def, badNight: CONTENT.bosses.underbell.badNight }); underHold(B, [0.62, 0.9, 0.5][part - 1], 0.4);
     const { threw: keep, scar, lands, go } = B, as = (b) => [b.kind, ...['a', 'x', 'z'].filter((k) => k in b).map((k) => r3(b[k]))].join(' ');
     B.threw = function (kind, at) { if (!ends.length) threw.push(as({ kind, ...at })); return keep.call(this, kind, at); }; B.scar = function (b) { if (ends.length === 1) { lit.push(as(b)); r.marks = max(r.marks, B.warn.length); r.flow = max(r.flow, abs(B.air)); } return scar.call(this, b); };
-    B.lands = function (b, ...a) { if (ends.length === 1 && !b.roll) { came.push(as(b)); const at = run.beat * 2; r.off = max(r.off, abs(at - Math.round(at)) / 2 * B.Q); } return lands.call(this, b, ...a); }; let combos = 0;
+    B.lands = function (b, ...a) { if (ends.length === 1 && !b.roll) { came.push(as(b)); const at = run.beat * 2; const o = abs(at - Math.round(at)) / 2 * B.Q; r.off = max(r.off, o); r.mean += o; } return lands.call(this, b, ...a); }; let combos = 0;
     B.go = function (s) { if (s === 'takeback') ends.push('back'); else if (s === 'limp') { ends.push(ends.at(-1) === 'back' && B.state === 'takeback' ? 'open' : 'limp'); combos++; } return go.call(this, s); };
-    B.goOn(); step(60 * 90, () => combos === 3); const want = threw.slice(-S.most).reverse().join();
-    Object.assign(r, { blows: came.length, kinds: [...new Set(came.map((c) => c.split(' ')[0]))].join(' '), ends: ends.join(' ') }); if (lit.join() !== want || came.join() !== want || came.length < S.least || r.marks || r.flow || r.off > 0.035 || r.ends !== 'back open limp back open') bad.push(part);
+    B.goOn(); step(60 * 90, (f) => { if (stuns && B.state === 'takeback' && f % 80 === 0) bus.emit('status_applied', { targetId: id, status: 'stun', duration: 1 }); return combos === 3; }); r.mean = r3(r.mean / came.length); r.off = r3(r.off); const want = threw.slice(-S.most).reverse().join();
+    Object.assign(r, { blows: came.length, kinds: [...new Set(came.map((c) => c.split(' ')[0]))].join(' '), ends: ends.join(' ') }); if (lit.join() !== want || came.join() !== want || came.length < S.least || r.marks || r.flow || (stuns ? r.mean > 0.06 : r.off > 0.035) || r.ends !== 'back open limp back open') bad.push(how);
   }
   return ok(!bad.length, { bad, ...out });
 });
