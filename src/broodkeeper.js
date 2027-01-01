@@ -281,7 +281,7 @@ export class Broodkeeper {
       }
       const k1 = smooth(h - 0.5 * Q, h, t) * smooth(h + 1.1 * Q, h + 0.5 * Q, t); if (k1 > 0) { which = s; shut = clamp((t - h + 0.1 * Q) / (0.55 * Q), 0, 1); up = smooth(h - 0.5 * Q, h - 0.05 * Q, t); bright = k1; }
     }
-    this.eightFx.show(F, this.home, S.height, raw, on * smooth(end, last, t), which, shut, up, bright);
+    this.eightFx.show(F, this.home, S.height, raw, on * smooth(end, last, t), which, shut, up, bright, this.model.chest.y, this.home.y - 0.09);
     if (Math.random() < 60 * dt) this.streak(this.spot(x + (Math.random() - 0.5) * 0.12, z + (Math.random() - 0.5) * 0.12, _b, 0.05 + 0.4 * Math.random()), -this.vx * 0.2, -this.vz * 0.2, 0.013); if (Math.random() < 20 * dt) this.dust(x, z, 1, 0.4);
     if (t > Q && t < last + 0.5 * Q && this.brushed(F, raw, S)) { this.bitten(S, this.spot(2 * this.px - _b.x, 2 * this.pz - _b.z, _c, 0)); juice.feel('impact-big'); }
     return t >= end;
@@ -453,7 +453,7 @@ export class Broodkeeper {
     // hurt: his tail curls in first, round the eggs, and the rest of him after it
     const pop = e?.dead ? 0 : e?.hitPop || 0; if (pop > 0.5 && pop > this.popped && this.hurtAt < c - 0.3) { const was = this.hurtAt; this.hurtAt = c; if (this.criedAt < c - 0.7) { this.criedAt = c; this.sound('brood-hurt', 0.5); } const q = (e.state === 'windup' ? 0.45 : 1) * (c - was < 1 ? 0.6 : 1) * calm; this.shove('curl', 15 * q); this.shove('tail2', 8 * q); this.shove('tail', 5 * q); this.shove('belly', 3 * q); this.shove('neck', -6 * q); this.shove('head', -7 * q); this.shove('gape', 14 * q); this.shove('nyaw', (sin(c * 53) > 0 ? 4 : -4) * q); this.shove('roll', (sin(c * 91) > 0 ? 3 : -3) * q); this.shove('ruff', 9 * q); }
     this.popped = pop; if ((this.blink -= dt) < 0) { this.blink = 1.6 + 3.6 * abs(sin(c * 91.7)); this.lids = 0; } this.lids += dt; O.eye *= (1 - 0.95 * smooth(0, 0.07, this.lids) * smooth(0.2, 0.1, this.lids)) * (1 - pop * 0.6);
-    this.settle(O, dt); O.x = this.x; O.z = this.z; O.yaw = this.yaw; O.y = this.jungle.land.at(this.home.x + this.x, this.home.z + this.z) - this.home.y + this.h + 0.016 * sin(c * 1.7 + 1.6) * rest;
+    this.settle(O, dt); O.x = this.x; O.z = this.z; O.yaw = this.yaw; O.y = max(this.jungle.land.at(this.home.x + this.x, this.home.z + this.z) - this.home.y, this.move === 'eight' ? -0.04 : -9) + this.h + 0.016 * sin(c * 1.7 + 1.6) * rest;
     if (this.hold > 0) { const A = this.arch, T = M.tailAt, w = this.hold * smooth(0, 1, this.hold); O.x += clamp(this.home.x + A.x - T.x, -0.35, 0.35) * w * 0.7; O.z += clamp(this.home.z + A.z - T.z, -0.35, 0.35) * w * 0.6; O.y += clamp(this.home.y + A.y + 0.03 - T.y, -0.2, 0.2) * w * 0.6; }      // (his tail is on the crown of the arch, and he hangs from it)
     for (const q in REST) M.pose[q] = O[q]; if (e?.bar && !e.dead) e.bar.visible = !this.hidden; M.sick = this.sick; M.line = this.line; M.hope = this.healed ? 1 : 0; M.rage = this.healed ? 0 : this.rage; M.lag += ((this.move === 'eight' ? 1.7 : 1) - M.lag) * (1 - exp(-14 * dt)); M.fat = 1 - 0.16 * this.rage * (this.healed ? 0 : 1); M.flash = pop * LOOK.num('broodkeeper-flash', 0.14); this.weed(dt);
     this.owed += dt; if (this.far > 3 && e?.state !== 'windup' && ++this.skip % 4) return;
