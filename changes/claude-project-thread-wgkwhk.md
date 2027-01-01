@@ -1,3 +1,0 @@
-Short: The Saltwright now hits with its whole body, tail first.
-
-Every blow of the Saltwright's now comes from its tail. The tail goes up over its back with the fan flung open, stamps down behind it, its rings bunch up one after another from its tail to its shoulders, and its fists land with its feet skidding back in the salt. When the ground answers its knocks, the light runs out through the cracks from under its fists, and the ground between them stays dark, so you can see the cracks and it. The fight is seen from a little closer and lower, so it looks its size. Its damage, its timing and how high its cracks reach are unchanged.
