@@ -356,10 +356,10 @@ body.calm .jf-cards:has(.jf-focus) { animation: none; }
 .jf-charge { position: absolute; inset: -45%; border-radius: 50%; border: 3px solid var(--ui-gold); box-sizing: border-box; background: radial-gradient(circle, color-mix(in srgb, var(--ui-gold) 55%, transparent), transparent 66%); z-index: -1; animation: jfCharge var(--treasure-up-charge, 200ms) ease-in backwards, jfChargeOut var(--ui-mid) ease-out var(--treasure-up-charge, 200ms) forwards; }
 @keyframes jfCharge { from { transform: scale(1.9); opacity: 0; } }
 @keyframes jfChargeOut { to { transform: scale(1.5); opacity: 0; } }
-body.calm :is(.jf-gain, .jf-rise::before, .jf-gems .next, .jf-gems .next::after) { animation: none !important; }
+body.calm :is(.jf-gain, .jf-gems .next), body.calm .jf-rise::before, body.calm .jf-gems .next::after { animation: none !important; }   /* (an :is() takes no ::before) */
 body.calm .jf-rise i { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  :is(.jf-gain, .jf-rise::before, .jf-gems .next, .jf-gems .next::after) { animation: none !important; }
+  .jf-gain, .jf-gems .next, .jf-rise::before, .jf-gems .next::after { animation: none !important; }
   .jf-rise i { display: none; }
 }
 /* the picked icon, flying to its slot in the HUD (flyIcon): a new Treasure's own slot waits empty until it lands */

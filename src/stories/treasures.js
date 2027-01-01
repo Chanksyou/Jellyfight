@@ -205,7 +205,7 @@ story('treasures/held-key-recovers-after-focus-loss', {
 });
 
 story('treasures/levels', {
-  about: 'Treasures with level blocks (Fairy Lights) level up when taken again: 3 bulbs, then 4, then 5; the pick offers only the next level ("Lv 2" with what it adds), and nothing past level 3.',
+  about: 'Treasures with level blocks (Fairy Lights) level up when taken again: 3 bulbs, then 4, then 5; the pick offers only the next level, with what it does, and nothing past level 3.',
   setup() { setupFight({ lash: false }); },
   play() {
     const { run } = G(), TREASURES_ALL = () => CONTENT.treasures;
@@ -220,8 +220,8 @@ story('treasures/levels', {
     }
     const before = cards.length; run.pickTreasure(undefined, undefined, 'elite');
     const offeredPast3 = cards.length > before && cards[cards.length - 1].includes('Fairy');
-    const lv2 = /Lv 2/.test(cards[1]) && /4 bulbs/.test(cards[1]), lv3 = /Lv 3/.test(cards[2]) && /5 .*bulbs/.test(cards[2]);
-    return ok(bulbs.join() === '3,4,5' && lv2 && lv3 && /Lv 1/.test(cards[0]) && !offeredPast3, { bulbs, cards, offeredPast3 });
+    const lv2 = /\| 2$/.test(cards[1]) && /4 bulbs/.test(cards[1]), lv3 = /\| 3$/.test(cards[2]) && /5 .*bulbs/.test(cards[2]);
+    return ok(bulbs.join() === '3,4,5' && lv2 && lv3 && /\| 1$/.test(cards[0]) && !offeredPast3, { bulbs, cards, offeredPast3 });
   },
 });
 story('pickups/big-xp-drops', {
