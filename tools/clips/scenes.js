@@ -396,17 +396,16 @@ clip('seed-to-treasure', {
   check() { const b = G().run.blight; return ok(b.active || b.hp < 4, { stands: b.active }); },
 });
 
-// what the corruption grows over a Treasure: the jelly comes up to it and breaks it with its own attack; its bugs come out, and the Treasure is left
+// what the corruption grows over a Treasure, as a player sees it: it comes up beside the jelly and beats; four hits break it, its bugs come out, and the Treasure is left
 for (const world of ['jungle', 'mire', 'shore', 'coast']) clip(`corrupted-${world}`, {
-  query: `?${world}=7`, loop: false, secs: 8,
-  about: `The ${world}: the jelly swims up to what the corruption grew over a Treasure and breaks it in four hits; out come its bugs, and the Treasure stays (8 s).`,
-  camera: () => behind(0.5, 1.15),
+  query: `?${world}=7`, loop: false, secs: 8, camera: () => ({}),
+  about: `The ${world}: what the corruption grew over a Treasure stands and beats, the jelly breaks it in four hits, out come its bugs, and the Treasure stays (8 s).`,
   setup() {
-    fresh({ elites: false, treasures: true }); const { run, APT, tpc } = G(), at = run.spots.filter((p) => Math.hypot(p.at[0], p.at[2]) > 1.2 && Math.hypot(p.at[0], p.at[2]) < 3)[2], x = at.at[0] + 0.62, z = at.at[2] + 0.3;
-    tp(x, APT.jungle.land.at(x, z) + 0.01, z, 0); tpc.yaw = Math.atan2(0.62, 0.3); run.t = 30; run.treasureTimesLeft = [30]; run.sown = { spot: at, at: 30 };
+    fresh({ elites: false, treasures: true }); const { run, APT, tpc } = G(), at = run.spots.filter((p) => Math.hypot(p.at[0], p.at[2]) > 1.2 && Math.hypot(p.at[0], p.at[2]) < 3)[2], x = at.at[0] + 0.3, z = at.at[2] + 0.14;
+    tp(x, APT.jungle.land.at(x, z) + 0.01, z, 0); tpc.yaw = Math.atan2(0.3, 0.14) + 0.6; run.t = 30; run.treasureTimesLeft = [30]; run.sown = { spot: at, at: 30 };
+    const shoot = run.bubbles.update; stub(run.bubbles, 'update', function (...a) { if (run.blight.born > 3 || !run.blight.hp) shoot.apply(this, a); });      // (holds its fire for a few heartbeats)
   },
   ready: () => G().run.blight.active,
-  pilot(dt) { const { run, player } = G(), b = run.blight, P = player.position, x = b.position.x - P.x, z = b.position.z - P.z, d = Math.hypot(x, z), go = b.hp && d > 0.32 ? 0.7 : b.hp ? 0 : d < 0.6 ? -0.8 : 0; steer(x / d * go, z / d * go, undefined, 0, dt); },
   check() { const { run } = G(); return ok(!run.blight.active && run.roomTreasures.some((t) => t.active), { hits: 4 - run.blight.hp }); },
 });
 
