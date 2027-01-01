@@ -42,14 +42,20 @@ story('mire/a-marsh-light-leads-you-off', {
   play() {
     const J = bog(), H = J.hazards, P = G().player.position, w = H.wisps.find((o) => o.marsh), leans = []; stub(J, 'random', () => 0.5);
     const put = H.flames.put; stub(H.flames, 'put', function (x, y, z, s, on, seed, lx, lz, low) { if (x === w.x && z === w.z) leans[0] = (lx * (x - P.x) + lz * (z - P.z)) / (Math.hypot(x - P.x, z - P.z) + 1e-5); return put.call(this, x, y, z, s, on, seed, lx, lz, low); });
-    const road = J.land.roads[1][40]; stand(road[0], road[1]);
+    const road = J.land.roads[1][40];
     // (by the bog's edge one may have nowhere to lead you, and only goes under: then the next one)
     const leads = () => { const real = Math.random; Math.random = () => 0; try { return H.onward({ ...w }, P); } finally { Math.random = real; } };
-    for (let i = 0; i < 8; i++) { step(60 * 12, () => w.life > 0 && w.k > 0.95); if (leads()) break; w.life = 0; }
-    const lit = w.life > 0, off = far(w, P), clean = J.deep(w.x, w.z) > 0.01 && J.sour(w.x, w.z) < 0.1, from = { x: w.x, z: w.z }; let least = 9, lean = 0;
-    // after it, at a slow swim (0.25 m/s)
-    for (let i = 0; i < 60 * 9 && w.steps < 2 && w.life > 1.2; i++) { const d = far(w, P); if (d > 0.5) { P.x += (w.x - P.x) / d * 0.25 / 60; P.z += (w.z - P.z) / d * 0.25 / 60; P.y = Math.max(0, J.land.at(P.x, P.z)) + 0.01; } else least = Math.min(least, d); step(1); if (d < 0.8) lean = Math.max(lean, leans[0]); }
-    const led = w.steps, went = far(w, from);
+    let lit, off, clean, least, lean, led, went;
+    // (it drifts a little as you come, and may have nowhere left to go from there: up to three lights, and one of them leads on)
+    for (let go = 0; go < 3 && !led; go++) {
+      stand(road[0], road[1]);
+      for (let i = 0; i < 8; i++) { step(60 * 12, () => w.life > 0 && w.k > 0.95); if (leads()) break; w.life = 0; }
+      lit = w.life > 0; off = far(w, P); clean = J.deep(w.x, w.z) > 0.01 && J.sour(w.x, w.z) < 0.1; least = 9; lean = 0; const from = { x: w.x, z: w.z };
+      // after it, at a slow swim (0.25 m/s)
+      for (let i = 0; i < 60 * 9 && w.steps < 2 && w.life > 1.2; i++) { const d = far(w, P); if (d > 0.5) { P.x += (w.x - P.x) / d * 0.25 / 60; P.z += (w.z - P.z) / d * 0.25 / 60; P.y = Math.max(0, J.land.at(P.x, P.z)) + 0.01; } else least = Math.min(least, d); step(1); if (d < 0.8) lean = Math.max(lean, leans[0]); }
+      led = w.steps; went = far(w, from);
+      if (!led) w.life = 0;
+    }
     // (it may go on the moment the jelly is 0.75 m off, where it leans by 0.39; one that doesn't lean never passes 0)
     w.life = 40; step(60 * 4);      // (it gets where it was going)
     spawn('roach', V(w.x, 0.02, w.z), { still: true, hp: 9999 }); step(60 * 2, () => w.life <= 0); const under = w.life <= 0;
