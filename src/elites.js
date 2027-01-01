@@ -708,7 +708,7 @@ function wickmotherModel(spec) {
 // the Saltwright (saltwright-model.js): the same, low and long
 function saltwrightModel(spec) {
   const brain = new spec.brain(spec);
-  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.08, 0), r: 0.13, barY: 0.24, hitAt: new THREE.Vector3(0, 0.05, 0) };
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.08, 0), r: 0.13, barY: 0.31, hitAt: new THREE.Vector3(0, 0.05, 0) };
 }
 // the Lampback (lampback-model.js): the same, up on its back legs
 function lampbackModel(spec) {
