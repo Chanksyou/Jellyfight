@@ -1244,6 +1244,9 @@
   --gloamwing-flash: 0.12;       /* (how white it goes when hit) */
   --gloamwing-dust: #efe6d2 #cfc0dc #b08ad0;   /* the dust off its wings */
   --gloamwing-embers: #ffd070 #ff9a00 #ff6a10; /* that dust once it burns (its shade) */
+  --gloamwing-silt: #77735d #5b594a;           /* the ground's dust, driven out low where it crashes and where its wings slap down */
+  --gloamwing-ground-fill: 0.006;  --gloamwing-ground-filled: 0.012;  --gloamwing-ground-front: 0.16;   /* its shade: how strong the Warning is over its ground (the smouldering dust shows it: src/gloamwing-shade.js), */
+  --gloamwing-lee-fill: 0;         --gloamwing-lee-filled: 0.01;      --gloamwing-lee-front: 0;         /* and inside the white line round its shadow */
   --gloamwing-ash: 260;          /* how many flakes of it come down a second */
   /* the Barrowback (barrowback-model.js): its hide, belly and horn; the bog grown on its back; its mouth inside; its lure sick and well; its eyes; the bog's little lights */
   --barrowback-camera-distance: 0.7;  --barrowback-camera-tilt: 0.72;  --barrowback-camera-ahead: 0.2;   /* the Barrowback's fight view: flatter and aimed ahead, so its shell is seen to rock and all of it is on the screen while it spits */
