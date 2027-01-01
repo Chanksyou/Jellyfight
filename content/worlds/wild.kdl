@@ -14,7 +14,7 @@
 //
 //   bug "id" in="place" name="…" model="…" tip="…"
 //                                      in that place only, the bug's name, body (jungle-bugs.js) and death tip (if it has one);
-//                                      its numbers, words, attack and Warning stay in enemies.kdl, and saves and run logs keep the id
+//                                      its numbers, words, attack and Warning stay in enemies.kdl (dmg= on the line: its own touch damage), and saves and run logs keep the id
 //
 // Any other text that names a Treasure (another Treasure's, an Attack upgrade's, a jelly type's) follows on its own.
 // The story vocabulary/world-names checks that every Treasure is named or kept, names are new and unique, and no
@@ -26,37 +26,37 @@ bug "ants" in="jungle" name="Leafcutter ant" model="leafcutter" tip="Leafcutter 
 bug "mosquito" in="jungle" name="Vampire moth" model="vampiremoth" tip="A Vampire moth draws back with its wings beating faster before it bites. Move off then and the bite misses."
 bug "lanternfly" in="jungle" name="Peacock katydid" model="katydid"
 
-// --- and the Sourmere's. A line with words of its own in { } does those and none of the apartment bug's (its hp, r, dmg and xp stay enemies.kdl's)
+// --- and the Sourmere's. A line with words of its own in { } does those and none of the apartment bug's (its hp, r and xp stay enemies.kdl's, and its dmg unless the line has one)
 // The scorpionfly hangs further off than the House fly, winds its tail up over its head while a line fills, then darts in tail first: dart= is how far out its sting is, in its own radii
-bug "housefly" in="mire" name="Scorpionfly" model="scorpionfly" tip="A Scorpionfly curls its tail over its head before it darts. Step off the line on the ground and the sting misses." proof="mire/a-scorpionfly-darts-in-tail-first" {
+bug "housefly" in="mire" name="Scorpionfly" model="scorpionfly" dmg=1 tip="A Scorpionfly curls its tail over its head before it darts. Step off the line on the ground and the sting misses." proof="mire/a-scorpionfly-darts-in-tail-first" {
     death-motion "flutter" weight="light"
     attack-motion "lunge" tier="light"
     hover 0.2 above=0.05 speed=0.42 circle=0.9
-    poke range=0.3 windup=0.5 reach=0.3 dmg=4 time=0.12 hold=0.15 rest=1 every=1.5 dart=2.8
+    poke range=0.3 windup=0.5 reach=0.3 dmg=3 time=0.12 hold=0.15 rest=1 every=1.5 dart=2.8
 }
 // The diving bell spider keeps its distance as the House spider does, but its shot is a Blast on the ground: a longer wait between two makes up for it
-bug "spider" in="mire" name="Diving bell spider" model="bellspider" tip="A Diving bell spider throws its bell where you stood. Swim out of the circle before it fills." proof="mire/a-diving-bell-spider-throws-its-bell" {
+bug "spider" in="mire" name="Diving bell spider" model="bellspider" dmg=1 tip="A Diving bell spider throws its bell where you stood. Swim out of the circle before it fills." proof="mire/a-diving-bell-spider-throws-its-bell" {
     head-up 0.3
     death-motion "curl-pop" weight="mid"
     attack-motion "throw" tier="mid"
     chase 0.3 stop=0.55 bursts=2 go=0.6 side=0.05 hug=0.4
     climbs 0.15 wall=0.3 drop=0.2
-    bell every=2.4 reach=1 aim=0.7 flight=0.9 peak=0.25 radius=0.1 dmg=3 slow=2
+    bell every=2.4 reach=1 aim=0.7 flight=0.9 peak=0.25 radius=0.1 dmg=2 slow=2
 }
 // The mole cricket's charge is the millipede's, blow for blow; it is stuck in its own heap longer and gets its wits back sooner, so the wait between two is the same
-bug "millipede" in="mire" name="Mole cricket" model="molecricket" tip="A Mole cricket digs its claws in and lights its lane before it charges. Step out of the lane, then hit it while it is stuck." proof="mire/a-mole-cricket-ploughs" {
+bug "millipede" in="mire" name="Mole cricket" model="molecricket" dmg=1 tip="A Mole cricket digs its claws in and lights its lane before it charges. Step out of the lane, then hit it while it is stuck." proof="mire/a-mole-cricket-ploughs" {
     hard-shell
     death-motion "belly-up" weight="heavy"
     attack-motion "roll" tier="mid"
     chase 0.27 weave=0.12 rate=0.6 turn=3
-    ball-charge range=0.25 curl=0.75 spin=1 speed=2 time=0.8 dmg=5 uncurl=1.1 rest=2.4 every=2.5 mud=#true
+    ball-charge range=0.25 curl=0.75 spin=1 speed=2 time=0.8 dmg=4 uncurl=1.1 rest=2.4 every=2.5 mud=#true
 }
 // The phantom crane fly's cage takes the place of the Ladybug's missile
-bug "ladybug" in="mire" name="Phantom crane fly" model="phantom" tip="A Phantom crane fly locks its ring before its legs come down. Swim out of it then, and its feet stick in the mud." proof="mire/a-crane-fly-cages-you" {
+bug "ladybug" in="mire" name="Phantom crane fly" model="phantom" dmg=1 tip="A Phantom crane fly locks its ring before its legs come down. Swim out of it then, and its feet stick in the mud." proof="mire/a-crane-fly-cages-you" {
     death-motion "flutter" weight="mid"
     attack-motion "pounce" tier="mid"
     hover 0.28 above=0.13 speed=0.4 circle=0.5 bob=0.04
-    cage range=0.4 loom=1.1 lock=0.6 height=0.17 follow=0.55 radius=0.13 dmg=5 time=0.1 hold=0.45 stick=1.3 every=3.5
+    cage range=0.4 loom=1.1 lock=0.6 height=0.17 follow=0.55 radius=0.13 dmg=4 time=0.1 hold=0.45 stick=1.3 every=3.5
 }
 
 // --- and the Paleshore's
@@ -66,26 +66,26 @@ bug "dragonfly" in="shore" name="Bee fly" model="beefly" {
     death-motion "flutter" weight="mid"
     attack-motion "throw" tier="mid"
     zip distance=0.2 above=0.06 speed=1.25 length=0.2 pause=0.35
-    stitch range=0.55 every=4 windup=1 next=0.5 lock=0.26 times=3 length=0.66 speed=1.65 dmg=2 rest=0.9
+    stitch range=0.55 every=4 windup=1 next=0.5 lock=0.26 times=3 length=0.66 speed=1.65 dmg=1 rest=0.9
     evade every=5 distance=0.25 speed=2.2
 }
 // The camel spider runs in your shadow: stop, and it bites; keep going, and it sprints round in front of you and rears up. What bursts out of it is the Salt worm
-bug "mantis" in="shore" name="Camel spider" model="camelspider" {
+bug "mantis" in="shore" name="Camel spider" model="camelspider" dmg=1 {
     head-up 0.3
     attack-motion "swipe" tier="heavy"
     chase 0.4 sway=0.25 stalk=0.85 rush=0.8 rushx=1.5 lead=1.2
     climbs 0.12
     shadow near=0.7 behind=0.17 speed=0.62 still=0.25 run=2.6 round=0.5 ahead=0.5
-    swat range=0.6 windup=0.85 reach=0.2 arc=100 dmg=4 rest=0.9 every=1
+    swat range=0.6 windup=0.85 reach=0.2 arc=100 dmg=3 rest=0.9 every=1
     hatch "worm"
 }
 // The salt worm swings low from side to side on a steady count, each swing further than the last: hop them, or back off. Only its bursting out is marked on the ground
-bug "worm" in="shore" name="Salt worm" model="saltworm" {
+bug "worm" in="shore" name="Salt worm" model="saltworm" dmg=1 {
     death-motion "bead-scatter" weight="mid"
     attack-motion "swipe" tier="mid"
     rooted
-    burst delay=1.5 radius=0.4 dmg=5
-    metronome range=0.46 every=1.2 windup=1 beat=0.82 swing=0.36 times=5 reach=0.17 grow=0.06 half=1.15 dmg=2 rest=1
+    burst delay=1.5 radius=0.4 dmg=4
+    metronome range=0.46 every=1.2 windup=1 beat=0.82 swing=0.36 times=5 reach=0.17 grow=0.06 half=1.15 dmg=1 rest=1
 }
 // The bombardier beetle turns its back and swings its tail to one side of you, then hoses nine boiling shots right across to the other: swim ahead of the sweep, or get behind it
 bug "beetle" in="shore" name="Bombardier beetle" model="bombardier" {
@@ -94,37 +94,44 @@ bug "beetle" in="shore" name="Bombardier beetle" model="bombardier" {
     death-motion "shell" weight="heavy"
     attack-motion "throw" tier="heavy"
     chase 0.14 turn=1.5
-    hose range=0.6 every=3.5 windup=1.15 shots=9 gap=0.15 wide=0.92 speed=0.95 life=0.75 size=0.028 dmg=5 knock=0.6 rest=1.2
+    hose range=0.6 every=3.5 windup=1.15 shots=9 gap=0.15 wide=0.92 speed=0.95 life=0.75 size=0.028 dmg=4 knock=0.6 rest=1.2
 }
-bug "nest" in="shore" name="Potter wasps' pots" model="pots"
-bug "wasp" in="shore" name="Potter wasp" model="potterwasp"
+bug "nest" in="shore" name="Potter wasps' pots" model="pots" dmg=1
+bug "wasp" in="shore" name="Potter wasp" model="potterwasp" {
+    head-up 0.3
+    sentry 2 range=0.35
+    death-motion "flutter" weight="light"
+    attack-motion "lunge" tier="light"
+    hover 0.2 above=0.08 speed=0.55 circle=1.6 swap=3 jerk=0.8
+    dive range=0.5 every=3 windup=0.5 speed=2 reach=0.5 dmg=3 rest=0.6
+}
 bug "roach" in="shore" name="Shore earwig" model="earwig"   // (only in the Stillclaw's swarm)
 
 // --- and the Morrowstrand's
 // The sea firefly flies through where you were, hanging eight lights behind it; then a spark runs down them. One string hurts once, for what its puffs did, and leaves nothing on the ground
-bug "firefly" in="coast" name="Sea firefly" model="seafirefly" {
+bug "firefly" in="coast" name="Sea firefly" model="seafirefly" dmg=1 {
     death-motion "lantern-pop" weight="light"
     attack-motion "throw" tier="light"
     hover 0.22 above=0.17 speed=0.4 circle=0.35 bob=0.06 pause=0.3 swap=4
     on-beat every=2
-    light-string range=0.8 every=4 windup=0.5 before=0.42 length=0.84 speed=0.76 lights=8 high=0.05 hold=0.55 apart=0.11 radius=0.062 dmg=3 rest=0.6
+    light-string range=0.8 every=4 windup=0.5 before=0.42 length=0.84 speed=0.76 lights=8 high=0.05 hold=0.55 apart=0.11 radius=0.062 dmg=2 rest=0.6
 }
-// The lacewing's sand devil runs out through you and home to it: 3 each way, about what one that stood and burst did with its grit
-bug "butterfly" in="coast" name="Ribbon-winged lacewing" model="lacewing" {
+// The lacewing's sand devil runs out through you and home to it: 2 each way, about what one that stood and burst did with its grit
+bug "butterfly" in="coast" name="Ribbon-winged lacewing" model="lacewing" dmg=1 {
     death-motion "flutter" weight="mid"
     attack-motion "throw" tier="mid"
     hover 0.35 above=0.3 speed=0.45 circle=0.9 bob=0.08 swap=4
     on-beat every=1
-    sand-devil range=0.8 every=5 windup=0.6 wait=0.9 lock=0.3 speed=0.72 past=0.3 turn=0.6 radius=0.045 dmg=3 most=3 rest=0.6
+    sand-devil range=0.8 every=5 windup=0.6 wait=0.9 lock=0.3 speed=0.72 past=0.3 turn=0.6 radius=0.045 dmg=2 most=3 rest=0.6
 }
-// The mantis shrimp's punch and its bubble share what the Cicada's burst did: 3 and 2. Its heap heaves three times, a beat apart, and it comes up on the fourth
+// The mantis shrimp's punch and its bubble each hurt: 2 and 1. Its heap heaves three times, a beat apart, and it comes up on the fourth
 bug "cicada" in="coast" name="Mantis shrimp" model="mantisshrimp" {
     hard-shell
     death-motion "skin-shed" weight="heavy"
     attack-motion "pounce" tier="heavy"
     chase 0.13 turn=1.5
     on-beat every=2
-    burrow range=0.55 every=4 dig=1 follow=4 warn=3 speed=3 radius=0.15 dmg=3 knock=1.5 launch=0.5 tumble=1 daze=4 heaves=3 bubble=2 wide=0.2 pop=2
+    burrow range=0.55 every=4 dig=1 follow=4 warn=3 speed=3 radius=0.15 dmg=2 knock=1.5 launch=0.5 tumble=1 daze=4 heaves=3 bubble=1 wide=0.2 pop=2
     digs-out beats=4
 }
 

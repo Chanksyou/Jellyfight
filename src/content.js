@@ -589,7 +589,7 @@ function owned(m, id, apply) {
 // A world's words for the Treasures (content/worlds/<world>.kdl): names, stand-in icons and pick-text swaps that
 // replace the apartment's in what players read. Ids, numbers and effects never change, so saves, the Treasure Book
 // and the run log are the same in every world. A `bug` line gives one of a place's bugs another name, body and tip the
-// same way (its numbers stay enemies.kdl's, and its words too, unless the line has its own in { }: then those are all it does). compileWorld checks the sheet; applyWorld lays it over compiled content.
+// same way (its numbers stay enemies.kdl's, but for a dmg= of its own, and its words too, unless the line has its own in { }: then those are all it does). compileWorld checks the sheet; applyWorld lays it over compiled content.
 export function compileWorld(nodes, treasures, file, enemies = CONTENT.enemies, upgrades = CONTENT.upgrades, jellies = CONTENT.jellies) {
   const ids = new Set(treasures.map((t) => t.id)), out = { keep: new Set(), treasures: {}, upgrades: {}, jellies: {}, bugs: {} };
   const swapsOf = (n) => n.children.map((w) => {
@@ -601,13 +601,14 @@ export function compileWorld(nodes, treasures, file, enemies = CONTENT.enemies, 
     const where = `${file}:${n.line}`;
     if (n.name === 'keep') { for (const id of n.args) { known(id, where); out.keep.add(id); } continue; }
     if (n.name === 'bug') {
-      const id = n.args[0], { in: place, name, model, tip, proof } = n.props;
+      const id = n.args[0], { in: place, name, model, tip, proof, dmg } = n.props;
       if (!enemies[id]) throw new Error(`${where}: there is no bug called "${id}"`);
       for (const [k, v] of Object.entries({ in: place, name, model })) if (typeof v !== 'string') throw new Error(`${where}: "${id}" needs ${k}="…"`);
       if (!!tip !== !!enemies[id].tip) throw new Error(`${where}: "${id}" ${tip ? 'has no tip to replace' : 'needs its own tip="…"'}`);
+      if (dmg !== undefined && !(dmg >= 0)) throw new Error(`${where}: "${id}" needs a number for dmg=`);
       const bugs = (out.bugs[place] ||= {});
       if (bugs[id]) throw new Error(`${where}: "${id}" is named twice in "${place}"`);
-      bugs[id] = { name, model, ...(tip && { tip }), ...(proof && { proof }), ...(n.children.length && behaviour(id, n.children, file, where)) };
+      bugs[id] = { name, model, ...(tip && { tip }), ...(proof && { proof }), ...(dmg !== undefined && { dmg }), ...(n.children.length && behaviour(id, n.children, file, where)) };
       continue;
     }
     if (n.name === 'upgrade' || n.name === 'jelly') {   // an Attack upgrade's name and icon (or neither: only its words), a jelly type's about

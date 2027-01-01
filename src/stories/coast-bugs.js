@@ -35,7 +35,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 const NATIVE = { firefly: ['Sea firefly', 'seafirefly'], butterfly: ['Ribbon-winged lacewing', 'lacewing'], cicada: ['Mantis shrimp', 'mantisshrimp'] };
 story('coast/its-own-bugs', {
-  about: "The Morrowstrand has its own bugs: a Sea firefly, a Ribbon-winged lacewing and a Mantis shrimp. Each has its own body and name, and the Health, size, touch damage and XP of the apartment's bug whose place it takes.",
+  about: "The Morrowstrand has its own bugs: a Sea firefly, a Ribbon-winged lacewing and a Mantis shrimp. Each has its own body and name, and the Health, size and XP of the apartment's bug whose place it takes, and 1 less touch damage (never under 1).",
   coast: true,
   setup() { meet('firefly', 0.3, 0.3, 0.1); },
   async play() {
@@ -43,7 +43,8 @@ story('coast/its-own-bugs', {
     for (const [id, [name, model]] of Object.entries(NATIVE)) {
       const T = meet(id, 0.5, 0.5, 0.05).T, was = file[id];
       if (T.name !== name || T.model !== model || enemies.looks[model] === enemies.looks[id]) bad.push(`${id}: ${T.name}, ${T.model}`);
-      for (const k of ['hp', 'dmg', 'xp', 'fly']) if (T[k] !== was[k]) bad.push(`${id} ${k}: ${T[k]}, was ${was[k]}`);
+      if (T.dmg !== Math.max(1, was.dmg - 1)) bad.push(`${id} dmg: ${T.dmg}, was ${was.dmg}`);
+      for (const k of ['hp', 'xp', 'fly']) if (T[k] !== was[k]) bad.push(`${id} ${k}: ${T[k]}, was ${was[k]}`);
       if (Math.abs(T.r / was.r - LOOK.num('coast-corrupt-size', 1)) > 0.001) bad.push(`${id} r: ${T.r}`);
       if (run.sourceName(id) !== name) bad.push(`${id}: named ${run.sourceName(id)}`);
     }
@@ -82,12 +83,12 @@ function strung(act = null, on = null) {
   return { ...seen, hits: took(log, 'firefly'), pools: enemies.glowPools.pools.length, left: G().run.fx.orbs.filter((o) => o.alive).length };
 }
 story('words/light-string', {
-  about: 'A Sea firefly flies straight through where you are, hanging eight lights in the air behind it, then a spark runs down them and each bursts in turn. Stand there and one hurts you, once, for 3; swim off the line and none does. The first bursts over a second after it is hung, no Warning is drawn, and nothing stays behind. Up on a rock the string hangs level with its top, so you are no safer there.',
+  about: 'A Sea firefly flies straight through where you are, hanging eight lights in the air behind it, then a spark runs down them and each bursts in turn. Stand there and one hurts you, once, for 2; swim off the line and none does. The first bursts over a second after it is hung, no Warning is drawn, and nothing stays behind. Up on a rock the string hangs level with its top, so you are no safer there.',
   coast: true,
   setup() { meet('firefly', 0.42, 0, 0.12); },
   play() {
     const hit = strung(), miss = strung((t, at) => stand(at.x, at.z + Math.min(0.3, t * 0.42))), top = rockTop(-2.82, -1.32), up = strung(null, top);
-    return ok(hit.hits.join() === '3' && top.over > 0.3 && up.hits.includes(3) && !miss.hits.length && [hit, miss].every((x) => x.lights === 8 && x.pops.length === 7 && x.pops[0] > 1 && x.order && x.near < 0.07 && !x.warned && !x.pools && !x.left), { hit, miss, top, up });
+    return ok(hit.hits.join() === '2' && top.over > 0.3 && up.hits.includes(2) && !miss.hits.length && [hit, miss].every((x) => x.lights === 8 && x.pops.length === 7 && x.pops[0] > 1 && x.order && x.near < 0.07 && !x.warned && !x.pools && !x.left), { hit, miss, top, up });
   },
 });
 
@@ -105,14 +106,14 @@ function devil(act = null) {
   const r = { ...seen, hits: took(log, 'butterfly') }; step(60 * 2); return { ...r, state: e.state, spare: K.spare.length };
 }
 story('words/sand-devil', {
-  about: "A Ribbon-winged lacewing whips up a sand devil that leans the way it will go, runs out through where you were, leans back toward its owner and runs home to it. It hurts for 3 each way if you are in it. Stand beside its line both times and it misses. No Warning is drawn. Kill the lacewing and its devil falls apart at the turn.",
+  about: "A Ribbon-winged lacewing whips up a sand devil that leans the way it will go, runs out through where you were, leans back toward its owner and runs home to it. It hurts for 2 each way if you are in it. Stand beside its line both times and it misses. No Warning is drawn. Kill the lacewing and its devil falls apart at the turn.",
   coast: true,
   setup() { meet('butterfly', 0.45, 0, 0.16); },
   play() {
     const { enemies, player } = G(), caught = devil((d) => { player.invuln = 0; });
     const aside = (d) => { const l = d.st === 'up' ? d.t > 0.65 : true; if (!l) return; const P = player.position, off = (P.x - d.at.x) * -d.dir.z + (P.z - d.at.z) * d.dir.x; if (Math.abs(off) < 0.16) stand(P.x - d.dir.z * 0.007 * (off < 0 ? -1 : 1), P.z + d.dir.x * 0.007 * (off < 0 ? -1 : 1)); };   // (0.42 m/s: a new jelly's swim)
     const away = devil(aside), orphan = devil((d, e) => { if (d.st === 'out' && !e.dead) enemies.kill(e); });
-    return ok(caught.hits.join() === '3,3' && !away.hits.length && orphan.ways.join() === 'up,out,turn' && [caught, away].every((x) => x.ways.join() === 'up,out,turn,back' && x.told[0] > 0.8 && x.told[1] > 0.5 && x.lean > 0.4 && x.home < 0.2 && x.off < 0.02 && x.tall === 1 && !x.warned && x.state === 'approach'), { caught, away, orphan });
+    return ok(caught.hits.join() === '2,2' && !away.hits.length && orphan.ways.join() === 'up,out,turn' && [caught, away].every((x) => x.ways.join() === 'up,out,turn,back' && x.told[0] > 0.8 && x.told[1] > 0.5 && x.lean > 0.4 && x.home < 0.2 && x.off < 0.02 && x.tall === 1 && !x.warned && x.state === 'approach'), { caught, away, orphan });
   },
 });
 
@@ -130,16 +131,16 @@ function punch(act = null) {
     if (ph) act?.(ph, e, t);
     return ph === 'after' && e.state === 'approach';
   });
-  return { ...seen, hits: took(log, 'cicada').filter((d) => d > 1), left: K.list.length };
+  return { ...seen, hits: took(log.filter((d) => !d.contact), 'cicada'), left: K.list.length };
 }
 story('coast/a-mantis-shrimp-counts-to-four', {
-  about: 'A Mantis shrimp digs in and comes after you under the sand, then stops: its heap heaves three times, each higher, and on the fourth beat it bursts out punching for 3. The bubble it leaves swells until it is as wide as it hurts, and two beats after the punch it snaps for 2. Out of both, nothing hits. No Warning is drawn. Then it is dazed.',
+  about: 'A Mantis shrimp digs in and comes after you under the sand, then stops: its heap heaves three times, each higher, and on the fourth beat it bursts out punching for 2. The bubble it leaves swells until it is as wide as it hurts, and two beats after the punch it snaps for 1. Out of both, nothing hits. No Warning is drawn. Then it is dazed.',
   coast: true,
   setup() { meet('cicada', 0.3, 0, 0.02); },
   play() {
     const at = (dx) => (ph, e) => { if (ph !== 'after') { stand(e.burrowAt.x + dx, e.burrowAt.z); G().player.invuln = 0; } };
     const both = punch(at(0.08)), second = punch(at(0.2)), clear = punch(at(0.27));
-    return ok(both.hits.join() === '3,2' && second.hits.join() === '2' && !clear.hits.length
+    return ok(both.hits.join() === '2,1' && second.hits.join() === '1' && !clear.hits.length
       && [both, second, clear].every((x) => x.locked > 1.2 && x.tops.length === 3 && x.tops[1] > x.tops[0] * 1.2 && x.tops[2] > x.tops[1] * 1.2 && x.stands > 0.85 && Math.abs(x.wide - 0.2) < 0.005 && x.dazed > 1.4 && !x.warned && !x.left), { both, second, clear });
   },
 });

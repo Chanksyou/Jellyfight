@@ -45,7 +45,7 @@ const took = (log, id) => log.filter((d) => d.targetId === PLAYER && d.source ==
 
 const NATIVE = { housefly: ['Scorpionfly', 'scorpionfly'], spider: ['Diving bell spider', 'bellspider'], millipede: ['Mole cricket', 'molecricket'], ladybug: ['Phantom crane fly', 'phantom'] };
 story('mire/its-own-bugs', {
-  about: "The bog has its own four bugs: a Scorpionfly, a Diving bell spider, a Mole cricket and a Phantom crane fly, each with its own body, name, death tip and attack, and the Health, size, touch damage and XP of the apartment's bug whose place it takes. Each wears the bog's corruption.",
+  about: "The bog has its own four bugs: a Scorpionfly, a Diving bell spider, a Mole cricket and a Phantom crane fly, each with its own body, name, death tip and attack, and the Health, size and XP of the apartment's bug whose place it takes, and 1 less touch damage (never under 1). Each wears the bog's corruption.",
   mire: true,
   setup() { meet('housefly', 0.6, 0.6, 0.1); },
   async play() {
@@ -55,7 +55,8 @@ story('mire/its-own-bugs', {
     for (const [id, [name, model]] of Object.entries(NATIVE)) {
       const e = meet(id, 0.5, 0.5, 0.05), T = e.T, was = file[id];
       if (T.name !== name || T.model !== model || enemies.looks[model] === enemies.looks[id]) bad.push(`${id}: ${T.name}, ${T.model}`);
-      for (const k of ['hp', 'dmg', 'xp', 'fly']) if (T[k] !== was[k]) bad.push(`${id} ${k}: ${T[k]}, was ${was[k]}`);
+      if (T.dmg !== Math.max(1, was.dmg - 1)) bad.push(`${id} dmg: ${T.dmg}, was ${was.dmg}`);
+      for (const k of ['hp', 'xp', 'fly']) if (T[k] !== was[k]) bad.push(`${id} ${k}: ${T[k]}, was ${was[k]}`);
       if (Math.abs(T.r / was.r - LOOK.num('mire-corrupt-size', LOOK.num('jungle-corrupt-size', 1))) > 0.001) bad.push(`${id} r: ${T.r}`);
       if (T.vocabulary.join() === was.vocabulary.join() && id !== 'housefly' && id !== 'millipede') bad.push(`${id}: the same words`);
       if (!T.tip || T.tip === was.tip) bad.push(`${id}: tip "${T.tip}"`);
@@ -69,7 +70,7 @@ story('mire/its-own-bugs', {
 });
 
 story('mire/a-scorpionfly-darts-in-tail-first', {
-  about: "A Scorpionfly winds its tail up over its head while a line fills on the ground, then darts down that line itself and the sting at the end of its tail lands where you were: 4 damage, and it stops short of you. Step off the line once it has locked and it misses, and so does one that something stops on its way. On a slope the line starts from the ground under it, so it lies on the hill.",
+  about: "A Scorpionfly winds its tail up over its head while a line fills on the ground, then darts down that line itself and the sting at the end of its tail lands where you were: 3 damage, and it stops short of you. Step off the line once it has locked and it misses, and so does one that something stops on its way. On a slope the line starts from the ground under it, so it lies on the hill.",
   mire: true,
   setup() { meet('housefly', 0.2, 0, 0.09, { pokeCd: 0.5 }); },
   play() {
@@ -93,7 +94,7 @@ story('mire/a-scorpionfly-darts-in-tail-first', {
       }
       enemies.clear(); return { steep, off, sunk };
     })();
-    return ok(slope.steep > 0.1 && slope.off < 0.05 && slope.sunk < 0.05 && stopped.warned && !stopped.hits.length && hit.warned && hit.hits.join() === '4' && hit.flew > 0.02 && hit.near > 0.1 && hit.tip !== null && hit.tip < 0.035 && miss.moved && !miss.hits.length, { hit, miss, stopped, slope });
+    return ok(slope.steep > 0.1 && slope.off < 0.05 && slope.sunk < 0.05 && stopped.warned && !stopped.hits.length && hit.warned && hit.hits.join() === '3' && hit.flew > 0.02 && hit.near > 0.1 && hit.tip !== null && hit.tip < 0.035 && miss.moved && !miss.hits.length, { hit, miss, stopped, slope });
   },
 });
 
@@ -112,12 +113,12 @@ function bell(dodge) {
   return { still, top, filled, flew, r, hits: took(log, 'spider'), slow: slowed.filter((s) => s.targetId === PLAYER && s.status === 'slow').length, left: B.bells.length, marks: B.marks.filter((m) => m.busy).length };
 }
 story('words/bell', {
-  about: 'bell: a Diving bell spider stands still while a bell of dark gas swells on its back, then throws it in a high arc. A circle fills on the ground until it comes down and bursts there: 3 damage and a slow to anyone inside, nothing to anyone who has left. The Warning goes with it.',
+  about: 'bell: a Diving bell spider stands still while a bell of dark gas swells on its back, then throws it in a high arc. A circle fills on the ground until it comes down and bursts there: 2 damage and a slow to anyone inside, nothing to anyone who has left. The Warning goes with it.',
   mire: true,
   setup() { meet('spider', 0, -0.5, 0.04); },
   play() {
     const hit = bell(false), miss = bell(true);
-    return ok(hit.hits.join() === '3' && hit.slow === 1 && !miss.hits.length && !miss.slow && [hit, miss].every((b) => b.top > 0.2 && b.filled > 0.9 && b.flew > 0.8 && b.still < 0.2 && !b.left && !b.marks), { hit, miss });
+    return ok(hit.hits.join() === '2' && hit.slow === 1 && !miss.hits.length && !miss.slow && [hit, miss].every((b) => b.top > 0.2 && b.filled > 0.9 && b.flew > 0.8 && b.still < 0.2 && !b.left && !b.marks), { hit, miss });
   },
 });
 story('mire/a-diving-bell-spider-throws-its-bell', {
@@ -132,7 +133,7 @@ story('mire/a-diving-bell-spider-throws-its-bell', {
 });
 
 story('mire/a-mole-cricket-ploughs', {
-  about: "A Mole cricket digs in and lights its lane, then charges down it as the Giant millipede does (the same speed, reach and 5 damage), throwing up mud and leaving a furrow. It stops nose down in its heap, stuck for longer than the millipede with its armour off. Out of the lane, it goes by. The lane is cut across often enough to lie on the hills it crosses: at no spot near you do they rise 8 cm through it.",
+  about: "A Mole cricket digs in and lights its lane, then charges down it as the Giant millipede does (the same speed and reach, for 4 damage), throwing up mud and leaving a furrow. It stops nose down in its heap, stuck for longer than the millipede with its armour off. Out of the lane, it goes by. The lane is cut across often enough to lie on the hills it crosses: at no spot near you do they rise 8 cm through it.",
   mire: true,
   setup() { meet('millipede', 0, -0.24, 0.03); },
   play() {
@@ -165,12 +166,12 @@ function cage(dodge) {
   return { over, warned, moved, stuck, low, feet, hits: took(log, 'ladybug'), marks: enemies.cageMarks.filter((m) => m.floor.visible).length, free: !e.flyHeld };
 }
 story('words/cage', {
-  about: 'cage: a Phantom crane fly drifts in over your head with its legs opening round you while a ring fills on the ground, then drops and stabs all six feet down round it: 5 damage inside, and it lets go in half a second. Lured away by a Jelly Mould, it catches only who stands in its ring.',
+  about: 'cage: a Phantom crane fly drifts in over your head with its legs opening round you while a ring fills on the ground, then drops and stabs all six feet down round it: 4 damage inside, and it lets go in half a second. Lured away by a Jelly Mould, it catches only who stands in its ring.',
   mire: true,
   setup() { meet('ladybug', 0.25, 0, 0.18); },
   play() {
-    const c = cage(false), e = G().enemies.list[0], P = G().player.position, far = V(P.x + 1, P.y, P.z), lured = G().enemies.cage(e, { foot: P, realFoot: far }, { radius: 0.13, dmg: 5 });
-    return ok(!lured && c.warned && c.over < 0.06 && c.hits.join() === '5' && c.stuck < 0.6 && !c.marks && c.free, { ...c, lured });
+    const c = cage(false), e = G().enemies.list[0], P = G().player.position, far = V(P.x + 1, P.y, P.z), lured = G().enemies.cage(e, { foot: P, realFoot: far }, { radius: 0.13, dmg: 4 });
+    return ok(!lured && c.warned && c.over < 0.06 && c.hits.join() === '4' && c.stuck < 0.6 && !c.marks && c.free, { ...c, lured });
   },
 });
 story('mire/a-crane-fly-cages-you', {

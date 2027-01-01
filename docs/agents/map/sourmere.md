@@ -68,7 +68,7 @@ loaded only in the bog, by `bugs()` in `src/mire.js`),
 `bug … in="mire"` in `content/worlds/wild.kdl` (name, body, death tip, and their own words in `{ }`)
 
 The ids stay `housefly`, `spider`, `millipede`, `ladybug`;
-Health, size, touch damage and XP are `content/enemies.kdl`'s, attacks are the line's own: `poke dart=`, `bell`, `ball-charge mud=`, `cage` (`src/words.js`;
+Health, size and XP are `content/enemies.kdl`'s (touch damage too, unless the line has a `dmg=`), attacks are the line's own: `poke dart=`, `bell`, `ball-charge mud=`, `cage` (`src/words.js`;
 drawn in `src/enemies.js`).
 Look: `--bell-…`, `--cage-warning-opacity`, `--hostile-bell`, `--hostile-cage`, `--mud-clods`, `--phantom-fade`, `--guts-<model>`.
 Stories: `src/stories/mire-bugs.js`, `words/bell`, `words/cage`, `vocabulary/world-bugs`.

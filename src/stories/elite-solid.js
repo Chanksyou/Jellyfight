@@ -29,7 +29,7 @@ for (const at of ['jungle', 'mire', 'shore', 'coast']) {
     for (const e of G().run.elites.list) { put(e, 0, 0.4); step(120, () => { e.cool = 1e9; }); const r = out[e.kind] = rush(e); fine &&= r.long < 15 && (!r.through || UNDER.includes(e.kind)); }
     return ok(fine && Object.keys(out).length === 3, { out });
   } });
-  const costs = { jungle: 2, mire: 3, shore: 4, coast: 5 }[at];
+  const costs = { jungle: 2, mire: 2, shore: 3, coast: 4 }[at];
   story(`${at}/touching-an-elite-hurts`, { about: `Touch the body of an Elite here and it costs ${costs} Health, at once and then once a second for as long as you keep swimming into it. Beside it, not touching, it costs nothing, and nor does one you have healed.`, [at]: true, setup() { fresh({ hurt: true, bubbles: false, lash: false }); }, play() {
     const out = {}, { run } = G(), hurt = record('player_hurt'); let fine = true, t = 0; run.S.dodge = 0;
     for (const e of [...run.elites.list]) {

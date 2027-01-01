@@ -55,7 +55,7 @@ const took = (log, id) => log.filter((d) => d.targetId === PLAYER && d.source ==
 
 const NATIVE = { dragonfly: ['Bee fly', 'beefly'], mantis: ['Camel spider', 'camelspider'], worm: ['Salt worm', 'saltworm'], beetle: ['Bombardier beetle', 'bombardier'], nest: ["Potter wasps' pots", 'pots'], wasp: ['Potter wasp', 'potterwasp'], roach: ['Shore earwig', 'earwig'] };
 story('shore/its-own-bugs', {
-  about: "The Paleshore has its own bugs: a Bee fly, a Camel spider and the Salt worm in it, a Bombardier beetle, Potter wasps and their pots, and in the Stillclaw's swarm a Shore earwig. Each has its own body and name, and the Health, size, touch damage and XP of the apartment's bug whose place it takes. The pots are no bigger than the nest they stand in for, so they hang where it did.",
+  about: "The Paleshore has its own bugs: a Bee fly, a Camel spider and the Salt worm in it, a Bombardier beetle, Potter wasps and their pots, and in the Stillclaw's swarm a Shore earwig. Each has its own body and name, and the Health, size and XP of the apartment's bug whose place it takes, and 1 less touch damage (never under 1). The pots are no bigger than the nest they stand in for, so they hang where it did.",
   shore: true,
   setup() { meet('dragonfly', 0.6, 0.6, 0.1); },
   async play() {
@@ -65,7 +65,8 @@ story('shore/its-own-bugs', {
     for (const [id, [name, model]] of Object.entries(NATIVE)) {
       const e = meet(id, 0.5, 0.5, 0.05), T = e.T, was = file[id];
       if (T.name !== name || T.model !== model || enemies.looks[model] === enemies.looks[id]) bad.push(`${id}: ${T.name}, ${T.model}`);
-      for (const k of ['hp', 'dmg', 'xp', 'fly']) if (T[k] !== was[k]) bad.push(`${id} ${k}: ${T[k]}, was ${was[k]}`);
+      if (T.dmg !== Math.max(1, was.dmg - 1)) bad.push(`${id} dmg: ${T.dmg}, was ${was.dmg}`);
+      for (const k of ['hp', 'xp', 'fly']) if (T[k] !== was[k]) bad.push(`${id} ${k}: ${T[k]}, was ${was[k]}`);
       if (Math.abs(T.r / was.r - LOOK.num('jungle-corrupt-size', 1)) > 0.001) bad.push(`${id} r: ${T.r}`);
       if (run.sourceName(id) !== name) bad.push(`${id}: named ${run.sourceName(id)}`);
       says[id] = T.vocabulary.at(-1);
@@ -96,12 +97,12 @@ function stitch(act = null) {
   return { ...out, done, hits: log.map((d) => d.amount).join() };
 }
 story('words/stitch', {
-  about: 'stitch: a Bee fly stops dead, points its nose at you and darts straight through where you were, three times, the second and third after half a second each. Stand there and every dart hurts you for 2. Step across its line once it has stopped turning, and all three miss. Nothing is marked on the ground.',
+  about: 'stitch: a Bee fly stops dead, points its nose at you and darts straight through where you were, three times, the second and third after half a second each. Stand there and every dart hurts you for 1. Step across its line once it has stopped turning, and all three miss. Nothing is marked on the ground.',
   shore: true,
   setup() { meet('dragonfly', 0.4, 0, 0.1); },
   play() {
     const hit = stitch(), miss = stitch((e, s) => { if (s < 0.02) aside(-e.stitchDir.z * 0.13, e.stitchDir.x * 0.13); });
-    return ok(hit.hits === '2,2,2' && miss.hits === '' && [hit, miss].every((x) => x.done && x.darts.length === 3 && x.darts.every((d) => d > 0.6 && d < 0.72) && x.held < 0.01 && !x.warned), { hit, miss });
+    return ok(hit.hits === '1,1,1' && miss.hits === '' && [hit, miss].every((x) => x.done && x.darts.length === 3 && x.darts.every((d) => d > 0.6 && d < 0.72) && x.held < 0.01 && !x.warned), { hit, miss });
   },
 });
 story('shore/a-bee-flys-darts-are-outswum', {
@@ -131,13 +132,13 @@ function hose(act = null) {
   return { ...out, sweep: Math.abs(turn(last, first ?? 0)), done, hits: took(log, 'beetle').join(), shoved: shoved.filter((k) => k.targetId === PLAYER).length, face: Math.cos(e.root.rotation.y - mid()) };
 }
 story('words/hose', {
-  about: 'hose: a Bombardier beetle turns its back on you, swings its tail out to one side and hoses nine boiling shots right across to the other. Stand there and one of them hurts you, for 5, with a shove, and the rest only splash you. Swim round it ahead of the sweep and they all miss. Nothing is marked on the ground. Spent, it stands a moment, then comes round to look at you.',
+  about: 'hose: a Bombardier beetle turns its back on you, swings its tail out to one side and hoses nine boiling shots right across to the other. Stand there and one of them hurts you, for 4, with a shove, and the rest only splash you. Swim round it ahead of the sweep and they all miss. Nothing is marked on the ground. Spent, it stands a moment, then comes round to look at you.',
   shore: true,
   setup() { meet('beetle', 0, -0.4, 0.02); },
   play() {
     const hit = hose();
     const miss = hose((e, t) => { { const P = G().player.position, a = yaw(e, P) + e.hoseWay * 0.42 / 60 / 0.4, r = Math.hypot(P.x - e.pos.x, P.z - e.pos.z); aside(e.pos.x + Math.sin(a) * r - P.x, e.pos.z + Math.cos(a) * r - P.z); } });
-    return ok(hit.hits === '5' && hit.shoved === 1 && miss.hits === '' && [hit, miss].every((x) => x.done && x.shots === 9 && x.most > 2 && x.sweep > 1.7 && x.sweep < 2 && Math.abs(x.turned - 0.92) < 0.1 && !x.warned && x.spent > 1) && hit.face > 0.9, { hit, miss });
+    return ok(hit.hits === '4' && hit.shoved === 1 && miss.hits === '' && [hit, miss].every((x) => x.done && x.shots === 9 && x.most > 2 && x.sweep > 1.7 && x.sweep < 2 && Math.abs(x.turned - 0.92) < 0.1 && !x.warned && x.spent > 1) && hit.face > 0.9, { hit, miss });
   },
 });
 story('shore/a-rock-is-no-cover-from-a-bombardier', {
@@ -184,7 +185,7 @@ function shadowed(swim, secs, dodge = false) {
   return { ...out, e, rear: +reared.toFixed(2), done, hits: took(log, 'mantis').filter((d) => d === 4).length };
 }
 story('words/shadow', {
-  about: 'shadow: a Camel spider runs right behind you while you swim. Stop, and it rears with its jaws wide, then bites for 4. Keep swimming straight, and after a while it sprints round, rears in front of you and bites as you swim into it. Get out of its reach as it rears and it bites nothing. Nothing is marked on the ground. Killed, it lies on its back and a Salt worm comes out of it.',
+  about: 'shadow: a Camel spider runs right behind you while you swim. Stop, and it rears with its jaws wide, then bites for 3. Keep swimming straight, and after a while it sprints round, rears in front of you and bites as you swim into it. Get out of its reach as it rears and it bites nothing. Nothing is marked on the ground. Killed, it lies on its back and a Salt worm comes out of it.',
   shore: true,
   setup() { meet('mantis', 0, -0.3, 0.02); },
   play() {
@@ -210,7 +211,7 @@ function swings(far, act = null, d = dry()) {
   return { ...out, done, hits: took(log.filter((d) => !d.touch), 'worm').join() };
 }
 story('words/metronome', {
-  about: 'metronome: a Salt worm lays itself down to one side of you, then swings low from side to side, five times, 0.82 s apart, each swing reaching 6 cm further than the last. Close by, every swing hurts you for 2; further out only the last ones reach you; hop each one and none does, downhill of it too. Frozen, it hurts nothing. Only its bursting out is marked on the ground.',
+  about: 'metronome: a Salt worm lays itself down to one side of you, then swings low from side to side, five times, 0.82 s apart, each swing reaching 6 cm further than the last. Close by, every swing hurts you for 1; further out only the last ones reach you; hop each one and none does, downhill of it too. Frozen, it hurts nothing. Only its bursting out is marked on the ground.',
   shore: true,
   setup() { meet('worm', 0, -0.16, 0.02); },
   play() {
