@@ -175,7 +175,7 @@ loaded only on the coast, by `bugs()` in `src/coast.js`),
 `bug … in="coast"` in `content/worlds/wild.kdl`
 
 The ids stay `firefly`, `butterfly`, `cicada`;
-Health, size, touch damage and XP are `content/enemies.kdl`'s, attacks are the line's own: `light-string`, `sand-devil`, `burrow heaves= bubble=` (`src/words.js`;
+Health, size and XP are `content/enemies.kdl`'s (touch damage too, unless the line has a `dmg=`), attacks are the line's own: `light-string`, `sand-devil`, `burrow heaves= bubble=` (`src/words.js`;
 thrown from `src/enemies.js`).
 None of the three marks the ground (the owner, Dec 31: "so many warning indicators"): the lights, the devil's lean and the heaving heap are the signs.
 How many times the heap heaves is `HEAVE` in `src/coast-bugs.js` and `heaves=` on the bug's line: change both.
