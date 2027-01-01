@@ -3,7 +3,7 @@
 //
 //   the hush     everything that stands crumbles, so there is nothing to hide behind; its eyes shut, and nothing moves
 //   it looks     its eyes snap open and the night goes black round them. A claw hangs over you, and the place where you stand fills under you. Whatever swims or hops now is struck that instant, however fast it is
-//   it blinks    the night comes back: one beat, a little more at first, to be out from under the claw, which comes down on the beat; and half a beat later its eyes are open again, so you have stopped by then
+//   it blinks    the night comes back: one beat, a little more at first, to be out from under the claw (a hop gets you going faster than a swim), which comes down on the beat; and half a beat later its eyes are open again, so you have stopped by then
 //
 // So it goes round, each look as long as it likes. Then it has stared itself dull, and stands there open. It reads what the jelly is told to do (`player.wish`), not how it moves, so a knock or a slide is never a fault.
 // It has the attack only if its numbers do (`attack "stare"` in its bad-night block, content/bosses.kdl), and comes to it by the clock, not by weight.
@@ -24,11 +24,12 @@ export const STARE = {
 
   stare(dt, P) {
     const S = this.skill('stare'), A = this.A, M = this.model, W = M.want, t = this.st, [big, small] = M.claws;
-    if (this.was === 0) { A.n = 0; A.look = halfBeat(this.enemies, S.hush).at; A.shut = A.hit = 0; this.nextStare = S.every; sfx.stillHush(); this.dread.dark(0.15, 0.5); this.dread.gust(0, 0.6); }
-    if (t < A.look && !A.n) for (const q of this.salt.standing) if (t > 0.25 + 0.1 * this.salt.standing.indexOf(q)) { this.salt.crumble(q); sfx.stillCrumble(0.4); }
+    if (this.was === 0) { A.n = A.gone = 0; A.look = halfBeat(this.enemies, S.hush).at; A.shut = A.hit = 0; this.nextStare = S.every; sfx.stillHush(); this.dread.dark(0.15, 0.5); this.dread.gust(0, 0.6); this.worn.stop(); for (const l of this.worn.left) l.life = min(l.life, l.t + 0.6); }      // (it comes alone: nothing of theirs is left to run from)
+    if (t < A.look && !A.n) if (t > 0.25 + 0.1 * A.gone && this.salt.standing.length) { A.gone++; this.salt.crumble(this.salt.standing[0]); sfx.stillCrumble(0.4); }
     if (A.end) return this.dull(dt, t - A.end, S);
 
-    if (t >= A.look && t >= A.hit && A.n < S.times) {                                                        // its eyes open
+    const times = this.due ? A.n : S.times;                                                                // (down to its last throw it looks no more: its Health waits on that)
+    if (t >= A.look && t >= A.hit && A.n < times) {                                                        // its eyes open
       const { Q } = halfBeat(this.enemies, 0), more = Math.floor(Math.random() * (S.most - S.least + 1)); A.n++; A.from = t; A.seen = false;
       A.shut = t + halfBeat(this.enemies, (S.least + more) * Q / 2 - 0.05).at; A.hit = A.shut + (A.n <= S.easy ? 1.5 : 1) * Q; A.look = A.hit + Q / 2; A.fell = false;
       A.mark = this.sign('disc', P.x, P.z, { r: S.radius }); this.dread.dark(1, 0.1); this.dread.beat(1, 0.1); sfx.stillHeart(1); sfx.stillFace(); juice.shake(0.05);
@@ -42,7 +43,7 @@ export const STARE = {
     } else if (A.n) { if (this.now(A.shut)) { this.dread.dark(0.15, 0.12); this.dread.beat(0, 0.2); sfx.stillRaise(max(0.2, left)); } if (left > S.falls) this.reachFor(dt, x, z, S.off, 0.72, S.comes); else this.drive(dt, 0, 0, 30); this.turnTo(dt, atan2(x - this.at.x, z - this.at.z), 12); }
     if (A.lash && t >= A.lash) { A.lash = 0; A.back = t + 0.3; this.slam(P.x, P.z, P.x - this.at.x, P.z - this.at.z, 0.6, 0.08); this.struck(S.seen, _a.copy(this.at).setY(P.y), S.knock, 'stare', P, 0.06, 0); }
     if (A.lash || A.back > t) { small.guard = false; small.hot = 1; small.open = 0; } else { if (A.back) { small.free(); A.back = 0; } small.guard = true; }
-    if (!A.mark) { big.guard = true; if (A.n >= S.times && t > A.hit + 0.2) { A.end = t; this.mood(this.part, 1.2); } return; }
+    if (!A.mark) { big.guard = true; if (A.n >= times && t > A.hit + 0.2) { A.end = t; this.mood(this.part, 1.2); } return; }
 
     // the big claw: over the place from the moment it looks, and down on it in the dark of its eyes
     A.mark.set((t - A.from) / (A.hit - A.from)); const dx = x - this.at.x, dz = z - this.at.z, l = hypot(dx, dz) || 1e-3; c.guard = false; c.hot = smooth(0.9, 0.1, left);

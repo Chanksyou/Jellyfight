@@ -131,7 +131,7 @@ export class Stillclaw {
     this.hid = up ? min(0.6, (this.hid || 0) + dt) : max(0, (this.hid || 0) - 2 * dt); const pitch = this.hid > 0.25 ? min(LOOK.num('stillclaw-camera-over', 0.7), max(V_.pitch, up || C.pitch)) : V_.pitch, k = 1 - exp(-(pitch > C.pitch ? 5 : 3.5) * dt); C.pitch += (pitch - C.pitch) * k; C.distance += (V_.distance * (1 + pitch - V_.pitch) - C.distance) * k;
   }
   now(t) { return this.st >= t && this.was < t; }                  // (`was` is 0 on a state's first frame, and only there: frames are never all as long as each other)
-  go(state) { if (this.state === 'stare' && !this.dead) this.mood(this.part, 0.6); for (const c of this.model.claws) c.free(); for (const w of this.signs) this.unmark(w); this.signs.length = 0; this.salt.spikes(0); for (const l of this.model.legs) { l.to = null; l.hot = 0; } for (const q of this.salt.list.slice()) if (!q.on) this.salt.crumble(q); else { q.crack = 0; q.fast = false; } this.A = {}; this.state = state; this.st = this.was = 0; }
+  go(state) { for (const c of this.model.claws) c.free(); for (const w of this.signs) this.unmark(w); this.signs.length = 0; this.salt.spikes(0); for (const l of this.model.legs) { l.to = null; l.hot = 0; } for (const q of this.salt.list.slice()) if (!q.on) this.salt.crumble(q); else { q.crack = 0; q.fast = false; } this.A = {}; this.state = state; this.st = this.was = 0; }
   // it lets you look at it; then it shows you what it is, and the night closes in
   first(dt, P) {
     const S = this.def.skills.rest, W = this.model.want, t = this.st, up = smooth(0.55, 0.8, t) * smooth(S.start, S.start - 0.35, t); this.square(dt, P, 5); W.still = t < 0.5 ? 1 : 0; W.brows = 1; W.lids = 1.4; W.threat = 0.7 * up; W.roar = W.mouth = up * smooth(0.7, 0.9, t); W.growl = 0.7 * W.roar; W.pitch = -0.1 * up; W.high = 0.23;
@@ -221,7 +221,7 @@ export class Stillclaw {
 
   // the swarm: at each of its marks, once, they come in over the edge from all sides, each in a shell of salt
   swarm(dt) {
-    const S = this.def.skills.swarm; if (this.swarms < 3 && this.hp <= this.maxHp * [S.first, S.second, S.third][this.swarms]) { this.swarms++; const each = Stillclaw.bugs.flatMap((k) => Array(S[k] || 0).fill(k)), a = Math.random() * 6; each.forEach((kind, i) => this.queue.push({ kind, a: a + i / each.length * PI * 2, t: 0.2 + 0.09 * i })); }
+    const S = this.def.skills.swarm; if (this.state !== 'stare' && this.swarms < 3 && this.hp <= this.maxHp * [S.first, S.second, S.third][this.swarms]) { this.swarms++; const each = Stillclaw.bugs.flatMap((k) => Array(S[k] || 0).fill(k)), a = Math.random() * 6; each.forEach((kind, i) => this.queue.push({ kind, a: a + i / each.length * PI * 2, t: 0.2 + 0.09 * i })); }
     for (let i = this.queue.length - 1; i >= 0; i--) {
       const q = this.queue[i]; if ((q.t -= dt) > 0) continue; this.queue.splice(i, 1); const at = new THREE.Vector3(sin(q.a) * (PAN - 0.07), this.y0 + 0.003, cos(q.a) * (PAN - 0.07)), e = this.enemies.spawn(q.kind, at, S.tough / CONTENT.enemies[q.kind].hp); if (!e) continue;
       this.crust.shell(e); this.fx.burst(_b.copy(at).setY(this.y0 + 0.03), this.salt.dust, 6, 0.006, 0.6, this.y0); sfx.stillCrumble(0.3);
