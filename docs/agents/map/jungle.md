@@ -168,6 +168,12 @@ numbers in `content/bosses.kdl` (`tanglecrown`);
 looks in `content/look.css` (`--tanglecrown-*`, `--hollow-*`, `--hostile-tanglecrown`);
 sounds `tangle*` and `rootsGrab` in `src/sfx.js` and the pack `boss-tanglecrown`
 
+On a Bad Night (the Deep End) it has a tenth attack, the Stranglehold: `src/tanglecrown-strangle.js`, mixed into its class, numbers in `attack "strangle"` of its `bad-night` block.
+It comes by the clock (`first`, `every`), not by `choose`: it winds up the taproot (`climb` in `src/tanglecrown.js`), and each squeeze brings the cage in (`close` and `edge` in `src/jungle-hollow.js`, the shader's `uShut`;
+`wallsPush` keeps the jelly inside).
+Anything that asks how far the walls are reads `hollow.edge`, not `RAD`.
+Stories `bosses/bad-night-tanglecrown`, `tanglecrown/a-stranglehold-*`, `tanglecrown/strangles-the-hollow-in`
+
 A Boss with an `outro` (ms) keeps its fight camera and holds the run's end back that long (`onBossDead` in `src/run.js`);
 a fight view's `blur` is how much of High's focus blur stays.
 Never name a Boss method `dying`: `main.js` starts the cat scene when `run.boss.dying` is truthy.

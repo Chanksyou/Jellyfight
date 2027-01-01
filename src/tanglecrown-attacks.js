@@ -30,6 +30,7 @@ const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b 
 const turn = (a) => atan2(sin(a), cos(a));                 // an angle brought to -PI..PI
 export const NECK = 1.15;                                  // m of it that stands up to rear and strike, at the most
 export const TAIL = 0.8, TREE = 1.3, REAP = 1.1;           // m of tail that thrashes; that it fells; and that it sweeps with
+export const WRAP = 0.29;                                  // coiled round the taproot: m from its middle its front goes round it
 export const TAP = 0.16;                                   // m, the taproot's radius
 const FOLD = 2.2;                                          // how far round (rad) its raised neck may bend from the rest of it
 const STUCK_PITCH = -0.62;                                 // how steeply its face is down when its fangs are in the soil
@@ -172,7 +173,7 @@ export const ATTACKS = {
     return max(0.3, min(len, this.toWall(start, a) - 0.08));
   },
   // m from p along `a` to the wall
-  toWall(p, a) { const x = p.x - this.C.x, z = p.z - this.C.z, b = x * sin(a) + z * cos(a); return sqrt(max(0, b * b - x * x - z * z + RAD * RAD)) - b; },
+  toWall(p, a) { const x = p.x - this.C.x, z = p.z - this.C.z, b = x * sin(a) + z * cos(a); return sqrt(max(0, b * b - x * x - z * z + this.hollow.edge ** 2)) - b; },
   // the way nearest to `a` in which nothing stands for `far` m from p: neither the taproot nor a wall
   openWay(p, a, far) {
     const x = this.C.x - p.x, z = this.C.z - p.z;

@@ -86,6 +86,8 @@ export class Trail {
     }
     this.measure();
   }
+  // all of it turned round c by `a`
+  turn(c, a) { const p = this.p, s = Math.sin(a), k = cos(a); for (let i = 0; i < this.n; i++) { const o = this.at(i), x = p[o] - c.x, z = p[o + 2] - c.z; p[o] = c.x + x * k + z * s; p[o + 2] = c.z + z * k - x * s; } }
   // the newest `long` m of it drawn in toward c by `f`
   tighten(c, f, long) { const p = this.p; for (let i = 0; i < this.n && this.arc[i] < long; i++) { const k = this.at(i), w = 1 + (f - 1) * smooth(long, long - 0.4, this.arc[i]); p[k] = c.x + (p[k] - c.x) * w; p[k + 2] = c.z + (p[k + 2] - c.z) * w; } }
 }

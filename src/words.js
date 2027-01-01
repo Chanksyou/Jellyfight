@@ -2865,7 +2865,7 @@ export const PRESSURE_WORDS = {
     make: ([n]) => { if (!(Number.isInteger(n) && n > 0 && n <= 2)) throw new Error('bug-guard: count must be 1 or 2 (the shell shows two rings)'); return (m) => { m.bugGuards = Math.max(m.bugGuards, n); }; },
   },
   'bad-night': {
-    doc: 'The Boss `boss` (its id in content/bosses.kdl) fights with its bad-night numbers: more of what it already does, every Warning and windup as in its plain fight.',
+    doc: 'The Boss `boss` (its id in content/bosses.kdl) fights with its bad-night numbers: more of what it already does, every Warning and windup as in its plain fight, and the extra attack its `attack "<name>"` line gives it, if it has one.',
     args: ['boss'],
     make: ([b]) => {
       if (!CONTENT.bosses[b]?.badNight) throw new Error(`bad-night: "${b}" has no bad-night block in content/bosses.kdl`);

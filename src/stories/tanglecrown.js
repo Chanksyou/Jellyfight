@@ -7,7 +7,7 @@ import { LOOK } from '../look.js';
 import { tapR } from '../jungle-hollow.js';
 import { HEAD, LIGHTS, SEG, girth } from '../tanglecrown-model.js';
 import { DEATHS_KEY, remember } from '../deaths.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, holdJelly, hop, ok, record, shownWarnings, startTangle, step, story, stub, swim, tangleFight, tangleHold, tp, uncoil } from './kit.js';
+import { EVERY_ATTACK, G, NIGHT_ATTACKS, checkAttack, fresh, holdJelly, hop, ok, record, shownWarnings, startStrangle, startTangle, step, story, stub, swim, tangleFight, tangleHold, tp, uncoil } from './kit.js';
 
 const SK = () => CONTENT.bosses.tanglecrown.skills;
 const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source === 'boss' && (!what || d.from === 'tanglecrown-' + what));
@@ -51,6 +51,8 @@ tcStory('every-attack-warns', "Each of its attacks shows a floor shape with a vo
   for (const [name, a] of Object.entries(EVERY_ATTACK.jungle.tanglecrown)) { const r = out[name] = checkAttack('tanglecrown', name, a); if (!(r.shown && (a.is === 'shot' || r.filling) && r.gone && r.newShaders === 0)) bad.push(name); }
   return ok(!bad.length, { bad, ...out });
 });
+
+tcStory('a-stranglehold-warns', "So does its Stranglehold, the attack it has on a Bad Night only.", () => { const r = checkAttack('tanglecrown', 'strangle', NIGHT_ATTACKS.tanglecrown.strangle); return ok(r.shown && r.filling && r.gone && r.newShaders === 0, r); });
 
 tcStory('hits-where-it-marks', "What each of its attacks marks on the floor is where its body then goes: nothing that hurts comes down outside a mark, and the middle of every mark is gone through, where it has the room: on ground clear of its own coils (it goes up over those), and not jammed up against a wall or the taproot.", () => {
   const out = {}, bad = [], B = tangleFight(), m = B.model, p = m.points, n = p.length / 3;
@@ -226,6 +228,64 @@ tcStory('can-be-dodged', 'Every attack of its can be dodged by a jelly with +30%
   return ok(!bad.length, { bad, ...out });
 });
 
+// The Stranglehold, as a jelly that knows it does it: half way between the coils and where the walls will stand next; off each lane once it stops turning; over the tail and the shock
+export function strangleKnows(B, P, go = swim) {
+  const S = B.skill('strangle'), N = S.lashes + 1, { hypot, abs, sin, cos, atan2, sign } = Math, x = P.x - B.C.x, z = P.z - B.C.z, d = hypot(x, z), T = B.model.points, { player } = G();
+  const next = 1.7 - S.step * Math.min(S.squeezes, Math.floor(B.nth / N) + 1), mid = B.sub ? Math.max(0.64, next - 0.14) : 1.1; let vx = 0, vz = 0;
+  const L = B.sub === 1 ? B.lane : null, left = B.beat0 + B.nth * B.Q - B.st;
+  if (L && left < 0.13 + S.lock) {
+    const w = (P.x - L.from.x) * L.dir.z - (P.z - L.from.z) * L.dir.x, side = B.way_off ||= hypot(x + L.dir.z * 0.15 * (sign(w) || 1), z - L.dir.x * 0.15 * (sign(w) || 1)) < next - 0.04 ? sign(w) || 1 : -(sign(w) || 1);
+    if (abs(w) < S.width / 2 + 0.06) { vx = L.dir.z * side; vz = -L.dir.x * side; }
+  } else { B.way_off = 0; if (d > mid + 0.03 || d < mid - 0.12 && B.sub !== 1) { const s = d > mid ? -1 : 1; vx = x / d * s; vz = z / d * s; } }
+  go(vx, vz);
+  if (B.sub === 3 && player.grounded) { const gap = ((atan2(x, z) - atan2(T[300] - B.C.x, T[302] - B.C.z)) * B.side) % 6.2832, t = (gap < 0 ? gap + 6.2832 : gap) / (6.2832 / (S.turn * B.Q)); if (t < 0.42) hop(); }
+  for (const q of B.quakes) { const gap = hypot(P.x - q.at.x, P.z - q.at.z) - q.r; if (q.on && q.wait <= 0 && gap > 0 && gap / SK().slam.ringSpeed < 0.24) hop(); }
+}
+tcStory('strangles-the-hollow-in', "Stranglehold (a Bad Night only): it winds all of itself up the taproot and squeezes `squeezes` times, and each time the whole cage comes in by `step` m: the jelly past the line is hit and thrown in, the one inside it is not, and neither can swim out. Roaches come out of the walls where they stand. Then it lets go and they spring back; so do they if it is beaten in the middle of it. Its blows land on the beat.", () => {
+  const S = CONTENT.bosses.tanglecrown.badNight.strangle, out = {}, N = S.lashes + 1;
+  stub(G().run, 'song', null);
+  for (const where of ['past', 'inside']) {
+    const B = startStrangle(), { run, enemies, player } = G(), P = player.position, C = B.C, H = B.hollow, log = record('damage_taken'), r = out[where] = { squeezes: 0, lashes: 0, off: 0, out: 0, wound: 0 }; let nth = 0, far = 0;
+    stub(run, 'song', null); B.bite = () => {}; let a = Math.atan2(P.x - C.x, P.z - C.z); delete player.update;
+    step(60 * 14, () => {
+      if (B.nth !== nth) { nth = B.nth; r[nth % N ? 'lashes' : 'squeezes']++; r.off = Math.max(r.off, Math.abs(run.beat - Math.round(run.beat)) * B.Q); far = 0; }
+      if (B.sub !== 1) return B.sub > 1; r.wound = Math.max(r.wound, B.along(B.neck, P.clone()).y - B.floor); const edge = 1.7 - S.step * (Math.floor(B.nth / N) + 1), left = B.beat0 + B.nth * B.Q - B.st;
+      if (B.nth % N === S.lashes && left < 0.1 && left > 0.03) { const d = edge + (where === 'past' ? 0.05 : -0.05); tp(C.x + Math.sin(a) * d, B.floor + 0.02, C.z + Math.cos(a) * d); } else swim(P.x - C.x, P.z - C.z);   // (and all the rest of the time it tries to get out)
+      if (far++ > 20) r.out = Math.max(r.out, Math.hypot(P.x - C.x, P.z - C.z) - H.edge);
+    });
+    r.hits = hits(log, 'strangle').map((d) => d.amount).join(); r.edge = r3(H.edge);
+    if (where === 'past') { const was = enemies.list.length; B.swarm(4); step(60); r.roaches = enemies.list.slice(was).filter((e) => e.type === 'roach' && Math.hypot(e.pos.x - C.x, e.pos.z - C.z) < H.edge + 0.02).length; for (const e of enemies.list) if (!e.dead && !e.proxy) enemies.kill(e, true); step(60 * 12, () => B.state !== 'strangle'); } else { B.hp = 1; B.damage(5); r.beaten = B.dead; step(90); }
+    r.after = r3(H.shut); swim(0, 0);
+  }
+  const whole = (r) => r.squeezes === S.squeezes && r.lashes === S.squeezes * S.lashes && r.off < 0.03 && r.out < 0.03 && r.wound > 0.35 && r.edge < 1.71 - S.step * S.squeezes && r.after === 0;
+  return ok(whole(out.past) && whole(out.inside) && out.past.hits === Array(S.squeezes).fill(S.dmg).join() && out.inside.hits === '' && out.past.roaches === 4 && out.inside.beaten, out);
+});
+tcStory('a-stranglehold-can-be-dodged', 'The Stranglehold can be dodged, every blow of it, by a jelly with +30% Move speed that knows it, whole and raw: in from the line before each squeeze, off each lane once it stops turning, over the tail every time round and over the shock. Standing still it is hit by nearly all of them, and being fast is not enough: one at twice the Move speed that swims round and round and never jumps is hit by the tail every time round.', () => {
+  const out = {}, S = CONTENT.bosses.tanglecrown.badNight.strangle, { player } = G(), base = player.cfg.walkSpeed;
+  for (const raw of [false, true]) for (const how of ['knows', 'still', 'fast']) {
+    const B = startStrangle(undefined, raw), P = player.position, C = B.C, log = record('damage_taken'); stub(G().run, 'song', null); stub(player.cfg, 'walkSpeed', base * (how === 'knows' ? 1.3 : how === 'fast' ? 2 : 1)); delete player.update;
+    step(60 * 20, () => { if (how === 'knows') strangleKnows(B, P); else if (how === 'fast') { const x = P.x - C.x, z = P.z - C.z, d = Math.hypot(x, z), i = (0.72 - d) * 4; swim(z / d * -B.side + x / d * i, -x / d * -B.side + z / d * i); } else swim(0, 0); return B.state !== 'strangle'; }); swim(0, 0);
+    out[how + (raw ? ' raw' : '')] = hits(log).map((d) => d.from.slice(12) + d.amount).join(' ');
+  }
+  const spun = (s) => s.split(' ').length, blows = S.squeezes * S.lashes;
+  return ok(out.knows === '' && out['knows raw'] === '' && spun(out.still) >= blows && spun(out['still raw']) >= blows && out.fast !== '' && out['fast raw'] !== '', out);
+});
+tcStory('a-stranglehold-keeps-its-body-whole', "Through a Stranglehold, off the taproot again after it, and beaten in the middle of one, no part of its body goes through another or the taproot, and a stun over and over breaks nothing: the attack goes on to its end.", () => {
+  const worst = {}, done = [], start = (how) => startStrangle(undefined, how === 'raw');
+  for (const how of ['whole', 'raw', 'beaten', 'stunned']) {
+    const B = start(how), C = B.C, id = G().enemies.list.find((e) => e.proxy === B).id, w = worst[how] = { self: 0, tree: 0, stretch: 0, deep: 0, frames: 0 }; let after = 0;
+    step(60 * 40, (f) => {
+      const a = f * 0.011 + Math.sin(f * 0.02), d = 0.8 + 0.1 * Math.sin(f * 0.03); tp(C.x + Math.sin(a) * d, B.floor + 0.03, C.z + Math.cos(a) * d);
+      if (how === 'stunned' && f % 120 === 0) bus.emit('status_applied', { targetId: id, status: 'stun', duration: 1 });
+      if (how === 'beaten' && B.nth === 7 && !B.dead) { B.hp = 1; B.damage(5); }
+      if (f % 4 === 0) { const g = inItself(B); w.self = Math.max(w.self, g.self); w.tree = Math.max(w.tree, g.tree); w.stretch = Math.max(w.stretch, Math.abs(g.long / ((B.model.points.length / 3 - 1) * SEG) - 1)); w.frames++; if (g.self > 0.3) { w.deep++; (w.at ||= {})[B.state + B.sub] = (w.at[B.state + B.sub] || 0) + 1; } }
+      return (how === 'beaten' ? B.dead : B.state !== 'strangle') && ++after > 240;
+    });
+    if (B.state !== 'strangle') done.push(how); for (const k of ['self', 'tree', 'stretch']) w[k] = r3(w[k]);
+  }
+  return ok(done.length === 4 && Object.values(worst).every((w) => w.deep / w.frames < 0.015 && w.tree < 0.35 && w.stretch < 0.25), { done, worst });
+});
+
 tcStory('a-stun-breaks-nothing', 'Stunned as each of its attacks begins, the first it does in the fight, and over and over after that while the jelly stands still, it goes on: its body stays whole to the end of every one.', () => {
   const bad = [], done = [], ALL = Object.keys(EVERY_ATTACK.jungle.tanglecrown);
   for (const name of ALL) {
@@ -311,10 +371,22 @@ tcStory('its-body-is-solid', "Its body stops the jelly: swimming into it pushes 
   return ok(inSide > 0.3 && above === 0, { inSide: r3(inSide), above });
 });
 
+// how deep a part of its body is in another part of it (`self`), or in the taproot (`tree`), as shares of how thick they are there; and how long it is from end to end (m)
+function inItself(B) {
+  const p = B.model.points, n = p.length / 3, C = B.C, r = Float32Array.from({ length: n }, (_, i) => girth(i / (n - 1)) * B.model.fat[i]); let self = 0, tree = 0, long = 0;
+  // (a bend squeezes what lies within 0.4 m of itself along it a little, so that may press 0.1 more)
+  for (let i = 0; i < n; i++) {   // (what is down its burrow isn't looked at, unless it cuts into a part that isn't: nobody sees it)
+    const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
+    if (y > B.floor) tree = Math.max(tree, (tapR(y - B.floor) + r[i] - Math.hypot(x - C.x, z - C.z)) / r[i]);
+    if (i) long += Math.hypot(x - p[i * 3 - 3], y - p[i * 3 - 2], z - p[i * 3 - 1]);
+    for (let j = i + 6; j < n; j++) { const R = r[i] + r[j]; if ((j - i) * SEG > R * 1.7 && (y > B.floor || p[j * 3 + 1] > B.floor)) self = Math.max(self, 1 - Math.hypot(x - p[j * 3], y - p[j * 3 + 1], z - p[j * 3 + 2]) / R - (j - i < 12 ? 0.1 : 0)); }
+  }
+  return { self, tree, long };
+}
 tcStory('never-goes-through-itself', "Through a whole fight, unwinding from the taproot, every attack, the shed and the climb home, no part of its body is inside another part of it or the taproot, and it keeps its own length: it lies over itself where it crosses. Its tail swings round to each lane it falls down, and never snaps there.", () => {
   fresh({ bubbles: false, lash: false, elites: false, hurt: false });
   const { run, player } = G(); run.startBossIntro(); step(60 * 4, () => run.phase === 'boss' && run.boss);
-  const B = run.boss, M = B.model, p = M.points, n = p.length / 3, r = new Float32Array(n), C = B.C, seen = {}, worst = { self: 0, tree: 0, stretch: 0, high: 0, snap: 0 }, bad = {}, tip = [0, 0];
+  const B = run.boss, p = B.model.points, n = p.length / 3, C = B.C, seen = {}, worst = { self: 0, tree: 0, stretch: 0, high: 0, snap: 0 }, bad = {}, tip = [0, 0];
   let frames = 0, deep = 0, a = B.look;
   step(60 * 90, (f) => {
     // the jelly swims round it, now nearer, now further
@@ -323,16 +395,7 @@ tcStory('never-goes-through-itself', "Through a whole fight, unwinding from the 
     seen[B.state] = (seen[B.state] || 0) + 1;
     const tx = p[n * 3 - 3], tz = p[n * 3 - 1]; if (B.state === 'fell' && B.sub === 0) worst.snap = Math.max(worst.snap, Math.hypot(tx - tip[0], tz - tip[1])); tip[0] = tx; tip[1] = tz;   // (m its tip goes in a frame)
     if (f % 3) return B.dead && B.st > 4;
-    let self = 0, tree = 0, long = 0; frames++;
-    for (let i = 0; i < n; i++) r[i] = girth(i / (n - 1)) * M.fat[i];
-    // (a bend squeezes what lies within 0.4 m of itself along it a little, so that may press 0.1 more)
-    for (let i = 0; i < n; i++) {   // (what is down its burrow isn't looked at, unless it cuts into a part that isn't: nobody sees it)
-      const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
-      if (y > B.floor) tree = Math.max(tree, (tapR(y - B.floor) + r[i] - Math.hypot(x - C.x, z - C.z)) / r[i]);
-      if (i) long += Math.hypot(x - p[i * 3 - 3], y - p[i * 3 - 2], z - p[i * 3 - 1]);
-      if (i > B.stood) worst.high = Math.max(worst.high, B.lift[i]);   // (how far it is lifted over itself: a loop or two, never a heap)
-      for (let j = i + 6; j < n; j++) { const R = r[i] + r[j]; if ((j - i) * SEG > R * 1.7 && (y > B.floor || p[j * 3 + 1] > B.floor)) self = Math.max(self, 1 - Math.hypot(x - p[j * 3], y - p[j * 3 + 1], z - p[j * 3 + 2]) / R - (j - i < 12 ? 0.1 : 0)); }
-    }
+    const { self, tree, long } = inItself(B); frames++; worst.high = Math.max(worst.high, B.lift.reduce((m, v, i) => (i > B.stood ? Math.max(m, v) : m), 0));   // (how far it is lifted over itself: a loop or two, never a heap)
     if (self > 0.3) { deep++; bad[B.state] = (bad[B.state] || 0) + 1; }
     worst.self = Math.max(worst.self, self); worst.tree = Math.max(worst.tree, tree); worst.stretch = Math.max(worst.stretch, Math.abs(long / ((n - 1) * SEG) - 1));
     return B.dead && B.st > 4;

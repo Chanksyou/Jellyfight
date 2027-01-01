@@ -175,7 +175,8 @@ Where Tridents show outside the sheet: `trident()`/`tridentRise()` in `src/deep-
 Deep End runs on the one leaderboard: kept in `deep_board`, read with the plain rows through the `open_board` view (best row per player and type, less any in `hidden_scores`), and `checkRun`'s Depth check (Pressure costs `PRESSURES`, tested against the .kdl) in `worker/index.js`;
 a row's Depth tag in `lines()` of `src/leaderboard.js`;
 stories `board/deep-*`, `depth/roster-tridents`, `depth/trophies-tridents`, `depth/pause-shows-depth`.
-Bad Night (Phase 5): a Boss's `bad-night { … }` block in `content/bosses.kdl` (checked by `badNightOf` in `src/content.js`: only raises, never a windup, lock, tell, Warning or tracking time), the word `bad-night`, applied with `withBadNight` at the boss start in `src/run.js`;
+Bad Night (Phase 5): a Boss's `bad-night { … }` block in `content/bosses.kdl` (checked by `badNightOf` in `src/content.js`: only raises, never a windup, lock, tell, Warning or tracking time;
+its `attack "<name>" key=number …` line is an attack the Boss has on a Bad Night only, which its class does when `skills` holds that name: `NIGHT_ATTACKS` in `src/stories/kit.js` lists them for the audit), the word `bad-night`, applied with `withBadNight` at the boss start in `src/run.js`;
 stories `bosses/bad-night-*`, `words/bad-night`
 
 ## The leaderboard on the game's own site

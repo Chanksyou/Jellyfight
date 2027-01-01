@@ -2915,7 +2915,7 @@ export class Run {
         this.tpc.yaw = -Math.PI / 2 + Math.PI;
       }
       this.boss = makeBoss(B, this.scene, this.enemies, this.fx, this.world, { arena: this.arena, song: this.song, toughness: this.stage.toughness, jelly: this.jelly, selves: this.selves });
-      if (this.mods.badNight.includes(this.boss.def?.id)) {   // bad-night (a Pressure): its raised numbers, read fresh each attack
+      if (this.mods.badNight.includes(this.boss.def?.id)) {   // bad-night (a Pressure): its raised numbers and its extra attack, read fresh each attack
         this.boss.def = withBadNight(this.boss.def);
         if (this.boss.ghost) this.boss.ghost.def = this.boss.def;   // (the Great White One's illusion fights with the same numbers)
       }

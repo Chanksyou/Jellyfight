@@ -338,6 +338,8 @@ function linesOf(id, block, file) {
 // NIGHT_KEYS: how many of a thing (flies, leaps, waves, pools, strikes in a row, arms), never a time, speed or size, so every windup,
 // lock, tell and Warning stays readable (docs/agents/attack-feel.md). A new key here is a deliberate yes
 // after a fairness check. Story bosses/bad-night-keeps-every-warning.
+// attack "<name>" key=number …: one the Boss has on a Bad Night only, its numbers all its own. Its `skills` hold
+// that name only then, and its class does the attack only if they do. Story bosses/bad-night-adds-an-attack.
 export const NIGHT_KEYS = ['count', 'max', 'waves', 'times', 'rawTimes', 'more', 'most'];
 // and how often, in whole beats (the Encore's songs): `every` may come down, never below 1 beat, and stays whole
 export const NIGHT_SOONER = ['every'];
@@ -345,6 +347,13 @@ function badNightOf(id, n, skills, file) {
   const out = {};
   for (const s of n.children) {
     const at = `${file}:${s.line}: "${id}" bad-night ${s.name}`;
+    if (s.name === 'attack') {
+      const name = s.args[0];
+      if (s.args.length !== 1 || typeof name !== 'string' || s.children.length || !Object.keys(s.props).length) throw new Error(`${at} takes a name and key=number settings, like attack "strangle" dmg=7`);
+      if (skills[name] || out[name]) throw new Error(`${at} "${name}": the fight already has one`);
+      for (const [k, v] of Object.entries(s.props)) if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`${at} "${name}" ${k}= must be a number`);
+      out[name] = { ...s.props }; continue;
+    }
     if (!skills[s.name]) throw new Error(`${at}: the plain fight has no "${s.name}" block to raise`);
     if (s.args.length || s.children.length || out[s.name]) throw new Error(`${at} takes only key=number settings, once`);
     for (const [k, v] of Object.entries(s.props)) {
@@ -361,9 +370,9 @@ function badNightOf(id, n, skills, file) {
   }
   return out;
 }
-// A Boss's numbers for a Bad Night: its own, with the bad-night block's raised ones over them (a copy, so
-// the plain fight's numbers never change)
-export const withBadNight = (def) => ({ ...def, skills: Object.fromEntries(Object.entries(def.skills).map(([s, v]) => [s, { ...v, ...def.badNight?.[s] }])) });
+// A Boss's numbers for a Bad Night: its own, with the bad-night block's raised ones and its extra attack over them
+// (a copy, so the plain fight's numbers never change)
+export const withBadNight = (def) => ({ ...def, skills: Object.fromEntries(Object.keys({ ...def.skills, ...def.badNight }).map((s) => [s, { ...def.skills[s], ...def.badNight?.[s] }])) });
 
 const needProps = (node, keys, where, label) => { for (const k of keys) if (typeof node.props[k] !== 'number') throw new Error(`${where}: ${label} needs a number for ${k}=`); };
 
