@@ -39,14 +39,14 @@ export const BACK = {
     } else { this.air = -0.5; W.lamps = 1.3; if (this.now(this.on)) sfx.underIn(last - this.on); }
     for (const b of all) { const left = b.at - t; if (left < max(b.shown, 0.5) && !b.gone) this.again(b, left, P, S); }
     for (const b of this.rolls) if (b.at - t < b.shown && !b.gone) { if (b.seeks && b.x === undefined) this.seek(b, P); this.again(b, b.at - t, P, S); }
-    if (t > last + 0.3 && !this.waves.some((w) => w.on)) { this.home_ = null; if (this.part < 3) this.combo = [['limp']]; this.next(); }
+    if (t > last + 0.3 && this.rolls.every((b) => b.gone) && !this.waves.some((w) => w.on)) { this.home_ = null; if (this.part < 3) this.combo = [['limp']]; this.next(); }
   },
   // where the one among them comes down that she never threw: by turns on the jelly, and where it will be
   seek(b, P) { const k = b.seeks > 1 ? b.shown * 0.85 : 0, out = this.def.skills.current[this.part === 2 ? 'bank' : 'inside'], x = P.x + this.ran.x * k, z = P.z + this.ran.z * k, far = min(1, out / (hypot(x, z) || 1)); b.x = x * far; b.z = z * far; },
   // a stun has put her off the song: what is not about to land goes on from the half beat nearest (a mark that is up waits)
   onward(t) {
     this.song = { beat: this.enemies.beat, t: 0 }; const rest = [...this.home_, ...this.rolls].filter((b) => b.at - t > SET); if (!rest.length) return;
-    const left = min(...rest.map((b) => b.at)) - t, by = halfBeat(this.enemies, left - 0.05).at - left; if (rest.includes(this.home_[0])) this.on += by; for (const b of rest) b.at += by;
+    const left = min(...rest.map((b) => b.at)) - t, by = halfBeat(this.enemies, max(SET, left - this.Q / 4)).at - left; if (rest.includes(this.home_[0])) this.on += by; for (const b of rest) b.at += by;
   },
   // the light where blow b came down
   scar(b) {

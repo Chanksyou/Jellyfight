@@ -177,6 +177,7 @@ looks in `content/look.css` (`--underbell-*`, `--hostile-underbell`)
 
 On a Bad Night (the Deep End) she has one attack more, Taken Back: `src/underbell-back.js`, mixed into her class, numbers in `attack "takeback"` of her `bad-night` block.
 Every attack that can come back tells it each blow as it lands (`threw(kind, at)`), so a new attack of hers needs that line too.
+From the second part on, a stab that seeks the jelly (`seek`) comes down between the waves, so remembering her blows is not enough there.
 It ends every second combo (`gives`), and `scar` is the light where each blow fell.
 Stories `bosses/bad-night-underbell`, `mire/underbell-taken-back-*`, `mire/underbell-takes-a-combo-back`
 
