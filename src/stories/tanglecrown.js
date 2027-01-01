@@ -241,15 +241,16 @@ export function strangleKnows(B, P, go = swim) {
   if (B.sub === 3 && player.grounded) { const gap = ((atan2(x, z) - atan2(T[300] - B.C.x, T[302] - B.C.z)) * B.side) % 6.2832, t = (gap < 0 ? gap + 6.2832 : gap) / (6.2832 / (S.turn * B.Q)); if (t < 0.42) hop(); }
   for (const q of B.quakes) { const gap = hypot(P.x - q.at.x, P.z - q.at.z) - q.r; if (q.on && q.wait <= 0 && gap > 0 && gap / SK().slam.ringSpeed < 0.24) hop(); }
 }
-tcStory('strangles-the-hollow-in', "Stranglehold (a Bad Night only): it winds all of itself up the taproot and squeezes `squeezes` times, and each time the whole cage comes in by `step` m: the jelly past the line is hit and thrown in, the one inside it is not, and neither can swim out. Roaches come out of the walls where they stand. Then it lets go, and only on that blow do they spring back; so do they if it is beaten in the middle of it. Its blows land on the beat, and get back on it after a stun.", () => {
+tcStory('strangles-the-hollow-in', "Stranglehold (a Bad Night only): it winds all of itself up the taproot and squeezes `squeezes` times, and each time, as its mark fills from nothing, the whole cage comes in by `step` m: the jelly past the line is hit and thrown in, the one inside it is not, and neither can swim out. Roaches come out of the walls where they stand. Then it lets go, and only on that blow do they spring back; so do they if it is beaten in the middle of it. Its blows land on the beat, and get back on it after a stun.", () => {
   const S = CONTENT.bosses.tanglecrown.badNight.strangle, out = {}, N = S.lashes + 1;
   stub(G().run, 'song', null);
   for (const where of ['past', 'inside', 'stunned']) {
-    const B = startStrangle(), { run, enemies, player } = G(), P = player.position, C = B.C, H = B.hollow, log = record('damage_taken'), r = out[where] = { squeezes: 0, lashes: 0, off: 0, out: 0, wound: 0 }, id = enemies.list.find((e) => e.proxy === B).id; let nth = 0, far = 0, held = 0;
+    const B = startStrangle(), { run, enemies, player } = G(), P = player.position, C = B.C, H = B.hollow, log = record('damage_taken'), r = out[where] = { squeezes: 0, lashes: 0, off: 0, out: 0, wound: 0, starts: 0 }, id = enemies.list.find((e) => e.proxy === B).id; let nth = 0, far = 0, held = 0, ring = null;
     stub(run, 'song', null); B.bite = () => {}; let a = Math.atan2(P.x - C.x, P.z - C.z); delete player.update;
     step(60 * 18, (f) => {
       if (where === 'stunned' && f % 80 === 40) bus.emit('status_applied', { targetId: id, status: 'stun', duration: 1 });
       if (B.nth !== nth) { nth = B.nth; r[nth % N ? 'lashes' : 'squeezes']++; r.off = Math.max(r.off, Math.abs(run.beat - Math.round(run.beat)) * B.Q); r.mean = r3((r.mean || 0) + Math.abs(run.beat - Math.round(run.beat)) * B.Q / (S.squeezes * N)); far = 0; }
+      if (B.ring !== ring && (ring = B.ring)) r.starts = Math.max(r.starts, ring.floor.material.progress);
       if (B.sub !== 1) return B.sub > 1; r.wound = Math.max(r.wound, B.along(B.neck, P.clone()).y - B.floor); const edge = 1.7 - S.step * (Math.floor(B.nth / N) + 1), left = B.beat0 + B.nth * B.Q - B.st;
       if (B.nth % N === S.lashes && left < 0.1 && left > 0.03) { const d = edge + (where === 'past' ? 0.05 : -0.05); tp(C.x + Math.sin(a) * d, B.floor + 0.02, C.z + Math.cos(a) * d); } else swim(P.x - C.x, P.z - C.z);   // (and all the rest of the time it tries to get out)
       if (far++ > 20) r.out = Math.max(r.out, Math.hypot(P.x - C.x, P.z - C.z) - H.edge);
@@ -258,7 +259,7 @@ tcStory('strangles-the-hollow-in', "Stranglehold (a Bad Night only): it winds al
     if (where === 'past') { const was = enemies.list.length; B.swarm(4); step(60); r.roaches = enemies.list.slice(was).filter((e) => e.type === 'roach' && Math.hypot(e.pos.x - C.x, e.pos.z - C.z) < H.edge + 0.02).length; for (const e of enemies.list) if (!e.dead && !e.proxy) enemies.kill(e, true); const quake = B.quake; B.quake = function (...a) { held = H.shut; return quake.apply(this, a); }; step(60 * 12, () => B.state !== 'strangle'); r.held = r3(held); } else { B.hp = 1; B.damage(5); r.beaten = B.dead; step(90); }
     r.after = r3(H.shut); swim(0, 0);
   }
-  const whole = (r) => r.squeezes === S.squeezes && r.lashes === S.squeezes * S.lashes && r.off < 0.03 && r.out < 0.03 && r.wound > 0.35 && r.edge < 1.71 - S.step * S.squeezes && r.after === 0;
+  const whole = (r) => r.squeezes === S.squeezes && r.lashes === S.squeezes * S.lashes && r.off < 0.03 && r.out < 0.03 && r.starts < 0.05 && r.wound > 0.35 && r.edge < 1.71 - S.step * S.squeezes && r.after === 0;
   return ok(whole(out.past) && whole(out.inside) && out.stunned.squeezes === S.squeezes && out.stunned.mean < 0.07 && out.past.held > S.step * S.squeezes - 0.02 && out.past.hits === Array(S.squeezes).fill(S.dmg).join() && out.inside.hits === '' && out.past.roaches === 4 && out.inside.beaten, out);
 });
 tcStory('a-stranglehold-can-be-dodged', 'The Stranglehold can be dodged, every blow of it, by a jelly with +30% Move speed that knows it, whole and raw: in from the line before each squeeze, off each lane once it stops turning, over the tail every time round and over the shock. Standing still it is hit by nearly all of them, and being fast is not enough: one at twice the Move speed that swims round and round and never jumps is hit by the tail every time round.', () => {
