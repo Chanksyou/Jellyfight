@@ -18,7 +18,7 @@
 // Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over FLY, blended in from whatever
 // it was doing. The wings beat by themselves (`amp`, `rate`, about `mid`), and its body rides on the beat.
 import * as THREE from 'three';
-import { GloamwingModel, REST, STANDING } from './gloamwing-model.js';
+import { GloamwingModel, REST, STANDING, SPAN } from './gloamwing-model.js';
 import { smooth } from './barrowback-model.js';
 import { read } from './barrowback.js';
 import { FLAKE, PUFF } from './spray.js';
@@ -30,6 +30,7 @@ import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { IS_TOUCH } from './touch.js';
 import { Life } from './gloamwing-life.js';
+import { ShadeFx } from './gloamwing-shade.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min, exp } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a));
@@ -47,12 +48,13 @@ const WAKE = { secs: 2.3, open: 0.7, off: 1.65, keys: { legs: [[0, 1], [1.6, 1],
 const TORN = { secs: 2.1, cry: 0.75, keys: { look: [[0, 1], [0.3, 0], [1.6, 0], [2, 1]], y: [[0, 0.13], [0.6, 0.1], [0.85, 0.2, 'out'], [1.7, 0.19], [2.1, 0.13]], pitch: [[0, 0.22], [0.6, -0.15], [0.8, 0.95, 'back'], [1.6, 0.85], [2.1, 0.22]],
   mid: [[0, 0.2], [0.6, 0.9], [0.78, -0.12, 'out'], [1.6, 0], [2.1, 0.2]], amp: [[0, 0.7], [0.5, 0.2], [0.8, 0.12], [1.6, 0.2], [1.8, 0.9]], rate: [[0, 5], [0.6, 14], [1.6, 14], [1.75, 6]], shake: [[0.1, 0], [0.3, 1.2], [0.6, 0.6], [0.8, 1.6], [1.5, 1], [1.7, 0]],
   glare: [[0.6, 0], [0.8, 1.4, 'out'], [1.5, 1.2], [2.1, 0]], ant: [[0, 0.5], [0.6, 0], [0.8, 1, 'back']], curl: [[0.5, 0.2], [0.65, 0.9], [0.85, -0.2, 'out'], [2, 0.2]] } };
+const SLAP = 0.12;                                                       // how long after its body its wings hit the ground (s)
 // dazed: down flat, wings anyhow, trying one and then both; it gets its legs under it, shakes and takes off at the end
-const dazed = (s) => ({ look: [[0, 0], [s - 0.5, 0], [s, 1]], y: [[0, 0.03], [0.12, 0.052, 'out'], [0.26, 0.03, 'in'], [s - 0.75, 0.03], [s - 0.5, STANDING], [s - 0.32, 0.03], [s, 0.13, 'out']],
-  pitch: [[0, -0.35], [0.12, 0.12], [0.3, -0.05], [s - 0.6, 0], [s - 0.35, 0.25], [s, 0.3]], roll: [[0, 0], [0.15, 0.3], [0.4, 0.16], [s * 0.5, 0.2], [s * 0.55, -0.12], [s - 0.6, -0.1], [s - 0.4, 0]], legs: [[0, 0.2], [0.3, 0.5], [s - 0.75, 0.5], [s - 0.5, 1], [s - 0.3, 1], [s - 0.1, 0]],
-  mid: [[0, 0.5], [0.14, -0.1, 'out'], [0.3, 0.05], [s - 0.8, 0.02], [s - 0.45, 0.8], [s - 0.32, 1.0], [s - 0.2, 0.2]], amp: [[0, 0], [s * 0.3, 0], [s * 0.34, 0.2], [s * 0.42, 0.16], [s * 0.45, 0], [s * 0.6, 0], [s * 0.64, 0.26], [s * 0.72, 0], [s - 0.32, 0], [s - 0.25, 1.05], [s, 0.75]], rate: [[0, 11], [s - 0.35, 11], [s - 0.3, 5.5]],
-  asym: [[0, 0.25], [0.2, -0.1], [s * 0.3, -0.05], [s * 0.36, 0.35], [s * 0.44, 0], [s - 0.6, 0]], sweep: [[0, 0.8], [0.14, 0.15, 'out'], [s - 0.6, 0.1], [s - 0.3, 0]], ant: [[0, 0], [s * 0.6, 0.12], [s - 0.5, 0.8, 'back']], nod: [[0, -0.5], [0.2, 0.1], [0.4, -0.4], [s - 0.6, -0.25], [s - 0.45, 0.2]],
-  htilt: [[0, 0], [0.4, 0.35], [s * 0.5, -0.3], [s - 0.6, 0]], shake: [[s - 0.6, 0], [s - 0.5, 0.9], [s - 0.35, 0.2], [s - 0.3, 0]], squash: [[0, 0.5], [0.12, -0.1], [0.3, 0.12], [0.45, 0]], curl: [[0, 0.1], [0.4, 0.5], [s, 0.2]] });
+const dazed = (s) => ({ look: [[0, 0], [s - 0.5, 0], [s, 1]], y: [[0, 0.03], [SLAP, 0.028], [0.22, 0.05, 'out'], [0.34, 0.03, 'in'], [s - 0.75, 0.03], [s - 0.5, STANDING], [s - 0.32, 0.03], [s, 0.13, 'out']],
+  pitch: [[0, -0.35], [0.12, 0.12], [0.3, -0.05], [s - 0.6, 0], [s - 0.35, 0.25], [s, 0.3]], roll: [[0, 0], [SLAP, 0], [0.24, 0.24, 'out'], [0.42, 0.1], [s * 0.5, 0.2], [s * 0.55, -0.12], [s - 0.6, -0.1], [s - 0.4, 0]], legs: [[0, 0.2], [0.3, 0.5], [s - 0.75, 0.5], [s - 0.5, 1], [s - 0.3, 1], [s - 0.1, 0]],
+  mid: [[0, 0.95], [SLAP - 0.04, -0.3, 'in'], [SLAP, -0.25], [0.24, 0.42, 'out'], [0.36, -0.1, 'in'], [0.44, 0.03], [s - 0.8, 0.02], [s - 0.45, 0.8], [s - 0.32, 1.0], [s - 0.2, 0.2]], amp: [[0, 0], [s * 0.3, 0], [s * 0.34, 0.2], [s * 0.42, 0.16], [s * 0.45, 0], [s * 0.6, 0], [s * 0.64, 0.26], [s * 0.72, 0], [s - 0.32, 0], [s - 0.25, 1.05], [s, 0.75]], rate: [[0, 11], [s - 0.35, 11], [s - 0.3, 5.5]],
+  asym: [[0, 0], [SLAP, 0], [0.24, -0.1], [s * 0.3, -0.05], [s * 0.36, 0.35], [s * 0.44, 0], [s - 0.6, 0]], sweep: [[0, 0.8], [0.14, 0.15, 'out'], [s - 0.6, 0.1], [s - 0.3, 0]], ant: [[0, 0], [s * 0.6, 0.12], [s - 0.5, 0.8, 'back']], nod: [[0, -0.5], [0.2, 0.1], [0.4, -0.4], [s - 0.6, -0.25], [s - 0.45, 0.2]],
+  htilt: [[0, 0], [0.4, 0.35], [s * 0.5, -0.3], [s - 0.6, 0]], shake: [[s - 0.6, 0], [s - 0.5, 0.9], [s - 0.35, 0.2], [s - 0.3, 0]], squash: [[0, 0.65], [0.12, -0.15], [0.3, 0.2], [0.45, 0]], curl: [[0, 0.1], [0.4, 0.5], [s, 0.2]] });
 // it hit you: thrown back up off you, over on its side, and catching itself
 const tumbled = (s) => ({ y: [[0, 0.05], [s * 0.35, 0.16, 'out'], [s * 0.6, 0.11], [s, 0.13]], pitch: [[0, -0.4], [s * 0.25, 1.0, 'out'], [s * 0.6, 0.1], [s, 0.22]], roll: [[0, 0], [s * 0.3, 0.7], [s * 0.6, -0.3], [s, 0]], asym: [[0, 0], [s * 0.3, 0.35], [s * 0.7, 0]],
   mid: [[0, 0.6], [s * 0.2, -0.3, 'out'], [s * 0.5, 0.3]], amp: [[0, 0.1], [s * 0.25, 0.3], [s * 0.45, 1.0], [s, 0.72]], rate: [[0, 7], [s, 4.6]], sweep: [[0, 0.8], [s * 0.2, 0]], squash: [[0, 0.4], [s * 0.15, -0.2], [s * 0.4, 0]], look: [[0, 0], [s * 0.6, 1]] });
@@ -67,7 +69,7 @@ export class Gloamwing {
   // spec.jungle: the world it lives in (mire.js makeStage); spec.stands: where its reeds are, from its spot
   constructor(spec) {
     this.jungle = spec.jungle; this.home = new THREE.Vector3(...spec.at); this.face = spec.face ?? 0;
-    this.model = new GloamwingModel(this.jungle, this.home, spec.stands);
+    this.model = new GloamwingModel(this.jungle, this.home, spec.stands); this.shadeFx = new ShadeFx(this.jungle, this.model.holder);
     this.pose = { ...FLY }; this.base = { ...FLY }; this.from = { ...FLY };
     this.puffs = []; this.below = 0.08; this.aloft = true;                 // (it is hit under its chest: as low as a new jelly's Bubbles fly)
     const ph = IS_TOUCH ? '-phone' : ''; this.camera = { distance: LOOK.num('gloamwing-camera-distance' + ph, 1), pitch: LOOK.num('gloamwing-camera-tilt' + ph, 0.85), ahead: LOOK.num('gloamwing-camera-ahead' + ph, 0.15) };   // its fight view (elites.js `view`): back a little, so its whole circle is in it
@@ -82,7 +84,7 @@ export class Gloamwing {
     this.clearPrints(); this.life.reset(); this.perch(0);
     Object.assign(this.model.pose, REST, { x: this.x, z: this.z, y: P.y + 0.03, yaw: this.yaw, flap: 1.32, legs: 1, grip: 1, pitch: 0.5 }); this.model.t = 0; this.model.reset();
   }
-  clearPrints() { for (const p of this.puffs) if (p.w && this.e) this.drop(p.w); this.puffs.length = 0; }
+  clearPrints() { for (const p of this.puffs) if (p.w && this.e) this.drop(p.w); this.puffs.length = 0; this.shadeFx.hide(); }
   dispose() { this.clearPrints(); this.model.dispose(); }
   meet(owner, e) { this.owner = owner; this.e = e; }
 
@@ -129,7 +131,7 @@ export class Gloamwing {
       if (!e.angry && e.hp < e.maxHp * e.def.angry && this.move === 'hover' && !this.flow) { e.angry = true; e.cool = max(e.cool, TORN.secs); this.play('torn', TORN.secs, TORN.keys); }
       if (this.move === 'wake') { if (this.now(WAKE.open)) { this.say('wake'); sfx.gloamOpen(); } if (this.now(WAKE.off)) { sfx.gloamFlap(1); this.scales(this.model.chest, 14, 0.3); } }
       if (this.move === 'torn') this.tear();
-      if (this.move === 'daze') { const k = exp(-7 * this.t); this.inside(this.x + this.vx * k * dt, this.z + this.vz * k * dt, _a, ROAM + 0.1); if (this.level(_a.x, _a.z, 0.08)) { this.x = _a.x; this.z = _a.z; } this.reel(); }
+      if (this.move === 'daze') { if (this.now(SLAP)) { sfx.gloamDust(); this.jigV += 3; this.gust(this.x, this.z, 1); for (const T of this.model.tips) { this.ring(T.x - this.home.x, T.z - this.home.z, 0.05, 0.2, 7); this.scales(T, 10, 0.5); } } const k = exp(-7 * this.t); this.inside(this.x + this.vx * k * dt, this.z + this.vz * k * dt, _a, ROAM + 0.1); if (this.level(_a.x, _a.z, 0.08)) { this.x = _a.x; this.z = _a.z; } this.reel(); }
       if (this.t > this.secs) { this.vx = this.vz = 0; this.hover(); }
       // it hangs in the air before you, drifting round, no further off than the shortest Range reaches
       if (this.move === 'hover' || this.move === 'torn' || this.move === 'tumble' || (this.move === 'wake' && this.t > WAKE.off + 0.15)) {
@@ -202,6 +204,8 @@ export class Gloamwing {
   scales(p, n, speed = 0.3) { this.owner?.fx.burst(p, this.dust, n, 0.0032, speed, this.jungle.land.at(p.x, p.z) + 0.004); }   // the scales of its wings, that come off as dust
   // a soft cloud of its dust: `n` pale breaths over radius r, spreading and going out
   cloud(at, r, n, alpha = 0.3) { for (let i = 0; i < n; i++) { const a = i * 2.4, d = r * Math.sqrt((i + 0.5) / n); this.owner.fx.glow.emit(_b.set(at.x + sin(a) * d, at.y + 0.012, at.z + cos(a) * d), _pale.set(this.dust[i % 3]), r * 0.45, r * 0.95, 0.45 + 0.15 * Math.random(), alpha, _w.set(sin(a) * r * 0.9, 0.05 + 0.06 * Math.random(), cos(a) * r * 0.9), 0); } }
+  // soft dull dust driven out low along the ground, from r round (x, z) to `far`, that hangs where it stops and thins
+  ring(x, z, r, far, n) { const J = this.jungle; J.spray.burst(PUFF, J.land, this.home.x + x, this.home.z + z, this.owner.fx.low() ? n >> 1 : n, r, far * 0.75, far, { secs: 0.32, high: 0.008, size: far * 0.2, life: 0.62, colors: this.silts ||= LOOK.list('gloamwing-silt', ['#77735d', '#5b594a']) }); }
   streak(p, vx, vy, vz, size = 0.014, life = 0.24) { this.owner.fx.glow.emit(p, _hot.copy(this.color), size, size * 0.3, life, 0.9, _w.set(vx, vy, vz), 0.5); }
   struck(dmg, from, push) {
     const O = this.owner, c = _b.copy(this.P).setY(this.P.y + this.jelly.height * 0.5);
@@ -283,6 +287,7 @@ export class Gloamwing {
     sfx.gloamLand(); juice.feel('impact-big'); this.jigV += 5; this.gust(A.x, A.z, 2);
     const got = blastHits(at, S.radius, this.P, this.jelly); if (got) { this.caught = true; this.struck(S.dmg, at, S.knock); }
     O.fx.impact(_c.copy(at).setY(at.y + 0.02), this.color, 0.045, 18); this.cloud(at, S.radius * 1.1, 9, 0.4); this.scales(_c, 26, 0.7);
+    this.ring(A.x, A.z, S.radius * 0.7, S.radius * 1.9, 16);
     for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; this.streak(this.spot(A.x + sin(a) * S.radius * 0.5, A.z + cos(a) * S.radius * 0.5, _b, 0.014), sin(a) * 0.9, 0.16, cos(a) * 0.9, 0.024, 0.28); }
     this.vx = sin(this.yaw) * 0.55; this.vz = cos(this.yaw) * 0.55;
     if (this.round < (this.e.angry ? S.angryDives : S.dives) - 1) { this.round++; this.diveStart(S); return false; }   // torn: straight back up for another
@@ -323,13 +328,14 @@ export class Gloamwing {
     else { this.where(S, min(b, S.points * S.leg), _c); this.moveTo(_c.x, _c.z, dt); }
     { const n = clamp(Math.floor((b + S.lean - S.hang) / S.leg), 0, S.points - 1), { x, z } = this.point(S, n), q = this.point(S, n + 1), to = t < w * 0.5 ? atan2(this.px - this.x, this.pz - this.z) : t < end ? atan2(q.x - x, q.z - z) : this.yaw; this.turnTo(to, 9, dt, 9); }
     { const beat = TAU * b + PI - 0.4, on = smooth(w * 0.4, w, t); this.phase += wrap(beat - TAU * dt / this.Q - this.phase) * on * (1 - exp(-20 * dt)); }   // (its wings come down on every beat)
-    if (t >= end) { if (this.pall) { this.drop(this.pall); O.dropTele(this.e, this.lee); this.pall = this.lee = null; sfx.gloamDust(); this.scales(this.model.chest, 16, 0.4); this.gust(this.x, this.z, 0.8); } return t >= this.secs; }
+    if (t >= end) { if (this.pall) { this.drop(this.pall); O.dropTele(this.e, this.lee); this.pall = this.lee = null; this.shadeFx.hide(); sfx.gloamDust(); this.scales(this.model.chest, 16, 0.4); this.gust(this.x, this.z, 0.8); } return t >= this.secs; }
     if (!this.pall) {
-      this.pall = this.warn('dome', this.cx, this.cz, O.flat, this.pallMat ||= this.cutAt(new TeleMaterial(this.color), S.cut), _a.set(S.reach, S.reach, S.reach), _c.set(S.reach, S.height, S.reach));
-      this.lee = [O.mark(this.e, O.flat, this.leeMat ||= safeSpot(), this.spot(this.x, this.z, _w, 0.004), _a.set(R, R, R))]; this.lee[0].renderOrder = 4;
+      this.pall = this.warn('dome', this.cx, this.cz, O.flat, this.pallMat ||= this.faint(this.cutAt(new TeleMaterial(this.color), S.cut), 'ground'), _a.set(S.reach, S.reach, S.reach), _c.set(S.reach, S.height, S.reach));
+      this.lee = [O.mark(this.e, O.flat, this.leeMat ||= this.faint(safeSpot(), 'lee'), this.spot(this.x, this.z, _w, 0.004), _a.set(R, R, R))]; this.lee[0].renderOrder = 4;
     }
     this.fill(this.pall, t / w); this.place(this.lee, this.x, this.z);
     const since = b - Math.floor(b), glow = t < w ? 0 : exp(-since * 5); this.pall[0].material.opacity = t < w ? 1 : 0.75 + 1.2 * glow;   // (it flares on the beat)
+    { const [a, c] = this.model.tips, at = this.spot(this.cx, this.cz, _w); this.shadeFx.show(at.x, at.y, at.z, S.reach, S.cut, this.home.x + this.x, this.home.z + this.z, this.yaw, R, clamp(hypot(a.x - c.x, a.z - c.z) / (2 * SPAN), 0.3, 1), t < w ? t / w : 1, glow); }
     this.ash(S, b, dt);
     if (this.now(w)) { sfx.gloamClap(); juice.feel('impact-big'); this.gust(this.x, this.z, 2); fl.impact(_c.copy(this.model.chest), this.color, 0.05, 18); this.scales(_c, 24, 0.7); }
     // every beat it all goes up at once, from the ground to over any jump; whoever is out from under it is burnt, and then not again for `again` beats
@@ -342,6 +348,8 @@ export class Gloamwing {
     }
     return false;
   }
+  // the dust and its shadow show the ground (gloamwing-shade.js): its Warnings are little more than their outlines
+  faint(m, name) { const v = m.uniforms.uPlain.value; v.y = LOOK.num(`gloamwing-${name}-fill`, 0.005); v.z = LOOK.num(`gloamwing-${name}-filled`, 0.01); v.w = LOOK.num(`gloamwing-${name}-front`, 0.2); return m; }
   cutAt(m, cut) { m.uniforms.uCut.value = cut; return m; }
   // out in the open, over its ground, at (r, a) from it: false where the shade is now or will be `on` beats from now
   open(S, b, on) { const a = Math.random() * TAU, d = S.radius + 0.05 + (0.75 - S.radius) * Math.sqrt(Math.random()); _d.x = this.x + sin(a) * d; _d.z = this.z + cos(a) * d; this.where(S, max(0, b + on), _c); return hypot(_c.x - _d.x, _c.z - _d.z) > S.radius + 0.02 && abs(this.model.ground(_d.x, _d.z)) < S.cut; }

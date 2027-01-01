@@ -111,6 +111,7 @@ it picks its own attack, `pick`: a dive always follows a circle;
 a new thing for it to do is one entry in `ACTS`),
 `src/gloamwing-model.js` (its body: wings, fur and legs in three draws, worked out each frame;
 a new channel is one entry in `REST`);
+`src/gloamwing-shade.js` (`ShadeFx`, one draw while it flies its star: the smouldering dust and its own moth-shaped shadow, cut from the model's `FORE` and `HIND`);
 numbers in `content/elites.kdl` (`gloamwing`);
 where it lives in `src/mire.js` (`elites`);
 looks in `content/look.css` (`--gloamwing-*`, `--hostile-gloamwing`;

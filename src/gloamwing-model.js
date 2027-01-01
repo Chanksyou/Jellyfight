@@ -91,9 +91,9 @@ void main() {
 ${TAIL}`;
 
 // ------------------------------------------------------------------ the parts
-const FORE = { nu: 18, nv: 8, x: (s) => 0.006 + (SPAN - 0.006) * s,      // [how far along it, where] of its front and back edges
+export const FORE = { nu: 18, nv: 8, x: (s) => 0.006 + (SPAN - 0.006) * s,      // [how far along it, where] of its front and back edges
   lead: [[0, 0.02], [0.15, 0.036], [0.35, 0.06], [0.55, 0.077], [0.75, 0.084], [0.9, 0.077], [1, 0.06]], trail: [[0, -0.03], [0.15, -0.036], [0.35, -0.034], [0.55, -0.02], [0.75, 0.002], [0.9, 0.026], [1, 0.05]] };
-const HIND = { nu: 24, nv: 6, z: [[0, 0.012], [0.15, -0.03], [0.3, -0.072], [0.45, -0.112], [0.6, -0.152], [0.75, -0.2], [0.9, -0.248], [1, -0.276]],   // from its front to the end of its tail: its inner and outer edges
+export const HIND = { nu: 24, nv: 6, z: [[0, 0.012], [0.15, -0.03], [0.3, -0.072], [0.45, -0.112], [0.6, -0.152], [0.75, -0.2], [0.9, -0.248], [1, -0.276]],   // from its front to the end of its tail: its inner and outer edges
   inner: [[0, 0.006], [0.15, 0.007], [0.3, 0.012], [0.45, 0.034], [0.6, 0.07], [0.75, 0.084], [0.9, 0.094], [1, 0.105]], outer: [[0, 0.05], [0.15, 0.13], [0.3, 0.155], [0.45, 0.142], [0.6, 0.104], [0.75, 0.099], [0.9, 0.121], [1, 0.115]] };
 const NB = 26, SB = 14, NOSE = 0.036, END = -0.108;                     // its trunk: rings, points round, and where along it the neck and the tail's end are
 const thick = (s) => along([[-0.108, 0.004], [-0.098, 0.011], [-0.075, 0.0175], [-0.045, 0.0205], [-0.022, 0.0195], [0, 0.0245], [0.018, 0.023], [0.03, 0.0165], [0.036, 0.012]], s);
@@ -292,7 +292,7 @@ export class GloamwingModel {
         const bow = z * rate + (hind ? -0.0025 : 0.0015) + 0.004 * sin(lx * 60) * (x / SPAN) + w * (0.014 * sin(t * 4.6 + side + lz * 22) + drop * 0.55);   // the back edge trails the stroke; its tails stream after it
         px -= sa * bow; py += ca * bow; const sideways = w * this.trail * 0.09;
         _p.copy(A.at).addScaledVector(out, 0.008 + px).addScaledVector(A.R, sideways).addScaledVector(A.U, (0.011 + py) * squash).addScaledVector(A.F, z0 + z);
-        const low = this.ground(_p.x, _p.z) - this.lift(_p.x, _p.z) + 0.005 + (hind ? 0 : 0.003); if (_p.y < low) _p.y = low;   // it lies along the ground, never in it
+        const low = this.ground(_p.x, _p.z) - this.lift(_p.x, _p.z) + 0.016 + (hind ? 0 : 0.003); if (_p.y < low) _p.y = low;   // it lies along the ground, never in it
         const k = (from + v) * 3; this.write(pos, k, _p);
         _n.set(0, 0, 0).addScaledVector(out, -sa).addScaledVector(A.U, ca).addScaledVector(A.F, -rate * 0.8); const l = _n.length() || 1; nrm[k] = _n.x / l; nrm[k + 1] = _n.y / l; nrm[k + 2] = _n.z / l;
       }

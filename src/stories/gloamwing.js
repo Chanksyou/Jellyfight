@@ -212,12 +212,25 @@ gwStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real 
   return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
 });
 
-gwStory('it-is-cheap-to-draw', 'A whole fight and its healing build no shader, it is three draws, and its wings, tails and head stay on its body whatever it does.', () => {
+gwStory('its-shadow-is-a-moths', "While it flies its star the floor is not painted over: its Warnings are little more than outlines, and on the clear ground under it lies its own shadow, going where it goes, turned as it is turned, its wings opening and closing as its wings beat. The dust round it catches by degrees until all of it burns, flares on every beat, and burns no further down than it can hurt you. All of it goes with the white circle.", () => {
+  const e = startGloam('shade', { at: [0, 0.35] }), B = e.brain, F = B.shadeFx, before = F.mesh.visible; let off = 0, turned = 0, seen = 0, fill = 0, lit = 0, flares = 0, was = 0, cut = true; const wide = [];
+  whole(e, () => { if (B.move !== 'shade' || !B.lee || B.t > B.when.end) return; const U = F.uniforms, m = U.uMoth.value, l = U.uLit.value; seen += F.mesh.visible ? 1 : -1e9; off = Math.max(off, Math.hypot(m.x - B.home.x - B.x, m.y - B.home.z - B.z)); turned = Math.max(turned, Math.abs(Math.sin(B.yaw) - l.x)); if (B.t > B.when.w) { wide.push(m.w); lit = Math.max(lit, 1 - l.z); } flares += l.w > 0.8 && was <= 0.8; was = l.w; cut &&= U.uCut.value === SK().shade.cut; for (const q of [B.pall[0], B.lee[0]]) { const v = q.material.uniforms.uPlain.value; fill = Math.max(fill, v.y + v.z); } });
+  return ok(!before && seen > 60 && !F.mesh.visible && off < 0.02 && turned < 0.1 && Math.max(...wide) - Math.min(...wide) > 0.1 && fill < 0.03 && lit < 0.01 && flares > 10 && cut, say({ lit, flares, cut, before, seen, after: F.mesh.visible, off, turned, wide: [Math.min(...wide), Math.max(...wide)], fill }));
+});
+
+gwStory('lands-hard', "When a dive misses, its body hits first, then its wings: still up as it lands, they slap down flat on the ground an eighth of a second later, bounce, and lie still on top of the moss, never under it. Its body throws up a ring of dust, and so does each wing.", () => {
+  const e = startGloam('dive'), B = e.brain, tips = [], look = () => tips.push([B.t, Math.max(...B.model.tips.map((T) => T.y - B.jungle.land.at(T.x, T.z)))]); whole(e, () => { if (B.aim) put(e, B.aim.x + SK().dive.radius + 0.06, B.aim.z); }); const after = B.move, thrown = G().APT.jungle.spray.thrown; look(); let under = 1, dust = 0;
+  step(36, () => { look(); const p = B.model.wings.geometry.attributes.position.array; if (B.t > 0.05 && B.t < 0.3) for (let i = 0; i < p.length; i += 3) under = Math.min(under, p[i + 1] - B.jungle.land.at(p[i], p[i + 2])); if (!dust && B.t > 0.2) dust = B.model.tips.map((T) => flung(thrown).filter((q) => q.kind === PUFF && Math.hypot(q.x0 - T.x, q.z0 - T.z) < 0.12).length); return false; });
+  const at = (a, b, f) => f(...tips.filter(([t]) => t >= a && t <= b).map(([, y]) => y)), up = at(0, 0.04, Math.max), slap = at(0.05, 0.14, Math.min), bounce = at(0.14, 0.28, Math.max), still = at(0.45, 0.6, Math.max);
+  return ok(after === 'daze' && up > 0.1 && slap < 0.045 && bounce > slap + 0.03 && still < 0.07 && under > 0.01 && dust.every((n) => n >= 5), say({ under, dust, after, up, slap, bounce, still }));
+});
+
+gwStory('it-is-cheap-to-draw', 'A whole fight and its healing build no shader, it is three draws and one more while it flies its star, and its wings, tails and head stay on its body whatever it does.', () => {
   const { APT } = G(), e = startGloam(null, { at: [0, 0.4] }), M = e.brain.model; G().GAME.render(); const built = APT.renderer.info.programs.length; let far = 0, bad = 0;
   const look = () => { for (const p of [M.eyes, ...M.tips, ...M.tails]) { const l = Math.hypot(p.x - M.chest.x, p.y - M.chest.y, p.z - M.chest.z); if (!Number.isFinite(l)) bad++; else far = Math.max(far, l); } };
   e.cool = 0; for (let k = 0; k < 60 * 16; k++) { step(1); if (k % 5 === 0) look(); if (k % 240 === 0) G().GAME.render(); }
   e.damage(1e6); for (let k = 0; k < 60 * 12; k++) { step(1); if (k % 5 === 0) look(); } G().GAME.render(); let tris = 0; for (const m of M.holder.children) tris += m.geometry.index.count / 3;
-  return ok(!bad && far < 0.42 && APT.renderer.info.programs.length === built && M.holder.children.length === 3 && tris < 9500, say({ bad, far, built, now: APT.renderer.info.programs.length, tris }));
+  return ok(!bad && far < 0.42 && APT.renderer.info.programs.length === built && M.holder.children.length === 4 && !e.brain.shadeFx.mesh.visible && tris < 12500, say({ bad, far, built, now: APT.renderer.info.programs.length, tris }));
 });
 
 gwStory('dust-is-thick-while-it-hurts', "Scales drift down onto a patch of its dust all the while it fills. It bursts in a cloud over the whole patch, not past it, that is gone in under a second; the scales come down slower.", () => {
