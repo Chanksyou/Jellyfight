@@ -47,6 +47,7 @@ import { BossSet } from './boss-set.js';
 import { Elites, ELITE_NAMES, ELITE_DOWN, ELITE_SELF } from './elites.js';
 import { Bubbles } from './bubbles.js';
 import { RoomTreasure, XpDrops, treasureUrgency } from './pickups.js';
+import { Blight } from './blights.js';
 import { FirstRun, STOPS, markPlayed, deathHint } from './first-run.js';
 import { cleanSet, deepWin, depthOf, depthRecords, runPressures, TRIDENTS, TRIDENT_NAMES } from './depth.js';
 import { trident, tridentRise } from './deep-end.js';
@@ -69,6 +70,7 @@ import { actParts, depthBonus, SEASON } from './score.js';
 import { WALL_START_HEIGHT } from './bug-climb.js';
 
 const RINGS = [0, 0.04, 0.08, 0.12, 0.16, 0.2, 0.25, 0.3, 0.4, 0.5];   // m: how far from where an Elite fell its Treasure may land (openSpotNear)
+const LEVEL = 0.035;   // m: how far the ground may fall away under a Blight's foot; it stands that much lower (footing)
 const TALLEST = 0.7;   // m: over the tallest rock a Treasure could be buried in (63 cm), under the hall shelf over act 2's bin (78 cm; a shelf has no underside to see) (openSpot)
 const REACH = 0.12;       // m: and how far from the jelly at least (it opens by itself at `chest-grab`)
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -77,7 +79,7 @@ const TIP_SHARE = 0.4, TIP_MIN = 5;   // the death tip follows the source that t
 const NEAR_SECONDS = 15, NEAR_BOSS_PCT = 10;   // a death this close to the boss (its arrival, or its last Health) reads "So close" on the recap
 const WALL_TRIES = 15;   // floor spots a wall arrival tries (each looks for a wall beside it: a few ray casts a try)
 const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere(), _at = new THREE.Vector3(), _body = { point: new THREE.Vector3(), normal: new THREE.Vector3() };   // arriveFrom
-const _drop = new THREE.Vector3(), p0 = new THREE.Vector3(), _mid = new THREE.Vector3(), _bug = new THREE.Vector3(), _hitDir = new THREE.Vector3();
+const _ground = new THREE.Vector3(), _way = new THREE.Vector3(), _drop = new THREE.Vector3(), p0 = new THREE.Vector3(), _mid = new THREE.Vector3(), _bug = new THREE.Vector3(), _hitDir = new THREE.Vector3();
 const _foot = new THREE.Vector3();   // scratch: a step's sparkle at the feet, a milestone's burst at the bell
 const _flashAt = new THREE.Vector3(), _flashFloor = new THREE.Vector3(), _flashBug = new THREE.Vector3(), _flashDown = new THREE.Vector3(0, -0.02, 0);   // cameraFlash, domino
 const _wallAt = new THREE.Vector3(), _wallTo = new THREE.Vector3();   // wallSpring
@@ -162,6 +164,7 @@ export class Run {
     this.bubbles.grace = this.cfg.radius;
     // treasures waiting in the room as golden chests: on a schedule (stage.treasures) and where elites fall
     this.roomTreasures = [new RoomTreasure(ctx.scene, ctx.fx)];
+    this.blight = this.wild ? new Blight(ctx.scene, this.enemies, ctx.fx, this.wild, { send: (type, at) => this.sendBug(type, at), freed: (b) => this.blightFreed(b) }) : null;   // the new world's scheduled Treasures come inside one (blights.js)
     this.friendly = friendlyColor().getHex();   // look.css --friendly: reflect and death-save flashes
     // a soft cool ring under the jelly that fades in while bugs crowd it, so you can always find yourself
     this.crowdRing = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: this.friendly, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
@@ -426,6 +429,7 @@ export class Run {
     this.nestsAt = this.stage.nests?.from > 0 ? this.stage.nests.from : null;
     if (this.nestsAt == null) this.spawnNests(); else this.nestSpots(this.stage.nests);   // (looked for now, not in play)
     this.roomTreasures?.forEach((t) => t.hide());
+    if (this.blight) { this.blight.hide(); this.elites.props = [this.blight]; } this.blightsOut = 0; this.blightRest = 0;   // how many have stood this act; not before this (run time) does the next one
     this.treasureTimesLeft = [...(this.stage.treasures?.at || [])];   // seconds into the night each scheduled treasure appears
     this.bonusTreasureAt = new Set();                                  // which of those a Wind-Up Key added (they don't bring more)
     this.lastTreasureSpot = null;
@@ -629,8 +633,8 @@ export class Run {
       for (const sp of s.spots) {
         const r = this.openSpot(sp.at);
         if (!r.ok) { this.spotRejects.push(`${sp.label}: ${r.why}`); continue; }
-        const moved = this.offLanding(sp, r.y);
-        if (moved) this.spots.push(moved);
+        const moved = this.offLanding(sp, r.y), spot = this.blight && moved ? this.levelSpot(moved) : moved;
+        if (spot) this.spots.push(spot); else if (moved) this.spotRejects.push(`${sp.label}: too uneven for a Blight`);
         else this.spotRejects.push(`${sp.label}: on a vent landing`);
       }
       if (!this.spots.length) this.spots = s.spots.map((sp) => ({ ...sp, y: sp.at[1] }));
@@ -689,10 +693,11 @@ export class Run {
       kills: this.kills, elitesBeaten: this.elitesBeaten, bossHurt: this.bossHurt, bugsOut: this.bugsOut, bugsCleared: this.bugsCleared, taken: this.taken,
       lost: this.lost, eliteLog: this.eliteLog, pickupLog: this.pickupLog, offerLog: this.offerLog, cardLog: this.cardLog, dealt: this.dealt, healed: this.healed, overheal: this.overheal, prevented: this.prevented, shieldRefilled: this.shieldRefilled, bossDoor: this.bossDoor, treasuresObtained: this.treasuresObtained,
       treasureTimesLeft: this.treasureTimesLeft, bonusTreasureAt: [...this.bonusTreasureAt], recentTreasureSpots: this.recentTreasureSpots,
+      blight: this.blight?.kept() || null, blightsOut: this.blightsOut, blightRest: this.blightRest,
       achieved: this.newAchievements,
       won: this.bossWon ? this.owedWin || { ...this.winPick, time: this.bossTime, xp: this.bossXpLeft + this.xpDrops.list.reduce((n, d) => n + d.value, 0) } : null,   // xp: what hadn't reached you yet
       chests: this.roomTreasures.filter((c) => c.active)   // one still opening comes back shut: its pick wasn't dealt yet
-        .map((c) => ({ at: c.pos.toArray(), facing: c.chest.rotation.y, stay: c.timed ? c.stay : null, left: c.timed ? c.left : null, slot: c.scheduledSlot,
+        .map((c) => ({ at: c.pos.toArray(), facing: c.chest.rotation.y, stay: c.timed ? c.stay : null, left: c.timed ? c.left : null, slot: c.scheduledSlot, freed: c.freed,
           line: c === this.treasureLine?.chest ? { label: this.treasureLine.label, unread: this.treasureLine.unread } : null })),   // its line, unread: back after the reload
     };
   }
@@ -714,10 +719,11 @@ export class Run {
     this.health = Math.min(this.S.health, M.health);
     this.shield.max = this.S.shield;
     this.shield.hp = Math.min(this.shield.max, M.shield || 0);
+    this.blight?.restore(M.blight); this.blightsOut = M.blightsOut || 0; this.blightRest = M.blightRest || 0;
     for (const c of M.chests || []) {
       const t = this.placeTreasure(new THREE.Vector3(...c.at), c.stay ?? Infinity, c.facing);
       if (c.stay != null) t.left = c.left;
-      t.scheduledSlot = c.slot ?? null;
+      t.scheduledSlot = c.slot ?? null; t.freed = !!c.freed;
       if (c.line) this.treasureLine = { chest: t, ...c.line, covered: true };
     }
     this.setNight(this.stage.clock[0] + (this.stage.clock[1] - this.stage.clock[0]) * this.night);
@@ -1098,6 +1104,7 @@ export class Run {
     else if (this.doorOpen) this.hud.hint(this.stage.stageDoor.hint);
     else this.hud.hint(null);
 
+    this.blight?.update(dt, this.player, this.tpc.camera.position);
     if (this.phase === 'intro') this.updateBossIntro(dt);
     if (this.owedUpgrade && !this.ui.open && this.phase !== 'intro') { const ids = this.owedUpgrade; this.owedUpgrade = null; this.pickUpgrade(null, () => this.resume(), ids); }
     if (this.owedTreasure && !this.ui.open && this.phase !== 'intro') { const o = this.owedTreasure; this.owedTreasure = null; this.treasureMore = o.more || 0; this.dealTreasures(o.title, o.sub, o.source, this.couponNext(o.source, o.more || 0), o.bonus, o.spun || 0, o.ids); }
@@ -1279,14 +1286,12 @@ export class Run {
       const hidden = !!pos;
       if (!pos) pos = this.spawnPoint(type) || (type !== bugs[0].id ? this.spawnPoint((type = bugs[0].id)) : null);
       if (!pos) continue;
-      const e = this.enemies.spawn(type, pos, (this.stage.toughness || 1) * this.mods.bugHealth);   // bug-health (a Pressure)
-      if (e && this.mods.bugGuards) this.enemies.guard(e, this.mods.bugGuards);   // bug-guard (Brush-Off, a Pressure)
+      const e = this.sendBug(type, pos);
       this.arrived = (this.arrived || 0) + 1;
       if (hidden && e) e.spawnT = 1;   // it crawls out (or flies in) whole: nothing grows from nothing where you can see
       if (e && pos.wall) this.enemies.startDescent(e, pos.wall);
       if (e && pos.drop != null) this.enemies.startDrop(e, pos.drop);
       if (e && hidden) for (const w of e.T.words) w.arrive?.(e);   // it digs out of the floor (the digs-out word), only where arriveFrom found open floor: the fallback spot may be a table top, where it walks in as ever
-      if (e && W.noticeMax && !this.firstRun.active) e.noticeT = W.noticeMin + Math.random() * (W.noticeMax - W.noticeMin);   // it notices you first (a first run's bugs don't wait)
       // Only regular, hidden arrivals use the notice window. No new wait or velocity.
       if (e && hidden && e.noticeT > 0 && !e.under && !this.stillScreen()) {
         e.entryDuration = e.noticeT;
@@ -1298,6 +1303,14 @@ export class Run {
         }
       }
     }
+  }
+
+  // one of this act's bugs, with the Health and guards it has here; it notices you first (a first run's bugs don't wait)
+  sendBug(type, pos) {
+    const W = CONTENT.waves, e = this.enemies.spawn(type, pos, (this.stage.toughness || 1) * this.mods.bugHealth);   // bug-health (a Pressure)
+    if (e && this.mods.bugGuards) this.enemies.guard(e, this.mods.bugGuards);   // bug-guard (Brush-Off, a Pressure)
+    if (e && W.noticeMax && !this.firstRun.active) e.noticeT = W.noticeMin + Math.random() * (W.noticeMax - W.noticeMin);
+    return e;
   }
 
   inStage(x, z) { return this.rooms.some(([, poly]) => inPoly(x, z, poly)); }
@@ -2610,8 +2623,9 @@ export class Run {
   scheduleTreasures() {
     const T = this.stage.treasures;
     if (!T || !this.treasureTimesLeft.length) return;
+    if (this.blight && !this.blightDue()) return;
     const sower = this.firstRun.giftGiven && this.stage.sower;   // (a first run's first Treasure is right by you: nothing leads to it)
-    if (this.t < this.treasureTimesLeft[0] - (sower ? SOW_AHEAD : 0) && !this.sown?.at) return;
+    if (this.t < this.treasureDue - (sower ? SOW_AHEAD : 0) && !this.sown?.at) return;
     if (this.roomTreasures.some((t) => t.active && t.timed)) return;   // one scheduled at a time: the next waits
     if (this.firstRun.giftWaits(this.t)) return;   // a first run's first Treasure waits for a fresh stop or pick to settle (first-run.js)
     if (sower && !this.sow(sower)) return;
@@ -2622,10 +2636,12 @@ export class Run {
     if (!spot) return;
     // a Boss's arrival clears the room's chests: a late one (Wind-Up Key) counts down to that, not past it
     let stay = T.stay;
-    if (this.stage.boss && this.duration && !this.stage.openEnd && !this.stage.stageDoor) stay = Math.max(1, Math.min(stay, Math.floor(this.duration - this.t)));
-    const chest = this.placeTreasure(spot, gift ? Infinity : stay, 0, sown);
+    if (!this.blight && this.stage.boss && this.duration && !this.stage.openEnd && !this.stage.stageDoor) stay = Math.max(1, Math.min(stay, Math.floor(this.duration - this.t)));
+    const slot = bonus ? null : this.scheduledTreasureSlots[at] ?? null;
+    if (this.blight) { this.blight.show(_at.set(spot.at[0], spot.y, spot.at[2]), this.blightsOut++, { slot, gift: !!gift, sink: Math.min(LEVEL, this.footing(spot.at)) }); this.firstRun.treasureAppeared(); }
+    const chest = this.blight || this.placeTreasure(spot, gift ? Infinity : stay, 0, sown);
     chest.gift = !!gift;
-    chest.scheduledSlot = bonus ? null : this.scheduledTreasureSlots[at] ?? null;
+    if (!this.blight) chest.scheduledSlot = slot;
     // more-treasures (Wind-Up Key): a scheduled one may bring another, a little after it goes
     if (!bonus && Math.random() < this.mods.moreTreasures) {
       const next = this.t + T.stay + 5;
@@ -2635,10 +2651,32 @@ export class Run {
     }
     this.lastTreasureSpot = spot;
     this.recentTreasureSpots = [spot.label, ...this.recentTreasureSpots].slice(0, 3);
+    if (this.blight) {
+      const name = this.blight.name, say = `A corrupted ${name} holds a Treasure: ${spot.label}. Hit it ${this.blight.maxHp} times!`;
+      if (gift && this.stop('blight', () => [{ at: this.blight.center() }], name)) return;
+      this.hud.toast(say, TREASURE_LINE * 1000); this.treasureLine = { chest, label: spot.label, unread: TREASURE_LINE, covered: false, say };
+      if (!gift) this.stop('blightMap', () => [{ sel: '#hud .map', round: true }], name);
+      return;
+    }
     if (gift && this.stop('treasure', () => [{ at: chest.pos.clone().setY(chest.pos.y + 0.03) }])) return;   // the first Treasure says it in a stop instead (first-run.js)
     this.hud.toast(gift ? GIFT_LINE : `A Treasure appeared: ${spot.label}. ${stay} s to grab it!`, TREASURE_LINE * 1000);
     this.treasureLine = { chest, label: spot.label, unread: TREASURE_LINE, covered: false };
     if (!gift) this.stop('map', () => [{ sel: '#hud .map', round: true }], stay);   // a first run: the first Treasure to race for explains the minimap and the Elites on it
+  }
+
+  // The new world: may the next Treasure come? Not while the last one's Blight stands, nor just after it broke: one that fell due meanwhile is only put off.
+  // With too little of the night left to break it before the Boss comes, it stays away
+  get treasureDue() { return Math.max(this.treasureTimesLeft[0], this.blightRest); }
+  blightDue() {
+    const B = CONTENT.waves.blights, L = this.treasureTimesLeft;
+    if (this.blight.active) return false;
+    if (this.sown?.at || !this.stage.boss || !this.duration || this.treasureDue <= this.duration - B.late) return true;
+    L.length = 0; this.unsow(); return false;
+  }
+  // A Blight has broken: its Treasure stands there, and waits
+  blightFreed(b) {
+    const t = this.placeTreasure(b.position, Infinity, Math.random() * Math.PI * 2, true);
+    t.freed = true; t.scheduledSlot = b.slot; this.blightRest = this.t + CONTENT.waves.blights.rest;
   }
 
   // The light that goes ahead of a scheduled Treasure (a stage's `sower`: treasure-seed.js). Its spot is chosen a little early, the way
@@ -2646,7 +2684,7 @@ export class Run {
   sow(sower) {
     const S = this.sown ||= { spot: this.nextTreasureSpot(), at: 0 };
     if (!S.spot || S.at) return !S.spot || this.t >= S.at;
-    const due = this.treasureTimesLeft[0], secs = sower.time(this.player.position, S.spot);
+    const due = this.treasureDue, secs = sower.time(this.player.position, S.spot);
     if (this.t < due - secs) return false;
     S.at = Math.max(due, this.t + Math.min(secs * 0.9, 5));   // (a frame late is no matter; one pulled forward by a Wanted bug waits 5 s at most, so its light hurries)
     sower.send(this.player.position, S.spot, S.at - this.t); sfx.seedRun(S.at - this.t);
@@ -2670,7 +2708,7 @@ export class Run {
     if (!L.covered) { L.unread -= dt; return; }
     L.covered = false;
     if (L.unread <= TREASURE_UNREAD) { this.treasureLine = null; return; }
-    this.hud.toast(c.timed ? `Treasure: ${L.label}. ${Math.ceil(c.left)} s left!` : GIFT_LINE, TREASURE_LINE * 1000);
+    this.hud.toast(L.say || (c.timed ? `Treasure: ${L.label}. ${Math.ceil(c.left)} s left!` : GIFT_LINE), TREASURE_LINE * 1000);
     L.unread = TREASURE_LINE;
   }
 
@@ -2682,7 +2720,7 @@ export class Run {
     for (const r of [0.4, 0.5, 0.3, 0.6]) for (const da of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]) {
       const x = P.x + Math.cos(a0 + da) * r, z = P.z + Math.sin(a0 + da) * r, o = this.openSpot([x, P.y, z]);
       n.set(x, o.y, z).project(cam);
-      if (o.ok && Math.abs(n.x) < 0.4 && n.y > -0.2 && n.y < 0.7 && Math.abs(o.y - P.y) < 0.05 && (!nav?.ready || nav.distAt(x, o.y, z, 0.069) < Infinity)) return { at: [x, o.y, z], y: o.y, label: 'right by you' };
+      if (o.ok && (!this.blight || this.footing([x, o.y, z]) < LEVEL) && Math.abs(n.x) < 0.4 && n.y > -0.2 && n.y < 0.7 && Math.abs(o.y - P.y) < 0.05 && (!nav?.ready || nav.distAt(x, o.y, z, 0.069) < Infinity)) return { at: [x, o.y, z], y: o.y, label: 'right by you' };
     }
     return null;
   }
@@ -2737,7 +2775,7 @@ export class Run {
     let t = this.roomTreasures.find((x) => !x.active);
     if (!t) this.roomTreasures.push(t = new RoomTreasure(this.scene, this.fx));
     t.show(at, stay, facing, sown);
-    t.gift = false;
+    t.gift = t.freed = false;
     t.scheduledSlot = null;   // pooled chests must never inherit an earlier scheduled reward
     this.firstRun.treasureAppeared();
     return t;
@@ -2745,6 +2783,7 @@ export class Run {
 
   updateRoomTreasures(dt) {
     for (const t of this.roomTreasures) {
+      if (t.freed && t.active && t.opening === null && this.firstRun.active) this.stop('treasure', () => [{ at: t.pos.clone().setY(t.pos.y + 0.03) }]);   // (a first run's: what to do with it, once)
       const r = t.update(dt, this.t, this.player.position, this.player.avatar);
       if (r === 'taken') {
         if (t.scheduledSlot != null) {
@@ -2752,7 +2791,7 @@ export class Run {
           if (!slots.includes(t.scheduledSlot)) slots.push(t.scheduledSlot);
         }
         this.treasureOpened();
-        this.pickTreasure(this.wild ? 'A pod opens' : 'A Treasure!', 'Choose a Treasure.', t.timed || t.gift ? 'room' : 'elite');
+        this.pickTreasure(this.wild ? 'A pod opens' : 'A Treasure!', 'Choose a Treasure.', t.timed || t.gift || t.freed ? 'room' : 'elite');
       }
       else if (r === 'gone') this.hud.toast('The Treasure faded away…', 1800);
     }
@@ -2820,6 +2859,29 @@ export class Run {
     return { ok: true, y: sy };
   }
 
+  // How far (m) the ground falls away under a Blight standing there, whose foot is far wider than a pod's; Infinity
+  // if it would hang over an edge, be buried in a bank or stand in something
+  footing([x, y, z]) {
+    const W = this.world; let drop = 0;
+    for (const [r, n] of [[0.16, 12], [0.09, 8]]) for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, h = W.castAll(_ground.set(x + Math.cos(a) * r, y + 0.12, z + Math.sin(a) * r), DOWN, 0.2);
+      if (!h || h.point.y > y + 0.06) return Infinity;
+      drop = Math.max(drop, y - h.point.y);
+    }
+    for (const h of [0.08, 0.2]) for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; if (W.castAll(_ground.set(x, y + h, z), _way.set(Math.cos(a), 0, Math.sin(a)), 0.13)) return Infinity; }
+    return drop;
+  }
+  // the spot itself where the ground is level enough for a Blight, else the nearest place by it that is, else null
+  levelSpot(sp) {
+    if (this.footing(sp.at) < LEVEL) return sp;
+    for (const d of [0.1, 0.2, 0.3, 0.45, 0.6]) for (let k = 0; k < 12; k++) {
+      const a = k / 12 * Math.PI * 2, x = sp.at[0] + Math.cos(a) * d, z = sp.at[2] + Math.sin(a) * d, hit = this.world.castAll(_ground.set(x, sp.y + 0.15, z), DOWN, 0.3);
+      if (!hit || this.stage.open?.(x, z) === false || !(this.footing([x, hit.point.y, z]) < LEVEL)) continue;
+      const r = this.openSpot([x, hit.point.y, z]); if (r.ok) return { ...sp, at: [x, r.y, z], y: r.y };
+    }
+    return null;
+  }
+
   // ------------------------------------------------------------ stage door
   // A two-scene act's night is over (stage.stageDoor: act 4): the bugs go, the XP comes to you, and
   // the door opens; the act goes on through it (throughStageDoor)
@@ -2857,6 +2919,7 @@ export class Run {
   // ------------------------------------------------------------ boss
   startBossIntro() {
     this.phase = 'intro';
+    this.blight?.shrivel();
     this.liftT = 0;
     this.fadeLook ??= this.fade.style.background;
     this.fade.style.background = this.stage.boss.fade || this.fadeLook;   // (the jungle's Boss drags you down into the dark)
@@ -2903,7 +2966,7 @@ export class Run {
       // what stands round the arena and would hide the fight (the Clog's shower curtain and door) goes faint
       this.tpc.keepFaint((B.seeThrough || []).flatMap((n) => meshesNamed(this.scene, n)), LOOK.num('boss-see-through', 0.15));
       if (!B.sleeps) this.elites.clear();   // (else they sleep on, out where they lie)
-      this.roomTreasures.forEach((t) => t.hide()); this.unsow();
+      this.roomTreasures.forEach((t) => t.hide()); this.blight?.hide(); this.unsow();
       this.bossWalls.forEach((m) => { m.visible = true; if (m.userData.field) showForceField(m.userData.field, true, CONTENT.bosses[B.kind]?.skills.arrival?.barrier||0); });
       const p = here ? P.position : new THREE.Vector3(...B.playerStart);
       this.world.focus(p, 1);
@@ -3663,7 +3726,7 @@ export class Run {
     if (this.phase === 'explore') {
       const P = this.player.position;
       let near = 0;
-      for (const e of this.enemies.list) if (!e.dead && e.pos.distanceTo(P) < 0.7) near += e.proxy ? 4 : 1;   // elites count for more
+      for (const e of this.enemies.list) if (!e.dead && !e.proxy?.conf && e.pos.distanceTo(P) < 0.7) near += e.proxy ? 4 : 1;   // elites count for more
       return { song: this.stage.music || 'drift', track: this.stage.track, intensity: Math.min(1, 0.12 + 0.6 * Math.min(1, near / 10) + 0.3 * this.night) };
     }
     if (this.phase === 'boss' && this.boss && !this.boss.dead && !this.boss.falling) return { song: this.boss.music === null ? null : this.boss.music || 'machinery', track: this.stage.boss.track, intensity: 0.62 + 0.45 * (1 - this.boss.hp / this.boss.maxHp), suck: this.boss.state === 'suction', muffle: this.boss.muffle ?? 0 };
@@ -3753,6 +3816,7 @@ export class Run {
     const out = this._markers || (this._markers = []), pool = this._markPool || (this._markPool = []);
     out.length = 0;
     const add = this._markAdd ||= (kind, x, y, z, u = 0) => { const m = pool[out.length] || (pool[out.length] = {}); m.kind = kind; m.x = x; m.y = y; m.z = z; m.u = u; out.push(m); };
+    if (this.phase === 'explore') if (this.blight?.active) { const p = this.blight.position; add('blight', p.x, p.y, p.z); }
     if (this.phase === 'explore') for (const t of this.roomTreasures) if (t.active) add('treasure', t.pos.x, t.pos.y, t.pos.z, t.timed && !t.gift ? treasureUrgency(t.left, t.stay) : -1);   // u: how near it is to fading (-1: it waits for good)
     if (this.phase === 'explore') for (const e of this.elites.alive) add('elite', e.base.x, e.base.y, e.base.z);
     // a bug a Treasure or jelly needs killed (Chore List's gold target, the Plunder Jelly's Wanted): its own shape, so colour isn't the only clue

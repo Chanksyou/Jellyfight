@@ -1,0 +1,3 @@
+Short: Again, Little Light: corruption grows over Treasures. Hit it 4 times.
+
+In Again, Little Light, scheduled Treasures no longer fade. Each one comes inside something the corruption has taken: a stump in the Living Jungle, a toadstool in the Acidic Bog, salt crystals on the Salt Flats, a shell on the Morrow Sands. It towers over the jelly and beats like a heart, faster with every hit. Four hits break it, however hard you hit, and its bugs come out with the Treasure. It waits until you break it or the Boss comes, and the next one doesn't come while it stands. It has its own mark on the map, and a first run explains it. The apartment's Treasures haven't changed.

@@ -180,6 +180,7 @@ That's act 1; act 2 is the hallway and the bathroom (below).
   A beaten elite leaves one too, near where it fell on the nearest open spot (nothing over it, inside it or crowding it up to the jelly's height, so never inside or under furniture: `Run.openSpotNear`; the story `elites/every-chest-reachable` walks to every elite's chest in both acts), and that one waits for the rest of the act.
   A treasure never sits on a vent's landing point: a spot that close moves over 15-35 cm on the same surface.
   The times and how long each stays are `treasures` in `src/stage1.js`.
+  In the new world a scheduled Treasure comes inside something the corruption has taken over: 4 hits break it, bugs come out, and it never fades (`src/blights.js`).
 - **A player's first run** introduces the game one thing at a time (`src/first-run.js`), in this order: first just swimming among roaches while the bubbles fire on their own (no pick screen, no minimap); on the first hit, one plain line for a few seconds, "That's your Health, top left.
   Run out and the run ends."; then the first Treasure at its first scheduled time, with the minimap appearing alongside it.
   A first run is always the Normal jelly: Play goes straight to the pick of a world, and the same tips come in either; the type pick screen comes from the second run on.

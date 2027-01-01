@@ -251,9 +251,11 @@ class Shore {
   makeStage() {
     const { at, slope, shore } = this.land, spots = [], random = this.random, { duration, clock, music, track, treasures, toughness, bugs, xpMult, eliteHp } = STAGE3, { id, power } = STAGE1, { start } = this, trees = this.parts.find((p) => p.nestSpots); let hung = null;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.016) return false; return true; };
+    // where a Treasure may be: dry, level, clear of what grows and stands here (run.js levelSpot asks it too)
+    const open = (x, z) => !(Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.2 || Math.hypot(x, z) < 0.8 || shore(x, z) < 0.05 || this.bed.at(x, z) || slope(x, z) > 0.2 || !flat(x, z) || this.taken(x, z, 0.08));
     const fill = (random, most, apart) => { for (let t = 0; t < 9000 && spots.length < most; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
-      if (Math.hypot(x, z) < 0.8 || shore(x, z) < 0.05 || this.bed.at(x, z) || slope(x, z) > 0.2 || !flat(x, z) || this.taken(x, z, 0.08) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < apart)) continue;
+      if (!open(x, z) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < apart)) continue;
       spots.push({ at: [x, at(x, z), z], label: at(x, z) > 0.25 ? 'on high ground' : shore(x, z) < 0.25 ? 'by the brine' : 'out on the salt', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
     } };
     fill(random, 16, 0.9); fill(rng(99), 40, 0.6);   // (more between them, on dice of their own: a Treasure must find a few near you in any corner, stages.js WILD_REACH)
@@ -273,7 +275,7 @@ class Shore {
       boss: this.rise.block(),
       nests: { ...STAGE3.nests, spots: (wide, tall) => hung ||= trees.nestSpots(wide, tall) },   // act 3's Wasp nests, on the dead trees
       sower: this.sower,                   // the light the Elderbell sends ahead of a scheduled Treasure (run.js scheduleTreasures)
-      vents: [], climbs: [], walls: [], spots: this.relics.apart(spots), elites: this.elites(),
+      open, vents: [], climbs: [], walls: [], spots: this.relics.apart(spots), elites: this.elites(),
       exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (shore(x, z) > 0.04 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1 && !this.taken(x, z, 0.05)) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };
   }
@@ -363,8 +365,8 @@ class Shore {
     const e = camera.matrixWorld.elements, down = Math.max(0.35, e[9]), far = Math.max(0.2, e[13] - P.y) / down; E.x = e[12] - e[8] * far; E.z = e[14] - e[10] * far; const d = Math.hypot(E.x - P.x, E.z - P.z); if (d > 0.6) { E.x = P.x + (E.x - P.x) * 0.6 / d; E.z = P.z + (E.z - P.z) * 0.6 / d; }
     E.r = far * Math.tan(camera.fov * Math.PI / 360) * Math.hypot(1, camera.aspect); view.eye = E;
     view.sees = (x, y, z, more = 0) => { const w = M[3] * x + M[7] * y + M[11] * z + M[15]; return w > 0 && Math.abs(M[0] * x + M[4] * y + M[8] * z + M[12]) < w * (1 + more) && Math.abs(M[1] * x + M[5] * y + M[9] * z + M[13]) < w * (1 + more); };
-    // whom an animal minds (`foes`): every bug, an Elite once it is awake, and a Boss that is up. (Elites and Bosses stand in the bugs' list as stand-ins, `proxy`: src/enemies.js)
-    const F = view.foes = this.foes ||= []; F.length = 0; for (const e of view.bugs) if (!e.dead && (!e.proxy || !(e.proxy.dead || e.proxy.decor || (e.proxy.awake === false && e.proxy.state === 'idle')))) F.push(e);
+    // whom an animal minds (`foes`): every bug, an Elite once it is awake, and a Boss that is up, not a Blight (`conf`), which only stands there. (Elites and Bosses stand in the bugs' list as stand-ins, `proxy`: src/enemies.js)
+    const F = view.foes = this.foes ||= []; F.length = 0; for (const e of view.bugs) if (!e.dead && (!e.proxy || !(e.proxy.dead || e.proxy.decor || e.proxy.conf || (e.proxy.awake === false && e.proxy.state === 'idle')))) F.push(e);
     this.view = view;
   }
   // every animal in the picture just now: [{ kind, x, y, z, moving }]

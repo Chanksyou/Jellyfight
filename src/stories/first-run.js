@@ -182,7 +182,7 @@ story('first-run/skip-tips', {
     press(teach.el.querySelector('.teach-skip'));
     const closed = !teach.open, skipped = run.firstRun.skipped, saved = localStorage.getItem(TAUGHT_KEY).split(',').length;
     kill(); step(60 * 3);
-    return ok(closed && skipped && saved === 7 && !teach.open, { closed, skipped, saved });
+    return ok(closed && skipped && saved === 9 && !teach.open, { closed, skipped, saved });
   },
 });
 story('first-run/treasure-stop', {

@@ -150,6 +150,7 @@ import './stories/props.js';
 import './stories/ambient.js';
 import './stories/mist.js';
 import './stories/jungle.js';
+import './stories/blights.js';
 import './stories/jungle-climbing.js';
 import './stories/veilcrane.js';
 import './stories/lampback.js';

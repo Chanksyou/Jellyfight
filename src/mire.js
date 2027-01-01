@@ -282,9 +282,11 @@ class Mire {
   makeStage() {
     const { at, slope, shore } = this.land, spots = [], random = this.random, { duration, clock, music, track, treasures, toughness, bugs, xpMult, eliteHp } = STAGE2, { id, power } = STAGE1, { start } = this;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.014) return false; return true; };
+    // where a Treasure may be: dry, level, clear of what grows and stands here (run.js levelSpot asks it too)
+    const open = (x, z) => !(Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.2 || Math.hypot(x, z) < 0.8 || at(x, z) < 0.058 || slope(x, z) > 0.2 || !flat(x, z) || this.hazards.near(x, z, 0.14));
     const fill = (random, most, apart) => { for (let t = 0; t < 9000 && spots.length < most; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
-      if (Math.hypot(x, z) < 0.8 || at(x, z) < 0.058 || slope(x, z) > 0.2 || !flat(x, z) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < apart) || this.hazards.near(x, z, 0.14)) continue;
+      if (!open(x, z) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < apart)) continue;
       spots.push({ at: [x, at(x, z), z], label: at(x, z) > 0.2 ? 'on high ground' : shore(x, z) < 0.25 ? 'by the water' : 'on a ridge', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
     } };
     fill(random, 16, 0.9); fill(rng(99), 40, 0.6);   // (more between them, on dice of their own: a Treasure must find a few near you in any corner, stages.js WILD_REACH)
@@ -303,7 +305,7 @@ class Mire {
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on the shelf, the whole bog before it
       boss: this.hush.block(),
       sower: this.sower,                   // the light the Elderbell sends ahead of a scheduled Treasure (run.js scheduleTreasures)
-      vents: [], climbs: [], walls: [], spots: this.relics.apart(spots), elites: this.elites(),
+      open, vents: [], climbs: [], walls: [], spots: this.relics.apart(spots), elites: this.elites(),
       exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (at(x, z) > 0.03 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };
   }

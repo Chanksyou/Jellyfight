@@ -117,6 +117,26 @@ clips `seed-to-treasure` and `seed-to-treasure-mire`, `-shore`, `-coast` in `too
 It is counted back from when the Treasure is due, so its pod is on time.
 Stories `jungle/`, `mire/`, `shore/` and `coast/a-light-leads-to-each-treasure`
 
+## The corrupted stump, toadstool, salt crystal or shell that holds each scheduled Treasure (a Blight), in all four lands of the new world
+
+How it stands, takes its 4 hits, breaks and throws out its bugs: `src/blights.js` (`Blight`, one for the run: `show`, `damage`, `release`, `shrivel`);
+which bugs come out of the first, second and so on, its name, and its times: `blights` in `content/waves.kdl` (read by `compileWaves` in `src/content.js`);
+its size is `SCALE` in `src/blight-looks.js`, and its heartbeat `--blight-pulse`, `-pulse-glow` and `-heart-rate` in `content/look.css` (Reduce effects keeps a faint glow and no swelling);
+where one may stand (ground level out to its foot, or the nearest place that is): `footing` and `levelSpot` in `src/run.js`, `LEVEL`;
+how it thins away while it is between the camera and the jelly: `hides` in `src/blights.js`, `--blight-veil`;
+its four shapes, how they are cut in pieces, and the shader that throws the pieces and opens the cracks: `src/blight-looks.js` (`SHAPES`, `cut`, `blightLook`);
+when it comes: `scheduleTreasures`, `blightDue` and `blightFreed` in `src/run.js`;
+its mark on the minimap (thorns round a gold dot): `blight` in `src/hud.js`;
+a first run's two stops about it: `blight` and `blightMap` in `src/first-run.js`;
+`sfx.blightRise`, `blightCrack`, `blightBreak`;
+look.css `--blight-*`
+
+To attacks it is a target like an Elite (`enemies.addProxy`), so anything that looks for Elites by `proxy` finds it too: Wanted leaves it out by its `conf`.
+A Burn, Poison, Bleed or trail never counts as a hit, and hits closer together than `gap` are one.
+Its Treasure is `freed`: it waits for good like an Elite's, but its pick has a scheduled Treasure's odds.
+The apartment's Treasures are still timed.
+Stories `jungle/`, `mire/`, `shore/` and `coast/the-corruption-holds-each-treasure`, `…/the-corruption-stands-on-the-ground`, `jungle/every-jelly-breaks-the-corruption`, `jungle/the-corruption-comes-back-with-the-run` (`src/stories/blights.js`)
+
 ## What gathers underfoot and the broken rock along the banks, in all four lands
 
 Covers: patches of fallen leaves and snapped reeds

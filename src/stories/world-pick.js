@@ -90,7 +90,7 @@ phone('the-newest-world-comes-first', {
 });
 
 story('wild/a-first-run-is-shown-how-to-play', {
-  about: 'A brand-new player who picks Again, Little Light gets the same guided first run in the jungle, as the Normal jelly and with no Attack upgrade pick: an opening about the jungle (not the apartment), then the stops for swimming, XP, the first Treasure (right by them), jumping and the map, which gives that Treasure\'s own seconds. Picked up after a reload, it gets no second gift.',
+  about: 'A brand-new player who picks Again, Little Light gets the same guided first run in the jungle, as the Normal jelly and with no Attack upgrade pick: an opening about the jungle (not the apartment), then the stops for swimming, XP, the first corrupted stump (right by them: 4 hits), the Treasure it leaves, jumping and the map, which says what the next one\'s mark is and that it stays. Picked up after a reload, it gets no second gift.',
   jungle: true,
   setup() { fresh(); },
   play() {
@@ -98,16 +98,19 @@ story('wild/a-first-run-is-shown-how-to-play', {
     const real = asNewPlayer(() => { run.start(); return run.firstRun.active && run.jelly === 'normal'; });
     fresh({ elites: false, firstRun: true, stops: true, treasures: true }); run.startPicked = false;
     step(60 * 40, hintShown); const opening = hintShown(), noPick = !run.ui.open;   // (once the Elderbell has let it go)
-    for (let i = 0; i < 60 * 100 && !said.map; i++) {
-      step(1);
+    let gift = false;
+    for (let i = 0; i < 60 * 100 && !said.blightMap; i++) {
+      step(1); gift ||= run.blight.active && run.blight.gift;
+      if (said.blight && run.blight.active && i % 30 === 0) run.enemies.applyDamage(run.blight.entry, 1, '#fff');
+      for (const c of run.roomTreasures) if (said.treasure) c.hide();
       if (!said.xp && i % 300 === 0) bus.emit('enemy_killed', { targetId: 9999, pos: near(0.2, 0), r: 0.02, xp: 1 });
-      if (teach.open) { const id = Object.keys(STOPS).find((k) => !run.firstRun.taught.has(k) && [].concat(STOPS[k].text(run.touch, run.stage.treasures.stay)).join(' ') === teach.card.querySelector('.teach-text').textContent); said[id || 'other'] = teach.card.querySelector('.teach-text').textContent; dismissStop(); }
+      if (teach.open) { const id = Object.keys(STOPS).find((k) => !run.firstRun.taught.has(k) && [].concat(STOPS[k].text(run.touch, k.startsWith('blight') ? run.blight.name : run.stage.treasures.stay)).join(' ') === teach.card.querySelector('.teach-text').textContent); said[id || 'other'] = teach.card.querySelector('.teach-text').textContent; dismissStop(); }
     }
     // the page reloaded now: the gift has come, so the next Treasure is no gift, and the map stays
     const M = JSON.parse(JSON.stringify(run.progress())); run.firstRun = new FirstRun(true); run.resumeAct(M);
     const again = run.firstRun.giftGiven && run.firstRun.mapShown;
-    const order = Object.keys(said).join(), gift = run.roomTreasures.some((c) => c.gift);
-    return ok(real && noPick && /The Elderbell made you/.test(opening) && !/apartment/i.test(opening + Object.values(said)) && ['move', 'xp', 'treasure', 'jump', 'map'].every((k) => said[k]) && !said.other && gift && said.map.includes(`${run.stage.treasures.stay} s`) && again, { again, real, noPick, opening, order, said, gift });
+    const order = Object.keys(said).join();
+    return ok(real && noPick && /The Elderbell made you/.test(opening) && !/apartment/i.test(opening + Object.values(said)) && ['move', 'xp', 'blight', 'treasure', 'jump', 'blightMap'].every((k) => said[k]) && !said.other && gift && /stays until you break it/.test(said.blightMap) && again, { again, real, noPick, opening, order, said, gift });
   },
 });
 
