@@ -2,7 +2,7 @@
 // Everything she lets out, she takes back. So at the end of a combo, in place of what would have ended it, she goes still and takes back every blow of it:
 //
 //   the hush   nothing moves, her lamps go down, and one after another, each on a note, the places she struck light up again: the last of them first. It is the order they will come in
-//   the rest   every one of those blows once more in that order, one on every half beat: twice as fast as she threw them. Once she hangs, she draws the water in with them: wave after wave from the edge, and between two of them an arm for the jelly itself. Then she lies open
+//   the rest   every one of those blows once more in that order, one on every half beat, twice as fast as she threw them (waves in pairs, with room to come down from a hop before the next). Once she hangs, she draws the water in with them: wave after wave from the edge, and between two of them an arm for the jelly itself. Then she lies open
 //
 // A blow is kept as it lands (`threw`), as little as it takes to strike there again: `lane` (Fall), `mid` and `rim` (Drum), `cross` (Turn: where her four arms stopped), `disc` (Reach; and the way
 // the Kept swam), `wave` (Toll, Pulse: this time in from the edge). She has the attack only if her numbers do (`attack "takeback"` in her bad-night block, content/bosses.kdl).
@@ -26,9 +26,9 @@ export const BACK = {
   takeback(dt, P) {
     const S = this.skill('takeback'), W = this.want, t = this.st;
     if (this.was === 0) {
-      const all = this.thrown.splice(0).slice(-S.most).reverse(), on = this.on = this.beat(S.hush + all.length * S.each); let at = 0;
-      this.home_ = all.map((b, i) => { const was = all[i - 1], gap = i ? (b.kind === 'wave' && was.kind === 'wave' ? 2 : 1) * S.next : 0; at += gap; return { ...b, at: on + at * this.Q, shown: i && wide(b) && wide(was) ? min(S.shown, gap * this.Q * (b.kind === 'cross' && was.kind === 'cross' ? 1.5 : 1)) : S.shown }; });
-      const end = this.home_.at(-1).at; this.rolls = []; if (this.part > 1) for (let u = on, n = 0; u < end; u += S.rolls * this.Q, n++) { if (!this.home_.some((b) => b.kind === 'wave' && abs(b.at - u) < this.Q * 0.9)) this.rolls.push({ kind: 'wave', roll: true, at: u, shown: S.shown }); this.rolls.push({ kind: 'disc', roll: true, seeks: 1 + n % 2, at: u + S.rolls * this.Q / 2, shown: S.seeks }); }
+      const all = this.thrown.splice(0).slice(-S.most).reverse(), on = this.on = this.beat(S.hush + all.length * S.each); let at = 0, wave = -9, two = false;      // (beats; `wave`: when her last wave was, `two`: it was the second of a pair)
+      this.home_ = all.map((b, i) => { const was = all[i - 1], from = at; if (i) at += S.next; if (b.kind === 'wave') { const pair = at - wave <= S.next && !two; if (!pair) at = max(at, wave + S.apart); two = pair; wave = at; } const gap = at - from; return { ...b, at: on + at * this.Q, shown: i && wide(b) && wide(was) ? min(S.shown, gap * this.Q * (b.kind === 'cross' && was.kind === 'cross' ? 1.5 : 1)) : S.shown }; });
+      const end = this.home_.at(-1).at; this.rolls = []; if (this.part > 1) for (let u = on, n = 0; u < end; u += S.rolls * this.Q, n++) { if (!this.home_.some((b) => b.kind === 'wave' && abs(b.at - u) < this.Q * (S.apart - 0.1))) this.rolls.push({ kind: 'wave', roll: true, at: u, shown: S.shown }); this.rolls.push({ kind: 'disc', roll: true, seeks: 1 + n % 2, at: u + S.rolls * this.Q / 2, shown: S.seeks }); }
       this.lit = 0; sfx.underHold(on);
     }
     const all = this.home_; if (!all?.length) return this.next(); if (!this.song && dt && this.enemies.timeScale(this) >= 1) this.onward(t); const last = all.at(-1).at;
