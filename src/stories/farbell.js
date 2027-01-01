@@ -162,30 +162,32 @@ fbStory('arms-move-alike-at-any-frame-rate', 'An arm comes up, rears back and st
 // On a Bad Night only: Two of You (src/farbell-two.js)
 fbStory('two-of-you-warns', 'Two of You, the attack it has on a Bad Night only, shows its Warnings the same way, and the other you needs no new shader.', () => { const r = checkAttack('farbell', 'two', NIGHT_ATTACKS.farbell.two); return ok(r.shown && r.filling && r.gone && r.newShaders === 0, r); });
 
-fbStory('makes-two-of-you', 'Two of You (a Bad Night only): it kneels to the side, and another you climbs out across from you and does what you do, turned round the middle. Ten blows come, each on a beat or half beat, as shown, and hardly less so when it is stunned over and over: the first two only over there, the rest on both of you. What lands over there hurts here and throws you the other way. Then it lies spent, and the other you is gone. So it is too when its bar empties in the middle of it.', () => {
+fbStory('makes-two-of-you', 'Two of You (a Bad Night only): it kneels to the side, and another you climbs out across from you and does what you do, turned round the middle. Ten blows come, each on a beat or half beat, as shown, and hardly less so when it is stunned over and over: the first two only over there, the rest on both of you; and whichever of you stands in a mark is hit. It starts well across from you wherever you are, and neither of you can leave the flat. What lands over there hurts here and throws you the other way. Then it lies spent, and the other you is gone. So it is too when its bar empties in the middle of it.', () => {
   const out = {}, bad = [], { player } = G();
-  for (const [name, part, stuns] of [['one', 1, 0], ['two', 2, 0], ['stunned', 1, 1]]) {
-    const B = startTwo({ part }), S = B.skill('two'), { run } = G(), P = player.position, log = record('damage_taken'), r = out[name] = { here: 0, there: 0, offs: 0, off: 0, place: 0, aside: 0, open: 0 }, seen = new Set(); stub(run, 'song', null); const id = G().enemies.list.find((e) => e.proxy === B).id; let f = 0;
+  for (const [name, part, stuns, z] of [['one', 1, 0, 0.9], ['two', 2, 0, 0.9], ['stunned', 1, 1, 0.9], ['middle', 1, 0, 0.05], ['edge', 1, 0, 1.85]]) {
+    const B = startTwo({ part, z }), S = B.skill('two'), { run } = G(), P = player.position, log = record('damage_taken'), r = out[name] = { here: 0, there: 0, offs: 0, off: 0, place: 0, aside: 0, open: 0, out: 0, across: 9 }, seen = new Set(); stub(run, 'song', null); const id = G().enemies.list.find((e) => e.proxy === B).id; let f = 0;
     for (const s of B.mine) s.to = 0;
     step(60 * 30, () => {
-      if (B.state !== 'two') return true; const O = B.A.mid, D = B.double; f++; if (stuns && f % 80 === 0) bus.emit('status_applied', { targetId: id, status: 'stun', duration: 1 }); if (D.up > 0) r.place = max(r.place, hypot(D.pos.x + P.x - 2 * O.x, D.pos.z + P.z - 2 * O.z)); if (B.brakes) r.open += 1 / 60;
-      for (const q of B.strikes) { if (!seen.has(q)) { seen.add(q); r[q.twin ? 'there' : 'here']++; } if (q.t >= q.T && !q.told) { q.told = true; const at = run.beat * 2; r.offs++; r.off += abs(at - Math.round(at)) / 2 * 60 / B.enemies.bpm; } }
+      if (B.state !== 'two') return true; const O = B.A.mid, D = B.double; f++; if (stuns && f % 80 === 0) bus.emit('status_applied', { targetId: id, status: 'stun', duration: 1 }); if (D.up > 0) { if (r.across > 8) r.across = hypot(D.pos.x - P.x, D.pos.z - P.z); r.out = max(r.out, hypot(D.pos.x, D.pos.z)); } if (D.up > 0) r.place = max(r.place, hypot(D.pos.x + P.x - 2 * O.x, D.pos.z + P.z - 2 * O.z)); if (B.brakes) r.open += 1 / 60;
+      for (const q of B.strikes) { if (!seen.has(q)) { seen.add(q); const k = q.kind === 'slap' ? q.reach / 2 : 0, x = q.x + sin(q.yaw) * k, z = q.z + cos(q.yaw) * k; r[hypot(D.pos.x - x, D.pos.z - z) < hypot(P.x - x, P.z - z) ? 'there' : 'here']++; } if (q.t >= q.T && !q.told) { q.told = true; const at = run.beat * 2; r.offs++; r.off += abs(at - Math.round(at)) / 2 * 60 / B.enemies.bpm; } }
       r.aside = hypot(B.at.x - O.x, B.at.z - O.z);
     });
     r.off /= r.offs; r.hits = hits(log, 'two').length; step(40); r.gone = B.double.up; for (const k in r) r[k] = r3(r[k]);
-    if (!(r.there === S.times && r.here === S.times - S.easy && r.off < (stuns ? 0.08 : 0.035) && r.place < 0.01 && r.aside > 0.7 && r.open > 2 && r.hits >= S.times - 1 && r.gone === 0)) bad.push(name);
+    if (!(r.there === S.times && r.here === S.times - S.easy && r.off < (stuns ? 0.08 : 0.035) && r.place < 0.01 && r.across > S.apart - 0.02 && r.out < 1.87 && r.aside > 0.7 && r.open > 2 && r.hits >= S.times - 1 && r.gone === 0)) bad.push(name);
   }
   const B = startTwo({ part: 1 }); step(60 * 5); const up = B.double.up; B.hp = B.left(1) * B.maxHp + 1; B.damage(50); step(50); out.cut = { up, state: B.state, gone: B.double.up, strikes: B.strikes.length, warn: B.warn.length }; if (up !== 1 || B.state !== 'call' || B.double.up || B.strikes.length || B.warn.length) bad.push('cut');
   return ok(!bad.length, { bad, ...out });
 });
 
-fbStory('two-of-you-can-be-dodged', 'In Two of You a jelly that never moves is hit nearly every time, and one that only runs round at least three times. One with +30% Move speed that sees each blow 0.25 s late, and goes by the shortest way to where neither of the two is, is never hit, wherever it starts, in either part.', () => {
+fbStory('two-of-you-can-be-dodged', 'In Two of You a jelly that never moves is hit nearly every time, and one that only hops, runs, rolls the stick round, circles the other or sways at least three times. One with +30% Move speed that sees each blow 0.25 s late, and goes by the shortest way to where neither of the two is, is never hit, wherever it starts, in either part.', () => {
   const S = CONTENT.bosses.farbell.badNight.two, out = {}, bad = [];
+  const blind = { runs: (P, l) => swim(P.z / l - P.x / l * 0.3 * (l - 0.7), -P.x / l - P.z / l * 0.3 * (l - 0.7)), rolls: (P, l, t) => swim(sin(2.5 * t), cos(2.5 * t)), quick: (P, l, t) => swim(sin(4 * t), cos(4 * t)), sways: (P, l, t) => swim(sin(3 * t) > 0 ? 1 : -1, 0), hops: () => { swim(0, 0); if (G().player.grounded) G().input.jumpQueued = true; },
+    circles: (P, l, t, O = P) => { const x = P.x - O.x, z = P.z - O.z, d = hypot(x, z) || 1; swim(z / d - x / d * 6 * (d - 0.3), -x / d - z / d * 6 * (d - 0.3)); } };
   const fight = (how, at) => {
-    const B = startTwo(at), { player } = G(), P = player.position, log = record('damage_taken'); delete player.update; stub(player.cfg, 'walkSpeed', player.cfg.walkSpeed * 1.3); for (const s of B.mine) s.to = 0;
-    step(60 * 30, () => { if (B.state !== 'two') return true; const l = hypot(P.x, P.z) || 1; if (how === 'knows') twoKnows(B); else if (how === 'runs') swim(P.z / l - P.x / l * 0.3 * (l - 0.7), -P.x / l - P.z / l * 0.3 * (l - 0.7)); else swim(0, 0); }); swim(0, 0); return hits(log, 'two').length;
+    const B = startTwo(at), { player } = G(), P = player.position, log = record('damage_taken'); let t = 0; delete player.update; stub(player.cfg, 'walkSpeed', player.cfg.walkSpeed * 1.3); for (const s of B.mine) s.to = 0;
+    step(60 * 30, () => { if (B.state !== 'two') return true; t += 1 / 60; if (how === 'knows') twoKnows(B); else if (blind[how]) blind[how](P, hypot(P.x, P.z) || 1, t, B.A.mid); else swim(0, 0); }); swim(0, 0); return hits(log, 'two').length;
   };
-  out.still = fight('still', {}); out.runs = fight('runs', {}); if (out.still < S.times - 2) bad.push('still'); if (out.runs < 3) bad.push('runs');
+  out.still = fight('still', {}); if (out.still < S.times - 2) bad.push('still'); for (const how in blind) { out[how] = fight(how, {}); if (out[how] < 3) bad.push(how); }
   for (const part of [1, 2]) for (const [x, z] of [[0, 0.9], [0.5, -0.2], [-1.2, 0.9], [0.2, 0.1], [1.7, 0]]) { const n = fight('knows', { part, x, z }); out[`knows ${part} ${x} ${z}`] = n; if (n) bad.push(`knows ${part} ${x} ${z}`); }
   return ok(!bad.length, { bad, ...out });
 });

@@ -257,7 +257,7 @@ export class Farbell {
   look(dt) {
     const S = this.def.skills, V_ = this.state === 'two' ? this.skill('two') : this.dead && this.st > 1 ? S.seaward : this.inside_ ? S.swim : this.part > 2 || this.state === 'stands' ? S.under : this.state === 'comes' ? this.view : S.duel, C = this.camera, k = 1 - exp(-1.6 * dt), far = this.part > 2; for (const n of ['distance', 'pitch', 'ahead', 'up', 'rise', 'wide']) C[n] = (C[n] || 0) + ((V_[n] || 0) - (C[n] || 0)) * k;
     if (far && !this.inside_ && !this.dead) { const up = max(0, this.S3.rear || 0), q = 1 - exp(-5 * dt); C.up += (S.under.up + S.under.rears * up - C.up) * q; C.distance += (S.under.distance + 0.5 * S.under.rears * up - C.distance) * q; }      // (when it rears the eye goes up with its head)
-    C.toward = juice.calm ? null : this.inside_ ? this.core : this.dead ? (this.mid ||= V()).set(this.tide.toDawn.x * 40, this.y0, this.tide.toDawn.z * 40) : far ? (this.mid ||= V()).set(0, this.y0, 0) : this.state === 'among' ? null : this.state === 'two' ? this.A.mid : this.state === 'rank' ? this.A.eye : this.at; C.turn = LOOK.num('farbell-camera-turn', 1.2) * (this.state === 'rank' ? 1.5 : 1);
+    C.toward = this.state === 'two' ? this.A.mid : juice.calm ? null : this.inside_ ? this.core : this.dead ? (this.mid ||= V()).set(this.tide.toDawn.x * 40, this.y0, this.tide.toDawn.z * 40) : far ? (this.mid ||= V()).set(0, this.y0, 0) : this.state === 'among' ? null : this.state === 'rank' ? this.A.eye : this.at; C.turn = LOOK.num('farbell-camera-turn', 1.2) * (this.state === 'rank' ? 1.5 : 1);
   }
 
   // the sea it holds back: three sides of it, each as near, as tall and as dark as whatever moves it says this frame, and else going back to where they stand
