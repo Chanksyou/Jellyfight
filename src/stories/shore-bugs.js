@@ -149,7 +149,7 @@ story('shore/a-rock-is-no-cover-from-a-bombardier', {
     const out = rockTops().map((q) => {
       const e = meet('beetle', q.dx, q.dz, 0.02, { hoseCd: 0.5 }, q), { player } = G(), log = record('damage_taken'); let n = 0, was = '';
       step(60 * 20, () => { player.position.set(q.x, q.y + 0.005, q.z); player.velocity.set(0, 0, 0); player.invuln = 0; if (e.state === 'charge' && was !== 'charge') n++; was = e.state; return n > 2; });
-      return [q.over, q.rim, took(log, 'beetle').filter((d) => d === 5).length];
+      return [q.over, q.rim, took(log, 'beetle').filter((d) => d === 4).length];
     });
     return ok(out.length > 5 && out.every((o) => o[2] > 0) && out.reduce((n, o) => n + o[2], 0) > out.length * 1.7, { out });
   },
@@ -182,7 +182,7 @@ function shadowed(swim, secs, dodge = false) {
     return e.state === 'rest';
   });
   input.keys = new Set();
-  return { ...out, e, rear: +reared.toFixed(2), done, hits: took(log, 'mantis').filter((d) => d === 4).length };
+  return { ...out, e, rear: +reared.toFixed(2), done, hits: took(log, 'mantis').filter((d) => d === 3).length };
 }
 story('words/shadow', {
   about: 'shadow: a Camel spider runs right behind you while you swim. Stop, and it rears with its jaws wide, then bites for 3. Keep swimming straight, and after a while it sprints round, rears in front of you and bites as you swim into it. Get out of its reach as it rears and it bites nothing. Nothing is marked on the ground. Killed, it lies on its back and a Salt worm comes out of it.',

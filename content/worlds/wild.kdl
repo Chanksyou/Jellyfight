@@ -131,7 +131,7 @@ bug "cicada" in="coast" name="Mantis shrimp" model="mantisshrimp" {
     attack-motion "pounce" tier="heavy"
     chase 0.13 turn=1.5
     on-beat every=2
-    burrow range=0.55 every=4 dig=1 follow=4 warn=3 speed=3 radius=0.15 dmg=2 knock=1.5 launch=0.5 tumble=1 daze=4 heaves=3 bubble=1 wide=0.2 pop=2
+    burrow range=0.55 every=4 dig=1 follow=4 warn=3 speed=3 radius=0.15 dmg=2 knock=1.5 launch=0.5 tumble=1 daze=4 heaves=3 bubble=2 wide=0.2 pop=1
     digs-out beats=4
 }
 

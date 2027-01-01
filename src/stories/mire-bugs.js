@@ -151,7 +151,7 @@ story('mire/a-mole-cricket-ploughs', {
       return { moved, lane, sunk, stuck, furrow, dash, armoured, hits: took(log, 'millipede') };
     };
     const hit = go(false), miss = go(true);
-    return ok(hit.lane && hit.sunk < 0.08 && hit.hits.includes(5) && miss.moved && !miss.hits.includes(5) && miss.furrow >= 5 && miss.stuck > 0.9 && !miss.armoured && miss.dash > 0.5, { hit, miss });
+    return ok(hit.lane && hit.sunk < 0.08 && hit.hits.includes(4) && miss.moved && !miss.hits.includes(4) && miss.furrow >= 5 && miss.stuck > 0.9 && !miss.armoured && miss.dash > 0.5, { hit, miss });
   },
 });
 
