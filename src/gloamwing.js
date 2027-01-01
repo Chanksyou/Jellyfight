@@ -335,7 +335,7 @@ export class Gloamwing {
     }
     this.fill(this.pall, t / w); this.place(this.lee, this.x, this.z);
     const since = b - Math.floor(b), glow = t < w ? 0 : exp(-since * 5); this.pall[0].material.opacity = t < w ? 1 : 0.75 + 1.2 * glow;   // (it flares on the beat)
-    { const [a, c] = this.model.tips, at = this.spot(this.cx, this.cz, _w); this.shadeFx.show(at.x, at.y, at.z, S.reach, this.home.x + this.x, this.home.z + this.z, this.yaw, R, clamp(hypot(a.x - c.x, a.z - c.z) / (2 * SPAN), 0.3, 1), t < w ? t / w : 1, glow); }
+    { const [a, c] = this.model.tips, at = this.spot(this.cx, this.cz, _w); this.shadeFx.show(at.x, at.y, at.z, S.reach, S.cut, this.home.x + this.x, this.home.z + this.z, this.yaw, R, clamp(hypot(a.x - c.x, a.z - c.z) / (2 * SPAN), 0.3, 1), t < w ? t / w : 1, glow); }
     this.ash(S, b, dt);
     if (this.now(w)) { sfx.gloamClap(); juice.feel('impact-big'); this.gust(this.x, this.z, 2); fl.impact(_c.copy(this.model.chest), this.color, 0.05, 18); this.scales(_c, 24, 0.7); }
     // every beat it all goes up at once, from the ground to over any jump; whoever is out from under it is burnt, and then not again for `again` beats

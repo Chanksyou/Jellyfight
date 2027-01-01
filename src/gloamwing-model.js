@@ -292,7 +292,7 @@ export class GloamwingModel {
         const bow = z * rate + (hind ? -0.0025 : 0.0015) + 0.004 * sin(lx * 60) * (x / SPAN) + w * (0.014 * sin(t * 4.6 + side + lz * 22) + drop * 0.55);   // the back edge trails the stroke; its tails stream after it
         px -= sa * bow; py += ca * bow; const sideways = w * this.trail * 0.09;
         _p.copy(A.at).addScaledVector(out, 0.008 + px).addScaledVector(A.R, sideways).addScaledVector(A.U, (0.011 + py) * squash).addScaledVector(A.F, z0 + z);
-        const low = this.ground(_p.x, _p.z) - this.lift(_p.x, _p.z) + 0.005 + (hind ? 0 : 0.003); if (_p.y < low) _p.y = low;   // it lies along the ground, never in it
+        const low = this.ground(_p.x, _p.z) - this.lift(_p.x, _p.z) + 0.016 + (hind ? 0 : 0.003); if (_p.y < low) _p.y = low;   // it lies along the ground, never in it
         const k = (from + v) * 3; this.write(pos, k, _p);
         _n.set(0, 0, 0).addScaledVector(out, -sa).addScaledVector(A.U, ca).addScaledVector(A.F, -rate * 0.8); const l = _n.length() || 1; nrm[k] = _n.x / l; nrm[k + 1] = _n.y / l; nrm[k + 2] = _n.z / l;
       }
