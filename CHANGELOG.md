@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1419 lowers the damage of every bug and Elite in the bog, the Salt Flats and the Morrow Sands by 1: each attack, and touching their bodies. What already did 1 still does 1. The jungle, the Bosses and the apartment hit as before.
+
 v1418 - **The Gloamwing's shade is a moth's shadow now.** When its dust catches fire, the floor is no longer painted yellow: the fallen dust smoulders in drifts and all of it flares on the beat, and the safe ground under it is clear, with its own winged shadow beating in it. - **Its dive lands hard.** Its body hits first, then both wings slap down flat, with a ring of dust off each. Where and when it hits is unchanged.
 
 v1417 - **The Broodkeeper swims in water now.** In his figure of eight, the sheet of pink light behind him is torn water with foam along its lip, and ribbons of weed stream after his tail. A loop that pulls tight throws the same water up all round and brings it down on the middle. He also swims level now, where he used to dip over the edge of his rock. Where and when it hits is unchanged.
