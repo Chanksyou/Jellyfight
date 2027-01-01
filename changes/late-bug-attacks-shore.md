@@ -1,3 +1,0 @@
-Short: Act 3's bugs have new attacks you read from the bug, not the ground.
-
-gives the new world's act 3 bugs attacks you read from the bug instead of the ground. The Bee fly stops, points its nose and darts straight through you three times. The Bombardier beetle turns its back, swings its tail to one side and hoses nine boiling shots across to the other. The Camel spider runs right behind you: stop and it bites, keep going and it sprints round in front of you and rears up. The Salt worm swings low from side to side like a metronome, five times, each reaching further than the last: hop them or back off. Only the Salt worm's bursting out still marks the ground.
