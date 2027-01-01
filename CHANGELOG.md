@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1417 - **The Broodkeeper swims in water now.** In his figure of eight, the sheet of pink light behind him is torn water with foam along its lip, and ribbons of weed stream after his tail. A loop that pulls tight throws the same water up all round and brings it down on the middle. He also swims level now, where he used to dip over the edge of his rock. Where and when it hits is unchanged.
+
 v1416 The Holdfast's Brine now comes out of its nose. Its head whips from one side of its ground to the other, the brine leaves its nostrils wherever they point, and it spreads into spray and hangs as mist, where it was a wall of streaks. What stands up when it gives your hits back is the cliff's own black rock, a clump of columns snapped off aslant, and the columns you hide behind are the same rock. It hurts only where the brine has got to, so at the far side it comes up to a tenth of a second later. Its damage, its reach and where it is dry are unchanged.
 
 v1415 gives the new world's act 3 bugs attacks you read from the bug instead of the ground. The Bee fly stops, points its nose and darts straight through you three times. The Bombardier beetle turns its back, swings its tail to one side and hoses nine boiling shots across to the other. The Camel spider runs right behind you: stop and it bites, keep going and it sprints round in front of you and rears up. The Salt worm swings low from side to side like a metronome, five times, each reaching further than the last: hop them or back off. Only the Salt worm's bursting out still marks the ground.
