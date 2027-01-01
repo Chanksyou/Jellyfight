@@ -140,7 +140,7 @@ function sweep() {
 }
 
 // the taproot (its middle at C, standing on `y0`): a point `r` thick is kept out of it, and one wound round it up off the floor lies close against it
-export function hug(P, i, r, C, y0) {
-  const dx = P[i * 3] - C.x, dz = P[i * 3 + 2] - C.z, d = hypot(dx, dz) || 1e-6, y = P[i * 3 + 1] - y0, want = tapR(y) + r, on = d < want + 0.09 ? smooth(0.16, 0.30, y) : 0, to = d < want ? want : d + (want - d) * on;
+export function hug(P, i, r, C, y0, cling = 1) {
+  const dx = P[i * 3] - C.x, dz = P[i * 3 + 2] - C.z, d = hypot(dx, dz) || 1e-6, y = P[i * 3 + 1] - y0, want = tapR(y) + r, on = d < want + 0.09 ? smooth(0.16, 0.30, y) * cling : 0, to = d < want ? want : d + (want - d) * on;
   P[i * 3] = C.x + dx / d * to; P[i * 3 + 2] = C.z + dz / d * to;
 }

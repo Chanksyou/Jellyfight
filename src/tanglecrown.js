@@ -99,6 +99,7 @@ export class Tanglecrown {
   get angry() { return this.shedDone; }
   get fury() { return this.shedDone && this.hp < this.maxHp * this.def.skills.stalk.fury; }
   skill(name) { return this.def.skills[name]; }
+  get wrapped() { return this.state === 'strangle' || !!this.aloft; }   // (wound up the taproot, its neck standing out from its top loop)
   // its fangs stuck, dazed, or lying where it came down: it can be got at
   get opening() { const s = this.state, n = this.sub; return s === 'strike' ? n === 2 : s === 'charge' ? n === 3 : s === 'slam' ? n === 2 && this.st < this.skill('slam').rest : s === 'burrow' ? n === 3 && this.st < this.skill('burrow').stuck : s === 'strangle' && n === 4; }
   leaves() { return this.lights.leaves(); }                // (run.js, as it is beaten: how each light was left)
@@ -124,7 +125,7 @@ export class Tanglecrown {
     Hd.F.set(lx * cp, sp, lz * cp); Hd.U.set(-lx * sp, cp, -lz * sp);
     if (D > 0) { this.along(0, _a); this.along(0.1, _b); _way.subVectors(_a, _b).normalize(); Hd.F.lerp(_way, D).normalize(); const flat = max(1e-3, hypot(Hd.F.x, Hd.F.z)); Hd.U.set(-Hd.F.x / flat * Hd.F.y, flat, -Hd.F.z / flat * Hd.F.y); }   // (head first along its path)
     this.quick = this.poised === null;
-    this.raise(N, Hd, dt); const up = this.stood, X = this.stand;
+    this.raise(N, Hd, dt); const held = this.wrapped, up = this.stood, X = this.stand;
     let tx = 0, ty = 0, tz = 0, hx = 0, hz = 1, by = 0, s = 0, py = NaN, lx_ = 0, ly_ = 0, lz_ = 0;
     if (T.k === 0) T.wall = 0;
     const club = T.long > TAIL ? 0.9 * T.k : 0;           // (the tail it strikes with swells into a club)
@@ -156,7 +157,7 @@ export class Tanglecrown {
       }
       if (i <= foot) { lx_ = x; ly_ = y; lz_ = z; }
       P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; this.air[i] = air;
-      if (i > 2) hug(P, i, g, C, this.floor);
+      if (i > 2) hug(P, i, g, C, this.floor, held ? smooth(up, up + 9, i) : 1);   // (what stands up off the taproot, and the first of what it stands up from, doesn't cling to it)
       // muscle bunching along it as it goes, and its scales on end in a wave from the tail when it is roused
       M.fat[i] = (this.swell?.[i] ?? 1) * (1 + club * smooth(0.70, 0.88, u / LONG)) * (1 + 0.035 * idle * sin(this.phase * 1.7 + u * 11));
       M.lift[i] = this.ruffle * (0.55 + 0.45 * sin(u * 7 + t * 11));
@@ -206,7 +207,7 @@ export class Tanglecrown {
     if (K) B.side = K.side; else { const to = atan2(dx, dz); for (let q = 0; q < 3; q++) { this.reach(N, PIECES); B.side = clamp(B.side + turn(to - atan2(TIP[0], TIP[2])) * 1.4, -1.3 * supple, 1.3 * supple); } }
     const A = this.bent, k = this.quick ? 1 : 1 - exp(-22 * dt); for (const w of BENDS) A[w] = mix(A[w], B[w], k);   // (it never snaps from one bend to another but when it strikes)
     this.reach(N, n, X, f, A); H.fromArray(X, 0); this.faces = was + A.turn;
-    for (let i = n - 1; i >= 0; i--) { const r = this.r_[i] || g; X[i * 3 + 1] = max(X[i * 3 + 1], y0 + r * 0.92); hug(X, i, this.wound ? mix(r, 0.25, smooth(0.08, 0.2, X[i * 3 + 1] - y0)) : r, C, y0); }   // (and clear of the loops it is still wound in)
+    const held = this.wrapped; for (let i = n - 1; i >= 0; i--) { const r = this.r_[i] || g; X[i * 3 + 1] = max(X[i * 3 + 1], y0 + r * 0.92); hug(X, i, this.wound && !held ? mix(r, 0.25, smooth(0.08, 0.2, X[i * 3 + 1] - y0)) : r, C, y0, held ? 0 : 1); }   // (and clear of the loops it is still wound in, but for the top one it stands up from)
     this.stood = n;
   }
   // how far toward `want` a neck can turn before the taproot or a wall is in its way (it never swings through either)

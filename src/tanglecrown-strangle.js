@@ -79,15 +79,15 @@ export const STRANGLE = {
         this.ease('neck', 0.7, 5, dt); this.poise(dt, 0.14 + this.climbing.h, 0.9, 7); return; }
       // the last of it straight out from there: what stands up off it
       this.neck = min(NECK, this.neck + dt * 2); this.G.x += sin(this.yaw) * S.speed * dt; this.G.z += cos(this.yaw) * S.speed * dt; this.advance(dt, S.speed * dt, 0, 0.9);
-      this.poise(dt, 0.8, 0.62, 7); this.ease('flare', 0.9, 7, dt);
+      this.poise(dt, 0.8, 0.78, 7); this.ease('flare', 0.9, 7, dt);
       if (up < all + NECK) return;
       this.sub = 1; this.st = 0; this.neck = NECK; this.nth = 0; this.shut0 = 0; this.from_ = 0;
       const { Q, first } = onBeat(this.enemies); this.beat0 = first(S.windup); this.Q = Q; sfx.tangleRise(); juice.shake(0.1); if (this.husk) this.crush();
       return;
     }
     if (this.sub === 1) return this.wringing(dt, P, S);
-    this.look_(dt, 1.42, 0.22, -0.3); this.poise(dt, 0.74, 0.66, 6, 0.04);
-    if (this.sub === 2 || this.sub === 3) { this.payOut(dt, max(0.9, this.neck - dt * 2)); T.k = min(1, T.k + dt * 3); T.long = SCYTHE; T.foot ||= Math.floor((LONG - SCYTHE) / LONG * (NB - 1)); T.bends = 0.5; T.sweep = 0; T.dir = atan2(T.at.x - C.x, T.at.z - C.z) - this.side * 0.3; }
+    this.look_(dt, 1.42, 0.22, -0.3); this.poise(dt, 0.8, 0.8, 6, 0.04);
+    if (this.sub === 2 || this.sub === 3) { this.payOut(dt, max(0.95, this.neck - dt * 2)); T.k = min(1, T.k + dt * 3); T.long = SCYTHE; T.foot ||= Math.floor((LONG - SCYTHE) / LONG * (NB - 1)); T.bends = 0.5; T.sweep = 0; T.dir = atan2(T.at.x - C.x, T.at.z - C.z) - this.side * 0.3; }
     if (this.sub === 2) {                                   // wound back like a spring, its tail feeling out to the walls
       if (this.st < dt * 1.5) { this.wind_ = onBeat(this.enemies).first(S.spinWindup); this.spun = 0; this.hitDone = -9; sfx.tangleRattle(this.wind_); sfx.tangleHiss(1); this.ring = this.sign('annulus', C, _b.setScalar(H.edge), 0, 'annulus', _s.set(H.edge, 0.13, H.edge)); }
       const k = this.st / this.wind_, was = this.wind0 || 0; this.wind0 = -0.7 * smooth(0, 0.85, k); this.swivel(this.side * (this.wind0 - was));
@@ -112,7 +112,7 @@ export const STRANGLE = {
       this.go0 = 9e9; this.swell = null; this.nextHold = S.every; this.quake(C, 0); sfx.tangleStuck(); sfx.tangleSqueeze(); juice.shake(LOOK.num('tanglecrown-slam-shake', 0.22)); juice.feel('impact-big');
       for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; this.hollow.dust(_a.set(C.x + sin(a) * 1.0, this.floor + 0.02, C.z + cos(a) * 1.0), 0.14, 1, 0.5); }
     }
-    const k = smooth(0.3, 0.9, this.st); this.poise(dt, mix(0.74, 0.2, k), mix(0.66, 0.85, k), 6, 0.05); this.ease('jaw', 0.4, 4, dt); this.ease('pitch', -0.5 * k, 4, dt); this.ease('flare', 0.05, 4, dt); this.look_(dt, 1.05);
+    const k = smooth(0.3, 0.9, this.st); this.poise(dt, mix(0.8, 0.2, k), mix(0.8, 0.85, k), 6, 0.05); this.ease('jaw', 0.4, 4, dt); this.ease('pitch', -0.5 * k, 4, dt); this.ease('flare', 0.05, 4, dt); this.look_(dt, 1.05);
     if (this.st > S.rest + 0.5) this.go('stalk');
   },
 
@@ -128,7 +128,7 @@ export const STRANGLE = {
     this.bunch(near * near); this.heat(0.5 * near);
     if (squeeze) {
       // it draws up high over the root for it, and looks where the jelly is
-      this.recoil(dt, P, 0.86, 0.6); this.ease('jaw', 0.9 * smooth(0.25, 0.05, left), 12, dt); this.ease('flare', 1, 8, dt); this.ease('pitch', 0.1, 8, dt);
+      this.recoil(dt, P, 0.9, 0.76); this.ease('jaw', 0.9 * smooth(0.25, 0.05, left), 12, dt); this.ease('flare', 1, 8, dt); this.ease('pitch', 0.1, 8, dt);
       if (left > 0) return;
       const edge = RAD - open - S.step, x = P.x - C.x, z = P.z - C.z, d = hypot(x, z) || 1e-4;
       this.unsign(this.ring); this.ring = null; this.shut0 = open + S.step; this.nth++;
@@ -142,7 +142,7 @@ export const STRANGLE = {
     if (left > LUNGE) {
       const to = this.ahead(P, left), far = hit ? this.Q : this.beat0, k = clamp(1 - (left - LUNGE) / (far - LUNGE)), follows = left > LUNGE + S.lock || !this.lane;
       this.hitDone = false; this.ease('jaw', 0.25 + 0.7 * smooth(0.4, 0.9, k), 10, dt); this.ease('pitch', -0.35, 9, dt); this.flare = max(this.flare * (1 - 5 * dt), smooth(0.15, 0.5, k));
-      const off = this.recoil(dt, follows ? to : null, 0.68 + 0.10 * k, 0.62);
+      const off = this.recoil(dt, follows ? to : null, 0.74 + 0.10 * k, 0.78);
       if (follows && (off < 0.3 || left < LUNGE + S.lock + dt)) {
         this.along(this.neck, _f); const a = this.yaw, x = _f.x + sin(a) * 0.1, z = _f.z + cos(a) * 0.1, len = clamp((to.x - x) * sin(a) + (to.z - z) * cos(a) + 0.22, 0.34, S.reach); this.lay(x, z, a, S.width, max(0.3, min(len, this.toWall(_a.set(x, 0, z), a) - 0.08)), S.height);
       }

@@ -270,20 +270,20 @@ tcStory('a-stranglehold-can-be-dodged', 'The Stranglehold can be dodged, every b
   const spun = (s) => s.split(' ').length, blows = S.squeezes * S.lashes;
   return ok(out.knows === '' && out['knows raw'] === '' && spun(out.still) >= blows && spun(out['still raw']) >= blows && out.fast !== '' && out['fast raw'] !== '', out);
 });
-tcStory('a-stranglehold-keeps-its-body-whole', "Through a Stranglehold, off the taproot again after it, and beaten in the middle of one, no part of its body goes through another or the taproot, and a stun over and over breaks nothing: the attack goes on to its end.", () => {
+tcStory('a-stranglehold-keeps-its-body-whole', "Through a Stranglehold, off the taproot again after it, and beaten in the middle of one, no part of its body goes through another or the taproot, its neck stands out from its top loop without a break, and a stun over and over breaks nothing: the attack goes on to its end.", () => {
   const worst = {}, done = [], start = (how) => startStrangle(undefined, how === 'raw');
   for (const how of ['whole', 'raw', 'beaten', 'stunned']) {
-    const B = start(how), C = B.C, id = G().enemies.list.find((e) => e.proxy === B).id, w = worst[how] = { self: 0, tree: 0, stretch: 0, deep: 0, frames: 0 }; let after = 0;
+    const B = start(how), C = B.C, id = G().enemies.list.find((e) => e.proxy === B).id, w = worst[how] = { self: 0, tree: 0, stretch: 0, gap: 0, deep: 0, frames: 0 }; let after = 0;
     step(60 * 40, (f) => {
       const a = f * 0.011 + Math.sin(f * 0.02), d = 0.8 + 0.1 * Math.sin(f * 0.03); tp(C.x + Math.sin(a) * d, B.floor + 0.03, C.z + Math.cos(a) * d);
       if (how === 'stunned' && f % 120 === 0) bus.emit('status_applied', { targetId: id, status: 'stun', duration: 1 });
       if (how === 'beaten' && B.nth === 7 && !B.dead) { B.hp = 1; B.damage(5); }
-      if (f % 4 === 0) { const g = inItself(B); w.self = Math.max(w.self, g.self); w.tree = Math.max(w.tree, g.tree); w.stretch = Math.max(w.stretch, Math.abs(g.long / ((B.model.points.length / 3 - 1) * SEG) - 1)); w.frames++; if (g.self > 0.3) { w.deep++; (w.at ||= {})[B.state + B.sub] = (w.at[B.state + B.sub] || 0) + 1; } }
+      if (f % 4 === 0) { const g = inItself(B); w.self = Math.max(w.self, g.self); w.tree = Math.max(w.tree, g.tree); if (B.state === 'strangle') w.gap = Math.max(w.gap, g.gap); w.stretch = Math.max(w.stretch, Math.abs(g.long / ((B.model.points.length / 3 - 1) * SEG) - 1)); w.frames++; if (g.self > 0.3) { w.deep++; (w.at ||= {})[B.state + B.sub] = (w.at[B.state + B.sub] || 0) + 1; } }
       return (how === 'beaten' ? B.dead : B.state !== 'strangle') && ++after > 240;
     });
-    if (B.state !== 'strangle') done.push(how); for (const k of ['self', 'tree', 'stretch']) w[k] = r3(w[k]);
+    if (B.state !== 'strangle') done.push(how); for (const k of ['self', 'tree', 'stretch', 'gap']) w[k] = r3(w[k]);
   }
-  return ok(done.length === 4 && Object.values(worst).every((w) => w.deep / w.frames < 0.015 && w.tree < 0.35 && w.stretch < 0.25), { done, worst });
+  return ok(done.length === 4 && Object.values(worst).every((w) => w.deep / w.frames < 0.015 && w.tree < 0.35 && w.stretch < 0.25 && w.gap < 2), { done, worst });
 });
 
 tcStory('a-stun-breaks-nothing', 'Stunned as each of its attacks begins, the first it does in the fight, and over and over after that while the jelly stands still, it goes on: its body stays whole to the end of every one.', () => {
@@ -373,15 +373,15 @@ tcStory('its-body-is-solid', "Its body stops the jelly: swimming into it pushes 
 
 // how deep a part of its body is in another part of it (`self`), or in the taproot (`tree`), as shares of how thick they are there; and how long it is from end to end (m)
 function inItself(B) {
-  const p = B.model.points, n = p.length / 3, C = B.C, r = Float32Array.from({ length: n }, (_, i) => girth(i / (n - 1)) * B.model.fat[i]); let self = 0, tree = 0, long = 0;
+  const p = B.model.points, n = p.length / 3, C = B.C, r = Float32Array.from({ length: n }, (_, i) => girth(i / (n - 1)) * B.model.fat[i]); let self = 0, tree = 0, long = 0, gap = 0;
   // (a bend squeezes what lies within 0.4 m of itself along it a little, so that may press 0.1 more)
   for (let i = 0; i < n; i++) {   // (what is down its burrow isn't looked at, unless it cuts into a part that isn't: nobody sees it)
     const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
     if (y > B.floor) tree = Math.max(tree, (tapR(y - B.floor) + r[i] - Math.hypot(x - C.x, z - C.z)) / r[i]);
-    if (i) long += Math.hypot(x - p[i * 3 - 3], y - p[i * 3 - 2], z - p[i * 3 - 1]);
+    if (i) { const l = Math.hypot(x - p[i * 3 - 3], y - p[i * 3 - 2], z - p[i * 3 - 1]); long += l; gap = Math.max(gap, l / SEG); }
     for (let j = i + 6; j < n; j++) { const R = r[i] + r[j]; if ((j - i) * SEG > R * 1.7 && (y > B.floor || p[j * 3 + 1] > B.floor)) self = Math.max(self, 1 - Math.hypot(x - p[j * 3], y - p[j * 3 + 1], z - p[j * 3 + 2]) / R - (j - i < 12 ? 0.1 : 0)); }
   }
-  return { self, tree, long };
+  return { self, tree, long, gap };
 }
 tcStory('never-goes-through-itself', "Through a whole fight, unwinding from the taproot, every attack, the shed and the climb home, no part of its body is inside another part of it or the taproot, and it keeps its own length: it lies over itself where it crosses. Its tail swings round to each lane it falls down, and never snaps there.", () => {
   fresh({ bubbles: false, lash: false, elites: false, hurt: false });
