@@ -1024,6 +1024,7 @@ export class Elites {
     this.toadstools = [];    // the Fairy ring's little caps (toadstool), kept
     this.puddles = [];
     this.solid = new Solid();   // what of the new world's Elites the jelly bumps into (elite-solid.js)
+    this.props = [];         // other solid things that stand on the ground for a while (a Blight: blights.js, which keeps itself)
     this.decor = [];         // things that only hang there (the hall clock when it isn't fighting)
     this.decorSpecs = [];    // set by the run: this act's decor (stage.decor)
     this.bodies = new Map(); // spec -> what its Elite is drawn with, kept between runs (Elite.body)
@@ -1661,7 +1662,7 @@ export class Elites {
   // what is solid of the ones near (x, z)
   fill(x, z) {
     const S = this.solid; S.clear();
-    for (const list of [this.list, this.decor]) for (const e of list) {
+    for (const list of [this.list, this.decor, this.props]) for (const e of list) {
       const b = e.brain; if (!b || b.hidden || b.soft || list === this.list && e.done) continue;      // (a healed one is in both; `soft`: nothing of it is solid just now, nor burns)
       const c = b.model.chest; if (Math.abs(c.x - x) > 1 || Math.abs(c.z - z) > 1) continue;
       S.cut(e); b.model.solid(S);

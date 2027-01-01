@@ -109,8 +109,11 @@ The player whose run is the best with one jelly type in the current season. The 
 ### Things the jelly meets
 
 **Treasure**:
-An item the jelly keeps for the rest of the run, chosen from a pick of three. Treasures turn up in the room on a schedule, and every beaten Elite drops one; either way it waits as a small golden chest the jelly touches to open the same pick of Treasures.
+An item the jelly keeps for the rest of the run, chosen from a pick of three. Treasures turn up in the room on a schedule, and every beaten Elite drops one; either way it waits as a small golden chest (a pod, in the new world) the jelly touches to open the same pick of Treasures. In the new world a scheduled one comes inside a Blight.
 _Avoid_: Gift, golden gift, lost things, item, chest (the chest is just how a Treasure looks before it's picked)
+
+**Blight**:
+What the corruption has grown over a scheduled Treasure in the new world: a stump, a toadstool, a salt crystal or a shell. Four hits break it, however hard each is; its bugs come out and the Treasure stays. It waits until it is broken, and no other comes while it stands. Players read "corrupted stump" (or its land's own), never "Blight".
 
 **Rarity**:
 How special a Treasure is: Common, Rare, Epic or Legendary. Legendary Treasures change a rule of the game and are always one of a kind. Three of the same rarity on one Spin upgrades one of them a rarity, except three Epic level-up cards and Legendary Treasures, which stay as they are.

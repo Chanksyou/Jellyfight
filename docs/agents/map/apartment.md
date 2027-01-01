@@ -7,7 +7,7 @@
 `src/stage3.js` (act 3),
 `src/stage4.js` (act 4: `STAGE4` the room with its `ELITES4` and vents, whose `stageDoor` opens at time-up into its second scene, the `ENCORE` arena;
 its `sun` and `bass` have their own rows below, the sun's look is in `src/sunrise.js`);
-acts listed in `src/stages.js`, with how much longer a Treasure waits in the new world (`WILD_STAY`) and how near and how far off it may turn up (`WILD_REACH`)
+acts listed in `src/stages.js`, with how near and how far off a Treasure may turn up in the new world (`WILD_REACH`)
 
 Plain data.
 Vents can also be dragged in the layout editor;

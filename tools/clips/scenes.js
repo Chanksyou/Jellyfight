@@ -380,7 +380,7 @@ roam('roam-hall', { act: 2, yaw: 0, pts: [[2.75, 8.4], [2.75, 7.4], [2.7, 6.4], 
 // a land of the new world: its page is its own address (`query`)
 clip('seed-to-treasure', {
   query: '?jungle=7', prerollMax: 17, loop: false, music: false, secs: 10,
-  about: 'The jungle: a ball of gold light leaves the Elderbell, beats its way down a root and past the jelly, and a Treasure opens where it ends (10 s).',
+  about: 'The jungle: a ball of gold light leaves the Elderbell, beats its way down a root and past the jelly, and the corruption closes over the Treasure where it ends (10 s).',
   camera: () => behind(0.62, 0.95),
   setup() {
     fresh({ elites: false, treasures: true }); const { run, APT } = G(), J = APT.jungle;
@@ -389,17 +389,31 @@ clip('seed-to-treasure', {
   },
   ready() { return G().APT.jungle.sower.sent > this.sent; },
   pilot(dt) {   // the player sees it go by, turns after it and follows
-    const { run, player, APT } = G(), S = APT.jungle.sower, P = player.position, to = run.roomTreasures.find((c) => c.active)?.pos || (S.on ? S.head(this.head ||= V(0, 0, 0)) : null);
+    const { run, player, APT } = G(), S = APT.jungle.sower, P = player.position, to = (run.blight.active ? run.blight.pos : null) || (S.on ? S.head(this.head ||= V(0, 0, 0)) : null);
     if (!to) return steer(0, 0, undefined, 0, dt);
     const x = to.x - P.x, z = to.z - P.z, go = S.t > 3.6 ? 1 : 0; steer(x * go, z * go, Math.atan2(-x, -z), 1.5, dt);
   },
-  check() { const c = G().run.roomTreasures.find((t) => t.active || t.opening !== null); return ok(!!c, { treasure: !!c }); },
+  check() { const b = G().run.blight; return ok(b.active || b.hp < 4, { stands: b.active }); },
+});
+
+// what the corruption grows over a Treasure: the jelly comes up to it and breaks it with its own attack; its bugs come out, and the Treasure is left
+for (const world of ['jungle', 'mire', 'shore', 'coast']) clip(`corrupted-${world}`, {
+  query: `?${world}=7`, loop: false, secs: 8,
+  about: `The ${world}: the jelly swims up to what the corruption grew over a Treasure and breaks it in four hits; out come its bugs, and the Treasure stays (8 s).`,
+  camera: () => behind(0.5, 1.15),
+  setup() {
+    fresh({ elites: false, treasures: true }); const { run, APT, tpc } = G(), at = run.spots.filter((p) => Math.hypot(p.at[0], p.at[2]) > 1.2 && Math.hypot(p.at[0], p.at[2]) < 3)[2], x = at.at[0] + 0.62, z = at.at[2] + 0.3;
+    tp(x, APT.jungle.land.at(x, z) + 0.01, z, 0); tpc.yaw = Math.atan2(0.62, 0.3); run.t = 30; run.treasureTimesLeft = [30]; run.sown = { spot: at, at: 30 };
+  },
+  ready: () => G().run.blight.active,
+  pilot(dt) { const { run, player } = G(), b = run.blight, P = player.position, x = b.position.x - P.x, z = b.position.z - P.z, d = Math.hypot(x, z), go = b.hp && d > 0.32 ? 0.7 : b.hp ? 0 : d < 0.6 ? -0.8 : 0; steer(x / d * go, z / d * go, undefined, 0, dt); },
+  check() { const { run } = G(); return ok(!run.blight.active && run.roomTreasures.some((t) => t.active), { hits: 4 - run.blight.hp }); },
 });
 
 // ... and in the lands after: it comes in over the edge along the Elderbell's root, and on into the land (10 s each)
 for (const [world, along, on] of [['mire', 2.4, 2.4], ['shore', 2.2, 2.4], ['coast', 2.2, 2.4]]) clip(`seed-to-treasure-${world}`, {
   query: `?${world}=7`, prerollMax: 17, loop: false, music: false, secs: 10,
-  about: `The ${world}: a ball of gold light comes in along the Elderbell's root, beats its way past the jelly, and a Treasure opens where it stops (10 s).`,
+  about: `The ${world}: a ball of gold light comes in along the Elderbell's root, beats its way past the jelly, and the corruption closes over the Treasure where it stops (10 s).`,
   camera: () => behind(0.62, 0.95),
   setup() {
     fresh({ elites: false, treasures: true }); const { run, APT } = G(), J = APT.jungle, way = J.sower.roads[0], i = way.S.findIndex((s) => s > along), [x, z] = way.line[i], [a, b] = way.line[Math.max(0, i - 20)], l = Math.hypot(x - a, z - b), X = x + (z - b) / l * 0.3, Z = z - (x - a) / l * 0.3;
@@ -408,7 +422,7 @@ for (const [world, along, on] of [['mire', 2.4, 2.4], ['shore', 2.2, 2.4], ['coa
   },
   ready() { const S = G().APT.jungle.sower; return S.sent > this.sent && Math.hypot(S.head(this.head ||= V(0, 0, 0)).x - G().player.position.x, this.head.z - G().player.position.z) < 1; },
   pilot(dt) {
-    const { run, player, APT } = G(), S = APT.jungle.sower, P = player.position, pod = run.roomTreasures.find((c) => c.active)?.pos, to = pod || (S.on ? S.head(this.head ||= V(0, 0, 0)) : null);
+    const { run, player, APT } = G(), S = APT.jungle.sower, P = player.position, pod = run.blight.active || run.blight.hp ? run.blight.pos : null, to = pod || (S.on ? S.head(this.head ||= V(0, 0, 0)) : null);
     this.seen ||= !!pod; if (!to) return steer(0, 0, undefined, 0, dt);
     const x = to.x - P.x, z = to.z - P.z, go = pod || (S.t * S.speed > along + 0.6) ? 1 : 0; steer(x * go, z * go, Math.atan2(-x, -z), 1.5, dt);
   },

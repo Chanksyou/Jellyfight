@@ -1637,6 +1637,21 @@ export const sfx = {
   chestCreak(kind = 0) { if (!ready()) return; if (sample('chest-creak', { rate: kind ? 0.8 : 1 })) return; const d = kind ? 0.4 : 0.12; noise(320, 7, d, 0.045, 'bandpass', 0, 150); tone('sawtooth', 130, 65, d, 0.028); },
   // a scheduled Treasure turning up in the room (pickups.js show): a rising glassy shimmer, louder than the pings after it
   treasureAppear() { if (!ready() || !gap('treasureAppear', 300)) return; [0, 4, 7, 12, 16].forEach((s, i) => { const f = 880 * Math.pow(2, s / 12); tone('sine', f, f * 1.01, 0.5 - i * 0.03, 0.11, i * 0.07); }); tone('triangle', 440, 1320, 0.3, 0.07); noise(7000, 1, 0.35, 0.05, 'highpass', 0.05); },
+  // a Blight (blights.js): dry and hard, something brittle with a hollow in it. It pushes up out of the ground (0.9 s)
+  blightRise() { if (!ready() || !gap('blightRise', 300)) return; const j = jitter(0.05); grind([240 * j, 420 * j, 300 * j], 0.85, 0.2, { peak: 0.5, from: 14, to: 34 }); tone('triangle', 70 * j, 118 * j, 0.7, 0.16); [0.16, 0.33, 0.47, 0.6, 0.72].forEach((at, i) => noise((900 + 240 * i) * j, 2.2, 0.03, 0.22, 'bandpass', at)); },
+  // ... cracks (i 0..2: each hit opens it further, so it splits lower and longer, and what is inside rings clearer through the gap)
+  blightCrack(i = 0) {
+    if (!ready() || !gap('blightCrack', 80)) return; const j = jitter(0.06);
+    noise(2300 * j, 1.1, 0.03, 0.5, 'bandpass'); noise((1250 - 170 * i) * j, 1.5, 0.09 + 0.02 * i, 0.42, 'bandpass', 0.008, 480); tone('triangle', (330 - 50 * i) * j, 90, 0.11, 0.26); [0.05, 0.085, 0.14].slice(0, i + 1).forEach((at) => noise(1700 * j * jitter(0.2), 2.4, 0.022, 0.26, 'bandpass', at));
+    patter(4 + 2 * i, 0.1, 0.25, 0.045); [0, 7].forEach((s, k) => tone('sine', 660 * 2 ** ((s + 2 * i) / 12), 660 * 2 ** ((s + 2 * i) / 12), 0.4, 0.018 * (i + 1), 0.05 + 0.05 * k));
+  },
+  // ... and bursts: one heavy split, its pieces coming down, and the Treasure's shimmer let out of it
+  blightBreak() {
+    if (!ready() || !gap('blightBreak', 200)) return; const j = jitter(0.04);
+    noise(1900 * j, 0.8, 0.05, 0.7, 'bandpass'); noise(760 * j, 0.9, 0.26, 0.6, 'bandpass', 0.006, 190); tone('triangle', 210 * j, 52, 0.3, 0.42); swell('noise', [3200 * j, 900 * j], 0.5, 0.2, { delay: 0.03, peak: 0.1, q: 0.7 });
+    [0.16, 0.24, 0.31, 0.42, 0.55].forEach((at, i) => noise((1500 - 160 * i) * jitter(0.15), 2, 0.03, 0.2 - 0.025 * i, 'bandpass', at)); patter(9, 0.15, 0.6, 0.05);
+    [0, 4, 7, 12, 16].forEach((s, i) => { const f = 660 * 2 ** (s / 12); tone('sine', f, f * 1.01, 0.6, 0.06, 0.12 + i * 0.06); });
+  },
   // the light that runs ahead of a Treasure (treasure-seed.js): four soft notes climbing to the shimmer it turns up with
   seedRun(secs) { if (!ready()) return; [-12, -8, -5, -3].forEach((s, i) => { const f = 880 * Math.pow(2, s / 12); tone('sine', f, f, 0.7, 0.04 + i * 0.013, secs * i / 4); tone('sine', f * 2, f * 2, 0.4, 0.01, secs * i / 4); }); },
   // the minimap's ping for a Treasure waiting in the room: small and high, climbing as its time runs out (u 0..1)

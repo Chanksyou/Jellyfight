@@ -1727,6 +1727,7 @@ async function warmUp() {
   run.evolutionReveal.warm(true);
   run.elites.warm(true, P.clone().setY(P.y + 0.03), [...(stage.elites || []), ...(stage.decor || [])].map((s) => s.kind));   // this act's Elites only
   run.roomTreasures[0].show(P.clone(), 22);                // a treasure's chest and its timer ring
+  run.blight?.show(P.clone(), 0, { quiet: true });          // and what the corruption grows over it (blights.js)
   const warmBubbles = [run.bubbles.mesh(), run.bubbles.mesh(run.bubbles.tint.gold)];   // the soap film (one program, one batch)
   warmBubbles.forEach((m) => { m.position.copy(P).setY(P.y + 0.03); m.scale.setScalar(0.01); });
   const warmLooks = run.bubbles.looks.warm(P.clone().setY(P.y + 0.03));   // every element projectile
@@ -1784,7 +1785,7 @@ async function warmUp() {
   run.evolutionReveal.warm(false);
   warmAdorn.forEach(g => { g.visible = false; });
   run.elites.warm(false);
-  run.roomTreasures[0].hide();
+  run.roomTreasures[0].hide(); run.blight?.hide();
   warmBubbles.forEach((m) => { m.visible = false; run.bubbles.pool.push(m); });
   warmLooks.forEach((m) => run.bubbles.looks.release(m));
   if (warmBeam) run.bubbles.beams.drop(warmBeam);

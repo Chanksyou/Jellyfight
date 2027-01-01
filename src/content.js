@@ -106,7 +106,7 @@ function attackPhases(children) {
 
 // spawning { rate … cap … arrive … }, attack-gap, and  bug "id" weight= from= act=
 export function compileWaves(nodes, enemies, file = 'content/waves.kdl') {
-  const w = { byAct: {}, rate: 0.22, grow: 0, cap: 6, capEvery: 15, capMax: 20, noticeMin: 0, noticeMax: 0, loseTrack: 0, startleRange: 0, startleTime: 0, arrive: null, attackGap: 0, bugs: [] };
+  const w = { byAct: {}, rate: 0.22, grow: 0, cap: 6, capEvery: 15, capMax: 20, noticeMin: 0, noticeMax: 0, loseTrack: 0, startleRange: 0, startleTime: 0, arrive: null, attackGap: 0, blights: null, bugs: [] };
   for (const n of nodes) {
     const where = `${file}:${n.line}`;
     if (n.name === 'spawning' && n.props.act != null) {   // spawning act=N { rate … cap … }: that act's own rate and cap, over the plain block's
@@ -126,6 +126,20 @@ export function compileWaves(nodes, enemies, file = 'content/waves.kdl') {
         else if (s.name === 'arrive') w.arrive = { near: s.props.near ?? 0.3, far: s.props.far ?? 0.75, cover: s.props.cover ?? s.props.far ?? 0.75, vents: s.props.vents ?? 0, firstRun: s.props['first-run'] ?? 0 };
         else throw new Error(`${file}:${s.line}: unknown spawning setting "${s.name}" (rate, cap, arrive, notice, lose-track, startle)`);
       }
+    } else if (n.name === 'blights') {   // blights { gap … rest … late …  act N name="…" { out "bug" count … } }
+      const B = w.blights = { gap: 0, rest: 0, late: 0, acts: {} };
+      for (const s of n.children) {
+        const at = `${file}:${s.line}`;
+        if (s.name === 'act') {
+          const out = s.children.map((o) => {
+            if (o.name !== 'out' || !enemies[o.args[0]] || !(Number.isInteger(o.args[1]) && o.args[1] > 0)) throw new Error(`${file}:${o.line}: expected  out "bug" count`);
+            return { type: o.args[0], count: o.args[1] };
+          });
+          if (!s.props.name || !out.length) throw new Error(`${at}: an act's Blights need name= and at least one "out"`);
+          B.acts[s.args[0]] = { name: s.props.name, out };
+        } else if (['gap', 'rest', 'late'].includes(s.name)) B[s.name] = s.args[0];
+        else throw new Error(`${at}: unknown Blight setting "${s.name}" (gap, rest, late, act)`);
+      }
     } else if (n.name === 'attack-gap') w.attackGap = n.args[0];
     else if (n.name === 'bug') {
       const id = n.args[0];
@@ -135,7 +149,7 @@ export function compileWaves(nodes, enemies, file = 'content/waves.kdl') {
         throw new Error(where + ': expected habitat tags and 0 < near <= far <= cover');
       }
       w.bugs.push({ id, near, far, cover, habitat: habitat?.trim().split(/\s+/), trail: !!trail, weight: n.props.weight ?? 1, from: n.props.from ?? 0, act: n.props.act ?? 1 });
-    } else throw new Error(`${where}: expected "spawning", "attack-gap" or "bug", got "${n.name}"`);
+    } else throw new Error(`${where}: expected "spawning", "blights", "attack-gap" or "bug", got "${n.name}"`);
   }
   if (!w.bugs.length) throw new Error(`${file}: no bugs listed`);
   return w;

@@ -32,6 +32,37 @@ spawning act=3 {
     rate 0.187 grow=0.00187
 }
 
+// Blights (src/blights.js): in the new world each scheduled Treasure turns up inside one. It takes 4 hits, however hard, and lets these bugs out as it breaks:
+// the act's first Blight the first line, and so on; any after the last line repeat it. `name` is what players read
+blights {
+    gap 0.35                    // s: hits that land closer together than this count as one
+    rest 10                     // s: a Treasure that fell due while a Blight still stood comes this long after it breaks
+    late 15                     // s: none turns up with less than this left before the Boss
+    act 1 name="stump" {        // Leafcutter ants, Vampire moths, Peacock katydids
+        out "ants" 4
+        out "ants" 4
+        out "mosquito" 4
+        out "lanternfly" 4
+    }
+    act 2 name="toadstool" {    // Scorpionflies, Diving bell spiders, Mole crickets, Phantom crane flies
+        out "housefly" 4
+        out "spider" 4
+        out "millipede" 4
+        out "ladybug" 4
+    }
+    act 3 name="salt crystal" { // Bee flies, Camel spiders, Bombardier beetles (a tank: one fewer)
+        out "dragonfly" 4
+        out "dragonfly" 4
+        out "mantis" 4
+        out "beetle" 3
+    }
+    act 4 name="shell" {        // Sea fireflies, Ribbon-winged lacewings, Mantis shrimps (a tank: one fewer)
+        out "firefly" 4
+        out "butterfly" 4
+        out "cicada" 3
+    }
+}
+
 attack-gap 0.3                  // s: no bug starts an attack within this of another bug's start (Elites, Bosses and on-beat bugs aside)
 
 bug "roach" weight=1 near=0.55 far=0.83 cover=1.05 habitat="sofa kitchen cabinet shade"  // cockroaches from the start

@@ -281,7 +281,7 @@ export class Hud {
     // the minimap's colours: the kit's (look.css --ui-*), read once
     this.mapLook = { deep: LOOK.color('ui-deep', '#0b1622'), ink: LOOK.color('ui-ink', '#e8f4f8'), you: LOOK.color('ui-mint', '#a3f5d5'),
       treasure: LOOK.color('ui-gold', '#ffd46c'), elite: LOOK.color('ui-boss', '#ff6a55'), boss: LOOK.color('ui-boss', '#ff6a55'), exit: LOOK.color('ui-mint', '#a3f5d5'),
-      bounty: LOOK.color('bounty', '#ffd23a'), wanted: LOOK.color('wanted-color', '#4de0c8') };
+      blight: paler(LOOK.color('jungle-corrupt', '#ff1a0c'), 0.35), bounty: LOOK.color('bounty', '#ffd23a'), wanted: LOOK.color('wanted-color', '#4de0c8') };
     const pts = plan.flatMap(([, poly]) => poly);
     const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]);
     this.bounds = { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
@@ -635,7 +635,7 @@ export class Hud {
   // hot dot), the way out (a mint door). One past the edge waits on the rim, pointing the way, with a
   // small arrow when it's well above or below you. You are a mint arrow. A bug a Treasure or jelly needs killed has its
   // own mark: a gold target ring (Chore List) or a teal compass star (Wanted).
-  // markers: [{ kind: 'treasure' | 'elite' | 'boss' | 'exit' | 'bounty' | 'wanted', x, y, z, color? }]
+  // markers: [{ kind: 'treasure' | 'blight' | 'elite' | 'boss' | 'exit' | 'bounty' | 'wanted', x, y, z, color? }]
   update(pos, facing, cameraYaw, markers = []) {
     if (this.map.hidden) return;
     if (!this.mapDue(markers)) return;
@@ -712,8 +712,10 @@ export class Hud {
       else if (kind === 'exit') g.roundRect(x - r * 0.6, y - r, r * 1.2, r * 2, [r * 0.6, r * 0.6, r * 0.15, r * 0.15]);
       else if (kind === 'bounty') { g.arc(x, y, r, 0, TAU); g.moveTo(x + r * 0.32, y); g.arc(x, y, r * 0.32, 0, TAU, true); }   // a target: a ring round a hole
       else if (kind === 'wanted') { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 - Math.PI / 2, d = k % 2 ? r * 0.5 : r * 1.15; g[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * d, y + Math.sin(a) * d); } g.closePath(); }   // a four-point compass star
+      else if (kind === 'blight') { for (let k = 0; k < 14; k++) { const a = k * Math.PI / 7 - Math.PI / 2, d = k % 2 ? r * 0.62 : r * 1.2; g[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * d, y + Math.sin(a) * d); } g.closePath(); }   // thorns, round a gold dot: a Treasure the corruption has grown over
       else g.arc(x, y, r, 0, TAU);
       g.fill(); g.stroke();
+      if (kind === 'blight') { g.fillStyle = C.treasure; g.beginPath(); g.arc(x, y, r * 0.42, 0, TAU); g.fill(); g.stroke(); }
       const dy = m.y - pos.y;
       if (Math.abs(dy) > 0.15) {   // well above (pointing up) or below you
         const a = dy > 0 ? -1 : 1, ty = y - r - 5 * u;
@@ -743,7 +745,8 @@ export class Hud {
 }
 
 // a mark's size on the minimap (x the map's scale): a chest, an Elite, the boss, the way out, a Chore List target, a Wanted bug
-const MARK_SIZE = { treasure: 3.6, elite: 5, boss: 5.5, exit: 5, bounty: 5, wanted: 5.8 };
+const paler = (hex, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k) + 255 * k).toString(16).padStart(2, '0')).join('');   // (a land's corruption, light enough to read on the map's dark glass)
+const MARK_SIZE = { treasure: 3.6, blight: 7.4, elite: 5, boss: 5.5, exit: 5, bounty: 5, wanted: 5.8 };
 
 function inPoly(x, z, P) {
   let c = false;

@@ -29,14 +29,16 @@ const JUMP_LATE = 40;
 // The Spin's explainer: what the reels are (chance rolls) and what Luck does (luckWeights, stats.js)
 const SPIN_LINES = (what, rarer) => [`Every ${what} has 3 possible choices. The rarity is up to chance.`, `More Luck gives you higher chances of a rarer ${rarer}.`];
 
-// The stops (one card each), in the order a first run meets them; text(touch, stay) is its line (stay: a Treasure's seconds).
+// The stops (one card each), in the order a first run meets them; text(touch, stay) is its line (stay: a Treasure's seconds; in the new world, what its Blight is: blights.js).
 export const STOPS = {
   move: { text: (touch) => touch ? "That's you. Drag on the left to swim, on the right to look around." : "That's you. Swim with W\u00a0A\u00a0S\u00a0D and look with the mouse." },
   xp: { text: () => 'Bugs drop XP. Swim over it to fill this bar and level up.' },
+  blight: { text: (touch, name) => `The corruption has grown a ${name} over a Treasure. Hit it 4 times to break it. Bugs come out when it does.` },
   treasure: { text: () => 'A Treasure. Touch it to choose 1 of 3. Each one changes your run.' },
   jump: { text: (touch) => touch ? 'Tap Jump to jump. Hold it to jump higher.' : 'Press Space to jump. Hold it to jump higher.' },
   spinTreasure: { text: () => SPIN_LINES('Treasure', 'Treasure') },
   spinLevelup: { text: () => SPIN_LINES('level-up', 'upgrade') },
+  blightMap: { text: (touch, name) => `The gold dot in thorns on the map is the next corrupted ${name}, with a Treasure inside. It stays until you break it. Red diamonds are Elites: beat one for a rarer Treasure and XP.` },
   map: { text: (touch, stay) => `Gold on the map is a Treasure. You have ${stay} s. Red diamonds are Elites: beat one for a rarer Treasure and XP.` },
 };
 const readTaught = () => { try { return new Set((localStorage.getItem(TAUGHT_KEY) || '').split(',').filter(Boolean)); } catch { return new Set(); } };
@@ -94,7 +96,7 @@ export class FirstRun {
     if (id === 'move' && t < MOVE_AT) return null;
     if (id === 'jump') {
       if (this.jumpDone) { this.taught.add('jump'); return null; }
-      if (t < JUMP_AT || !(this.taught.has('treasure') || t >= JUMP_LATE)) return null;
+      if (t < JUMP_AT || !(this.taught.has('treasure') || this.taught.has('blight') || t >= JUMP_LATE)) return null;
     }
     return STOPS[id].text(touch, stay);
   }

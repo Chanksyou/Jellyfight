@@ -489,7 +489,7 @@ export class Gadgets {
     const W = M.wanted, U = M.wantedUp, e = this.wantedBug, cd = M.cooldownScale ?? 1;
     if (e && (e.dead || !W)) this.wantedPaid(null);
     if (W && !this.wantedBug && this.every('wanted', dt, W.every * U.every * cd, W.every * U.every * cd * 0.3)) {
-      const live = this.enemies.list.filter((x) => !x.dead && !x.under && !x.boss && (x.proxy ? U.elites && !x.proxy.immune : true));
+      const live = this.enemies.list.filter((x) => !x.dead && !x.under && !x.boss && !x.proxy?.conf && (x.proxy ? U.elites && !x.proxy.immune : true));
       const elites = live.filter((x) => x.proxy), bugs = live.filter((x) => !x.proxy && x !== this.bountyBug);
       const from = elites.length ? elites : bugs.length ? bugs : live.filter((x) => !x.proxy);
       const pick = from[(Math.random() * from.length) | 0];

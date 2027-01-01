@@ -1,0 +1,74 @@
+// Stories: what the corruption grows over each scheduled Treasure in the new world (src/blights.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
+
+import { G, fresh, ok, step, story, stub, tp } from './kit.js';
+import { CONTENT } from '../content.js';
+
+const B = CONTENT.waves.blights, blight = () => G().run.blight, hit = (o = {}, amount = 1) => G().enemies.applyDamage(blight().entry, amount, '#fff', 'story', o);
+const broken = () => { for (let i = 0; i < 4 && blight().active; i++) { hit(); step(Math.ceil(B.gap * 60) + 1); } };
+const chests = () => G().run.roomTreasures.filter((c) => c.active), bugs = () => G().enemies.list.filter((e) => !e.dead && !e.proxy);
+// one stands `off` m from the jelly (from a place of the land's own), due at run time t
+function grown(t, off = 2) {
+  const { run, APT, player } = G(), P = player.position, s = run.spots.filter((p) => Math.hypot(p.at[0], p.at[2]) < 3)[0];
+  tp(s.at[0] + off, APT.jungle.land.at(s.at[0] + off, s.at[2]) + 0.01, s.at[2], 0); run.t = t; run.treasureTimesLeft = [t]; run.sown = { spot: s, at: t }; run.scheduleTreasures(); return P;
+}
+
+for (const [world, act] of [['jungle', 1], ['mire', 2], ['shore', 3], ['coast', 4]]) {
+  story(`${world}/the-corruption-holds-each-treasure`, {
+    about: `A scheduled Treasure turns up inside a corrupted ${B.acts[act].name}, on the map in a mark of its own. It never fades, and no other comes while it stands. Four hits break it, however hard, several at once being one and a Burn none; then the Treasure waits there for good and this act's bugs come out, as content/waves.kdl lists them, one line for each in turn. The next comes ${B.rest} s later at the soonest.`,
+    [world]: true,
+    setup() { fresh({ bubbles: false, lash: false, elites: false, treasures: true }); stub(G().player, 'update', () => {}); },
+    play() {
+      const { run } = G(), b = blight(), night = run.duration, out = [], want = B.acts[act].out.map((o) => `${o.count} ${o.type}`); let fine = true;
+      const check = (k, v) => { if (!v) { fine = false; out.push(k); } };
+      grown(20); const slots = { ...run.scheduledTreasureSlots };
+      check('stands', b.active && !chests().length && run.markers().some((m) => m.kind === 'blight') && !run.markers().some((m) => m.kind === 'treasure'));
+      const wide = [], lit = []; for (let i = 0; i < 90; i++) { step(1); wide.push(b.mesh.scale.x); lit.push(b.u.uPulse.value); }
+      check('a heartbeat', Math.max(...wide) / Math.min(...wide) > 1.08 && Math.max(...lit) > 0.9 && Math.min(...lit) < 0.1);
+      run.treasureTimesLeft = [25, 30]; for (let i = 0; i < 400; i++) { step(1); if (i % 4 === 0) run.t += 0.3; } const long = run.t;
+      check('waits for good', b.active && run.treasureTimesLeft.length === 2 && long > 45);
+      hit({ tick: true }, 999); hit({ dot: true }, 999); hit({ pass: 1 }, 999); check('no Burn', b.hp === 4);
+      hit({}, 9999); hit({}, 9999); hit(); check('a burst is one', b.hp === 3); step(30); hit({}, 0.01); check('a small one counts', b.hp === 2); step(30); hit(); step(30);
+      check('not yet', b.active && b.hp === 1 && !bugs().length); const kills = run.kills, xp = run.xpDrops.list.length; hit(); step(2);
+      const c = chests()[0]; check('breaks', !b.active && chests().length === 1 && !c.timed && c.pos.distanceTo(b.position) < 0.01 && run.kills === kills && run.xpDrops.list.length === xp && run.markers().some((m) => m.kind === 'treasure'));
+      const held = () => Object.entries(bugs().reduce((n, e) => ({ ...n, [e.type]: (n[e.type] || 0) + 1 }), {})).map(([k, n]) => `${n} ${k}`).join(), got = [held()];
+      const at = run.t; step(Math.floor(B.rest * 60) - 90); check('a rest', !b.active); step(150); check('then the next', run.sown?.at || b.active); for (let i = 0; i < 1200 && !b.active; i++) step(1); const gap = run.t - at;
+      for (let n = 1; n <= B.acts[act].out.length; n++) {      // ... and every one after it
+        G().enemies.clear(); b.hide(); run.roomTreasures.forEach((t) => t.hide()); run.blightRest = 0; run.blightsOut = n; grown(100); broken(); got.push(held());
+      }
+      check('its bugs', got.join(' | ') === [...want, want.at(-1)].join(' | '));
+      // with the Boss nearly here none turns up; one that stands is gone as it comes
+      b.hide(); run.blightRest = 0; run.t = night - B.late + 1; run.treasureTimesLeft = [run.t]; run.scheduleTreasures(); check('too late', !b.active && !run.treasureTimesLeft.length);
+      grown(night - B.late - 1); const stood = b.active; run.startBossIntro(); step(80); check('withers', stood && !b.active && !b.mesh.visible && !run.markers().length);
+      return ok(fine, { out, got, want, gap: +gap.toFixed(1), slots });
+    },
+  });
+}
+
+story('jungle/every-jelly-breaks-the-corruption', {
+  about: 'Every jelly type, standing by a corrupted stump with no Treasure and no upgrade, breaks it with its own attack in under 12 s; the jelly can\'t walk through it.',
+  jungle: true,
+  setup() { fresh({ elites: false, treasures: true }); },
+  play() {
+    const took = {}, slow = [];
+    for (const id of Object.keys(CONTENT.jellies)) {
+      fresh({ elites: false, treasures: true, types: id }); const P = grown(20, 0.2), { run } = G(); let n = 0; while (blight().active && n < 720) { step(1); n++; } took[id] = +(n / 60).toFixed(1); if (blight().active || n < 60) slow.push(id);
+    }
+    // solid: swimming at it, the jelly is held off its middle
+    fresh({ elites: false, treasures: true, bubbles: false, lash: false }); const P = grown(20, 0.3), b = blight(), { player } = G(); let near = 9;
+    for (let i = 0; i < 90; i++) { player.moveHorizontal(Math.sign(b.position.x - P.x) * 0.005, 0); step(1); near = Math.min(near, Math.hypot(P.x - b.position.x, P.z - b.position.z)); }
+    return ok(!slow.length && near > 0.1 && near < 0.3, { took, slow, near: +near.toFixed(3) });
+  },
+});
+
+story('jungle/the-corruption-comes-back-with-the-run', {
+  about: 'A run picked up again has its corrupted stump where it stood, with the hits it had taken and the bugs it held; broken already, its Treasure is there, still an ordinary one, and the next one\'s wait goes on.',
+  jungle: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false, treasures: true }); },
+  play() {
+    const { run } = G(), b = blight(), again = () => { const M = JSON.parse(JSON.stringify(run.progress())); fresh({ bubbles: false, lash: false, elites: false, treasures: true }); run.resumeAct(M); step(2); };
+    grown(20); run.blightsOut = b.n = 2; b.slot = 1; hit(); step(30); hit(); step(30); const at = b.position.clone(); again();
+    const back = b.active && b.hp === 2 && b.n === 2 && b.slot === 1 && run.blightsOut === 2 && b.position.distanceTo(at) < 1e-3; hit(); step(30); hit(); step(2);
+    const out = bugs().map((e) => e.type).join() === 'mosquito,mosquito,mosquito,mosquito', rest = run.blightRest; again(); const c = chests()[0];
+    return ok(back && out && !b.active && c?.freed && c.scheduledSlot === 1 && !c.timed && run.blightRest === rest && rest > run.t, { back, out, rest, t: run.t, chest: c && { freed: c.freed, slot: c.scheduledSlot } });
+  },
+});
