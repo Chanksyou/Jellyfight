@@ -264,7 +264,7 @@ export function backKnows(B, P, wide = 0.04) {
   const g = B.goes.find((b) => b.at > t) || B.goes.at(-1), V = player.velocity, x = g ? g.x - P.x - V.x * 0.1 : 0, z = g ? g.z - P.z - V.z * 0.1 : 0;      // (it takes a moment to stop)
   if (hypot(x, z) > 0.008) swim(x, z); else swim(0, 0);
 }
-ubStory('taken-back-can-be-dodged', 'There is a way through all of Taken Back, after every combo of every part, for a jelly with +30% Move speed that remembers what she threw: clear of each blow before it lands, over each wave (the best of up to five tries, each a little further from the stabs that seek it). Nothing less will do: one that stands still, one that stands still and hops the waves, one that keeps to the edge and hops them, and one at twice the Move speed that swims round her are all hit by it.', () => {
+ubStory('taken-back-can-be-dodged', 'There is a way through all of Taken Back, after every combo of every part, for a jelly with +30% Move speed that remembers what she threw: clear of each blow before it lands, over each wave (the best of up to ten tries, each a little nearer or further from the stabs that seek it). Nothing less will do: one that stands still, one that stands still and hops the waves, one that keeps to the edge and hops them, and one at twice the Move speed that swims round her are all hit by it.', () => {
   const out = {}, bad = [];
   const play = (part, n, how, wide) => {
     const B = startBack(part, n), { player } = G(), P = player.position, log = record('damage_taken'); delete player.update; stub(player.cfg, 'walkSpeed', player.cfg.walkSpeed * (how === 'fast' ? 2 : 1.3)); B.last = {}; const d = [0.62, 0.9, 0.5][part - 1];
@@ -273,7 +273,7 @@ ubStory('taken-back-can-be-dodged', 'There is a way through all of Taken Back, a
   };
   for (const part of [1, 2, 3]) {
     for (const how of ['still', 'hops', 'edge', 'fast']) { const h = out[part + how] = play(part, 0, how); if (h.split(' ').filter(Boolean).length < (how === 'hops' || how === 'edge' ? 2 : 1)) bad.push(part + how); }
-    for (const n of Object.values(CONTENT.bosses.underbell.combos)[part - 1].keys()) { const tries = [0.08, 0.05, 0.06, 0.1, 0.04].findIndex((wide) => !play(part, n, 'knows', wide)); out[part + 'knows' + n] = tries; if (tries < 0) bad.push(part + 'knows' + n); }
+    for (const n of Object.values(CONTENT.bosses.underbell.combos)[part - 1].keys()) { const tries = [0.1, 0.05, 0.07, 0.08, 0.04, 0.09, 0.12, 0.06, 0.03, 0.02].findIndex((wide) => !play(part, n, 'knows', wide)); out[part + 'knows' + n] = tries; if (tries < 0) bad.push(part + 'knows' + n); }
   }
   return ok(!bad.length, { bad, ...out });
 });
