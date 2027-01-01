@@ -36,7 +36,7 @@ import { IS_TOUCH } from './touch.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min, exp, floor, sqrt, random, round } = Math, clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp;
 export const STAND = { ...REST, ahead: 0, aside: 0, look: 1, eye: 1, breath: 0 }, CH = Object.keys(STAND).filter((q) => !['x', 'z', 'yaw', 'over', 's'].includes(q));      // ahead, aside: its body off its feet; look: how much its head follows you; eye: 1 one side of its head to you, 0 its face; breath: how hard it breathes
-const WHIP = { from: 0.17, secs: 0.27 };      // Brine: how long before the beat its head sets off from one side, and how long it takes to the other (s)
+const WHIP = { from: 0.16, secs: 0.2 };      // Brine: how long before the beat its head sets off from one side, and how long it takes to the other (s)
 const TRUNK = SEG * (HIPS - CHEST) * SIZE, NOSE = 0.158 * SIZE, DROP = 0.15, STEP = 0.05, LEVEL = 0.055, CLEAR = 0.13, HEX = 0.085, INLAND = 0.40, SPRINGS = ['tip', 'lean', 'wave', 'toss'];     // from its shoulders to its hips, and its chest to its nose; how far off its own ground what it throws along the rock still reaches; the most the ground may rise or fall under it, and how far round it that is asked; how far off its spot's own height it ever stands (m); a column's middle to its corner; how far in from an edge all of it is on the rock, its back to the drop
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3(), _hot = new THREE.Color(), NONE = {}, BACKS = new Set(['stand', 'wake', 'show', 'hold', 'spent', 'dazed', 'leap', 'bite']);      // when it is free to shift its feet
 
@@ -340,12 +340,12 @@ export class Holdfast {
       this.fill(this.marks[0], (t - b.from) / (w - b.from)); if (this.now(w - 1.5 * Q)) this.sound('holdfast-gathers', 0.8);
       if (t > w - 1.5 * Q) for (let n = this.dt * 70; n > random(); n--) { const M = this.model, r = 0.1 + 0.12 * random(), u = random() * TAU; O.fx.glow.emit(_b.copy(M.nose).addScaledVector(M.noseWay, r).add(_c.set(sin(u) * r * 0.6, 0.05 * random(), cos(u) * r * 0.6)), _hot.copy(this.color), 0.009, 0.004, 0.22, 0.6, _c.copy(M.nose).sub(_b).multiplyScalar(4), 0); }      // (the air goes in at its nose)
     }
-    if (t < e + 0.3) this.spray.blow(this.model.nose, A, S, t - w + WHIP.from, WHIP.secs, this.breath % 2 ? -1 : 1, smooth(e + 0.28, e, t), this.cover, this.home);      // (its middle is out over you on the beat)
+    if (t < e + 0.3) this.spray.blow(this.model.nose, A, S, t - w + WHIP.from, WHIP.secs, WHIP.from + S.blows, this.breath % 2 ? -1 : 1, smooth(e + 0.28, e, t), this.cover, this.home); else this.spray.stop();      // (its middle is out over you on the beat)
     if (t < w) return false;
     if (!A.blown) { A.blown = true; this.drop(this.marks[0]); this.marks[0] = null; this.sound('holdfast-sprays', 1); juice.feel('impact-big'); this.tip.v -= 5; this.quake(1.4, A.mx + sin(A.yaw) * 0.5, A.mz + cos(A.yaw) * 0.5); }
     if (t < e) {
       const M = this.model, n = M.nose, N = M.noseWay, pale = LOOK.list('holdfast-brine', ['#e6e2da', '#ffb39a']); for (let k = this.dt * 260; k > random(); k--) { const v = 1.4 + 2.4 * random(), hot = random() < 0.3; _hot.set(hot ? this.color : pale[k & 1]); if (!hot) _hot.multiplyScalar(0.5); O.fx.glow.emit(n, _hot, 0.010 + 0.008 * random(), hot ? 0.012 : 0.04, 0.3 + 0.2 * random(), hot ? 0.9 : 0.3, _c.set(N.x * v + (random() - 0.5) * 0.5, 0.1 + 0.9 * random(), N.z * v + (random() - 0.5) * 0.5), 1.2); }
-      if (!A.caught && this.blown(S, A)) { A.caught = true; this.struck(S.dmg, this.spot(A.mx, A.mz, new THREE.Vector3()), S.knock); } return false;
+      if (!A.caught && this.spray.over(this.P.x, this.P.z) && this.blown(S, A)) { A.caught = true; this.struck(S.dmg, this.spot(A.mx, A.mz, new THREE.Vector3()), S.knock); } return false;
     }
     return t >= this.secs;
   }

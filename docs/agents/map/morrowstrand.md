@@ -198,7 +198,7 @@ its Brine: `side_` chooses a side it can breathe from with cover in reach of you
 `SIZE` is how big it is drawn, all else in there is in its own metres) and `src/holdfast-sculpt.js` (its skin, head, horns, teeth, crest and old skin, in three cuts of triangles that `drawByEye` picks from),
 `src/holdfast-stone.js` (columns it breaks and stands up, the snapped ones where it pays (`spike`), all in the cliff's own rock (`ROCK`,
 `src/coast-sand.js`);
-`Brine`: the plumes out of its nostrils, each let go as its nose passes, so `WHIP` in `src/holdfast.js` times its head and them together: `coast/holdfast-its-brine-leaves-its-nose`),
+`Brine`: the plumes out of its nostrils, each let go as its nose passes, so `WHIP` in `src/holdfast.js` times its head and them together, and `over` tells the hit where they have got to: `coast/holdfast-its-brine-leaves-its-nose`),
 `src/holdfast-life.js` (healed: the sea, the highest column, the small crabs),
 `src/holdfast-sound.js`;
 numbers in the `holdfast` block of `content/elites.kdl`, looks `--holdfast-*` and `--hostile-holdfast` in `look.css`, its fight's view `--holdfast-camera-*`
