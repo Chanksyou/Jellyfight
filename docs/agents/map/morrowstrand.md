@@ -238,7 +238,7 @@ Covers: his six attacks, the threats between them (`THREATS`), the chains when h
 `src/broodkeeper.js` (`Broodkeeper`: what his ground is like (`survey`: his wall, his arch, where he may hang, where the weed stands), moves as keyframes worn softly (`FLOW`),
 `pick`, one function a move, `weed`: all of it bows with the wind and he bows late, `shrug`: the wind that blows you off his wall, `cut` and `cutLane`: his Warnings end where the ground does;
 `site`: where there is room for his figure of eight),
-`src/broodkeeper-eight.js` (that figure: `along`, `inside`, and the curtain and closing coils over it, one draw),
+`src/broodkeeper-eight.js` (that figure: `along`, `inside`, and over it, in one draw, the torn `water` he drags up, the `WEEDS` ribbons streaming after him, and the walls of water that close a loop),
 `src/broodkeeper-model.js` (`REST`: every channel he can move by;
 his spine is a ribbon with a memory: `LATE` is how late each part does what his head did, `PAST` how much he remembers, `clear` what keeps him off the ground;
 his skin hung on a spine in the vertex shader, his leaves and the weed two instanced draws, each tip on a spring;

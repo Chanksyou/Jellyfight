@@ -1102,12 +1102,12 @@ story('jungle/a-phone-can-draw-it', {
   jungle: true,
   setup() { fresh(); stand(0, 0); },
   play() {
-    const { gfx, APT } = G(), J = jungle(), seen = []; let pours = true;
-    J.wake(J.hearts[0]); step(30); gfx.render();
+    const { gfx, APT, GAME } = G(), J = jungle(), seen = []; let pours = true;
+    J.wake(J.hearts[0]); step(30); GAME.render();
     const built = APT.renderer.info.programs.length;
     for (const p of [{ x: 0, z: 0 }, { x: J.hearts[0].x + 0.35, z: J.hearts[0].z + 0.2 }, { x: J.pools[0].x + 0.3, z: J.pools[0].z }, { x: 2.4, z: -2.4 }, ...[2, 3, 4, 5, 6].map((i) => J.land.river[Math.floor(J.land.river.length * i / 8)])]) {
       tp(p.x, J.land.at(p.x, p.z) + 0.01, p.z, 0); step(20);   // (long enough for bugs to be about)
-      J.rain.start(); J.rain.way.z = J.rain.along(p.x, p.z) + 9; J.rain.way.w = J.rain.way.z - 18; step(1); pours &&= J.rain.mesh.visible && J.rain.here === 1; gfx.render();
+      J.rain.start(); J.rain.way.z = J.rain.along(p.x, p.z) + 9; J.rain.way.w = J.rain.way.z - 18; step(1); pours &&= J.rain.mesh.visible && J.rain.here === 1; GAME.render();
       seen.push([gfx.frameInfo.calls, gfx.frameInfo.triangles, J.meadow.drawn]);
     }
     const more = APT.renderer.info.programs.length - built;

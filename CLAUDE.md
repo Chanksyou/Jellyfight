@@ -73,11 +73,11 @@ A local push to `main` still needs the owner's word, a clean checkout and a full
 - **Game checks fail on your pull request:** read the failing lines of that job's log, replay the story (`node tests/run.mjs <name>`, with `--seed=N` if the
   log names one) and fix the cause. After a second failure that isn't a runner flake, raise effort to high; after a third, stop and take the log and what you tried to the owner.
 - **The `conflict` label or the Conflict watch comment** (`.github/workflows/conflict-watch.yml`): merge `origin/main` and push at once, without step 5 unless you had to resolve code by hand. GitHub runs no checks on a conflicted pull request.
-- **Don't push while checks run** unless you know they will fail: each push cancels the run and starts its 16 jobs again. The account runs 40 at once, so a third run has to wait for some of its jobs.
+- **Don't push while checks run** unless you know they will fail: each push cancels the run and starts its 18 jobs again. The account runs 40 at once, so a third run has to wait for some of its jobs.
 
 ### What the checks are
 
-Game checks need the guards, the balance smoke check and all thirteen story shards to pass on the pull request merged with main; a green run takes about 15 minutes. Don't bypass them.
+Game checks need the guards, the balance smoke check and all fifteen story shards to pass on the pull request merged with main; a green run takes about 15 minutes. Don't bypass them.
 GitHub merges don't run local hooks. Shards never record a local full-suite pass; the default seed's clean full run records `tests/.last-green` for the
 pre-push hook. Stories reset to a fixed seed per name; `--seed=N` replays other rolls, and failure screenshots and logs are in the run's artifact.
 Every pull request gets a Cloudflare comment with a **Preview** link to the game built from that branch.

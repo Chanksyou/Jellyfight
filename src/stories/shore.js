@@ -180,8 +180,8 @@ story('shore/a-phone-can-draw-it', {
   setup() { fresh({ elites: false }); },
   play() {
     const { APT, gfx, GAME, tpc } = G(), M = shore(), L = M.land, seen = [], built = () => APT.renderer.info.programs.length;
-    stand(2.4, 2.4); step(30); gfx.render(); const first = built();
-    const round = () => { for (const [x, z] of [[M.stage.start[0], M.stage.start[2]], L.roads[1][30], L.roads[2][45], [L.tops[0].x * 0.85, L.tops[0].z * 0.85]]) for (const turn of [0, Math.PI]) { stand(x, z, Math.atan2(x, z) + turn); tpc.pitch = 0.45; step(20); gfx.render(); seen.push([gfx.frameInfo.calls, gfx.frameInfo.triangles, M.meadow.drawn]); } };
+    stand(2.4, 2.4); step(30); GAME.render(); const first = built();
+    const round = () => { for (const [x, z] of [[M.stage.start[0], M.stage.start[2]], L.roads[1][30], L.roads[2][45], [L.tops[0].x * 0.85, L.tops[0].z * 0.85]]) for (const turn of [0, Math.PI]) { stand(x, z, Math.atan2(x, z) + turn); tpc.pitch = 0.45; step(20); GAME.render(); seen.push([gfx.frameInfo.calls, gfx.frameInfo.triangles, M.meadow.drawn]); } };
     round(); for (let i = 0; i < 3; i++) M.wake(i, 0.9); step(60 * 3); round();
     const more = built() - first; M.sleep(); GAME.render();
     return ok(seen.every(([d, t, n]) => d <= 160 && t < 400000 && n > 100) && more === 0, { seen, more });
@@ -192,9 +192,9 @@ story('shore/a-phone-can-draw-it-with-its-elites', {
   shore: true,
   setup() { fresh({ bubbles: false, lash: false }); },
   play() {
-    const { gfx, tpc, run } = G(), M = shore(), L = M.land, seen = [], kinds = run.stage.elites.map((e) => e.kind), spots = [[M.stage.start[0], M.stage.start[2]], L.roads[1][30], L.roads[2][45], ...L.tops.map((t) => [t.x * 0.85, t.z * 0.85]), ...L.places.map((p) => [p.x * 0.8, p.z * 0.8])];
+    const { gfx, tpc, run, GAME } = G(), M = shore(), L = M.land, seen = [], kinds = run.stage.elites.map((e) => e.kind), spots = [[M.stage.start[0], M.stage.start[2]], L.roads[1][30], L.roads[2][45], ...L.tops.map((t) => [t.x * 0.85, t.z * 0.85]), ...L.places.map((p) => [p.x * 0.8, p.z * 0.8])];
     for (let i = 0; i < 3; i++) M.wake(i, 1); step(60);
-    const look = (x, z, yaw, at) => { stand(x, z, yaw); tpc.pitch = 0.3; step(3); gfx.render(); seen.push({ draws: gfx.frameInfo.calls, tris: gfx.frameInfo.triangles, at }); };
+    const look = (x, z, yaw, at) => { stand(x, z, yaw); tpc.pitch = 0.3; step(3); GAME.render(); seen.push({ draws: gfx.frameInfo.calls, tris: gfx.frameInfo.triangles, at }); };
     for (const [x, z] of spots) for (let k = 0; k < 6; k++) look(x, z, k / 6 * Math.PI * 2, [r3(x), r3(z), k]);
     for (const e of run.elites.alive) for (const d of [0.5, 0.9]) for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.3, x = e.brain.x + Math.sin(a) * d, z = e.brain.z + Math.cos(a) * d; if (Math.max(Math.abs(x), Math.abs(z)) < PLAY) look(x, z, a + Math.PI, [e.kind, d, k]); }
     M.sleep(); const most = seen.reduce((a, b) => b.tris > a.tris ? b : a), draws = Math.max(...seen.map((s) => s.draws));

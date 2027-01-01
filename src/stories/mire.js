@@ -239,15 +239,15 @@ story('mire/a-phone-can-draw-it', {
   setup() { fresh({ elites: false }); },
   play() {
     const { APT, gfx, GAME } = G(), M = mire(), L = M.land, seen = [];
-    stand(2.4, 2.4); step(30); gfx.render();
+    stand(2.4, 2.4); step(30); GAME.render();
     const built = APT.renderer.info.programs.length;
     for (const [x, z] of [[M.stage.start[0], M.stage.start[2]], L.roads[1][30], L.roads[2][45], [L.tops[0].x * 0.85, L.tops[0].z * 0.85]]) {
-      stand(x, z, Math.atan2(x, z)); step(20); gfx.render();
+      stand(x, z, Math.atan2(x, z)); step(20); GAME.render();
       seen.push([gfx.frameInfo.calls, gfx.frameInfo.triangles, M.meadow.drawn]);
     }
     const H = M.hazards, s = H.swells[0], d = H.dews.reduce((a, b) => (L.slope(a.x, a.z) < L.slope(b.x, b.z) ? a : b)), counts = []; const drawn = (m) => { counts.push(m.geometry.instanceCount); };
-    stand(s.x + 0.3, s.z, Math.PI / 2); H.light(s.x, 0.05, s.z, null); step(20); gfx.render(); drawn(H.skins.mesh); drawn(H.flames.mesh);
-    stand(d.x + 0.08 * d.size, d.z, Math.PI / 2); step(90, () => H.threads.mesh.geometry.instanceCount > 0); gfx.render(); drawn(H.threads.mesh); drawn(H.drops);
+    stand(s.x + 0.3, s.z, Math.PI / 2); H.light(s.x, 0.05, s.z, null); step(20); GAME.render(); drawn(H.skins.mesh); drawn(H.flames.mesh);
+    stand(d.x + 0.08 * d.size, d.z, Math.PI / 2); step(90, () => H.threads.mesh.geometry.instanceCount > 0); GAME.render(); drawn(H.threads.mesh); drawn(H.drops);
     const shown = counts.filter((n) => n > 0).length, more = APT.renderer.info.programs.length - built; GAME.render();
     return ok(seen.every(([d, t, n], i) => d <= 160 && t < (i < 3 ? 320000 : 400000) && n > 300) && shown === 4 && more === 0, { seen, shown, counts, more });
   },
