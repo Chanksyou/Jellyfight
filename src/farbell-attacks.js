@@ -55,7 +55,8 @@ export const ATTACKS = {
   },
   strikesOn(dt, P) {
     const A = this.arms; if (this.part > 2 && !A.holder.visible && !this.strikes.length) return; const off = this.dead || this.changing || this.state === 'meet' || this.state === 'found'; if (off && (this.strikes.length || this.runs.length || this.hots.length || A.all.some((a) => a.on && !a.going))) this.callOff();
-    for (const q of this.strikes) { q.was = q.t; q.t += dt; q.hits = false; this[q.kind](q, dt, P); } this.watches(dt, P, off); this.arms.update(dt, juice.calm ? 0.33 : 1);
+    for (const q of this.strikes) { q.was = q.t; q.t += dt; q.hits = false; this.P = q.twin || P; this[q.kind](q, dt, this.P); } this.P = P;      // (`twin`: where the other one of you is, farbell-two.js)
+    this.watches(dt, P, off); this.arms.update(dt, juice.calm ? 0.33 : 1);
     // (what is hit: what the arm touches, now that it has moved, inside what was marked)
     for (const q of this.strikes) if (q.hits && within(q.w, P.x, P.z, this.body.radius) && q.arm.touches(P, this.body, _a)) { const go = q.dir || 0; this.lands(q, P.x - (cos(q.at) * go + 0.35 * sin(q.at)) * 0.2, P.z - (-sin(q.at) * go + 0.35 * cos(q.at)) * 0.2); }
     for (let i = this.strikes.length - 1; i >= 0; i--) if (this.strikes[i].over) this.strikes.splice(i, 1);

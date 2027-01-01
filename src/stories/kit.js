@@ -1116,7 +1116,17 @@ EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.ma
 // Checked by bosses/bad-night-adds-an-attack; each goes off in its own Boss's stories
 export const NIGHT_ATTACKS = { tanglecrown: { strangle: { is: 'volume', start: () => startStrangle(), end: () => step(60 * 20, () => G().run.boss.state !== 'strangle') } },
   underbell: { takeback: { is: 'volume', start: () => startBack(), end: () => step(60 * 20, () => G().run.boss.state !== 'takeback') } } ,
-  stillclaw: { stare: { is: 'volume', start: () => startStill('stare', { d: 0.9, night: true }), end: () => step(60 * 30, () => G().run.boss.state !== 'stare') } } };
+  stillclaw: { stare: { is: 'volume', start: () => startStill('stare', { d: 0.9, night: true }), end: () => step(60 * 30, () => G().run.boss.state !== 'stare') } },
+  farbell: { two: { is: 'volume', start: () => startTwo(), end: () => step(60 * 30, () => G().run.boss.state !== 'two') } } };
+// where to go in Two of You, for one that knows: out of what has shown for `late` s or more, here and (turned round the middle) over there, by the shortest way that is free
+export function twoKnows(B, late = 0.25) {
+  const { player } = G(), P = player.position, O = B.A.mid, by = player.cfg.radius + 0.015; if (B.state !== 'two' || !O) return swim(0, 0); const on = B.strikes.filter((q) => q.w && q.t >= late);
+  const inside = (q, x, z) => { const w = q.w, u = (q.twin ? 2 * O.x - x : x) - w.x, v = (q.twin ? 2 * O.z - z : z) - w.z, s = Math.sin(w.yaw), c = Math.cos(w.yaw), a = u * s + v * c; return w.shape === 'strip' ? a > -by && a < w.len + by && Math.abs(u * c - v * s) < w.width / 2 + by : Math.hypot(u, v) < w.r + by; };
+  const bad = (x, z) => on.some((q) => inside(q, x, z)) || Math.hypot(x, z) > 1.8 || Math.hypot(x - O.x, z - O.z) < 0.12; if (!on.some((q) => inside(q, P.x, P.z))) return swim(0, 0);
+  for (let d = 0.03; d < 0.5; d += 0.03) for (let i = 0; i < 24; i++) { const u = Math.sin(i * Math.PI / 12), v = Math.cos(i * Math.PI / 12); if (!bad(P.x + u * d, P.z + v * d)) return swim(u, v); } swim(0, 0);
+}
+// The Farbell on a Bad Night, in its first part or its second, and Two of You begun
+export function startTwo({ part = 1, ...more } = {}) { const B = bellFight({ part }); B.def = withBadNight(B.def); return startBell('two', { part, B, ...more }); }
 // The Tanglecrown on a Bad Night, off the taproot, the jelly swimming round it: and its Stranglehold begun
 export function startStrangle(B = tangleFight(), raw = false) {
   B.def = withBadNight({ ...B.def, badNight: CONTENT.bosses.tanglecrown.badNight }); B.shedDone = raw; uncoil(B); B.combo = []; B.go('strangle'); return B;
