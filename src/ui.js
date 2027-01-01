@@ -336,7 +336,8 @@ body.calm .jf-cards:has(.jf-focus) { animation: none; }
 .jf-cards .jf-gain { display: inline-block; color: var(--ui-gold); animation: jfGain var(--ui-slow) var(--ui-ease-arrive) calc(var(--d, 0ms) + var(--treasure-up-wait, 420ms)) backwards; }
 @keyframes jfGain { from { opacity: 0; transform: translateY(70%) scale(.6); } 55% { opacity: 1; transform: scale(1.25); } }
 .jf-pair { white-space: nowrap; }
-.jf-pair .jf-was { margin: 0; }
+.jf-pair .jf-was { margin: 0; opacity: .75; }
+.jf-cards .jf-up .ui-card-body { text-shadow: 0 1px 3px var(--ui-shade), 0 0 5px var(--ui-shade); }
 .jf-cards .jf-up { isolation: isolate; }
 .jf-modal .jf-up .ui-card-icon { box-shadow: 0 0 0 2px var(--ui-gold), 0 0 20px 3px color-mix(in srgb, var(--ui-gold) 65%, transparent); }
 .jf-modal .wild-pod .jf-up .ui-card-icon::after { background: radial-gradient(circle, color-mix(in srgb, var(--ui-gold) 80%, transparent), transparent 66%); opacity: 1; }
