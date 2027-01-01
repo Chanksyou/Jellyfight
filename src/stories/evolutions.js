@@ -198,7 +198,7 @@ story('dev/balance-editor', {
     const described = panel.el.querySelector('.row[data-id="coffeeBean"]').textContent.includes('+15% Fire rate. On a level-up');
     panel.hide();
     const first = spawn('roach', near(0.3, 0), { still: true });
-    const hp0 = first.hp;
+    const hp0 = first.hp, base = CONTENT.enemies.roach.hp;   // as shipped, whatever it is tuned to
     field('bug', 'roach', 'hp').set(12); applyBalance(run);
     const second = spawn('roach', near(-0.3, 0), { still: true });
     give('coffeeBean');
@@ -230,7 +230,7 @@ story('dev/balance-editor', {
     const bossDmg2 = CONTENT.bosses.vacuum.skills.charge.dmg;
     const restored = !isRemoved('elite', 'mug') && !isRemoved('card', 'health')
       && CONTENT.elites.mug.skills.coffee.dmg === 3 && xpToNext(8) === xp0 && xpToNext(1) === first0 && CONTENT.levelups.cards.bubbleDamage.amounts[1] === card0;
-    return ok(rows > 100 && described && hp0 === 20 && second.hp === 12 && first.hp === 20 && fr2 > fr1 && Math.abs(fr3 - fr1) < 1e-9 && third.hp === 20 && bossDmg0 === 4 && bossDmg1 === 9 && bossDmg2 === 4
+    return ok(rows > 100 && described && hp0 === base && second.hp === 12 && first.hp === base && fr2 > fr1 && Math.abs(fr3 - fr1) < 1e-9 && third.hp === base && bossDmg0 === 4 && bossDmg1 === 9 && bossDmg2 === 4
       && mugDmg0 === 3 && mugDmg1 === 5 && xp0 === 80 && xp1 === 140 && first0 === 3 && first1 === 6 && card0 === 18 && card1 === 40 && mugRemoved && !healthOffered && restored,
       { rows, described, hp0, second: second.hp, first: first.hp, fr1, fr2, fr3, third: third.hp, bossDmg0, bossDmg1, bossDmg2, mugDmg0, mugDmg1, xp0, xp1, first0, first1, card0, card1, mugRemoved, healthOffered, restored });
   },
