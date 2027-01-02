@@ -1,3 +1,0 @@
-Short: New world: Treasures and Attack upgrades look far richer.
-
-gives Treasures and Attack upgrades their own look in the new world: area hits are waves of light, water, frost, fire, wind or lightning over the ground instead of a flat ring, Overload strikes from the sky, Inferno and Fire Breath are real flames, the Cyclone is a whirlwind, the Geyser Pod boils over with bubbles, and the Hunting Beetle, Flash Bloom, Ball Lightning, Storm Seed, Drumcap and Moonbeam Pearl hit harder on the eye. Burst bubbles leave a wet film instead of a flat blot. Damage and reach are unchanged, and the apartment looks as it did.
