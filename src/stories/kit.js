@@ -1140,7 +1140,7 @@ export function tangleFight({ hurt = false } = {}) {
   run.startBossIntro();
   step(60 * 4, () => run.phase === 'boss' && run.boss);
   const B = run.boss;
-  step(60 * 8, () => B.state === 'stalk');
+  step(60 * 12, () => B.state === 'stalk');
   B.def = { ...B.def, skills: { ...B.def.skills, stalk: { ...B.def.skills.stalk, time: 1e9, angryTime: 1e9 } } };   // (it waits for the story to pick)
   return B;
 }
