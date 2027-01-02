@@ -3,6 +3,8 @@
 import { G, V, fresh, ok, step, story, stub, tp } from './kit.js';
 import { CONTENT } from '../content.js';
 import { STOPS } from '../first-run.js';
+import { closeUp } from '../jungle-shader.js';
+import { grit, loadScans } from '../jungle-textures.js';
 
 const B = CONTENT.waves.blights, blight = () => G().run.blight, hit = (o = {}, amount = 1) => G().enemies.applyDamage(blight().entry, amount, '#fff', 'story', o);
 const broken = () => { for (let i = 0; i < 4 && blight().active; i++) { hit(); step(Math.ceil(B.gap * 60) + 1); } };
@@ -24,6 +26,8 @@ for (const [world, act] of [['jungle', 1], ['mire', 2], ['shore', 3], ['coast', 
       grown(20); const slots = { ...run.scheduledTreasureSlots };
       check('stands', b.active && !chests().length && run.markers().some((m) => m.kind === 'blight') && !run.markers().some((m) => m.kind === 'treasure'));
       check('its words name it, not how many hits', [run.treasureLine?.say, STOPS.blight.text(true, b.name)].every((s) => s?.includes(b.name) && !/\d|four|times/i.test(s)));
+      const skin = b.u.uSkin.value, worn = b.mesh.geometry.attributes.aSkin, kinds = new Set(); for (let i = 0; i < worn.count; i++) kinds.add(worn.getX(i));
+      check('its skin is the land\'s own ground, close up', skin === (act < 3 ? closeUp() : grit(world)) && loadScans.has(act < 3 ? 'land' : world) && [...kinds].every((k) => k < skin.image.depth));
       const wide = [], lit = []; for (let i = 0; i < 90; i++) { step(1); wide.push(b.mesh.scale.x); lit.push(b.u.uPulse.value); }
       check('a heartbeat', Math.max(...wide) / Math.min(...wide) > 1.08 && Math.max(...lit) > 0.9 && Math.min(...lit) < 0.1);
       run.treasureTimesLeft = [25, 30]; for (let i = 0; i < 400; i++) { step(1); if (i % 4 === 0) run.t += 0.3; } const long = run.t;

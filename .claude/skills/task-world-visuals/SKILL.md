@@ -38,6 +38,7 @@ Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-c
 
 **Objects**
 13. A named real object looks like that object: its joints, material and proportions. Work from its photos. `[owner, Dec 10]`
+- The corruption's own growths too: "a little bit too cartoony" (Jan 2, 2027, on smooth, flat-coloured ones with bright streaks all over). Muted real colours, a photo-scanned skin, and the glow only in a few thin veins. `[owner; the cure: reading]`
 14. Nothing floats, tears, shows a gap, or lets the player see outside the world. `[owner, Dec 25]`
 
 **Hazards**

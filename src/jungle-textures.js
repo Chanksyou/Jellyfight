@@ -188,7 +188,9 @@ loadScans.has = (land) => !!read[land];      // (for stories)
 export const landDetail = (scans = read.land) => layers([[moss, 3.2], ...(scans || [[soil, 3], [rock, 3], [bark, 3.2]]), ...(scans && read.jungle ? [read.jungle[0]] : [])]);
 // the scans of the salt shore (salt) or the coast (sand, black rock, sandstone), for GRIT; without them, nothing: as light as it was, and flat
 const plain = [(_, H, T) => { H.fill(0.5); T.fill(1 / 3); }, 1];
-export const gritUniforms = (land, scans = read[land]) => ({ uGrit: { value: layers(scans || SCANS[land].map(() => plain)) }, uGritLook: { value: new THREE.Vector4(...LOOK.nums(`${land}-grit`, [6, 0.9, 1, 1.3])) } });
+const grits = new Map();
+export const grit = (land) => grits.get(land) || grits.set(land, layers(read[land] || SCANS[land].map(() => plain))).get(land);      // (made once: the ground's, and a Blight's, blight-looks.js)
+export const gritUniforms = (land, scans) => ({ uGrit: { value: scans ? layers(scans) : grit(land) }, uGritLook: { value: new THREE.Vector4(...LOOK.nums(`${land}-grit`, [6, 0.9, 1, 1.3])) } });
 
 // Real ground close up, laid on a colour and a slope the shader has already worked out. gritFrom first, once, outside any branch: where the point lies in what it is
 // cut from (m), and how far off it is. Then gritOn: `w` shares it out over three walls to be looked at from, `much` how much of it there is. Needs SHARED
