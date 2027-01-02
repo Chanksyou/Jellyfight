@@ -1,9 +1,9 @@
 // Stories: how area hits and big moments look in the new world (src/wild-effects.js); the apartment keeps its flat ring.
 // Looks only: reach and damage are proved by each effect's own story. Shared helpers are in ./kit.js.
+import { bus } from '../events.js';
 import { juice } from '../juice.js';
 import { SPRITES, WAVES } from '../wild-effects.js';
-import { G, V, fresh, give, holdJelly, near, ok, roachAt, spy, step, story, stub, tp } from './kit.js';
-import { show } from './wild-bodies.js';
+import { G, V, fresh, give, holdJelly, near, ok, roachAt, spy, step, story, stub, tp, withElement } from './kit.js';
 
 const flat = (fx) => fx.rings.filter((r) => r.alive).length;
 const pal = (fx) => ({ flame: fx.wild.cols.bolt, edge: fx.wild.cols.bolt });
@@ -48,16 +48,47 @@ story('jungle/big-effects-stay-two-draws', {
   },
 });
 
-// what sets each look off, and how wide its effect really is
-const LOOKS = { toyMouse: 'slam', bathBomb: 'geyser', magnifier: 'moonbeam' };
+// every look with a method of its own, and what sets it off in play: a Treasure or an Attack upgrade, alone, with bugs round the jelly (and `go`, where its own timer doesn't)
+const bugs = (d = 0.09) => { for (let a = 0; a < 5; a++) roachAt(Math.cos(a * 1.25) * d, Math.sin(a * 1.25) * d, { still: true, hp: 9999 }); };
+const slay = () => bus.emit('damage_taken', { targetId: G().enemies.list[0].id, amount: 1e5, source: 'story' });
+const LOOKS = {
+  slam: { own: ['toyMouse'] }, geyser: { own: ['bathBomb'] }, moonbeam: { own: ['magnifier'] }, soap: { own: ['bubbleBath'], shoots: true },
+  flash: { own: ['cameraFlash'], shoots: true, go: () => { G().run.flashT = 3; } }, crystals: { own: ['bathSalt'], go: slay },
+  spores: { own: ['domino'], go: () => { const [e] = G().enemies.list; G().run.bubbles.ignite(e, 10, null); slay(); } },
+  breath: { ups: ['fireBreath'], el: 'fire' }, skyBolt: { ups: ['overload'], el: 'lightning' }, ball: { ups: ['ballLightning'], el: 'lightning' }, whirl: { ups: ['cyclone'], el: 'wind' },
+  blaze: { ups: ['slowBurn', 'inferno'], el: 'fire', go: () => { const { run, enemies } = G(), [e] = enemies.list; for (let i = 0; i < 3; i++) run.bubbles.ignite(e, 1, { ...run.mods.element.fire, burnStacks: 3, burnTime: 30 }); enemies.kill(e); } },
+};
 story('jungle/treasures-use-their-own-look', {
-  about: 'In the new world the Hunting Beetle slams, the Geyser Pod erupts and the Moonbeam Pearl burns with looks of their own, each as it lands.',
+  about: 'In the new world each Treasure and Attack upgrade with a look of its own (LOOKS) shows it in play: the Hunting Beetle slams, Overload strikes from the sky, the Cyclone is a whirlwind…',
   jungle: true,
   setup: ground,
   play() {
-    const out = {};
-    for (const [id, look] of Object.entries(LOOKS)) { let calls; show(id, 0, 0, () => { calls = spy(G().run.elites.fx.wild, look); }); step(60 * 9, () => calls.length > 0); out[id] = calls.length; }
-    return ok(Object.values(out).every((n) => n > 0), out);
+    const missing = [];
+    for (const [look, T] of Object.entries(LOOKS)) {
+      fresh({ elites: false, bubbles: !!T.shoots, lash: false }); tp(0, G().APT.jungle.land.at(0, 0) + 0.01, 0, 0); holdJelly();
+      const { run } = G(); give(...(T.own || [])); run.upgrades = T.ups || []; run._modsE = null; if (T.el) withElement(T.el); step(2);
+      const calls = spy(run.elites.fx.wild, look); bugs(); step(2); T.go?.(); step(60 * 9, () => calls.length > 0);
+      if (!calls.length) missing.push(look);
+    }
+    return ok(!missing.length, { missing });
+  },
+});
+
+story('jungle/waves-clear-a-root', {
+  about: 'Where a root or a ledge lies under an area hit, its wave lies over the top of it, flat to the slope, and none of its rim is buried (a cliff beside it: only so far); on plain ground the wave lies on the ground itself.',
+  jungle: true,
+  setup: ground,
+  play() {
+    const { fx } = G().run.elites, W = fx.wild, C = fx.crawl, R = 0.1, v = V(0, 0, 0); let over = 0, plain = 0, buried = 0, lifted = 0;
+    for (let i = 0; i < 4000 && (over < 40 || plain < 40); i++) {
+      const a = i * 2.4, d = 0.2 + i * 0.0006, x = Math.cos(a) * d, z = Math.sin(a) * d, at = V(x, C.at(x, z), z), bumpy = W.bumpy(at, R);
+      if (bumpy ? over >= 40 : plain >= 40) continue;
+      const m = W.wave(at, 0xffffff, R, 1, 'light'); m.updateMatrixWorld(true);
+      if (!bumpy) { plain++; if (m.position.y - at.y > 0.002 || Math.abs(m.quaternion.x) + Math.abs(m.quaternion.z) > 1e-6) lifted++; }
+      else if (m.position.y - at.y < R * 0.3) { over++; for (let k = 0; k < 16; k++) { v.set(Math.cos(k * Math.PI / 8), 0, Math.sin(k * Math.PI / 8)).applyMatrix4(m.matrixWorld); if (C.at(v.x, v.z) > v.y + 0.004) { buried++; break; } } }
+      W.clear();
+    }
+    return ok(over >= 10 && plain === 40 && !lifted && buried <= over * 0.1, { over, plain, buried, lifted });
   },
 });
 

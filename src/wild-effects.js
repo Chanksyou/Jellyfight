@@ -20,7 +20,7 @@ export const WAVES = ['light', 'water', 'fire', 'frost', 'bolt', 'wind', 'goo', 
 export const SPRITES = ['flame', 'bubble', 'bolt', 'whirl', 'flare', 'beam', 'tuft'];
 const TAU = Math.PI * 2, CAP = 320, N = 20, WAVE_CAP = 32;
 const UP = new THREE.Vector3(0, 1, 0), ZERO = new THREE.Vector3();
-const _p = new THREE.Vector3(), _w = new THREE.Vector3(), _v = new THREE.Vector3(), _x = new THREE.Vector3(), _side = new THREE.Vector3();
+const _p = new THREE.Vector3(), _w = new THREE.Vector3(), _v = new THREE.Vector3(), _x = new THREE.Vector3(), _side = new THREE.Vector3(), _q = new THREE.Quaternion();
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 // extra = kind + how far through its life it is (0..1)
@@ -181,11 +181,17 @@ export class WildEffects {
   wave(pos, color, radius, life, kind = 'light') {
     if (this.live.length >= WAVE_CAP) this.end(0);
     const C = this.fx.crawl, y = C ? C.at(pos.x, pos.z) : pos.y;   // near the ground it lies on the ground; up on a stone or in the air it stays there
-    const m = this.ground.lay(Math.abs(y - pos.y) < 0.03 ? _w.set(pos.x, y, pos.z) : pos, radius, Math.random() * TAU);
+    const lies = Math.abs(y - pos.y) < 0.03, at = lies ? _w.set(pos.x, y, pos.z) : pos, yaw = Math.random() * TAU, m = this.ground.lay(at, radius, yaw);
+    m.rotation.set(0, yaw, 0);
+    if (C && lies && this.bumpy(at, radius)) { const lift = Math.max(0.012, this.fx.seat(at, radius, _q)); m.quaternion.premultiply(_q); m.position.y += lift; }   // a root or a ledge here, which the height map under it doesn't know: flat over the top of it, as the plain ring (0.012: past where ground-look.js takes it for lying on the land)
     m.userData.color.set(color);
     this.live.push({ m, t: 0, life, kind: WAVES.indexOf(kind) });
     m.userData.extra = WAVES.indexOf(kind); m.userData.opacity = 1;
     return m;
+  }
+  bumpy(at, r) {
+    for (let i = 0; i < 24; i++) { const a = i * Math.PI / 8, d = i < 16 ? r : r * 0.5; if (this.fx.crawl.rise(at.x + Math.cos(a) * d, at.z + Math.sin(a) * d) > 0.006) return true; }
+    return this.fx.crawl.rise(at.x, at.z) > 0.006;
   }
   end(i) { this.ground.lift(this.live[i].m); this.live.splice(i, 1); }
 
@@ -240,7 +246,7 @@ export class WildEffects {
       this.sprite('flame', _p.copy(from).addScaledVector(_v, far * 0.35 * s), i % 3 ? pal.flame : pal.edge, far * rnd(0.12, 0.18), rnd(0.28, 0.5), { axis: _side.copy(_v).multiplyScalar(long).setY(long * 0.2), go: _v.multiplyScalar((far - long) * (1 - 0.35 * s) * drag), drag, grow: 1.4, alpha: 0.6 });
     }
   }
-  // a flare of fire standing up all over an area hit (Inferno, Wildfire, Fanned Flames)
+  // a flare of fire standing up all over an area hit (Inferno)
   blaze(at, radius, pal, n = 22) {
     this.wave(at, pal.edge, radius, 0.5, 'fire');
     this.round(n, (out, i) => { const h = radius * rnd(0.5, 0.85); this.sprite('flame', _p.copy(at).addScaledVector(out, radius * (i % 3 ? rnd(0.5, 0.85) : rnd(0.1, 0.4))), i % 2 ? pal.flame : pal.edge, h * 0.42, rnd(0.35, 0.6), { axis: _v.copy(out).multiplyScalar(h * 0.3).setY(h), go: _side.copy(out).multiplyScalar(0.04), grow: 1.25 }); });
