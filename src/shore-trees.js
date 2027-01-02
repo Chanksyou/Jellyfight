@@ -16,6 +16,7 @@
 // The deep root (`buildRoot`) runs from the bog's corner to the hill in low arcs, up out of the salt and down into it again. It is walked over, by jelly and bugs.
 import * as THREE from 'three';
 import { bus } from './events.js';
+import { LOOK } from './look.js';
 import { HALF, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { SHARED, lit } from './jungle-shader.js';
 import { livingMesh, mix, ring, stem } from './jungle-plants.js';
@@ -574,6 +575,11 @@ function buildRoot({ root, land, uniforms, stain, seed, rooted }) {
     const p = line[Math.floor((i + 0.2 + 0.6 * random()) / 14 * line.length)], hand = i % 2 ? 1 : -1, far = R(0.14, 0.32), r = R(0.009, 0.014), a0 = Math.atan2(p.dz, p.dx) + hand * R(0.35, 0.8), bend = hand * R(-0.2, 0.9), T = strands[+(wave(p.s) < 0.5)]; let x = p.x - p.dz * T.off(p.s), z = p.z + p.dx * T.off(p.s);
     put(Array.from({ length: 9 }, (_, k) => { const u = k / 8, w = r * (1 - 0.86 * u); if (k) { const a = a0 + bend * u + 0.5 * Math.sin(i + k * 1.3); x += Math.cos(a) * far / 8; z += Math.sin(a) * far / 8; } return { x, z, y: at(x, z) + w * (0.35 - 1.5 * u * u), r: w, s: p.s }; }), 9, 5, 0);
   }
+  // the last of the great roots the jelly left the bog by: over the edge behind where it comes in, down in one long arc, over the foot of the wall and into the salt where play ends (3.6 m): so nothing that plays can come to it (act-arrival.js)
+  const DOWN = [[4.53, -0.12], [4.36, 0.1], [4.18, 0.16], [4.0, 0.15], [3.85, 0.17], [3.74, 0.12], [3.665, 0.07], [3.64, 0.0], [3.625, -0.1]], thick = LOOK.num('arrive-root-thick', 0.085), side = 0.05;
+  const down = DOWN.map(([l, up], i) => { const o = side * Math.sin(i * 1.1 + seed), x = home.sx * l - home.sz * o, z = home.sz * l + home.sx * o; return { x, z, y: at(Math.max(-HALF, Math.min(HALF, x)), Math.max(-HALF, Math.min(HALF, z))) + up, r: thick * (1.12 - 0.06 * i), s: long * 0.45 }; });
+  for (let g = 0; g < 2; g++) for (let i = 1; i < down.length - 1; i++) down[i].y = (down[i - 1].y + 2 * down[i].y + down[i + 1].y) / 4;
+  put(down, 26, 10, 0.1); put(down.map((p, i) => { const a = i * 1.15 + seed, r = p.r * 0.45; return { ...p, x: p.x + Math.cos(a) * p.r * 0.8, y: p.y + Math.sin(a) * p.r * 0.75, z: p.z - Math.cos(a) * p.r * 0.8 * home.sx * home.sz, r }; }), 20, 6, 0.08);
   const elder = new ElderRoot(uniforms, long, brightIn('shore', 0.6)); elder.line = line.map((p) => [p.x, p.z]);      // (the Elderbell's light in it, as in the other lands: elder-root.js)
   const g = S.geometry(), m = new THREE.Mesh(g, new THREE.ShaderMaterial({
     name: 'the deep root', uniforms: Object.assign(uniforms, { uElderLight: { value: lit('elder-root', '#8fe6d6') }, uRootA: { value: lit('shore-root-a', '#2a211c') }, uRootB: { value: lit('shore-root-b', '#8b8177') } }),
@@ -605,7 +611,7 @@ function buildRoot({ root, land, uniforms, stain, seed, rooted }) {
   const walk = new THREE.Mesh(bank, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })); walk.name = 'the deep root\'s back'; walk.userData.noCollide = walk.userData.noCameraFade = walk.userData.crawl = true; root.add(walk);
   for (let i = 0; i < line.length; i += 3) rooted.push({ x: line[i].x, z: line[i].z, r: 0.07, tall: 0.05 });
   return {
-    elder, over: [walk], line, mesh: m, triangles: g.index.count / 3,
+    elder, over: [walk], line, down: down.map(({ x, y, z, r }) => ({ x, y: y + r * 0.9, z })), mesh: m, triangles: g.index.count / 3,
     shade(q, px, k) { q.save(); q.lineCap = 'round'; q.filter = 'blur(4px)'; q.strokeStyle = '#005000'; q.lineWidth = 0.15 * k; q.beginPath(); for (const p of line) q.lineTo(px(p.x), px(p.z)); q.stroke(); q.restore(); },
   };
 }

@@ -27,6 +27,7 @@ Covers: ("Tap to wake"): the place's name over a picture of it while an act load
 `src/place-card.js` (`placeCard`: `open`, `ready`, `close`, `fail`;
 its pictures are `land`: the photographs `assets/ui/places/<land>-far/mid/near.webp`, taken again with `node tools/place-plates.mjs` after a change to how a land looks, with that land's `LIFE` between them;
 only transform and opacity move);
+its small line says how the land just left went (`behind`, from `carry.behind`, which `actComplete` in `src/run.js` sets as it goes straight on, no screen between);
 opened as `src/boot.js` starts, on a page of the new world with a run to go on with;
 `diveIn`, `inPlay` and `lockRefused` in `src/main.js` start and close it;
 `.place` in `index.html` keeps the apartment's loading picture away until it is in;
@@ -82,14 +83,16 @@ The cards are photographs of the real game with their depth,
 
 ## How each act of the new world opens
 
-Covers: (the hover in over the land, the jelly's walk in from the edge)
+Covers: (the hover in over the land, the jelly's way in: over the fall, down the root, on a wave;
+its walk in with Reduce effects)
 
 `src/act-opening.js` (`Flight`: the ways the camera may take and the check that one is clear of ground, rock and branches;
 `WalkIn`: the swamp's, the shore's and the coast's opening;
+how the jelly comes in meanwhile is `src/act-arrival.js`: `FallIn`, `RootIn`, whose root `src/shore-trees.js` draws, and `WaveIn`, whose sheet of water it draws;
 the jungle's is `src/jungle-birth.js`), drawn in place of the run by `stepOpening` in `src/main.js`.
 A mesh whose thin branches have no collider gets `userData.branches = true` so the flight keeps clear of them.
-Times and room: `--opening-*` in `content/look.css`.
-Stories: `*/opens-with-a-flight-and-a-walk-in`, `*/reduce-effects-opens-without-the-flight` (`src/stories/act-opening.js`),
+Times and room: `--opening-*` and `--arrive-*` in `content/look.css`.
+Stories: `*/opens-with-a-flight-and-comes-in-as-it-left`, `*/reduce-effects-opens-without-the-flight` (`src/stories/act-opening.js`),
 `jungle/the-elderbell-lets-the-jelly-go`
 
 ## The voice over how each act of the new world opens
@@ -123,6 +126,8 @@ How it stands, takes its 4 hits, breaks and throws out its bugs: `src/blights.js
 which bugs come out of the first, second and so on, its name, and its times: `blights` in `content/waves.kdl` (read by `compileWaves` in `src/content.js`);
 its size is `SCALE` in `src/blight-looks.js`, and its heartbeat `--blight-pulse`, `-pulse-glow` and `-heart-rate` in `content/look.css` (Reduce effects keeps a faint glow and no swelling);
 where one may stand (ground level out to its foot, or the nearest place that is): `footing` and `levelSpot` in `src/run.js`, `LEVEL`;
+how the corruption creeps in over the Treasure's light before it stands, and the light that says which way: `src/blight-creep.js` (`Creep`),
+`born` below 0 in `src/blights.js`, `--blight-creep-*`, story `jungle/the-corruption-closes-over-the-light`;
 how it thins away while it is between the camera and the jelly: `hides` in `src/blights.js`, `--blight-veil`;
 its four shapes, how they are cut in pieces, and the shader that throws the pieces and opens the cracks: `src/blight-looks.js` (`SHAPES`, `cut`, `blightLook`);
 its skin close up is the land's own ground (photo scans, `closeUp` in `src/jungle-shader.js` and `grit` in `src/jungle-textures.js`): each part says which picture it wears, how big, how strong, how much moss or algae grows on it and how rough it is (`part`, `SKIN`, `WEAR`),
@@ -211,6 +216,8 @@ stories `land-links/the-jelly-leaves-*`, `land-links/the-camera-turns-smoothly-o
 
 While a Boss comes for the jelly, goes, or the jelly dies or wins, the Health, map, bars and thumb controls fade out: `inScene` in `src/run.js` and the `in-scene` class `GAME.step` sets in `src/main.js` (an act's opening and a Boss's own `cut` set it too), styled in `src/hud.js` and `src/touch.js`;
 the one quiet line low over a scene, such as a Boss's `falls`: `tells` in `src/hud.js`, `--boss-falls-ms` in `content/look.css`
+A beaten Elite's line waits for its color the same way (`eliteTreasure` in `src/run.js`, `--elite-freed-*`;
+story `wild/an-elite-heals-with-nothing-over-it`).
 
 Story `wild/a-boss-comes-and-goes-with-nothing-over-it` (`src/stories/deaths.js`)
 

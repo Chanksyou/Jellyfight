@@ -22,6 +22,7 @@ import { Lights } from './tanglecrown-lights.js';
 import { Trail, over, hug } from './tanglecrown-body.js';
 import { ATTACKS, NECK, TAIL, WRAP } from './tanglecrown-attacks.js';
 import { STRANGLE } from './tanglecrown-strangle.js';
+import { ARRIVAL, FLOWERING } from './tanglecrown-arrival.js';
 import { ranBy } from './on-beat.js';
 import { RAD } from './jungle-hollow.js';
 import { CONTENT } from './content.js';
@@ -86,7 +87,7 @@ export class Tanglecrown {
     this.look = H.turn + PI;
     this.hd.copy(this.lead);
     const ph = IS_TOUCH ? '-phone' : '';
-    this.outro = LOOK.num('tanglecrown-outro', 5200);   // ms: the run waits, and keeps this view, while it falls and climbs home
+    this.outro = LOOK.num('tanglecrown-outro', 7800);   // ms: the run waits, and keeps this view, while it falls and climbs home
     this.camera = { distance: LOOK.num('tanglecrown-camera-distance' + ph, IS_TOUCH ? 1.35 : 1.6), pitch: LOOK.num('tanglecrown-camera-tilt' + ph, 0.6), ahead: LOOK.num('tanglecrown-camera-ahead', 0.35), wide: LOOK.num('tanglecrown-camera-wide', 8), rise: LOOK.num('tanglecrown-camera-rise', 0.06), blur: LOOK.num('tanglecrown-camera-blur', 0.25) };
     this.view = { ...this.camera };                         // (the camera's own, eased from per attack: `look`)
     this.pose(0); this.shock(); this.shock();
@@ -354,10 +355,10 @@ export class Tanglecrown {
     this.tickStrangle(dt);
     const st = this.state;
     if (!dt && !this.st);      // (Stunned just as an attack begins: it begins once its clock runs again, or what it sets up first is never set)
-    else if (st === 'rise') this.rise(dt, P);
+    else if (st === 'rise') this.rise(dt, P, player);
     else if (st === 'stalk') this.stalk(dt, P);
     else if (st === 'shed') this.shed(dt, P);
-    else if (st === 'death') this.passing(dt);
+    else if (st === 'death') this.passing(dt, P);
     else this[st === 'slam' ? 'slam_' : st](dt, P);
     if (!this.dead) { const calm = st === 'stalk' || st === 'rise'; this.ease('ruffle', calm ? 0 : 0.35, 4, dt); if (calm) this.look_(dt); }
     this.tongueFlick(dt);
@@ -392,25 +393,16 @@ export class Tanglecrown {
     return _push;
   }
 
-  rise(dt, P) {   // still coiled round the taproot, its head comes out toward the jelly, crown opening; then it pours down off it
-    const U = this.model.uniforms, a = atan2(P.x - this.C.x, P.z - this.C.z);
-    if (this.st < dt * 1.5) { sfx.tangleRise(); U.uSlit.value = 0.1; this.neck = 0.8; }
-    U.uSlit.value = mix(U.uSlit.value, 0.7, 1 - exp(-dt * 1.5));
+  rise(dt, P, player) {   // out of the dark (tanglecrown-arrival.js); then what is left of it pours off the taproot
+    if (!this.came) { this.comes(dt, P, player); return; }
     this.look_(dt, 1, -0.12, 0.35);
     this.face(dt, P.x, P.z, 2.2);
-    if (this.st < 1.7) {
-      const k = smooth(0.1, 1.2, this.st);
-      this.poise(dt, 0.26 + 0.24 * k, 0.85, 3.2);
-      this.flare = smooth(0.7, 1.0, this.st); this.ease('jaw', this.st > 0.75 ? 0.75 : 0.05, 9, dt); this.ease('pitch', this.st > 0.75 ? 0.12 : -0.2, 6, dt); this.ease('ruffle', 0.8 * this.flare, 6, dt);
-      if (this.st > 0.75 && this.st < 0.75 + dt * 1.5) { sfx.tangleHiss(1); juice.shake(0.08); }
-      return;
-    }
-    // then the whole length of it off the taproot in one rush, once round the Hollow (what it can do still wound up is little)
-    const on = this.st - 1.7; if (on < dt * 1.5) { this.side = this.sideOf(this.C); sfx.tangleSlither(2.6); }
+    // the whole length of it off the jelly and the taproot in one rush, round the Hollow (what it can do still wound up is little)
+    const on = this.st - this.came; if (on < dt * 1.5) { this.side = this.sideOf(this.C); sfx.tangleSlither(2.6); }
     this.flare = max(0.35, this.flare - dt * 1.5); this.ease('jaw', 0.35, 5, dt); this.ease('pitch', -0.12, 4, dt); this.ease('neck', 0.7, 3, dt);
     this.orbit(dt, this.C, 1.2, this.side, 0.8 + 1.2 * smooth(0, 0.8, on), 0.03); this.poise(dt, 0.15, 0.9, 4);
     if ((this.puff = (this.puff || 0) - dt) <= 0) { this.puff = 0.07; this.hollow.dust(_a.copy(this.lead).setY(this.floor + 0.02), 0.13, 2, 0.35); }
-    if (on > 1.5 && !this.wound || on > 4.5) this.go('stalk');
+    if (on > 2 && !this.wound || on > 4.5) this.go('stalk');
   }
 
   // between attacks: it keeps its distance and watches, flowing round the jelly, then picks what to do
@@ -527,10 +519,10 @@ export class Tanglecrown {
     G.set(this.C.x + sin(W.a) * rh, this.floor + W.h, this.C.z + cos(W.a) * rh);
     this.yaw = W.a + this.side * PI / 2; this.look += turn(this.yaw - this.look) * 0.1; this.advance(dt, go, 0, 0.7);
   }
-  passing(dt) {   // (not `dying`: main.js starts the cat's finish on a Boss's `dying`)
+  passing(dt, P) {   // (not `dying`: main.js starts the cat's finish on a Boss's `dying`)
     const U = this.model.uniforms, G = this.G;
     U.uHeal.value = smooth(0.7, 3.2, this.st); U.uRage.value = max(0, U.uRage.value - dt); U.uHeat.value = max(0, U.uHeat.value - dt * 2); this.tail.k = max(0, this.tail.k - dt * 2);
-    this.ease('ruffle', this.st < 0.6 ? 1 : 0, 6, dt); this.look_(dt, 1.1, -0.1, 0.2);
+    this.ease('ruffle', this.st < 0.6 ? 1 : 0, 6, dt); this.sees(dt, P); this.flowers(U.uHeal.value * 1.3);   // (the camera comes low and close, and stays)
     if (this.st < 0.95) {                                   // thrown back, crown wide, then down it comes
       const up = smooth(0, 0.3, this.st), down = smooth(0.55, 0.8, this.st); this.ease('neck', NECK, 8, dt);
       this.poise(dt, mix(0.25 + 0.45 * up, this.aloft ? 0.5 : 0.075, down), 0.74 + 0.16 * down, 14, 0, 0.4 * sin(this.st * 16) * (1 - down));
@@ -545,7 +537,7 @@ export class Tanglecrown {
       this.side ||= 1; if (!this.homing) { this.homing = true; this.side = this.sideOf(this.C); }
       const off = this.orbit(dt, this.C, WRAP, this.side, 1.0, 0.03); this.face(dt, this.C.x, this.C.z, 3);
       if (abs(off) < 0.03) this.climbing = { a: atan2(G.x - this.C.x, G.z - this.C.z), h: 0 };
-    } else this.climb(dt, 0.8);
+    } else this.climb(dt, 0.8 + 0.9 * smooth(2.6, 4.2, this.st), mix(RISE, 1.0, smooth(3.2, 5, this.st)));   // (a turn or two round it, and then away up it, out of sight)
     this.poise(dt, 0.12, 0.9, 6, 0.03);
     // the soldiers' lights it still has let go and fly home, up through the hole (tanglecrown-lights.js)
     this.lights.letGo(this.st);
@@ -560,4 +552,4 @@ export class Tanglecrown {
     this.model.dispose();
   }
 }
-Object.assign(Tanglecrown.prototype, ATTACKS, STRANGLE);
+Object.assign(Tanglecrown.prototype, ARRIVAL, FLOWERING, ATTACKS, STRANGLE);

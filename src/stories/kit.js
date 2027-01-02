@@ -1087,8 +1087,9 @@ export function startStill(name, { d = 0.6, a = 0, part = name === 'offer' || na
 Object.assign(EVERY_ATTACK.coast ||= {}, { broodkeeper: Object.fromEntries(ELITE_ATTACKS.broodkeeper.map((name) => [name, { is: 'volume', start: () => startBrood(name) }])) });
 // The Farbell's fight (the Morrowstrand's Boss), the night's end played through to it, and on to its second, third or last part; then it waits for the story to pick (B.goOn() lets it choose again; the last part, inside it, goes on by itself)
 export function bellFight({ hurt = false, part = 1, ...more } = {}) {
-  fresh({ bubbles: false, lash: false, elites: false, hurt, ...more }); const { run } = G(); run.t = run.duration - 0.001; step(60 * 14, () => run.phase === 'boss' && run.boss);
-  ownBeat(); const B = run.boss; B.wait = (dt) => { if (B.part < 3) B.grounded(dt); }; const next = B.next; B.next = () => B.go('wait'); step(60 * 9, () => B.state === 'wait');
+  fresh({ bubbles: false, lash: false, elites: false, hurt, ...more }); ownBeat(); const { run } = G();      // (from the first: the beat it begins on is never the speakers')
+  run.t = run.duration - 0.001; step(60 * 14, () => run.phase === 'boss' && run.boss);
+  const B = run.boss; B.wait = (dt) => { if (B.part < 3) B.grounded(dt); }; const next = B.next; B.next = () => B.go('wait'); step(60 * 9, () => B.state === 'wait');
   for (const [n, way] of [[2, 'call'], [3, 'stands']]) if (part >= n) { B.go(way); step(60 * 12, () => B.part === n && B.state === 'wait'); }
   if (part > 3) { B.go('swallow'); step(60 * 4, () => B.inside_); }
   B.goOn = () => { delete B.next; if (B.next !== next) B.next = next; B.next(); };
@@ -1140,7 +1141,7 @@ export function tangleFight({ hurt = false } = {}) {
   run.startBossIntro();
   step(60 * 4, () => run.phase === 'boss' && run.boss);
   const B = run.boss;
-  step(60 * 8, () => B.state === 'stalk');
+  step(60 * 12, () => B.state === 'stalk');
   B.def = { ...B.def, skills: { ...B.def.skills, stalk: { ...B.def.skills.stalk, time: 1e9, angryTime: 1e9 } } };   // (it waits for the story to pick)
   return B;
 }

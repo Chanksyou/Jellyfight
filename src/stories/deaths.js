@@ -68,7 +68,7 @@ story('wild/a-boss-comes-and-goes-with-nothing-over-it', {
     const seen = async () => { step(2); await wait(600); return [...['#hud .tl', '#hud .map', '#hud .boss', '#touch'].map(at)].map((v) => +v.toFixed(2)).join(); };
     stub(run.hud, 'toast', (t) => toasts.push(t));
     try {
-      const before = await seen(); run.startBossIntro(); const comes = await seen(); step(60 * 5, () => run.phase === 'boss' && run.boss); run.boss.damage = () => {}; const fight = await seen();
+      const before = await seen(); run.startBossIntro(); const comes = await seen(); step(60 * 12, () => run.phase === 'boss' && run.boss?.came); run.boss.damage = () => {}; const fight = await seen();
       stub(run, 'later', () => {}); run.onBossDead({ impact: false }); const goes = await seen(), line = document.querySelector('.farewell'), said = line?.textContent, by = line?.getAnimations()[0]?.effect.getTiming();
       fresh({ elites: false }); const after = await seen(); run.phase = 'dead'; const dead = await seen(); run.phase = 'explore';
       return ok(before === '1,1,1,1' && comes === '0,0,0,0' && fight === before && goes === comes && after === before && dead === comes && !toasts.length && said === run.stage.boss.falls && by?.duration > 2000, { before, comes, fight, goes, after, dead, toasts, said });
@@ -81,7 +81,7 @@ story('wild/elites-and-bosses-are-freed', {
   jungle: true,
   setup() { fresh({ elites: false }); },
   play: () => anew(() => {
-    const { run } = G(), B = run.stage.boss, cards = [], said = [], off = bus.on('title_card', (c) => cards.push(c.sub)), meet = () => { fresh({ elites: false }); run.startBossIntro(); step(60 * 5, () => run.phase === 'boss' && run.boss); };
+    const { run } = G(), B = run.stage.boss, cards = [], said = [], off = bus.on('title_card', (c) => cards.push(c.sub)), meet = () => { fresh({ elites: false }); run.startBossIntro(); step(60 * 12, () => run.phase === 'boss' && run.boss?.came); };
     try {
       meet(); remember({ place: 'jungle', by: B.kind, jelly: 'fire', look: null }); meet(); localStorage.setItem(FOUND_KEY, `{"bosses":["${B.kind}"]}`); meet();
       stub(run, 'later', () => {}); stub(run.hud, 'tells', (t) => said.push(t)); run.onBossDead();
@@ -89,6 +89,22 @@ story('wild/elites-and-bosses-are-freed', {
       return ok(cards.join() === [B.line, B.lineLost, B.lineWon].join() && said.includes(B.falls) && /^The Wickmother is herself again\. /.test(freed), { cards, said, freed });
     } finally { off?.(); fresh(); }
   }),
+});
+
+story('wild/an-elite-heals-with-nothing-over-it', {
+  about: 'In the new world no words come over an Elite while its color returns: about 4 s later one quiet line, low on the screen, says it is itself again and where the Treasure is.',
+  jungle: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G(), toasts = [], line = () => document.querySelector('.farewell');
+    try {
+      stub(run.hud, 'toast', (t) => toasts.push(t)); run.eliteTreasure(run.player.position.clone(), 'It is itself again.', 2400);
+      const e = line(), by = e?.getAnimations()[0], at = (ms) => { by.pause(); by.currentTime = ms; return +getComputedStyle(e).opacity; }, { delay, duration } = by?.effect.getTiming() || {};
+      const out = { said: e?.textContent, toasts, delay, hidden: at(delay - 50), shown: at(delay + duration / 2) };
+      run.startBossIntro(); out.clear = !line();
+      return ok(out.clear && out.said === 'It is itself again.' && !toasts.length && delay >= 3000 && out.hidden === 0 && out.shown === 1, out);
+    } finally { line()?.remove(); fresh(); }
+  },
 });
 
 story('wild/last-pulse', {

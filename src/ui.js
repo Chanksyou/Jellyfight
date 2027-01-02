@@ -1013,7 +1013,7 @@ export class UI {
     this.keyHandler = (e) => {
       if (e.code !== 'Enter' || e.target?.tagName === 'TEXTAREA') return;
       // Let Enter activate a focused result button, including Run details, instead of restarting.
-      if (e.target?.closest?.('.light-out .jf-end-dead button, .jf-new-pieces')) return;
+      if (e.target?.closest?.('.light-out .jf-end button, .jf-new-pieces')) return;
       const btn = buttons.find((b) => b.enter) || buttons.find((b) => b.go) || buttons[0], vals = this.values();
       this.close(); btn.onClick(vals);
     };

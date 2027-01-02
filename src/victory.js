@@ -36,6 +36,7 @@ export class Victory {
     this.camera = run.tpc.camera;
     this.water = new UnderwaterBackdrop(run.scene, this.camera);
     this.active = false;
+    this.boss = null;   // the last Boss, whose sea the run ends in (`dawn`)
     this.bubbleGeo = new THREE.SphereGeometry(1, 10, 8);
     this.bubbleMat = new THREE.MeshBasicMaterial({ color: LOOK.color('victory-bubble', '#bff4ff'), transparent: true, opacity: 0.35, depthWrite: false });
   }
@@ -91,6 +92,26 @@ export class Victory {
     this.frame(0);
   }
 
+  // The new world's own ending has no other sea: the jelly has swum out into this one (farbell-home.js), and it swims on there, while
+  // the eye stays and turns a little from it, so that what there is to say (run.js endRun) comes beside the sun
+  dawn(boss, done) {
+    this.cancel();
+    const R = this.run;
+    Object.assign(this, { active: true, boss, t: 0, runId: R.runId, done, continued: false, reduced: juice.calm || matchMedia('(prefers-reduced-motion: reduce)').matches });
+    this.saved = { position: this.camera.position.clone(), quaternion: this.camera.quaternion.clone(), focus: R.gfx.focus, hud: R.hud.el.hidden };
+    R.hud.el.hidden = true;
+    document.body.classList.add('light-out', 'dawn');
+    if (document.pointerLockElement) document.exitPointerLock();
+    this.sea(0);
+  }
+  sea(dt) {
+    const { boss, camera, t } = this, k = this.reduced ? 1 : Math.min(1, t / LOOK.num('victory-dawn-turn', 5)), e = k * k * (3 - 2 * k), w = innerWidth, h = innerHeight, wide = w > h;
+    boss.update(dt, this.run.player);
+    camera.position.copy(boss.home.eye); camera.lookAt(boss.home.look);
+    camera.setViewOffset(w, h, wide ? (0.5 - LOOK.num('victory-dawn-x', 0.24)) * e * w : 0, wide ? 0 : 0.2 * e * h, w, h);
+    if (t > LOOK.num('victory-dawn-words', 2.2)) this.next();
+  }
+
   // Continue: the words go, the score comes up (the sea stays behind it)
   next() {
     if (this.continued) return;
@@ -104,6 +125,7 @@ export class Victory {
     if (!this.active) return;
     if (this.run.runId !== this.runId) { this.cancel(); return; }
     this.t += dt;
+    if (this.boss) { this.sea(dt); return; }
     if (this.button?.hidden && this.t > LOOK.num('victory-continue-after', this.reduced ? 0.3 : 1.6)) this.button.hidden = false;
     this.frame(dt);
   }
@@ -135,6 +157,7 @@ export class Victory {
   cancel() {
     if (this.active) {
       this.water.hide();
+      if (this.boss) document.body.classList.remove('light-out', 'dawn');
       this.camera.clearViewOffset();
       this.camera.position.copy(this.saved.position); this.camera.quaternion.copy(this.saved.quaternion);
       this.run.gfx.focus = this.saved.focus;
@@ -144,6 +167,6 @@ export class Victory {
     if (this.keys) removeEventListener('keydown', this.keys);
     if (this.jelly) this.run.scene.remove(this.jelly);
     this.jelly = this.body = null; this.bubbles = null;
-    this.active = false; this.done = null;
+    this.active = false; this.done = this.boss = null;
   }
 }

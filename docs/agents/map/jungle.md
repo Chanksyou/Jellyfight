@@ -136,6 +136,12 @@ Stories: `jungle/its-own-bugs`, `jungle/a-leafcutter-throws-a-leaf`, `vocabulary
 
 Covers: its arrival (roots grab the jelly at the night's end, fade to black), its Hollow, its nine attacks and its combos, the shed, the roach swarms and its death up the taproot
 
+`src/jungle-last.js` (`LastMinute`: the jungle's last minute, all of it worked out from the seconds left;
+`still`, what has stopped singing, read by `hears` and `ambience.js`;
+the roots that draw in, `Grab.creep` in `src/jungle-hollow.js`;
+`Passing`, the long thing in the undergrowth, which no one can touch;
+`jungle/its-last-minute-says-what-is-coming` guards it;
+numbers `--jungle-last-*`),
 `src/tanglecrown.js` (`Tanglecrown`: states `rise`, `stalk`, its attacks, `shed`, `passing`;
 `choose()` picks the next attack at random, never the same twice, only what its body has room for (`can`);
 that attack opens one of the `combos` in `content/bosses.kdl`, and each of a combo runs straight on into the next (`flow`, `linking`), so only the last leaves it open;
@@ -144,6 +150,9 @@ that attack opens one of the `combos` in `content/bosses.kdl`, and each of a com
 its raised neck and tail are bent from where they leave the ground, never placed, so they keep their length and can't fold (`raise`, `reach`);
 `poise` says how the neck is held, `look_` leans the fight camera for each attack;
 `solid()` keeps the jelly out of its body and the husk),
+`src/tanglecrown-arrival.js` (`ARRIVAL.comes`: how it meets the jelly, a `cut` with the Hollow dark (`Hollow.dark`, the whole picture's exposure), its name said by run.js `announce` only as the cut ends;
+`FLOWERING`: the flowers that open along it once healed, and the camera's look up after it;
+`tanglecrown/comes-out-of-the-dark` and `tanglecrown/flowers-open-along-it` guard it),
 `src/tanglecrown-attacks.js` (one method per attack: `strike`, `coil`, `noose`, `fell`, `sweep`, `charge`, `slam`, `spit`, `burrow`;
 `windup` and `onTheBeat` land every blow on a beat or half beat of the fight's song (`halfBeat` in `src/on-beat.js`), and `ahead` sends every other one to where the jelly will be;
 each Warning is laid with `lay`/`sign` where the body will go, and a hit lands only as the snout or tail gets there, `bite`/`touches`;

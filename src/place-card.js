@@ -27,8 +27,9 @@ export const placeCard = {
     box.classList.add('place'); box.classList.toggle('still', still); box.dataset.place = id;
     box.querySelector('.place-card')?.remove();
     box.insertAdjacentHTML('afterbegin', `<button type="button" class="place-card"><span class="pc-scene" aria-hidden="true">${land(id)}<i class="pc-dark"></i></span>
-      <span class="pc-words"><span class="pc-game">Again, Little Light</span><span class="pc-name" role="img" aria-label="${place}">${letters(place)}</span><span class="pc-hint"></span></span></button>`);
+      <span class="pc-words"><span class="pc-game">Again, Little Light</span><span class="pc-name" role="img" aria-label="${place}">${letters(place)}</span><span class="pc-behind"></span><span class="pc-hint"></span></span></button>`);
     const card = box.firstElementChild;
+    card.querySelector('.pc-behind').textContent = behind(carried());
     hint = card.querySelector('.pc-hint');
     card.addEventListener('click', tap);   // (Enter and Space click a button too)
     card.focus({ preventScroll: true });
@@ -57,6 +58,12 @@ export const placeCard = {
   fail() { if (!this.on) return; off(); box.querySelector('.place-card').disabled = true; hint.textContent = ''; },
 };
 
+// how the land just left went, in one small line: its night, the jelly's Level and the score so far, and any Achievement it gave
+function behind(c) {
+  if (!c?.behind) return '';
+  const { t, earned = [] } = c.behind;
+  return [`${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, `Level ${c.level}`, `Score ${c.score.toLocaleString()}`, ...earned.map((name) => `Achievement: ${name}`)].join(' · ');
+}
 function styled() { if (!document.getElementById('place-card-css')) document.head.insertAdjacentHTML('beforeend', `<style id="place-card-css">${CSS}</style>`); }
 // a land's living picture for another screen, in an element of class `wp` with data-place (and `still` for Reduce effects). `src`: the
 // whole land in one opaque picture. Full-screen see-through layers are what a phone's screen can't keep up with; what lives in it is small
@@ -165,6 +172,7 @@ ${LAND} .pc-low { top: 68%; opacity: .75; animation-duration: 31s; animation-dir
 #loading .pc-word { white-space: nowrap; }
 #loading .pc-word > span { animation: pc-letter 1.3s var(--ui-ease-settle, ease-out) backwards; }
 #loading .pc-hint { bottom: max(17%, 58px); min-height: 1.3em; font: italic 400 clamp(21px, 2.1vw, 30px)/1.3 var(--pc-serif); letter-spacing: .05em; --lo: .6; --hi: 1; animation: pc-breathe 2.6s var(--ui-ease-float, ease-in-out) infinite; }
+#loading .pc-words > .pc-behind { bottom: calc(max(17%, 58px) + clamp(36px, 3.4vw, 50px)); font: italic 400 clamp(15px, 1.5vw, 21px)/1.3 var(--pc-serif); letter-spacing: .04em; opacity: .84; text-wrap: balance; animation: pc-dim 1.6s ease-out .9s backwards; }
 #loading .place-card:focus-visible .pc-hint { text-shadow: 0 0 .5em #000a, 0 0 .9em var(--pc-glow); }
 /* what the loading says, thin and quiet under it all; gone once the land is ready */
 #loading.place > div { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom, 0px)); pointer-events: none; transition: opacity var(--ui-slow, .4s); }
@@ -191,7 +199,7 @@ ${LAND} .pc-low { top: 68%; opacity: .75; animation-duration: 31s; animation-dir
 @keyframes pc-flood { 0% { opacity: 0; } 22% { opacity: .5; } 100% { opacity: 0; } }
 @keyframes pc-tap { 0% { opacity: .9; transform: scale(.2); } 100% { opacity: 0; transform: scale(3); } }
 /* a phone on its side is short: the name moves up and the land down, clear of each other */
-@media (max-height: 520px) { #loading.place { --sky: .28; } #loading .pc-game { top: 9%; } #loading .pc-words > .pc-name { top: calc(9% + 22px); } #loading .pc-hint { bottom: max(14%, 50px); } }
+@media (max-height: 520px) { #loading.place { --sky: .28; } #loading .pc-game { top: 9%; } #loading .pc-words > .pc-name { top: calc(9% + 22px); } #loading .pc-hint { bottom: max(14%, 50px); } #loading .pc-words > .pc-behind { bottom: calc(max(14%, 50px) + 36px); } }
 /* Reduce effects: it only fades */
 ${LAND}.still :is(.pc-drift, .pc-mist) { animation: none; }
 ${LAND}.still .pc-fly { animation: pc-breathe 5s ease-in-out infinite; }

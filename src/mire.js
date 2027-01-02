@@ -17,6 +17,7 @@ import { LOOK } from './look.js';
 import { bus } from './events.js';
 import { STAGE1 } from './stage1.js';
 import { STAGE2 } from './stage2.js';
+import { FallIn } from './act-arrival.js';
 import { WalkIn } from './act-opening.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
@@ -261,7 +262,7 @@ class Mire {
     this.hush = new Hush(this);
     this.her = new UnderbellModel(this); root.add(this.her.holder); this.her.sleep();      // (the body she fights with, made here so its shaders are ready: underbell.js)
     this.sower = new TreasureSeed(this.root, this.uniforms, { ways: [this.elder.line], dims: [this.uniforms.uPulse.value, this.uniforms.uElderLight.value], land: this.land, crawl: this.crawl, level: (x, z) => this.level(x, z), ripples: this.ripples, most: LIGHT_WAY });
-    this.stage = this.makeStage(); this.stage.leaving = new MireLeaving(this); this.opening = new WalkIn(this);
+    this.stage = this.makeStage(); this.stage.leaving = new MireLeaving(this); this.opening = new WalkIn(this, (w) => new FallIn(this, w));
     this.plan = [['Mire', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.drip = 0; this.touch = 0; this.size = new THREE.Vector2();
     bus.on('land', ({ pos, drop }) => { this.ripples.push(pos.x, pos.z, 0.045, Math.min(1.4, 0.6 + drop * 4)); weave.pulse(pos.x, pos.z, Math.min(1.1, 0.55 + drop * 2)); weave.spot(weave.press, pos.x, pos.z, 0.14, 1); });

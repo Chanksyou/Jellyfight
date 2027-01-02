@@ -21,6 +21,5 @@ const WILD = {
   reborn: (s) => `Your light goes out… it wakes again in ${s} s.`,
   gift: 'A gift from the Elderbell', giftSub: (next) => `Choose a Legendary Treasure for ${the(next.subtitle)}.`,
   grow: (next) => `Choose how your attack grows for ${the(next.subtitle)}.`,
-  done: (act, place) => `${place} ${/s$/.test(place) ? 'are' : 'is'} behind you`, onward: (next) => `On to ${the(next.subtitle)} →`,
 };
 export const wordsOf = (wild) => (wild ? WILD : APARTMENT);

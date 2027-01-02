@@ -3,16 +3,17 @@
 import { G, V, fresh, ok, step, story, stub, tp } from './kit.js';
 import { CONTENT } from '../content.js';
 import { STOPS } from '../first-run.js';
+import { juice } from '../juice.js';
 import { closeUp } from '../jungle-shader.js';
 import { grit, loadScans } from '../jungle-textures.js';
 
 const B = CONTENT.waves.blights, blight = () => G().run.blight, hit = (o = {}, amount = 1) => G().enemies.applyDamage(blight().entry, amount, '#fff', 'story', o);
 const broken = () => { for (let i = 0; i < 4 && blight().active; i++) { hit(); step(Math.ceil(B.gap * 60) + 1); } };
 const chests = () => G().run.roomTreasures.filter((c) => c.active), bugs = () => G().enemies.list.filter((e) => !e.dead && !e.proxy);
-// one stands `off` m from the jelly (from a place of the land's own), due at run time t
-function grown(t, off = 2) {
+// one stands `off` m from the jelly (from a place of the land's own), due at run time t, the corruption closed over it already (`creeping`: only beginning to)
+function grown(t, off = 2, creeping = false) {
   const { run, APT, player } = G(), P = player.position, s = run.spots.filter((p) => Math.hypot(p.at[0], p.at[2]) < 3)[0];
-  tp(s.at[0] + off, APT.jungle.land.at(s.at[0] + off, s.at[2]) + 0.01, s.at[2], 0); run.t = t; run.treasureTimesLeft = [t]; run.sown = { spot: s, at: t }; run.scheduleTreasures(); return P;
+  tp(s.at[0] + off, APT.jungle.land.at(s.at[0] + off, s.at[2]) + 0.01, s.at[2], 0); run.t = t; run.treasureTimesLeft = [t]; run.sown = { spot: s, at: t }; run.scheduleTreasures(); if (!creeping) for (let i = 0; i < 240 && blight().born < 0; i++) step(1); return P;
 }
 
 for (const [world, act] of [['jungle', 1], ['mire', 2], ['shore', 3], ['coast', 4]]) {
@@ -90,5 +91,25 @@ story('jungle/the-corruption-comes-back-with-the-run', {
     const back = b.active && b.hp === 2 && b.n === 2 && b.slot === 1 && run.blightsOut === 2 && b.position.distanceTo(at) < 1e-3; hit(); step(30); hit(); step(2);
     const out = bugs().map((e) => e.type).join() === 'mosquito,mosquito,mosquito,mosquito', rest = run.blightRest; again(); const c = chests()[0];
     return ok(back && out && !b.active && c?.freed && c.scheduledSlot === 1 && !c.timed && run.blightRest === rest && rest > run.t, { back, out, rest, t: run.t, chest: c && { freed: c.freed, slot: c.scheduledSlot } });
+  },
+});
+
+for (const world of ['jungle', 'mire', 'shore', 'coast']) story(`${world}/the-corruption-closes-over-the-light`, {
+  about: 'A scheduled Treasure\'s light lies gold on the ground for a moment; the corruption creeps in over it along the ground from all round and closes in about two seconds, and only then is there something to hit, solid, with its line on the screen. Far from the jelly two beats of dim red light come from that way, brightest right beside it, where any screen shows them. A Boss, a new run and a save in the middle of it each end well. So in every land. Broken, its strands sink away. With Reduce effects it is there at once.',
+  [world]: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false, treasures: true }); stub(G().player, 'update', () => {}); },
+  play() {
+    const { run, fx } = G(), b = blight(), C = b.creep, held = [], real = fx.glow.hold, out = {}; let on = true; stub(fx.glow, 'hold', function (at, color, ...more) { if (on) held.push([at.x, at.z, color, more[1], Math.hypot(at.x - G().player.position.x, at.z - G().player.position.z)]); return real.call(this, at, color, ...more); });
+    const P = grown(20, 2.4, true); step(2); hit(); out.creeps = b.active && b.hp === 4 && !run.treasureLine && b.mesh.scale.x < 0.01 && C.mesh.visible && held.some((h) => h[2] === b.gold) && run.markers().some((m) => m.kind === 'blight');
+    const a = C.geo.attributes.position; out.lies = Array.from({ length: a.count }, (_, i) => Math.abs(a.getY(i) - run.stage.ground(a.getX(i), a.getZ(i)))).every((d) => d < 0.03);
+    let n = 2; held.length = 0; for (; n < 300 && b.born < 0; n++) step(1); out.secs = +(n / 60).toFixed(2); for (let i = 0; i < 150; i++) step(1);
+    const red = held.filter((h) => h[2] === C.red), near = Math.min(...red.map((h) => Math.hypot(h[0] - P.x, h[1] - P.z))); out.way = red.length > 60 && near > 0.12 && red.reduce((a, h) => (h[3] > a[3] ? h : a))[4] < 0.32 && red.every((h) => (h[0] - P.x) * (b.position.x - P.x) + (h[1] - P.z) * (b.position.z - P.z) > 0);
+    out.says = run.treasureLine?.say?.includes(b.name); hit(); out.hit = b.hp === 3; step(30); broken(); step(60); out.sinks = !b.active && !C.mesh.visible;
+    run.roomTreasures.forEach((t) => t.hide()); held.length = 0; b.hide(); run.blightRest = 0; grown(60, 0.8, true); while (b.born < 0) step(1); step(150); out.close = !held.some((h) => h[2] === C.red);
+    const again = () => { b.hide(); run.blightRest = 0; grown(20, 1, true); step(20); return b.born < 0; };
+    out.boss = again() && (b.shrivel(), step(200), !b.active && !run.treasureLine && !C.mesh.visible);
+    out.save = again(); const kept = JSON.parse(JSON.stringify(run.progress())); fresh({ bubbles: false, lash: false, elites: false, treasures: true }); out.hidden = !C.mesh.visible && !b.active; run.resumeAct(kept); step(30); out.save &&= b.active && b.born >= 0 && b.hp === 4;
+    b.hide(); run.blightRest = 0; stub(juice, 'calm', true); grown(100, 1, true); out.calm = b.born >= 0 && !C.mesh.visible; on = false;
+    return ok(out.creeps && out.lies && out.secs > 1.9 && out.secs < 2.6 && out.way && out.says && out.hit && out.sinks && out.close && out.calm && out.boss && out.save && out.hidden, out);
   },
 });

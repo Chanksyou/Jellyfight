@@ -29,7 +29,7 @@ import { Wake } from './wake.js';
 import { Turrets } from './turrets.js';
 import { EvolutionReveal } from './evolution-reveal.js';
 import { Victory } from './victory.js';
-import { the, wordsOf } from './world-words.js';
+import { wordsOf } from './world-words.js';
 import { deaths, lineFor, reach, remember } from './deaths.js';
 import { settlePieces, showPieces, piecesFound } from './pieces.js';
 import { DriedOut } from './dried-out.js';
@@ -164,7 +164,7 @@ export class Run {
     this.bubbles.grace = this.cfg.radius;
     // treasures waiting in the room as golden chests: on a schedule (stage.treasures) and where elites fall
     this.roomTreasures = [new RoomTreasure(ctx.scene, ctx.fx)];
-    this.blight = this.wild ? new Blight(ctx.scene, this.enemies, ctx.fx, this.wild, { send: (type, at) => this.sendBug(type, at), freed: (b) => this.blightFreed(b) }) : null;   // the new world's scheduled Treasures come inside one (blights.js)
+    this.blight = this.wild ? new Blight(ctx.scene, this.enemies, ctx.fx, this.wild, { send: (type, at) => this.sendBug(type, at), freed: (b) => this.blightFreed(b), ground: ctx.stage.ground || null }) : null;   // the new world's scheduled Treasures come inside one (blights.js)
     this.friendly = friendlyColor().getHex();   // look.css --friendly: reflect and death-save flashes
     // a soft cool ring under the jelly that fades in while bugs crowd it, so you can always find yourself
     this.crowdRing = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: this.friendly, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
@@ -1995,13 +1995,15 @@ export class Run {
   // A beaten Elite's treasure; with the Goodie Bag (elite-bonus) every `every`th Elite leaves a second one beside it
   eliteTreasure(at, text, ms) {
     const first = this.dropTreasure(at), B = this.mods.eliteBonus;
-    if (!B) return this.hud.toast(text, ms);
+    // in the new world the color comes back into it first, with nothing over it, and it looks at you; then the line, low on the screen
+    const says = (line) => (this.wild ? this.hud.tells(line, LOOK.num('elite-freed-ms', 3600), LOOK.num('elite-freed-wait', 4000)) : this.hud.toast(line, ms));
+    if (!B) return says(text);
     const n = this.growCount.goodieBag = (this.growCount.goodieBag || 0) + 1;
-    if (n % B.every) return this.hud.toast(`${text} ${this.ownerName('eliteBonus', 'Goodie Bag')}: next one.`, ms);
+    if (n % B.every) return says(`${text} ${this.ownerName('eliteBonus', 'Goodie Bag')}: next one.`);
     const bonus = this.spotBeside(first);
     this.placeTreasure(bonus, Infinity, Math.random() * Math.PI * 2);
     this.buffLooks.goodie(first, bonus);
-    this.hud.toast(`${this.ownerName('eliteBonus', 'Goodie Bag')}! It left two Treasures.`, ms);
+    says(`${this.ownerName('eliteBonus', 'Goodie Bag')}! It left two Treasures.`);
   }
 
   // stomp (Pogo Stick): the jelly's underside falling from `from` to `to` (after a drop) through the top of
@@ -2661,8 +2663,11 @@ export class Run {
     if (this.blight) {
       const name = this.blight.name, say = `A corrupted ${name} holds a Treasure: ${spot.label}.`;
       if (gift && this.stop('blight', () => [{ at: this.blight.center() }], name)) return;
-      this.hud.toast(say, TREASURE_LINE * 1000); this.treasureLine = { chest, label: spot.label, unread: TREASURE_LINE, covered: false, say };
-      if (!gift) this.stop('blightMap', () => [{ sel: '#hud .map', round: true }], name);
+      const tell = () => {
+        this.hud.toast(say, TREASURE_LINE * 1000); this.treasureLine = { chest, label: spot.label, unread: TREASURE_LINE, covered: false, say };
+        if (!gift) this.stop('blightMap', () => [{ sel: '#hud .map', round: true }], name);
+      };
+      if (this.blight.born < 0) this.blight.closed = tell; else tell();   // (its line would lie right over the corruption closing in: blight-creep.js)
       return;
     }
     if (gift && this.stop('treasure', () => [{ at: chest.pos.clone().setY(chest.pos.y + 0.03) }])) return;   // the first Treasure says it in a stop instead (first-run.js)
@@ -2925,7 +2930,7 @@ export class Run {
 
   // ------------------------------------------------------------ boss
   startBossIntro() {
-    this.phase = 'intro';
+    this.phase = 'intro'; this.hud.tells();      // (a healed Elite's line may still be up)
     this.blight?.shrivel();
     this.liftT = 0;
     this.fadeLook ??= this.fade.style.background;
@@ -3001,12 +3006,12 @@ export class Run {
       this.enemies.addProxy(this.boss).boss = true;   // percent-dot spares the boss
       this.phase = 'boss';
       bus.emit('moment', 'boss');
-      sfx.bossEntrance();   // (each act's own recording: the threats pack's boss-entrance)
       this.bossStartT = this.t;
       this.bossStarted = false;
       this.bossHurt = false;
-      if (B.line) bus.emit('title_card', { title: B.name.toUpperCase(), sub: (isFound('bosses', B.kind) && B.lineWon) || (deaths().by[B.kind] && B.lineLost) || B.line, ms: LOOK.num('boss-card-ms', 2200) });   // the name card (a stage's boss entry names its line, and what it says once it has put you out, `lineLost`, or you have beaten it, `lineWon`)
-      else if (!this.boss.cards) this.hud.toast(B.intro || `${B.name} rises!`, 2400);   // (a boss with its own title cards opens on those)
+      const says = () => { sfx.bossEntrance(); if (B.line) bus.emit('title_card', { title: B.name.toUpperCase(), sub: (isFound('bosses', B.kind) && B.lineWon) || (deaths().by[B.kind] && B.lineLost) || B.line, ms: LOOK.num('boss-card-ms', 2200) }); };   // the name card (a stage's boss entry names its line, and what it says once it has put you out, `lineLost`, or you have beaten it, `lineWon`), with each act's own recording (the threats pack's boss-entrance)
+      if (B.namesItself) this.boss.announce = says; else says();   // (one that comes out of the dark is named when it is seen: tanglecrown-arrival.js)
+      if (!B.line && !this.boss.cards) this.hud.toast(B.intro || `${B.name} rises!`, 2400);   // (a boss with its own title cards opens on those)
     }
   }
 
@@ -3052,9 +3057,8 @@ export class Run {
     }
     // the last act's boss: straight on to the ending (nothing after it to grow into); otherwise the metamorphosis
     const on = () => { if (this.wild) this.tellFed(this.fed, 0); if (this.nextAct) { this.bossXp(); this.metamorph(); } else this.won(); }, B = this.boss;
-    if (B.outro === true) {   // (one whose ending is played, not waited for, says itself when it is over: main.js stepBossCut; and `goesUnder` as the screen fills with the sea before that: farbell-home.js)
-      B.goesUnder = () => { this.fade.style.background = LOOK.color('farbell-home-under', '#175c70'); this.fade.style.opacity = 1; };
-      B.over = () => { on(); this.fade.style.opacity = 0; this.later(() => { this.fade.style.background = this.fadeLook; }, 700); };
+    if (B.outro === true) {   // (one whose ending is played, not waited for, says itself when it is over: main.js stepBossCut)
+      B.over = on;
     } else this.later(this.nextAct && this.stage.leaving ? () => this.leavesLand(this.stage.leaving, on) : on, B.outro || 2200);
   }
   // A land of the new world has its own way out (its stage's `leaving`: jungle-leaving.js), played in the dark between its Boss's end and the picks: dark, the scene, and dark
@@ -3097,7 +3101,8 @@ export class Run {
     this.bossXp();   // whatever XP hadn't reached you still counts
     this.hud.setBoss(null);
     if (document.pointerLockElement) document.exitPointerLock();
-    this.victory.begin(() => this.endRun(`${icon('trophy')} Run complete`, '', this.say.again, { parts: true }));
+    if (this.wild && this.boss?.home?.eye) this.victory.dawn(this.boss, () => this.endRun(this.say.won, `<i class="jf-said">${this.stage.won}</i>`, this.say.again, { parts: true }));   // (the sea it swam out to stays, and the words come over it)
+    else this.victory.begin(() => this.endRun(`${icon('trophy')} Run complete`, '', this.say.again, { parts: true }));
   }
 
   // what the last act's Boss beaten opens for good, once
@@ -3160,7 +3165,7 @@ export class Run {
 
   die() {
     if (this.phase === 'dead') return;
-    this.phase = 'dead';
+    this.phase = 'dead'; this.hud.tells();
     this.tpc.dropKeep();
     this.forget();
     if (!this.dev) markPlayed();
@@ -3266,7 +3271,7 @@ export class Run {
     };
     const finds = this.newFinds.length ? [[`${icon('book')} New in your book`, `${this.newFinds.slice(0, 3).map(discovery).join(', ')}${this.newFinds.length > 3 ? ` <small>+${this.newFinds.length - 3} more</small>` : ''}`]] : [];
     // result: what came of a Submit (null until you submit); last: the newest one, for coming back from elsewhere
-    const pulse = dead && this.driedOut.pulse;
+    const pulse = dead && this.driedOut.pulse, quiet = pulse || (won && !!this.victory.boss);   // (quiet: a few words over the scene itself, the rest behind Run details)
     let last = null, details = false;
     const show = (result) => {
       this.endView = 'summary';
@@ -3300,15 +3305,15 @@ export class Run {
       // back to the title, whose Play picks a jelly and a world; after a death it is the big button (Enter still submits).
       // A new world's later act opened by its own address starts over there
       const tryAgain = { label: again, go: dead || !canPost, onClick: () => { if (this.wild > 1 && !this.carry) goToAct(1); else this.onMainMenu(); } };
-      if (pulse) {
-        const retry = { label: again, go: true, onClick: () => {
+      if (quiet) {
+        const retry = { label: again, go: true, onClick: !pulse ? tryAgain.onClick : () => {
           this.endView = 'retry';
           pulse.retry(() => goToWorld('jungle', { continue: true, fresh: true }));
         } };
         if (!details) {
           endStyles();
           const more = { label: canPost ? 'Run details & submit' : 'Run details', onClick: () => { details = true; show(last); } };
-          this.ui.message(title, sub, [], [retry, more, { label: 'Main menu', onClick: () => this.onMainMenu() }, ...found], 'jf-end jf-end-dead jf-pulse');
+          this.ui.message(title, sub, [], [retry, more, { label: 'Main menu', onClick: () => this.onMainMenu() }, ...found], `jf-end${dead ? ' jf-end-dead' : ''} jf-pulse`);
           dressEnd(this.ui.modal, this, { memorial: {
             place: WORLDS[this.wild - 1]?.place || '', killer, shown, best: best && !deep,
             record: !deep && B?.localBest?.score,
@@ -3539,6 +3544,7 @@ export class Run {
   actComplete(next, again = false) {
     this.flushFeats();
     const carry = this.carryOver(), score = carry.score;
+    if (next.world) carry.behind = { t: this.t, earned: this.newAchievements.map((a) => a.name) };   // said under the next land's name (place-card.js)
     this.recordRun('next-act');
     endStyles();
     const seed = 2 + Math.floor(Math.random() * 1e6);   // (a new world's next act: land of its own)
@@ -3553,7 +3559,8 @@ export class Run {
       if (next.world) goToWorld(next.world, { continue: true }, { carry, seed });   // another address
       else goToAct(next.id, carry, { continue: true });
     };
-    this.ui.message(`${stamp()} ${this.say.done(this.act, WORLDS[this.wild - 1]?.place)}`, `Next: ${this.wild ? the(next.subtitle) : next.subtitle}${next.clock ? `, ${clockText(next.clock[0])}` : ''}`,
+    if (next.world) { go(); return; }   // no screen between two lands: the next one's own card says how the last went
+    this.ui.message(`${stamp()} ${this.say.done(this.act)}`, `Next: ${next.subtitle}${next.clock ? `, ${clockText(next.clock[0])}` : ''}`,
       [...(this.newAchievements.length ? [this.achievementRow()] : []), ['Score so far', `<span class="jf-score">${counter(score, '', this.carry?.score || 0)}</span>`], ...this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, counter(v, '+')])],
       [{ label: this.say.onward(next), go: true, onClick: go }], 'jf-end', this.scoreHint(this.scoreParts()));   // straight into it, no main menu
     dressEnd(this.ui.modal, this);   // time, Level and bugs; the Treasures taken

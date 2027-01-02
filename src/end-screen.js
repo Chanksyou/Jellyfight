@@ -38,6 +38,12 @@ const CSS = `
 .light-out .jf-pulse .ui-btn.go { color: #08242d; background: #a6eeea; border-color: #c4fcff; box-shadow: 0 0 26px #8eeaec22; }
 .light-out .jf-pulse .ui-btn:is(:focus-visible,.ui-aim) { outline: 2px solid white; outline-offset: 2px; }
 @media (hover:hover) { .light-out .jf-pulse .ui-btn:hover { border-color: white; box-shadow: 0 0 20px #92ddff40; } }
+/* the same words over the last sea at dawn (victory.js dawn): they come slowly, over a shade only as dark as it takes to read them */
+.dawn .jf-modal:has(.jf-pulse) { background: linear-gradient(90deg,transparent 22%,#0b182a66 48%,#08132499); animation: ui-fade-in 2.4s ease-out both; }
+.dawn .jf-pulse .ui-header h2 { text-shadow: 0 0 30px #ffd9a455, 0 1px 10px #0a1626aa; }
+.dawn .jf-pulse .jf-said, .dawn .jf-pulse :is(.jf-memory, .jf-result) { color: #dfe6ee; }
+.dawn .jf-pulse .jf-place { color: #ffe0b4; }
+.dawn .jf-pulse .jf-memory { border-color: #ffe0b455; }
 @media (orientation:portrait) {
   .light-out .jf-modal:has(.jf-pulse) { padding: 26vh 0 env(safe-area-inset-bottom); background: linear-gradient(transparent,#030919c7 39%,#030919fa); }
   .light-out .jf-pulse .ui-header h2 { font-size: clamp(28px,8vw,52px); }
@@ -175,7 +181,7 @@ export function dressEnd(modal, run, { tiles = true, memorial = null } = {}) {
     const { place, killer, shown, record, best } = memorial;
     left.prepend(div('jf-place', esc(place)));
     if (killer) left.append(div('jf-cause', esc(run.say.by) + ' <b>' + esc(killer) + '</b>'));
-    left.append(div('jf-memory', [['Survived', clock(run.t)], ['Level', run.level], ['Bugs', run.kills.toLocaleString()]]
+    left.append(div('jf-memory', [[run.phase === 'dead' ? 'Survived' : 'Time', clock(run.t)], ['Level', run.level], ['Bugs', run.kills.toLocaleString()]]
       .map(([label, value]) => '<span>' + label + '<b>' + value + '</b></span>').join('')));
     const personal = best ? ' &nbsp; · &nbsp; New best!' : record ? ' &nbsp; · &nbsp; Best <b>' + record.toLocaleString() + '</b>' : '';
     left.append(div('jf-result', 'Score <b>' + shown.toLocaleString() + '</b>' + personal));

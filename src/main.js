@@ -880,7 +880,7 @@ const systems = {
   // Keep captured thumbs alive beneath pick cards; gameplay still pauses until the cards close.
   touch: new TouchSystem({ state, touch, run, menuOpen: () => controlsCovered() || (menus.open && !menus.picking) || run.victory.active, opening: () => !!JUNGLE?.opening?.on, isTouch: IS_TOUCH }),
   gameplay: new GameplaySystem({ state, run, menuOpen }),
-  avatar: new AvatarSystem({ state, player, menuOpen }),
+  avatar: new AvatarSystem({ state, player, menuOpen: () => menuOpen() && !run.victory.boss }),
   input: new InputSystem({ state, input, menuOpen }),
   camera: camSys,
   shadow: new ShadowSystem({ state, scene, world, player, cfg: CONFIG.player, enemies, arena: !!ARENA, moon: JUNGLE?.uniforms?.uMoonDir?.value, ground: JUNGLE?.land?.at }),
@@ -1281,7 +1281,7 @@ function stepBossCut(dt) {
     if (bossCut) endBossCut();
     return false;
   }
-  input.consumeMouse();
+  input.consumeMouse(); input.consumeJump(); if (C.yaw !== undefined) bossCut.yaw = C.yaw;
   if (!overlay.hidden || run.paused || state.mode !== 'play' || menuOpen()) { C.step?.(0); return true; }   // (menuOpen: the turn-your-phone cover and the count after a pause too; a step of 0: it waits, and a press on the menu is not one to hurry it)
   juice.update(dt);
   if (C.step) { if (!C.step(dt)) B.cut = null; }     // (a way out of the land after it, which plays itself: run.js leavesLand)
@@ -1289,7 +1289,7 @@ function stepBossCut(dt) {
   if (B.over && !B.cut) { endBossCut(); B.over(); }   // its last scene, and the run's: on to the end at once, with no frame of play between
   return true;
 }
-function endBossCut() { hud.el.hidden = bossCut.hudHidden; tpc.snapTo(player.position); bossCut = null; }
+function endBossCut() { hud.el.hidden = bossCut.hudHidden; if (bossCut.yaw !== undefined && run.phase === 'boss') tpc.yaw = bossCut.yaw; tpc.snapTo(player.position); bossCut = null; }
 // (after the follow camera's own update, which this frame's shot replaces)
 function frameBossCut() {
   const C = bossCut && run.boss?.cut;
@@ -1301,14 +1301,14 @@ function frameBossCut() {
 }
 const cutShake = new THREE.Vector3();
 
-// How an act of the new world opens: a flight over it, and the jelly walks in (act-opening.js); in the jungle the Elderbell lets it go
+// How an act of the new world opens: a flight over it, and the jelly comes in as it left the last (act-opening.js, act-arrival.js); in the jungle the Elderbell lets it go
 // (jungle-birth.js). Until it's there the run isn't stepped, so its clock, the bugs and
 // every attack wait, and the HUD hides; the opening pick, which the run's first step opens, comes after it
 let openHid = null;
 const openVoice = JUNGLE?.opening ? new OpeningVoice(`./assets/audio/opening-${stage.bed}.mp3`) : null;   // the voice that calls over it
 function beginOpening() {
   if (run.opened || run.startPicked || run.phase !== 'explore' || state.mode !== 'play' || menuOpen()) return;
-  run.opened = true; JUNGLE.opening.begin(player, juice.calm, world, !run.dev); openVoice.stop();
+  run.opened = true; if (JUNGLE.opening.comes) JUNGLE.opening.comes.fx = fx; JUNGLE.opening.begin(player, juice.calm, world, !run.dev); openVoice.stop();
 }
 function stepOpening(dt, holds) {
   const O = JUNGLE.opening;
@@ -1364,7 +1364,7 @@ const GAME = {
     floorLight?.update();
     powered?.update(dt, { pixelRatio: gfx.drawnRatio });
     systems.shadow.update(dt);
-    JUNGLE?.update(run.paused || menuOpen() ? 0 : dt, { player, bugs: enemies.list, elites: run.elites.alive, camera, color: systems.shadow.glow.color, low: gfx.quality === 'low', high: gfx.quality === 'high' && !IS_TOUCH, slow: governor.struggling, renderer, glow: fx.glow, drawn: gfx.frameInfo.triangles });
+    JUNGLE?.update((run.paused || menuOpen()) && !run.victory.boss ? 0 : dt, { player, bugs: enemies.list, elites: run.elites.alive, camera, color: systems.shadow.glow.color, low: gfx.quality === 'low', high: gfx.quality === 'high' && !IS_TOUCH, slow: governor.struggling, renderer, glow: fx.glow, drawn: gfx.frameInfo.triangles });
     air?.update(dt, renderer, camera, IS_TOUCH && gfx.quality === 'medium' && (enemies.alive >= 10 || enemies.glowPools?.pools.length >= 6));
     systems.hud.update(dt);
     systems.debug.update(dt);

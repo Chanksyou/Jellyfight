@@ -4,6 +4,7 @@ import { G, asNewPlayer, asPlayer, dismissStop, fresh, hintShown, near, ok, phon
 import { bus } from '../events.js';
 import { FirstRun, STOPS, isNewPlayer } from '../first-run.js';
 import { SAVE_KEY, WILD_KEY, carried, forgetRun, goToWorld, keepRun, keepWild, keptRun, keptWild, nav, peekAction } from '../stages.js';
+import { placeCard } from '../place-card.js';
 import { juice } from '../juice.js';
 import { FEATS_KEY, LIGHT, PEARLS_KEY, bank, buy, lifetime, needText, opened, unlocked, unlockedAwards } from '../cosmetics.js';
 import { FOUND_KEY, isFound } from '../collection.js';
@@ -159,32 +160,34 @@ async function wildRun(f) {
 const button = (run, text) => [...run.ui.modal.querySelectorAll('button')].find((b) => text.test(b.textContent));
 
 story('wild/the-jungle-leads-on-to-the-bog', {
-  about: 'Its Boss beaten, a new world run goes on to act 2, the Acidic Bog, on land of its own, with everything the jelly has: level, stats, Treasures and Attack upgrades, and it is kept there to be gone on with. A run the Dev tools touched goes on too, but is never kept.',
+  about: 'Its Boss beaten, a new world run goes straight on to act 2, the Acidic Bog, with no screen between: the bog\'s own card says in one small line how the jungle went. It is on land of its own, with everything the jelly has: level, stats, Treasures and Attack upgrades, and it is kept there to be gone on with. A run the Dev tools touched goes on too, but is never kept.',
   jungle: true,
   setup() { fresh(); },
   play: () => wildRun(async (run, went) => {
     const real = run.wildRun && run.act === 1; run.bossWon = true;
-    const next = run.nextAct; run.actComplete(next); const says = run.ui.modal.innerText; button(run, /On to the Acidic Bog/).click();
+    const next = run.nextAct; run.t = 432; run.newAchievements = [{ name: 'Dust Settles' }]; run.actComplete(next); const shut = !run.ui.open;
     const to = went.pop(), c = state(), k = keptWild();
     const same = c.world === 'mire' && c.then.continue && c.carry.level === 9 && c.carry.stats.health === run.stats.health && c.carry.stats.bubbleDamage === run.stats.bubbleDamage && c.carry.owned.some(([id]) => id === 'redEnvelope') && c.carry.upgrades.includes('kept-upgrade');
     const keeps = k?.world === 'mire' && to === `?mire=${k.seed}` && k.carry.level === 9 && !keptRun();
-    localStorage.removeItem(WILD_KEY); run.devRun(); run.actComplete(next); button(run, /On to the Acidic Bog/).click();
+    localStorage.removeItem(WILD_KEY); run.devRun(); run.actComplete(next);
+    const card = document.getElementById('loading'), was = [card.className, card.dataset.place, card.hidden]; 
+    sessionStorage.setItem('jellyrun.act', JSON.stringify({ ...state(), world: 'jungle' })); placeCard.open('mire'); const says = card.querySelector('.pc-behind').textContent; placeCard.fail(); card.querySelector('.place-card').remove(); [card.className, card.dataset.place, card.hidden] = was;
     const tools = !run.wildRun && /^\?mire=/.test(went.pop()) && !keptWild();
-    return ok(real && /The Living Jungle is behind you/.test(says) && /Next: the Acidic Bog/.test(says) && !/[Aa]ct 2| AM\b/.test(says) && same && keeps && tools, { real, says: says.slice(0, 80), to, same, keeps, tools });
+    return ok(real && shut && says === `7:12 · Level 9 · Score ${run.score().toLocaleString()} · Achievement: Dust Settles` && same && keeps && tools, { real, shut, says, to, same, keeps, tools });
   }),
 });
 
 story('wild/a-beaten-act-never-replaces-the-next', {
-  about: 'The jungle\'s Boss beaten: the bog is kept as soon as its screen is up. That tab reloaded comes back to the same screen, and closing it there leaves the bog kept, on the same land.',
+  about: 'The jungle\'s Boss beaten: the bog is kept, and the page goes on to that same bog. Whatever the jungle still plays or saves till the page has gone leaves the bog kept, on the same land.',
   jungle: true,
   setup() { fresh(); },
-  play: () => wildRun(async (run) => {
+  play: () => wildRun(async (run, went) => {
     goToWorld('jungle', null, { carry: { ...run.carryOver(), score: 0, act1: true } }); run.carry = carried();   // (a tab gone on with: it has a copy of its own)
-    run.bossWon = true; run.bossTime = 40; run.actComplete(run.nextAct); const k = keptWild(), bog = k?.world === 'mire';
-    run.ui.close(); run.carry = carried(); run.resumed = false; run.start(); run.keepProgress();   // (reloaded, and closed before it has played a frame)
-    const held = keptWild()?.world === 'mire' && keptWild().seed === k.seed;
-    step(4); const again = /The Living Jungle is behind you/.test(run.ui.modal.innerText) && keptWild()?.world === 'mire' && keptWild().seed === k.seed;
-    return ok(bog && held && again, { bog, held, again, now: keptWild()?.world, says: run.ui.modal.innerText.slice(0, 80) });
+    went.length = 0; run.bossWon = true; run.bossTime = 40; run.actComplete(run.nextAct); const k = keptWild(), bog = k?.world === 'mire';
+    const goes = went.join() === `?mire=${k.seed}` && !run.ui.open;
+    step(4); run.keepProgress();   // (the page still up a moment, or closed there)
+    const held = keptWild()?.world === 'mire' && keptWild().seed === k.seed && went.length === 1;
+    return ok(bog && goes && held, { bog, goes, held, went, now: keptWild()?.world });
   }),
 });
 

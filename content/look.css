@@ -160,6 +160,9 @@
   --intro-camera-seconds: 2;
   --opening-seconds: 5;              /* how long an act of the new world opens for (act-opening.js): the flight over it ... */
   --opening-walk: 1.3;               /* ... and for how much of that, at its end, the jelly walks in */
+  --arrive-fall-secs: 0.9 0.45 0.75 1.6;  --arrive-fall-under: 0.05;  --arrive-fall-drops: #cfe8e0, #5f7f78;   /* into the bog, as it left the jungle (act-arrival.js): s on the river, over the fall, down into the shallows and up, and out to where it starts; how far down (m); its drops */
+  --arrive-root-secs: 2.6 1;  --arrive-root-side: 1;  --arrive-root-thick: 0.085;   /* on to the shore, down the last great root: s, and s it stands there before play; which side it is seen from; half how thick (m) */
+  --arrive-wave-secs: 1.5 0.2 1.7;  --arrive-wave-after: 1.5;  --arrive-wave-wide: 0.75;  --arrive-wave-thick: 0.04;  --arrive-wave-water: #2a4f58;  --arrive-wave-foam: #dfeaf0;   /* on to the sand, on a wave: s it comes, stands and goes; s the jelly stands there before play; half how wide and how deep (m), and its colours */
   --opening-room: 0.14;              /* m kept between the flying lens and the ground, rock and branches */
   --jungle-elder-spent: #6d7f86;     /* the lobe of the Elderbell's heart that the last run fell from: what is left of its light (jungle-elder.js) */
   --birth-ball: #8ff5e2;             /* the ball of light the jelly is, before it fades into it on its way down (jungle-birth.js) */
@@ -1013,6 +1016,7 @@
   --treasure-ping-slow: 5;      /* seconds between a fading Treasure's pings when it turns up… */
   --treasure-ping-fast: 0.7;    /* …and as it's about to fade */
   --blight-gold: #ff9a1e;       /* a Blight (src/blights.js, blight-looks.js): the Treasure's light through its cracks, */
+  --blight-creep-secs: 0.35 1.9;  --blight-creep-reach: 0.5;  --blight-creep: #1a1012;  --blight-creep-vein: #ff2a12;  --blight-creep-far: 1.5;  --blight-creep-light: 0.42;  --blight-creep-glow: 0.85;   /* how the corruption takes the light (src/blight-creep.js): s the light lies there, and s till it is closed over; how far off it starts (m), its colours; how far off (m) a dim light comes from there, how wide (m) and how bright */
   --blight-gold-glow: 1.3;      /* and how bright */
   --blight-body: 0.12;          /* how much it stands out of the dark in its own colours, */
   --blight-rim: 0.08;           /* and along its edge */
@@ -1342,7 +1346,12 @@
   --tanglecrown-bits: #4a3826 #2a1e14 #ff3a12;  --tanglecrown-pod-bits: #a48c66 #6b5a44;  --tanglecrown-husk-bits: #b7a684 #6b5a44;   /* what flies up when it strikes, when a pod bursts, when it sheds */
   --tanglecrown-dust: #a08a6c;   --tanglecrown-scar: #1a120c;   /* the soil thrown up, and the mark it leaves */
   --tanglecrown-strike-shake: 0.18;  --tanglecrown-coil-shake: 0.12;  --tanglecrown-whip-shake: 0.1;  --tanglecrown-slam-shake: 0.22;  --tanglecrown-strangle-shake: 0.16;  --tanglecrown-shed-shake: 0.15;  --tanglecrown-grab-shake: 0.16;
-  --tanglecrown-camera-distance: 1.4;  --tanglecrown-camera-tilt: 0.54;  --tanglecrown-camera-ahead: 0.35;  --tanglecrown-camera-wide: 8;  --tanglecrown-camera-rise: 0.06;  --tanglecrown-camera-blur: 0.25;  --tanglecrown-outro: 5200;   /* its fight view: back and up, to keep a 4 m snake in frame, with only this much of High's focus blur; how long (ms) its ending holds the run's */
+  --tanglecrown-comes: 0.8 3.9 4.7 5.7;  --tanglecrown-comes-calm: 0.3 1.2 2 2.8;  --tanglecrown-outro-turn: 1.7;   /* ... the same with Reduce effects; and how fast the view comes round to its tree at the end (radians a second) */
+  /* the jungle's last minute (src/jungle-last.js), in s before the night's end: when its far call, its Dartlings, its high insects and its low ones fall quiet; when the roots draw in, and for how long; when something long goes by, and for how long; how thick and long it is, how far off it goes by, how near the jelly it is under the soil (m), and its hide */
+  --jungle-last-quiet: 56 45 33 20;  --jungle-last-roots: 48 29 12;  --jungle-last-roots-secs: 6.5;  --jungle-last-roots-lit: 0.24;  --jungle-last-passing: 39 19;  --jungle-last-passing-secs: 9;
+  --jungle-last-body: 0.07 5.5 1.05 0.6;  --jungle-last-hide: #2a382f;  --jungle-last-hide-lit: #7a7748;
+  --hollow-dark: 0.06;   /* its arrival (tanglecrown-arrival.js): s at which it sets off round the jelly, rears up over it, opens its crown, and the jelly is let go; and how much of the Hollow's light there is till then */
+  --tanglecrown-camera-distance: 1.4;  --tanglecrown-camera-tilt: 0.54;  --tanglecrown-camera-ahead: 0.35;  --tanglecrown-camera-wide: 8;  --tanglecrown-camera-rise: 0.06;  --tanglecrown-camera-blur: 0.25;  --tanglecrown-outro: 7800;   /* its fight view: back and up, to keep a 4 m snake in frame, with only this much of High's focus blur; how long (ms) its ending holds the run's */
   --tanglecrown-camera-distance-phone: 1.2;  --tanglecrown-camera-tilt-phone: 0.46;
   /* its Hollow (jungle-hollow.js): the Elderbell's light in the taproot, the Boss's sap in the walls and floor, the glow of the deep jungle beyond the cage; soil, moss, bark; its own haze */
   --hollow-taproot: #5fd9c6;     --hollow-sap: #ff3a12;          --hollow-deep: #3f8f8c;
@@ -1679,7 +1688,7 @@
   --farbell-day: 1.3;  --farbell-day-sun: 0.11;  --farbell-day-glare: 22;
   --farbell-day-low: #93c2dc;  --farbell-day-high: #2c70b4;  --farbell-day-far: #7fb2d2;  --farbell-day-rose: #f2ab92;  --farbell-day-gold: #ffcf90;  --farbell-day-belt: #9dc0da;
   --farbell-day-sky: #9dbfda;  --farbell-day-under: #6f6e6a;  --farbell-day-light: #ffdcae;  --farbell-day-pale: #eafcf6;
-  --farbell-home-eye: 0.62 0.2 0.86 0.27;  --farbell-home-under: #175c70;   /* the jelly's way out (farbell-home.js): how far behind it the camera is and how high over it (m), as it sets off and out at sea; what the screen fills with as it goes under */
+  --farbell-home-eye: 0.62 0.2 0.86 0.27;   /* the jelly's way out (farbell-home.js): how far behind it the camera is and how high over it (m), as it sets off and out at sea */
   --farbell-pale: #b4c0d4;       --farbell-selves: 1.7 0.5 0.9 0.9;  --farbell-selves-size: 1.55;  --farbell-selves-own: 0.12 0.55 0.9;   /* the past selves; how bright, how solid, the light of whose they are, that light in the hollows of their eyes; how many times the size of the jelly; how far the player's own dead take their own colours, 0..1: the bell of one that has no side, its arms (the bell's light says whose side it is on: keep that one low), and all of it once it is free */
   /* its great arms (farbell-arms.js), which have the great one's colors: the light on them, the dawn on their rims, the ember in them, how much they glisten; the water they break */
   --farbell-arm-look: 1 1 1 1;  --farbell-arm-water: #587482;
@@ -2184,6 +2193,7 @@
   --encore-card-ms: 2600;         /* ms a stage's title card shows */
   --boss-carry-turn: 2.4;         /* how fast the camera comes round (a share of what is left, a second) as a Boss's arrival carries the jelly to its arena in full view */
   --boss-falls-ms: 4200;          /* ms the line said low on the screen as a new world's Boss goes takes to come and go */
+  --elite-freed-wait: 4000;  --elite-freed-ms: 3600;   /* the same line for a healed Elite (run.js eliteTreasure): ms before it comes, while the color returns, and ms it stays */
   --boss-card-ms: 2200;           /* ms the Vacuum, Clog and Great White One name card shows */
   --encore-dawn: #ffb877 0.5;     /* the last song: dawn's colour creeping into the arena's lights, and how far they lean to it at 0 Health */
   --encore-confetti: #ff4fa3 #ffd23a #4fd2ff #9dff6a #ffffff;   /* the finish's confetti (the booth's spark pool, recoloured) */
@@ -2208,6 +2218,7 @@
   --encore-meltdown-calm-time: 1.2;
   --encore-defeat-time: 4.6;     /* its defeat scene (s): explosions, panels dying, the DJs slumping; --encore-defeat-calm-time with reduced effects */
   --encore-defeat-calm-time: 1.5;
+  --victory-dawn-words: 2.2;  --victory-dawn-turn: 5;  --victory-dawn-x: 0.24;   /* the new world's win, in the sea it swam out to (victory.js `dawn`): s before the words come, s the view takes to turn from the sun, and where that leaves the sun on a wide screen (0-1 across) */
   --victory-bubble: #bff4ff;     /* the bubbles rising past the jelly as it swims home (victory.js) */
   --victory-continue-after: 1.6; /* s before Continue shows on the win screen */
   --victory-camera-distance: 1.35; /* jelly heights from the jelly to the camera on the win screen */

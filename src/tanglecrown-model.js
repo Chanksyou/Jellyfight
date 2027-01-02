@@ -293,7 +293,7 @@ const COMMON = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D uNoise; uniform vec3 uJ, uHaze, uMoon, uMoonDir, uPulse, uRoot, uRootGlow, uGround, uSaddle, uGold, uSkin, uSap, uBelly, uEye, uFig, uPod, uSoul, uRaw, uHuskCol, uLeafA, uLeafB, uFlesh, uHorn;
-uniform float uT, uFlash, uShed, uSplit, uHeal, uSlit, uHeat, uRage, uFlare, uShake, uHusk; uniform vec4 uKin[${LIGHTS}], uKinB[${LIGHTS}], uCrack; uniform vec3 uCrackCol;
+uniform float uT, uFlash, uShed, uSplit, uHeal, uSlit, uHeat, uRage, uFlare, uShake, uHusk, uWhole; uniform vec4 uKin[${LIGHTS}], uKinB[${LIGHTS}], uCrack; uniform vec3 uCrackCol;
 centroid varying vec3 vN, vV, vL, vAt; centroid varying vec4 vFx; centroid varying vec2 vUv2; centroid varying float vHaze, vSap, vHit, vLift;
 flat varying vec2 vKind;
 vec4 noise(vec2 p) { return texture2D(uNoise, p); }
@@ -303,6 +303,7 @@ vec3 relief(vec3 n, float h) { vec3 dx = dFdx(vAt), dy = dFdy(vAt), a = cross(dy
 void thin() {
   vec3 e = vAt + vV, j = uJ + vec3(0.0, 0.05, 0.0), ray = j - e; float len = length(ray), k = clamp(dot(vAt - e, ray) / (len * len), 0.0, 1.0), d = length(vV);
   float show = min(smoothstep(0.16, 0.42, d), mix(1.0, smoothstep(0.05, 0.16, distance(vAt, e + ray * k)), smoothstep(0.95, 0.80, k) * 0.85));
+  show = max(show, uWhole);   // (a scene of its own, framed clear of it: tanglecrown-arrival.js)
   if (show < 0.99) { vec2 q = mod(floor(gl_FragCoord.xy), 4.0); float h = fract(dot(q, vec2(0.25, 0.5625)) + 0.5 * mod(q.x + q.y, 2.0)); if (h >= show) discard; }
 }
 vec3 shine(vec3 n, vec3 v, float tight, float k) { vec3 r = normalize(uRoot - vAt); return (uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), tight) + uRootGlow * 0.8 * pow(max(0.0, dot(n, normalize(v + r))), tight * 0.6)) * k; }
@@ -492,7 +493,7 @@ export class TanglecrownModel {
     this.data = new Float32Array(W * ROWS * 4);
     this.spines = new THREE.DataTexture(this.data, W, ROWS, THREE.RGBAFormat, THREE.FloatType);
     const c = (n, d) => ({ value: lit(n, d) }), v = (x = 0) => ({ value: x });
-    this.uniforms = { ...uniforms, uSpine: { value: this.spines }, uBreath: v(), uGape: v(), uFlutter: v(), uHusk: v(), uHit: { value: new THREE.Vector4() }, uFlash: v(), uShed: v(), uSplit: v(), uHeal: v(), uSlit: v(0.4), uHeat: v(), uRage: v(), uKin: { value: Array.from({ length: LIGHTS }, () => new THREE.Vector4()) }, uKinB: { value: Array.from({ length: LIGHTS }, () => new THREE.Vector4()) }, uCrack: { value: new THREE.Vector4() }, uCrackCol: { value: new THREE.Color() }, uFlare: v(), uShake: v(),
+    this.uniforms = { ...uniforms, uSpine: { value: this.spines }, uBreath: v(), uGape: v(), uFlutter: v(), uHusk: v(), uWhole: v(), uHit: { value: new THREE.Vector4() }, uFlash: v(), uShed: v(), uSplit: v(), uHeal: v(), uSlit: v(0.4), uHeat: v(), uRage: v(), uKin: { value: Array.from({ length: LIGHTS }, () => new THREE.Vector4()) }, uKinB: { value: Array.from({ length: LIGHTS }, () => new THREE.Vector4()) }, uCrack: { value: new THREE.Vector4() }, uCrackCol: { value: new THREE.Color() }, uFlare: v(), uShake: v(),
       uRoot: { value: hollow.center.clone().setY(hollow.y + 0.35) }, uFloor: { value: hollow.y }, uRootGlow: c('hollow-taproot', '#5fd9c6'), uSapGlow: c('hollow-sap', '#ff3a12'),
       uGround: c('tanglecrown-ground', '#7a5a38'), uSaddle: c('tanglecrown-saddle', '#2c1822'), uGold: c('tanglecrown-gold', '#d9a552'), uSkin: c('tanglecrown-skin', '#170c0f'), uSap: c('tanglecrown-sap', '#ff4a14'), uBelly: c('tanglecrown-belly', '#b59a6c'),
       uEye: c('tanglecrown-eye', '#ffb21f'), uFig: c('tanglecrown-fig', '#5a2338'), uPod: c('tanglecrown-pod', '#b8935c'), uSoul: c('tanglecrown-soul', '#9fe8ff'), uRaw: c('tanglecrown-raw', '#9c2413'), uHuskCol: c('tanglecrown-husk', '#c7b492'),
