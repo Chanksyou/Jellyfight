@@ -25,8 +25,8 @@ const BEADS = 14;                             // drops of light in the thread be
 export class Double {
   constructor(boss, player) {
     this.boss = boss; this.pos = V(); this.mid = V(); this.own = new THREE.Color(player.avatar?.look?.color || LOOK.color('friendly', '#5ff0e0')); this.vel = V(); this.up = 0; this.group = new THREE.Group(); this.group.name = 'the other you'; this.group.visible = false; boss.scene.add(this.group);
-    const own = player.avatar; if (!own?.look) return; this.avatar = drawnBigger(buildCharacter(own.look, player.cfg.height)); tintWithBake(this.avatar.root); this.group.add(this.avatar.root);      // (as player.js does: the same shaders, built long ago)
-    this.lit = LOOK.nums('farbell-double-glow', [0.34, 0.5, 0.035, 0.7]); const tint = new THREE.Color(LOOK.color('farbell-double', '#ff7a4a')), k = LOOK.num('farbell-double-tint', 0.3), seen = new Set();
+    this.lit = LOOK.nums('farbell-double-glow', [0.34, 0.5, 0.035, 0.7]); const own = player.avatar; if (!own?.look) return; this.avatar = drawnBigger(buildCharacter(own.look, player.cfg.height)); tintWithBake(this.avatar.root); this.group.add(this.avatar.root);      // (as player.js does: the same shaders, built long ago)
+    const tint = new THREE.Color(LOOK.color('farbell-double', '#ff7a4a')), k = LOOK.num('farbell-double-tint', 0.3), seen = new Set();
     this.avatar.root.traverse((o) => { if (!o.isMesh && !o.isSprite) return; o.castShadow = false; o.userData.noCollide = o.userData.noCameraFade = true; for (const m of [].concat(o.material)) if (!seen.has(m)) { seen.add(m); tintSkin(m, tint, k); } }); this.avatar.update(0, { speed: 0, vy: 0 });
   }
   // where the jelly is, turned round `mid`; with a glow of its own, and a thread of light over the floor from one of you to the other

@@ -179,7 +179,7 @@ fbStory('makes-two-of-you', 'Two of You (a Bad Night only): it kneels to the sid
   return ok(!bad.length, { bad, ...out });
 });
 
-fbStory('two-of-you-can-be-dodged', 'In Two of You a jelly that never moves is hit nearly every time, and one that only hops, runs, rolls the stick round, circles the other or sways at least three times. One with +30% Move speed that sees each blow 0.25 s late, and goes by the shortest way to where neither of the two is, is never hit, wherever it starts, in either part.', () => {
+fbStory('two-of-you-can-be-dodged', 'In Two of You a jelly that never moves is hit nearly every time, and one that only hops, runs, rolls the stick round, circles the other or sways every second or so at least three times. One with +30% Move speed that sees each blow 0.25 s late, and goes by the shortest way to where neither of the two is, is never hit, wherever it starts, in either part.', () => {
   const S = CONTENT.bosses.farbell.badNight.two, out = {}, bad = [];
   const blind = { runs: (P, l) => swim(P.z / l - P.x / l * 0.3 * (l - 0.7), -P.x / l - P.z / l * 0.3 * (l - 0.7)), rolls: (P, l, t) => swim(sin(2.5 * t), cos(2.5 * t)), quick: (P, l, t) => swim(sin(4 * t), cos(4 * t)), sways: (P, l, t) => swim(sin(3 * t) > 0 ? 1 : -1, 0), hops: () => { swim(0, 0); if (G().player.grounded) G().input.jumpQueued = true; },
     circles: (P, l, t, O = P) => { const x = P.x - O.x, z = P.z - O.z, d = hypot(x, z) || 1; swim(z / d - x / d * 6 * (d - 0.3), -x / d - z / d * 6 * (d - 0.3)); } };
