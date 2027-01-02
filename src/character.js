@@ -909,7 +909,7 @@ export function buildCharacter(look, heightMeters) {
     }
   }
   // the bell bends from its rim (bell-flex.js): every piece drawn on it so far gets the patch
-  const flex = { value: new THREE.Vector3(0, 0, crownH), sway: { value: new THREE.Vector2() } }, sway = flex.sway.value, flexAt = { k: 1, dy: 0, w: 0 }, rimAt = { k: 1, dy: 0, dx: 0, dz: 0 };
+  const flex = { value: new THREE.Vector3(0, 0, crownH), sway: { value: new THREE.Vector2() }, lift: { value: new THREE.Vector2() } }, sway = flex.sway.value, flexAt = { k: 1, dy: 0, w: 0 }, rimAt = { k: 1, dy: 0, dx: 0, dz: 0 };
   // (the small pieces round the rim, off the bell's axis, ride on it instead: baking their placement
   // would round their vertices differently, and look/rest-pose-unchanged would see it)
   for (const o of bell.children) if (o.isMesh) { if (o.position.x || o.position.z) riders.push([o, o.position.clone()]); else patchBell(o, flex); }
@@ -2061,9 +2061,9 @@ export function buildCharacter(look, heightMeters) {
   // (pull), and it comes round after the way it swims, then a little past (yaw). All of them keep the way they were going
   // in the room while the jelly turns under them: that is the momentum
   const pitch = { x: 0, v: 0 }, roll = { x: 0, v: 0 }, recoilX = { x: 0, v: 0 }, recoilZ = { x: 0, v: 0 }, dv = new THREE.Vector3(), _rec = new THREE.Vector3();
-  const swayX = { x: 0, v: 0 }, swayZ = { x: 0, v: 0 }, pull = { x: 0, v: 0 }, yaw = { x: 0, v: 0 }, WEIGHT = [pitch, roll, swayX, swayZ, pull, yaw], XV = ['x', 'v'];
+  const swayX = { x: 0, v: 0 }, swayZ = { x: 0, v: 0 }, pull = { x: 0, v: 0 }, yaw = { x: 0, v: 0 }, lift = { x: 0, v: 0 }, WEIGHT = [pitch, roll, swayX, swayZ, pull, yaw, lift], XV = ['x', 'v'];
   lean.rotation.order = 'XZY';   // (it comes round inside its lean)
-  let pvx = 0, pvz = 0, haveV = false, heading = 0;
+  let pvx = 0, pvz = 0, haveV = false, heading = 0, fell = 0;   // (fell: seconds it has been coming down)
   const BODY = {
     lean: LOOK.num('jelly-motion-lean', 0.28), max: LOOK.num('jelly-motion-lean-max', 0.7), pivot: LOOK.num('jelly-motion-lean-pivot', 0.35),
     pitchKick: LOOK.num('jelly-motion-lean-kick', 16), pitchHalf: LOOK.num('jelly-motion-lean-halflife', 0.24), pitchFreq: LOOK.num('jelly-motion-lean-freq', 1.4),
@@ -2071,6 +2071,7 @@ export function buildCharacter(look, heightMeters) {
     trail: LOOK.num('jelly-motion-sway-trail', 0.1), swayKick: LOOK.num('jelly-motion-sway-kick', 4.5), swayHalf: LOOK.num('jelly-motion-sway-halflife', 0.24), swayFreq: LOOK.num('jelly-motion-sway-freq', 1.7), swayMax: LOOK.num('jelly-motion-sway-max', 0.23),
     pullKick: LOOK.num('jelly-motion-pull-kick', 7), pullHalf: LOOK.num('jelly-motion-pull-halflife', 0.15), pullFreq: LOOK.num('jelly-motion-pull-freq', 2.2), pullMax: LOOK.num('jelly-motion-pull-max', 0.35),
     yawHalf: LOOK.num('jelly-motion-yaw-halflife', 0.14), yawFreq: LOOK.num('jelly-motion-yaw-freq', 1.6),
+    fallFrom: LOOK.num('jelly-motion-fall-from', 0.3), fallFull: LOOK.num('jelly-motion-fall-full', 1.1), fallRate: LOOK.num('jelly-motion-fall-rate', 9), fallHalf: LOOK.num('jelly-motion-fall-halflife', 0.1), fallFreq: LOOK.num('jelly-motion-fall-freq', 2.4),
   };
   const baseRot = wobblers.map(([o, ax]) => o.rotation[ax]);
   const toUnits = 1 / (heightMeters * look.size);
@@ -2082,7 +2083,7 @@ export function buildCharacter(look, heightMeters) {
   const gumAt = gum ? gum.position.clone() : null;
 
   // put somewhere else (player.js spawn): none of the way it was going comes along
-  function settle() { for (const w of WEIGHT) w.x = w.v = 0; haveV = false; }
+  function settle() { for (const w of WEIGHT) w.x = w.v = 0; haveV = false; fell = 0; }
   let long = 1, slim = 1;   // drawn out along its way, or bunched up; its size stays the same
 
   // s.rest (see restPose): the pose with every clock, spring and input at zero
@@ -2148,6 +2149,10 @@ export function buildCharacter(look, heightMeters) {
       pull.v += faster * BODY.pullKick * k;
       spring(pull, 0, BODY.pullHalf, BODY.pullFreq, dt);
       spring(yaw, 0, BODY.yawHalf, BODY.yawFreq, dt);
+      // a long fall: the water rushing up lifts the rim and ruffles it, more the longer it lasts; a landing (or a mid-air jump) snaps it down
+      fell = !s.grounded && s.vy < -0.05 ? fell + dt : 0;
+      spring(lift, THREE.MathUtils.smoothstep(fell, BODY.fallFrom, BODY.fallFull) * k, BODY.fallHalf, BODY.fallFreq, dt);
+      flex.lift.value.set(lift.x, juice.calm ? 0 : t * BODY.fallRate);
       lean.rotation.y = yaw.x;
       lean.rotation.z = soft1(roll.x, BODY.max);
       {   // the rim's swing, in the bell's own frame (it has yet to come round) and no further than swayMax
@@ -2160,10 +2165,10 @@ export function buildCharacter(look, heightMeters) {
       flex.value.x = contract + sh * 0.5;
       flex.value.y = (s.rest ? 0 : contractAt(strokeAt((swim + 1 - RIM_LAG) % 1, hold), move)) + sh;
       bell.position.y = BELL_Y + 0.05 * Math.max(0, contract);
-      bellFlex(0, flex.value, flexAt);   // the rim: where the tentacles hang from
+      bellFlex(0, flex.value, flexAt, lift.x);   // the rim: where the tentacles hang from
       rimAt.dx = sway.x * flexAt.w; rimAt.dz = sway.y * flexAt.w; rimAt.k = flexAt.k; rimAt.dy = flexAt.dy + bell.position.y - BELL_Y;
-      for (const [o, p] of riders) { bellFlex(p.y, flex.value, flexAt); o.position.set(p.x * flexAt.k + sway.x * flexAt.w, p.y + flexAt.dy, p.z * flexAt.k + sway.y * flexAt.w); }
-      if (gum) { bellFlex(gumAt.y, flex.value, flexAt); gum.position.set(sway.x * flexAt.w, gumAt.y + flexAt.dy, gumAt.z * flexAt.k + sway.y * flexAt.w); }
+      for (const [o, p] of riders) { bellFlex(p.y, flex.value, flexAt, lift.x); o.position.set(p.x * flexAt.k + sway.x * flexAt.w, p.y + flexAt.dy, p.z * flexAt.k + sway.y * flexAt.w); }
+      if (gum) { bellFlex(gumAt.y, flex.value, flexAt, lift.x); gum.position.set(sway.x * flexAt.w, gumAt.y + flexAt.dy, gumAt.z * flexAt.k + sway.y * flexAt.w); }
       // the thrust lifts the body and tips it into the swim; it sinks back as it glides
       surge = thrust(stroke) / thrustPeak() * move;
       lean.position.y = 0.035 + Math.sin(t * 1.8) * 0.012 * (1 - move) + 0.07 * surge - sinkOf(swim, hold);
@@ -2323,5 +2328,5 @@ export function buildCharacter(look, heightMeters) {
     fringeFine.visible = on;
     if (on) { coarseWas = fringeCoarse.visible; fringeCoarse.visible = false; } else fringeCoarse.visible = coarseWas;
   };
-  return { root, lean, finer, update, restPose, settle, land, takeoff, pulse, recoil, thrown, dry, wince, joy, mood, dispose, look, tentacles: rig, arms, squash, hatTop, bend: flex.value, sway, crownH };
+  return { root, lean, finer, update, restPose, settle, land, takeoff, pulse, recoil, thrown, dry, wince, joy, mood, dispose, look, tentacles: rig, arms, squash, hatTop, bend: flex.value, sway, lift: flex.lift.value, crownH };
 }

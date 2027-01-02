@@ -249,7 +249,7 @@ export class BuffLooks {
       fx.glow.emit(_p, this.goodieCol, 0.022, 0.006, 0.35 + u * 0.5, 1);
     }
     fx.burst(_p.copy(to).setY(to.y + 0.02), [this.goodieCol, this.white], this.low ? 6 : 14, 0.003, 0.3, to.y);
-    fx.ring(_p.copy(to).setY(to.y + 0.004), this.goodieCol, 0.06, 0.5);
+    fx.ring(_p.copy(to).setY(to.y + 0.004), this.goodieCol, 0.06, 0.5, 'light');
     sfx.luckyBell();
   }
 

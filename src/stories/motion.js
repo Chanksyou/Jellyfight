@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { thrust, thrustPeak, holdOf, strokeAt, sinkOf, spring } from '../swim.js';
 import { SPECIES, buildCharacter } from '../character.js';
 import { juice } from '../juice.js';
+import { bellFlex } from '../bell-flex.js';
 import { ok, story } from './kit.js';
 
 story('motion/second-surge', {
@@ -128,5 +129,36 @@ story('motion/idle-hold-and-sink', {
       && sink[40] === 0 && sink[N - 1] > sink[70] && sink[70] > 0 && sink[N - 1] <= 0.03 && Math.max(...moving.map(Math.abs)) === 0
       && s.x > 0.5 && s.x < 0.7,
     { hold, end: sink[N - 1], spring: +s.x.toFixed(3) });
+  },
+});
+
+// Jump as player.js does, off something `drop` m high. Every frame: how long it has been coming down, and how far up the rim is
+function fall(dt, body, drop, calm = false) {
+  const c = buildCharacter({ body }, 0.089), out = [], f = { k: 1, dy: 0 }, was = juice.calm;
+  juice.calm = calm;
+  let y = drop, vy = Math.sqrt(0.4), land = null;
+  for (let t = 0; t < 5 && (land === null || t < land + 1); t += dt) {
+    if (land === null) { vy = Math.max(-1.1, vy - (vy < 0 ? 2.5 : 1) * dt); y += vy * dt; if (y <= 0) { land = t; vy = 0; c.land(1.1); } }
+    c.update(dt, { speed: 0, walkSpeed: WALK, grounded: land !== null, vy, swim: 0.3 });   // (0.3: between the squeeze and the glide, so the bend is the fall's)
+    out.push({ t, lift: c.lift.x, root: bellFlex(0, c.bend, f, c.lift.x).dy / c.crownH });
+  }
+  c.dispose(); juice.calm = was;
+  const at = (s) => out.find((o) => o.t >= land + s - 1e-9).lift;
+  return { most: Math.max(...out.map((o) => o.lift)), root: Math.max(...out.map((o) => o.root)), after: at(0.25), under: Math.min(...out.map((o) => o.lift)), settled: at(0.9) };
+}
+
+story('motion/a-long-fall-lifts-the-rim', {
+  about: 'A long fall lifts the rim of every species\' bell, the further the longer it falls, where a plain hop barely shows it; a landing snaps it down past its rest and it settles inside a second. The same at 30 and 60 frames a second, and much less with Reduce effects on.',
+  setup() {},
+  play() {
+    const bad = [], seen = {};
+    for (const body of Object.keys(SPECIES)) {
+      const hop = fall(1 / 60, body, 0), high = fall(1 / 60, body, 0.35), long = fall(1 / 60, body, 1), slow = fall(1 / 30, body, 1);
+      if (!(hop.most < 0.1 && high.most > hop.most + 0.15 && long.most > high.most + 0.15 && long.most > 0.9 && long.root > 0.1
+        && long.after < 0.2 && long.under < -0.02 && Math.abs(long.settled) < 0.01 && Math.abs(slow.most - long.most) < 0.05)) bad.push(body);
+      seen[body] = [hop, high, long].map((o) => +o.most.toFixed(2)); seen.long = long;
+    }
+    const calm = fall(1 / 60, 'nettle', 1, true).most;
+    return ok(!bad.length && calm < 0.5, { bad, calm, seen });
   },
 });
