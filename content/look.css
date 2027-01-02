@@ -773,6 +773,20 @@
   --mystery-tint: 1;           /* 1: a locked jelly's "?" glows in its own colour; 0: plain white, no clue */
   --pick-roll-time: 0.58;      /* seconds the Random (?) tile sweeps across unlocked jellies before landing */
   --pick-roll-steps: 10;       /* hops the Random (?) roulette makes before landing */
+  /* the new world's own look for area hits and big moments of Treasures and Attack upgrades (src/wild-effects.js); reach stays in the .kdl files */
+  --wild-fx-foam: #a9ece6;     /* soap and water: the Geyser Pod, the Eightfold Bell */
+  --wild-fx-fluff: #e9e2f4;    /* the Drumcap's landing */
+  --wild-fx-dust: #7d7a63;     /* ground thrown up */
+  --wild-fx-air: #dffaf2;      /* the Cyclone */
+  --wild-fx-bolt: #ffe87a;     /* Overload, Ball Lightning */
+  --wild-fx-storm: #9fd6ff;    /* the Storm Seed */
+  --wild-fx-salt: #d9f4ff;     /* Rock Salt */
+  --wild-fx-wet: #a8f0e6;      /* what a burst bubble leaves on the ground */
+  --wild-fx-wet-size: 1.3;     /* how wide that is, x what the apartment's is */
+  --wild-fx-wet-life: 1.1;     /* s until it has dried */
+  --wild-fx-sky: 0.42;         /* m: how far up Overload's bolt starts */
+  --wild-fx-moonbeam: 0.3;     /* m: how tall the Moonbeam Pearl's shaft of light is as it burns */
+
   /* "Where will you wake?" (src/world-pick.js): the pick between the apartment and the new world */
   --worlds-warm: #2b1219;      /* the screen on the apartment's side, and what its card goes into */
   --worlds-between: #0d0a12;

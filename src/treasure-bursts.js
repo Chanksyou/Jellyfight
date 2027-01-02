@@ -103,7 +103,8 @@ export class TreasureBursts {
   // Rubber Duck: the duck pops from under the bell (squash, then overshoot back), three arcs at full reach
   squeak(at, radius) {
     const L = this.looks, n = L.quiet ? 1 : 3;
-    for (let i = 0; i < n; i++) this.at(i * 0.05, () => {
+    if (this.fx.wild) this.fx.ring(at, L.duck, radius, 0.4, 'light');
+    else for (let i = 0; i < n; i++) this.at(i * 0.05, () => {
       const m = L.arc(_a.copy(at).setY(at.y + 0.003 + i * 0.004), radius, L.duck, 0.22 + i * 0.045);
       if (m) m.rotation.y = i * 2;
     });
@@ -163,8 +164,8 @@ export class TreasureBursts {
     m.rotation.set(0, k * 3, -0.6 + k * 1.2); m.userData.opacity = 1 - k * 0.5; this.pickT = 0.05;
   }
   chord(feet, radius, col, life) {
-    const L = this.looks, n = L.quiet ? 1 : 3;
-    for (let i = 0; i < n; i++) this.at(i * 0.06, () => L.arc(_a.copy(feet).setY(feet.y + 0.004), radius, col, life));
+    const L = this.looks, n = L.quiet || this.fx.wild ? 1 : 3;
+    for (let i = 0; i < n; i++) this.at(i * 0.06, () => this.fx.wild ? this.fx.ring(feet, col, radius, life + 0.15, 'water') : L.arc(_a.copy(feet).setY(feet.y + 0.004), radius, col, life));
   }
   note(at, col) {
     const L = this.looks, q = L.quiet, k = LOOK.num('treasure-note-size', 1.8);   // above the bug and its damage number, big enough to read on a phone
@@ -180,7 +181,7 @@ export class TreasureBursts {
     const L = this.looks, quiet = L.quiet;
     this.saltDepth = this.clock - this.saltAt < 0.5 ? Math.min(4, this.saltDepth + 1) : 0; this.saltAt = this.clock;
     const depth = this.saltDepth, life = LOOK.num('gadget-salt-life', 0.36);
-    L.arc(at, radius, L.silver, 0.18);
+    if (this.fx.wild) this.fx.wild.crystals(at, radius, depth); else L.arc(at, radius, L.silver, 0.18);
     const n = quiet ? 2 : 7 + depth * 4, reach = radius * 0.9;
     for (let i = 0; i < n; i++) {
       const a = i * 2.39996, p = L.take('crystal', at, L.silver, life); if (!p) break;

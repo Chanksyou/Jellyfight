@@ -224,6 +224,20 @@ one draw), thrown by `steam`, `steamCloud`, `spores` and `sporeColumn` in `src/e
 the Fairy ring's caps: `toadstoolGeometry` in `src/pillow-model.js`;
 stories `elites/kettle-steam-fills-what-it-scalds`, `night4/pillow-spores-are-dust-thrown-up-and-sinking`
 
+## How area hits and big moments look in the new world
+
+Covers: (a Treasure's or Attack upgrade's ring, Overload's bolt, Fire Breath, Inferno, Cyclone, Ball Lightning, the Geyser Pod, the Hunting Beetle)
+
+`src/wild-effects.js` (`fx.wild`, null in the apartment, where the flat ring stays);
+`fx.ring(…, kind)` with a kind from `WAVES` is a wave laid on the hills there, and `fx.wet` a burst bubble's mark;
+over a root or ledge the wave tilts and rises as the plain ring does (`seat` in `src/fx.js`);
+a ring with no kind is an enemy's or an indicator, and stays plain;
+`slam`, `geyser`, `breath`, `skyBolt`… are the whole look of one effect each, made of `SPRITES`;
+two draws in all, so a new look is a new kind in a shader, never a new mesh;
+`--wild-fx-*` in `look.css`;
+looks only: reach and damage stay with the caller;
+stories `jungle/area-hits-are-waves-on-the-ground`, `jungle/big-effects-stay-two-draws`, `jungle/treasures-use-their-own-look`, `jungle/waves-clear-a-root`
+
 ## Game feel and combat
 
 `src/juice.js` (screen shake, hit-stop, kill combo;
