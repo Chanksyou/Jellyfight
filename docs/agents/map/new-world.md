@@ -125,6 +125,9 @@ its size is `SCALE` in `src/blight-looks.js`, and its heartbeat `--blight-pulse`
 where one may stand (ground level out to its foot, or the nearest place that is): `footing` and `levelSpot` in `src/run.js`, `LEVEL`;
 how it thins away while it is between the camera and the jelly: `hides` in `src/blights.js`, `--blight-veil`;
 its four shapes, how they are cut in pieces, and the shader that throws the pieces and opens the cracks: `src/blight-looks.js` (`SHAPES`, `cut`, `blightLook`);
+its skin close up is the land's own ground (photo scans, `closeUp` in `src/jungle-shader.js` and `grit` in `src/jungle-textures.js`): each part says which picture it wears, how big, how strong, how much moss or algae grows on it and how rough it is (`part`, `SKIN`, `WEAR`),
+with shade baked into its corners (`shade`);
+the corruption in it is a few veins that climb from its foot and glow in the cracks (`SEEP`, `--blight-vein`, `--blight-seep`): real colours first, never a glow all over;
 when it comes: `scheduleTreasures`, `blightDue` and `blightFreed` in `src/run.js`;
 its mark on the minimap (thorns round a gold dot): `blight` in `src/hud.js`;
 a first run's two stops about it: `blight` and `blightMap` in `src/first-run.js`;

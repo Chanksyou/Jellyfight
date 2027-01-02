@@ -1014,11 +1014,13 @@
   --treasure-ping-fast: 0.7;    /* …and as it's about to fade */
   --blight-gold: #ff9a1e;       /* a Blight (src/blights.js, blight-looks.js): the Treasure's light through its cracks, */
   --blight-gold-glow: 1.3;      /* and how bright */
-  --blight-body: 0.22;          /* how much it stands out of the dark in its own colours, */
-  --blight-rim: 0.25;           /* and along its edge */
-  --blight-streak: 0.6;         /* its streaks of corruption, next to a bug's */
+  --blight-body: 0.12;          /* how much it stands out of the dark in its own colours, */
+  --blight-rim: 0.08;           /* and along its edge */
+  --blight-vein: 1;             /* its veins of corruption: how bright along their middle, */
+  --blight-seep: 1;             /* and down in the cracks of the skin beside them */
+  --blight-grown-jungle: #4a5c28;  --blight-grown-mire: #2c3018;  --blight-grown-shore: #8c7d84;  --blight-grown-coast: #2b2f1c;   /* what grows or settles on it: moss, slime, salt dust, weed */
   --blight-pulse: 0.11;         /* its heartbeat: how far it swells (0.11 = 11%), */
-  --blight-pulse-glow: 1.1;     /* how much brighter its streaks flare on it, */
+  --blight-pulse-glow: 1.1;     /* how much brighter its veins flare on it, */
   --blight-heart-rate: 0.85;    /* and how many a second (30% faster with each hit) */
   --blight-veil: 0.72;         /* how much of it thins away while it is between you and your jelly */
   --blight-halo: 0.32;         /* m: the corruption's glow round it */
