@@ -1681,7 +1681,7 @@ export class Elites {
   update(dt, player, cfg) {
     const P = player.position, pc = P.clone().setY(P.y + cfg.height * 0.5);
     const camQ = this.camera.quaternion;
-    _view.setFromProjectionMatrix(_vp.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse), this.camera.coordinateSystem, this.camera.reversedDepth);
+    if (this.list.some((e) => e.brain)) _view.setFromProjectionMatrix(_vp.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse), this.camera.coordinateSystem, this.camera.reversedDepth);
     const sameLevel = (y) => Math.abs(P.y - y) < 0.1;
     const hit = this.asleep ? () => {} : (amount, source, at) => bus.emit('damage_taken', { targetId: PLAYER, amount, source, at });   // at: where it struck from (the red arc on the jelly)
     const knock = this.asleep ? () => {} : (from, force) => { const dir = P.clone().sub(from).setY(0); bus.emit('knockback', { targetId: PLAYER, dir: dir.lengthSq() > 1e-8 ? dir.normalize() : dir.set(1, 0, 0), force, launch: 0.25 }); };   // (right under it: any way out)
