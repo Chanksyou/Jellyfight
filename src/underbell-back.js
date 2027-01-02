@@ -43,10 +43,10 @@ export const BACK = {
   },
   // where the one among them comes down that she never threw: by turns on the jelly, and where it will be
   seek(b, P) { const k = b.seeks > 1 ? b.shown * 0.85 : 0, out = this.def.skills.current[this.part === 2 ? 'bank' : 'inside'], x = P.x + this.ran.x * k, z = P.z + this.ran.z * k, far = min(1, out / (hypot(x, z) || 1)); b.x = x * far; b.z = z * far; },
-  // a stun has put her off the song: what is not about to land goes on from the half beat nearest (a mark that is up waits)
+  // a stun has put her off the song: what is not about to land goes on from the half beat nearest (a mark that is up waits; the hush is never cut short)
   onward(t) {
     this.song = { beat: this.enemies.beat, t: 0 }; const rest = [...this.home_, ...this.rolls].filter((b) => b.at - t > SET); if (!rest.length) return;
-    const left = min(...rest.map((b) => b.at)) - t, by = halfBeat(this.enemies, max(SET, left - this.Q / 4)).at - left; if (rest.includes(this.home_[0])) this.on += by; for (const b of rest) b.at += by;
+    const left = min(...rest.map((b) => b.at)) - t, by = halfBeat(this.enemies, max(SET, t < this.on ? left : left - this.Q / 4)).at - left; if (rest.includes(this.home_[0])) this.on += by; for (const b of rest) b.at += by;
   },
   // the light where blow b came down
   scar(b) {
