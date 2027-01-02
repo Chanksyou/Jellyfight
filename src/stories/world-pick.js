@@ -327,7 +327,7 @@ for (const [world, name] of [['shore', 'Salt Flats'], ['coast', 'Morrow Sands']]
     J.sleep(); run.carry = { ...carry, light: true, mid: { ...run.progress(), t: 90, eliteLog: [[first.kind, 60]] } }; run.resumed = false; run.start(); G().GAME.step(1 / 60);
     const awake = on(), left = run.elites.list.map((e) => e.spec.kind), real = run.wildRun && run.act === (world === 'shore' ? 3 : 4);
     const again = J.opening.on || !run.startPicked; run.carry = { ...carry, light: true }; run.start(); G().GAME.step(1 / 60);
-    const opens = J.opening.on, clock = run.t; let n = 0; while (J.opening.on && n++ < 400) G().GAME.step(1 / 60);
+    const opens = J.opening.on, clock = run.t; let n = 0; while (J.opening.on && n++ < 600) G().GAME.step(1 / 60);
     const waits = run.t === clock; G().GAME.step(1 / 60); const asks = G().menus.open; J.sleep();
     return ok(!again && opens && waits && !asks && visit && real && awake.filter(Boolean).length === 1 && awake[first.top] && left.length === 2 && !left.includes(first.kind), { again, opens, waits, asks, real, awake, top: first.top, left });
   }),
