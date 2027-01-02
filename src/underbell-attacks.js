@@ -9,7 +9,7 @@
 //   close    the air goes right out of her, the jelly with it; then one huge breath in and she shuts like a purse. Her middle is safe. Then she lies open
 //   spokes   (Turn) four arms planted like the spokes of a wheel lurch round on every beat, on, on, back, on, on, then all the way home. Walk in a gap, or hop one
 //   drop     she pulls herself up and her bell comes down: its rim hits, under it is safe. Then it lifts, and every arm snaps together in the middle. Then she hangs open
-//   reach    arm after arm stabs down on every half beat, by turns where the jelly is and where it is going, and stays; then out they come in the same order, and each hole bursts
+//   reach    arm after arm stabs down, three on the half beat and a breath, by turns where the jelly is and where it is going, and stays; then out they come in the same order, and each hole bursts
 //   pulse    two hearts: a wave out from her middle and one in from her rim meet on every second beat, nearer or further out each time. Stand where they meet, and one hop clears both
 //   keep     (the Kept, underbell-kept.js) pale jellies swim the way the jelly has just come, burning it; and back again
 //   hold     (the Held breath) all still, her lamps going out, everything she threw hanging at the edge; then all of it at once, and the strongest pull. Then she lies open
@@ -244,10 +244,10 @@ export const ATTACKS = {
 
   // ---------------------------------------------------------------- Reach
   reach(dt, P) {
-    const S = this.skill('reach'), t = this.st, n = min(ARMS, S.times + (this.breaths > 3 ? S.more : 0)), W = this.want; if (this.was === 0) { this.stabs = []; sfx.underRise(1); this.on = this.beat(S.windup); }
-    const Q = this.Q, next = S.next * Q, back = S.pull * Q, fuse = S.fuse * Q, out = this.on + Math.ceil(((n - 1) * next + S.rest) / Q * 2) / 2 * Q; W.y = this.rest.y - 0.06; this.air = t < out ? 0.4 : -0.7;
+    const S = this.skill('reach'), t = this.st, n = min(ARMS, S.times + (this.breaths > 3 ? S.more : 0)), W = this.want; if (this.was === 0) { this.stabs = []; sfx.underRise(1); this.on = this.beat(S.windup); this.at_ = []; for (let i = 0, at = this.on; i < n; at += S.next[i++ % S.next.length] * this.Q) this.at_.push(at); }
+    const Q = this.Q, back = S.pull * Q, fuse = S.fuse * Q, out = this.on + Math.ceil((this.at_[n - 1] - this.on + S.rest) / Q * 2) / 2 * Q; W.y = this.rest.y - 0.06; this.air = t < out ? 0.4 : -0.7;
     for (let i = 0; i < n; i++) {
-      const hit = this.on + i * next, left = hit - t; let s = this.stabs[i];
+      const hit = this.at_[i], left = hit - t; let s = this.stabs[i];
       if (!s) { if (left > S.shown) continue; const p = this.aim(P, i, left, V()); if (hypot(p.x, p.z) > 1.2) p.multiplyScalar(1.2 / hypot(p.x, p.z)); const k = this.armFor(atan2(p.x, p.z)), h = this.hand[k] = { at: 'stab', p: p.clone(), w: 9, lag: 0.45, hot: 0, run: 0, light: 1 }; s = this.stabs[i] = { p, k, h, m: this.sign('disc', p.x, p.z, { r: S.radius }) }; }
       const { p, h } = s;
       if (left > 0) {
