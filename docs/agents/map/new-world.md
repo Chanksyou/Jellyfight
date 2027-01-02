@@ -332,7 +332,8 @@ Stories: `*/touching-an-elite-hurts`, `jungle/an-elites-touch-and-its-attack-are
 
 ## An Elite asleep out of sight
 
-`unseen(e)` in `src/elites.js`: asleep, over 3 m off and outside the camera's view, its body is left as last drawn; every brain's `draw` asks it before its model's `update` (a new Elite with a `brain` needs the same line).
+`unseen(e)` in `src/elites.js`: asleep, over 3 m off and outside the camera's view, its body is left as last drawn;
+every brain's `draw` asks it before its model's `update` (a new Elite with a `brain` needs the same line).
 Story `*/sleeping-elites-rest-out-of-sight` (`src/stories/elite-rest.js`).
 
 ## What a blow throws up in the bog and on the shore
