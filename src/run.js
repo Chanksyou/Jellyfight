@@ -2654,7 +2654,7 @@ export class Run {
     this.lastTreasureSpot = spot;
     this.recentTreasureSpots = [spot.label, ...this.recentTreasureSpots].slice(0, 3);
     if (this.blight) {
-      const name = this.blight.name, say = `A corrupted ${name} holds a Treasure: ${spot.label}. Hit it ${this.blight.maxHp} times!`;
+      const name = this.blight.name, say = `A corrupted ${name} holds a Treasure: ${spot.label}.`;
       if (gift && this.stop('blight', () => [{ at: this.blight.center() }], name)) return;
       this.hud.toast(say, TREASURE_LINE * 1000); this.treasureLine = { chest, label: spot.label, unread: TREASURE_LINE, covered: false, say };
       if (!gift) this.stop('blightMap', () => [{ sel: '#hud .map', round: true }], name);

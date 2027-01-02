@@ -1527,7 +1527,7 @@ story('sound/the-openings-voice', {
   setup() { fresh(); },
   async play() {
     const files = {};
-    for (const [world, opens] of [['jungle', 6.2], ['mire', 3], ['shore', 3], ['coast', 3]]) {
+    for (const [world, opens] of [['jungle', 8.2], ['mire', 5], ['shore', 5], ['coast', 5]]) {
       const b = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await (await fetch(`./assets/audio/opening-${world}.mp3`)).arrayBuffer()), d = b.getChannelData(0);
       let top = 0, end = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); top = Math.max(top, v); if (i > d.length - 4800) end = Math.max(end, v); }
       files[world] = b.duration > opens + 2 && top > 0.2 && top < 0.98 && end < 0.01;

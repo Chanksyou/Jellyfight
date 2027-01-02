@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1429 In Again, Little Light, the hint and the line about a corrupted stump, toadstool, salt crystal or shell no longer say how many hits it takes. It still takes four.
+
+v1428 gives the arrival in each act of Again, Little Light 2 more seconds, so the voice and music play out before the run starts; a tap or a key still hurries it.
+
 v1427 gives the Farbell something it does only on a Bad Night. Its other fights are as they were.
 
 v1426 gives the Stillclaw something it does only on a Bad Night. Its other fights are as they were.
