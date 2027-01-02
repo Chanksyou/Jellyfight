@@ -2,6 +2,20 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1442 New world: when you win, the sea you swam out to stays on screen. Your jelly comes up again and swims on toward the sun among the others, and "You are free" and your numbers come quietly over it. The rest is under Run details.
+
+v1441 New world: in the jungle's last minute its insects fall quiet, one kind after another. Roots come up through the moss round you and draw in a little tighter each time. Twice, something very long goes by through the leaves. It can't hurt you yet.
+
+v1440 New world: the roots drag you under, and you wake in the dark with only your own light. Something very long slides past you, and past you again. Then its head comes up over you, its crown opens, and only then do you learn its name. Beat it and the camera stays close while flowers open all along it, and it climbs its tree out of sight.
+
+v1439 New world: a land behind you, the next one opens at once. The black score box between two lands is gone. Your time, Level and score, and any Achievement you earned, are now one small line over "Tap to wake".
+
+v1438 New world: beat an Elite and nothing covers it while its color comes back and it looks at you. The line that says where its Treasure lies comes after, small and low on the screen.
+
+v1437 New world: a Treasure's light comes to rest, and now you see the corruption take it. Dark strands creep in along the ground from all round and close over the light in about two seconds, and the stump, toadstool, crystal or coral grows out of them. You can hit it once it has closed. If it is far away, two slow beats of dim red light come from that way.
+
+v1436 New world: you come into each land the way you left the one before. Over the edge with the river, into the shallows with a splash, and out on to the bog's shelf. Down the last great root on to the salt. Up the sand on a wave, which sets you down and draws back. It takes no longer than before.
+
 v1435 eases the Underbell, act 2's Boss in the new world: every hit of hers takes 1 less Health, her attacks show sooner and move about 15% slower, and her stabbing arms come in threes with a breath between. Her combos are the same attacks in the same order.
 
 v1434 In Again, Little Light, the corrupted stump, toadstool, salt crystal and shell that hold the Treasures look like real things that grew there: cracked bark, a sagging wet cap, cloudy salt and a worn shell, with the corruption glowing only in a few veins. They are as big as before, and still beat.
