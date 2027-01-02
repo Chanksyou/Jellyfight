@@ -82,6 +82,7 @@ export class GadgetLooks {
     }
   }
   arc(at,radius,color=this.color,life=LOOK.num('gadget-pulse-life',.4)){
+    if(this.fx.wild){this.fx.ring(at,color,radius,Math.max(.3,life),'water');return;}   // (the new world: a ripple, never a flat hoop)
     const p=this.take('arc',at,color,life);if(!p)return;
     p.size.set(radius,1,radius);p.m.scale.copy(p.size);return p.m;
   }
@@ -113,6 +114,7 @@ export class GadgetLooks {
   }
   // Instantaneous areas stay at full reach; the fading marks never sweep delayed damage.
   cushion(at,radius){
+    const W=this.fx.wild;if(W){W.wave(at,W.cols.fluff,radius,.4,'wind');W.tufts(at,radius,W.cols.fluff,{n:14,size:.24});return;}
     const ring=this.arc(at.clone().add(new THREE.Vector3(0,.003,0)),radius,this.cotton,.3);
     if(ring){const p=this.pools.arc.find(p=>p.m===ring);p.alpha=.35;ring.userData.opacity=p.alpha;}
     for(let i=0;i<(this.quiet?2:5);i++){

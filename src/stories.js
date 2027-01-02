@@ -59,6 +59,7 @@ import './stories/treasure-bursts.js';
 import './stories/treasure-companions.js';
 import './stories/treasure-legends.js';
 import './stories/wild-bodies.js';
+import './stories/wild-effects.js';
 import './stories/treasure-house.js';
 import './stories/arena4.js';
 import './stories/encore.js';

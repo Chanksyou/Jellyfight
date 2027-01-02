@@ -13,6 +13,8 @@ import { juice } from './juice.js';
 import { DeathRemains } from './death-remains.js';
 import { ShotCue } from './shot-cue.js';
 import { MARKS, CELLS, SHEET, paintFloorMarks } from './floor-marks.js';
+import { WildEffects } from './wild-effects.js';
+import { wildBody } from './wild-bodies.js';
 import { corruption, GlowPoints, TeleMaterial, VolumeMaterial, volumeGeometry, shotHits, CRIT } from './vfx.js';
 
 const WHITE = new THREE.Color(1, 1, 1);
@@ -49,6 +51,7 @@ export class Fx {
     this.crawl = null;        // open hills: what lies flat on their slope reads it (main.js: bug-crawl.js)
     this.landing = null;      // the new world's landing marks (main.js: landing-mark.js); null: the apartment, where a landing is a splat
     this.ground = null;       // (p) => the floor or furniture top under p, or null (main.js: World.groundBelow): where falling remains land
+    this.wild = wildBody() ? new WildEffects(scene, this) : null;   // the new world's own look for area hits, and what goes with them (wild-effects.js)
     this.hitBetween = null;   // (a, b) => the first wall or furniture side between a and b, or null (main.js: World.hitBetween): what flying remains bounce off
     this.numberLook = {
       cap: LOOK.num('number-cap', 40), group: LOOK.num('number-tick-window', 0.6),
@@ -281,8 +284,27 @@ export class Fx {
     s.m.userData.color.set(color ?? LOOK.color('splat', '#9fd8ff'));
   }
 
+  // what a burst bubble or a lash leaves on the floor: a wet film in the new world, a splash mark in the apartment
+  wet(pos, color, radius) {
+    if (this.wild) this.wild.wave(pos, color ?? this.wild.cols.wet, radius * LOOK.num('wild-fx-wet-size', 1.3), LOOK.num('wild-fx-wet-life', 1.1), 'wet');
+    else this.splat(pos, color, radius);
+  }
+
+  // open hills: lay a round patch flat to the slope, as a splat (turns `q`), and say how far to raise it so the bumps under its edge don't bury it
+  seat(pos, radius, q) {
+    const C = this.crawl, up = RING_UP.set(0, 1, 0).applyQuaternion(q.copy(C.flat(pos.x, pos.z, radius)));
+    let lift = 0;
+    for (let i = 0; i < 16; i++) {
+      const dx = Math.cos(i * Math.PI / 8) * radius, dz = Math.sin(i * Math.PI / 8) * radius;
+      lift = Math.max(lift, C.at(pos.x + dx, pos.z + dz) - pos.y + (up.x * dx + up.z * dz) / up.y);
+    }
+    return Math.min(lift, radius * 0.3);   // (a cliff beside it: only so far)
+  }
+
   // A flat ring that grows out to `radius` and fades: shows the reach of an area attack
-  ring(pos, color = 0xffffff, radius = 0.1, life = 0.4) {
+  // kind: the jelly's own, and what it is made of (WAVES, wild-effects.js): in the new world it is a wave over the ground
+  ring(pos, color = 0xffffff, radius = 0.1, life = 0.4, kind = null) {
+    if (kind && this.wild) { this.wild.wave(pos, color, radius, life, kind); return; }
     let r = this.rings.find((x) => !x.alive);
     if (!r) {
       if (this.rings.length > 16) return;
@@ -295,14 +317,7 @@ export class Fx {
     r.m.position.copy(pos); r.m.quaternion.identity();
     r.y = pos.y; r.lift = 0;
     const C = this.crawl;
-    if (C && Math.abs(pos.y - C.at(pos.x, pos.z)) < 0.03) {   // open hills: flat to the slope, as a splat, and rising as it grows so the bumps under its edge don't bury it
-      const up = RING_UP.set(0, 1, 0).applyQuaternion(r.m.quaternion.copy(C.flat(pos.x, pos.z, radius)));
-      for (let i = 0; i < 16; i++) {
-        const dx = Math.cos(i * Math.PI / 8) * radius, dz = Math.sin(i * Math.PI / 8) * radius;
-        r.lift = Math.max(r.lift, C.at(pos.x + dx, pos.z + dz) - pos.y + (up.x * dx + up.z * dz) / up.y);
-      }
-      r.lift = Math.min(r.lift, radius * 0.3);   // (a cliff beside it: only so far)
-    }
+    if (C && Math.abs(pos.y - C.at(pos.x, pos.z)) < 0.03) r.lift = this.seat(pos, radius, r.m.quaternion);   // (it rises as it grows)
     r.m.userData.color.set(color);
     r.m.scale.setScalar(radius * 0.2);
     r.m.userData.opacity = 0.9;
@@ -441,6 +456,7 @@ export class Fx {
     this.glitter.update(dt);
     this.acid.update(dt);
     this.wind.update(dt);
+    this.wild?.update(dt);
     this.numberClock += dt;
     for (let i = this.fireCorpses.length - 1; i >= 0; i--) {
       const c = this.fireCorpses[i]; c.t += dt;
@@ -567,6 +583,7 @@ export class Fx {
     this.glitter.clear();
     this.acid.clear();
     this.wind.clear();
+    this.wild?.clear();
     for (const c of this.fireCorpses) this.freeFireCorpse(c);
     this.fireCorpses.length = 0;
     this.nums.forEach((n) => { n.alive = false; n.el.style.display = 'none'; });
