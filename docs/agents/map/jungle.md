@@ -136,8 +136,12 @@ Stories: `jungle/its-own-bugs`, `jungle/a-leafcutter-throws-a-leaf`, `vocabulary
 
 Covers: its arrival (roots grab the jelly at the night's end, fade to black), its Hollow, its nine attacks and its combos, the shed, the roach swarms and its death up the taproot
 
-`src/jungle-last.js` (`LastMinute`: the jungle's last minute, all of it worked out from the seconds left; `still`, what has stopped singing, read by `hears` and `ambience.js`; the roots that draw in, `Grab.creep` in `src/jungle-hollow.js`; `Passing`, the long thing in the undergrowth, which no one can touch;
-`jungle/its-last-minute-says-what-is-coming` guards it; numbers `--jungle-last-*`),
+`src/jungle-last.js` (`LastMinute`: the jungle's last minute, all of it worked out from the seconds left;
+`still`, what has stopped singing, read by `hears` and `ambience.js`;
+the roots that draw in, `Grab.creep` in `src/jungle-hollow.js`;
+`Passing`, the long thing in the undergrowth, which no one can touch;
+`jungle/its-last-minute-says-what-is-coming` guards it;
+numbers `--jungle-last-*`),
 `src/tanglecrown.js` (`Tanglecrown`: states `rise`, `stalk`, its attacks, `shed`, `passing`;
 `choose()` picks the next attack at random, never the same twice, only what its body has room for (`can`);
 that attack opens one of the `combos` in `content/bosses.kdl`, and each of a combo runs straight on into the next (`flow`, `linking`), so only the last leaves it open;
