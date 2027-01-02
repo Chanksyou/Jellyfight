@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1443 lightens the new world: an Elite asleep across the land and out of the camera's sight no longer has its body bent frame by frame (half of the jungle's and the bog's work each frame while all three slept), and the apartment's page is no longer kept whole in memory behind the new world. The browser's Back button still returns to the apartment, loaded afresh.
+
 v1442 New world: when you win, the sea you swam out to stays on screen. Your jelly comes up again and swims on toward the sun among the others, and "You are free" and your numbers come quietly over it. The rest is under Run details.
 
 v1441 New world: in the jungle's last minute its insects fall quiet, one kind after another. Roots come up through the moss round you and draw in a little tighter each time. Twice, something very long goes by through the leaves. It can't hurt you yet.
