@@ -347,13 +347,16 @@ export class Run {
         this.player.avatar?.land(1.2);
         sfx.thrownLand();
         this.fx.puff(_drop.set(P.x, P.y + 0.01, P.z), 0xb8a890, this.cfg.radius * 2.2, 0.4, 0.5);
-        this.fx.splat(_drop, null, this.cfg.radius * 1.4, 'dust');
+        if (!this.fx.landing) this.fx.splat(_drop, null, this.cfg.radius * 1.4, 'dust');
       }
       // the landing: a splash mark and droplets, bigger and louder the further it fell (not a step down)
       if (drop > LOOK.num('land-splash-from', 0.04)) {
         const P = this.player.position, r = this.cfg.radius, k = Math.min(1, drop / 0.3), c = LOOK.color('jump-splash', '#cfefff');
-        this.fx.splat(_drop.set(P.x, P.y, P.z), c, fitMark(this.world, _drop, r * (0.8 + 0.8 * k)), 'splash');   // not hanging past the edge of what it landed on
-        this.fx.burst(_drop.set(P.x, P.y + r * 0.2, P.z), [c, '#ffffff', '#9fd8ff'], Math.round(4 + 8 * k), r * 0.1, 0.18 + 0.2 * k, P.y);
+        if (this.fx.landing) this.fx.landing.land(P, k, r);
+        else {
+          this.fx.splat(_drop.set(P.x, P.y, P.z), c, fitMark(this.world, _drop, r * (0.8 + 0.8 * k)), 'splash');   // not hanging past the edge of what it landed on
+          this.fx.burst(_drop.set(P.x, P.y + r * 0.2, P.z), [c, '#ffffff', '#9fd8ff'], Math.round(4 + 8 * k), r * 0.1, 0.18 + 0.2 * k, P.y);
+        }
         sfx.land(k, soundOf(this.player.groundMesh));
         bus.emit('land', { pos: P, drop, mesh: this.player.groundMesh });   // presentation only: soft things give (ambient.js)
       }
@@ -3049,8 +3052,14 @@ export class Run {
     }
     // the last act's boss: straight on to the ending (nothing after it to grow into); otherwise the metamorphosis
     const on = () => { if (this.wild) this.tellFed(this.fed, 0); if (this.nextAct) { this.bossXp(); this.metamorph(); } else this.won(); }, B = this.boss;
+<<<<<<< HEAD
     if (B.outro === true) {   // (one whose ending is played, not waited for, says itself when it is over: main.js stepBossCut)
       B.over = on;
+=======
+    if (B.outro === true) {   // (one whose ending is played, not waited for, says itself when it is over: main.js stepBossCut; and `goesUnder` as the screen fills with the sea before that: farbell-home.js)
+      B.goesUnder = () => { this.fade.style.background = LOOK.color('farbell-home-under', '#175c70'); this.fade.style.opacity = 1; };
+      B.over = () => { on(); this.fade.style.opacity = 0; this.later(() => { this.fade.style.background = this.fadeLook; }, 700); };
+>>>>>>> origin/main
     } else this.later(this.nextAct && this.stage.leaving ? () => this.leavesLand(this.stage.leaving, on) : on, B.outro || 2200);
   }
   // A land of the new world has its own way out (its stage's `leaving`: jungle-leaving.js), played in the dark between its Boss's end and the picks: dark, the scene, and dark
