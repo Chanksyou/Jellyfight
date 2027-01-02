@@ -47,6 +47,7 @@ export class Fx {
     this.showcase = showcase;
     this.low = () => false;   // Low graphics (main.js sets it): effects drop their trails, sparks and motes
     this.crawl = null;        // open hills: what lies flat on their slope reads it (main.js: bug-crawl.js)
+    this.landing = null;      // the new world's landing marks (main.js: landing-mark.js); null: the apartment, where a landing is a splat
     this.ground = null;       // (p) => the floor or furniture top under p, or null (main.js: World.groundBelow): where falling remains land
     this.hitBetween = null;   // (a, b) => the first wall or furniture side between a and b, or null (main.js: World.hitBetween): what flying remains bounce off
     this.numberLook = {
@@ -452,6 +453,7 @@ export class Fx {
       if (k === 1) { this.freeFireCorpse(c); this.fireCorpses.splice(i, 1); }
     }
     this.glow.update(dt, this.camera, window.APT?.renderer);
+    this.landing?.update(dt);
     const { w, h } = this;
     for (const c of this.chunks) {
       if (!c.alive) continue;
@@ -574,6 +576,7 @@ export class Fx {
     this.splats.forEach((s) => { s.alive = false; s.m.visible = false; });
     this.orbs.forEach((o) => { o.alive = false; o.m.visible = false; });
     this.cue.clear();
+    this.landing?.clear();
     this.glow.clear();
   }
 }
