@@ -30,7 +30,7 @@ story('floor-marks/landing-splash-stays-on-the-surface', {
 
 story('floor-marks/a-landing-wets-the-ground', {
   jungle: true,
-  about: 'In the new world a landing leaves a wet mark that lies on the ground and dries away; on something that stands there it is laid over it and ends at its edge; into water it leaves none. It is never the grey splat, a small step leaves nothing, and hopping on and on keeps only a few.',
+  about: 'In the new world a landing leaves a wet mark that lies on the ground and dries away; on something that stands there it is laid over it and ends at its edge; into water it leaves none; on the floor of the Hollow it always does. It is never the grey splat, a small step leaves nothing, and hopping on and on keeps only a few.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); },
   play() {
     const { APT, run, player, fx, enemies, world } = G(), L = fx.landing, C = enemies.crawl, wet = APT.jungle.ripples, P = player.position, out = {};
@@ -48,8 +48,10 @@ story('floor-marks/a-landing-wets-the-ground', {
       world.focus(dry, 1); world._focusAge = Infinity; drop(dry.clone().setY(dry.y + 0.1)); const s = L.stones.find((x) => x.m.visible)?.m; out.stone = !!s && !L.marks.length;
       if (s) { const A = s.geometry.attributes.position; let far = -9, off = 0; for (let i = 0; i < A.count; i++) { far = Math.max(far, -A.getZ(i) * s.scale.x); off = Math.max(off, Math.abs(s.position.y + A.getY(i) * s.scale.x - dry.y - 0.1)); } out.past = +far.toFixed(3); out.up = +off.toFixed(4); }
     } finally { enemies.scene.remove(slab); slab.visible = false; }
-    drop(pool); out.pool = L.marks.length; fx.clear();
-    return ok(out.step === 0 && out.dry === 1 && out.off < 0.004 && !out.splats && out.drops > 5 && out.many > 1 && out.many <= 6 && !out.left && out.stone && out.past < 0.025 && out.up < 0.004 && !out.pool, out);
+    drop(pool); out.pool = L.marks.length;
+    const H = APT.jungle.hollow, c = H.center, wetThere = []; for (let x = -0.8; x <= 0.8; x += 0.1) for (let z = -0.8; z <= 0.8; z += 0.1) if (wet.wetAt(c.x + x, c.z + z)) wetThere.push([c.x + x, c.z + z]);   // where the land's water, asked off its map, says there is some
+    out.hollow = wetThere.length; if (out.hollow) { const [x, z] = wetThere[out.hollow >> 1]; drop(V(x, H.at(x, z), z)); out.inHollow = L.stones.filter((s) => s.m.visible).length; } fx.clear();
+    return ok(out.step === 0 && out.dry === 1 && out.off < 0.004 && !out.splats && out.drops > 5 && out.many > 1 && out.many <= 6 && !out.left && out.stone && out.past < 0.025 && out.up < 0.004 && !out.pool && (!out.hollow || out.inHollow === 1), out);
   },
 });
 

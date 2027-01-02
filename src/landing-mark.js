@@ -50,7 +50,7 @@ const water = (U, secs) => groundMaterial({
 export class LandingMarks {
   // land: the stage's world (APT.jungle)
   constructor(fx, world, land) {
-    Object.assign(this, { fx, world, crawl: land.crawl, wet: (x, z) => land.ripples.wetAt(x, z), marks: [], stones: [], drops: [] });
+    Object.assign(this, { fx, world, crawl: land.crawl, off: (x, z) => !!land.hollow?.has(x, z), wet: (x, z) => land.ripples.wetAt(x, z), marks: [], stones: [], drops: [] });
     this.secs = LOOK.num('landing-secs', 3.2);
     this.kind = ground(fx.scene, 'landing', () => water(land.uniforms, this.secs));
     for (let i = 0; i < STONES; i++) {   // (each its own shape, so each its own draw)
@@ -59,11 +59,11 @@ export class LandingMarks {
     }
     this.dropGeo = new THREE.IcosahedronGeometry(1, 1);
     this.dropMat = new THREE.MeshStandardMaterial({ roughness: 0.15, transparent: true }); this.dropMat.userData.perInstance = true;
-    this.tint = new THREE.Color(LOOK.color('landing-drop', '#8fb4b8'));
+    this.tint = new THREE.Color(LOOK.color('landing-drop', '#6f9a9e'));
   }
   // it came down at `at`; k: how hard, 0..1; r: the jelly's radius, m
   land(at, k, r) {
-    const y = this.crawl.land(at.x, at.z), onLand = Math.abs(at.y - y) < LIES;
+    const y = this.crawl.land(at.x, at.z), onLand = !this.off(at.x, at.z) && Math.abs(at.y - y) < LIES;   // (the Boss's Hollow is off the land's map: laid over its own floor)
     this.throw(at, k, r);
     if (onLand && this.wet(at.x, at.z)) return;
     const size = r * (1.7 + 1.1 * k);
