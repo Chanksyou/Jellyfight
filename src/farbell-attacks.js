@@ -55,7 +55,8 @@ export const ATTACKS = {
   },
   strikesOn(dt, P) {
     const A = this.arms; if (this.part > 2 && !A.holder.visible && !this.strikes.length) return; const off = this.dead || this.changing || this.state === 'meet' || this.state === 'found'; if (off && (this.strikes.length || this.runs.length || this.hots.length || A.all.some((a) => a.on && !a.going))) this.callOff();
-    for (const q of this.strikes) { q.was = q.t; q.t += dt; q.hits = false; this[q.kind](q, dt, P); } this.watches(dt, P, off); this.arms.update(dt, juice.calm ? 0.33 : 1);
+    for (const q of this.strikes) { q.was = q.t; q.t += dt; q.hits = false; this.P = q.twin && q.w && within(q.w, q.twin.x, q.twin.z, this.body.radius) ? q.twin : P; this[q.kind](q, dt, this.P); } this.P = P;      // (`twin`: where the other one of you is, farbell-two.js: hit if it is the one that stands in it)
+    this.watches(dt, P, off); this.arms.update(dt, juice.calm ? 0.33 : 1);
     // (what is hit: what the arm touches, now that it has moved, inside what was marked)
     for (const q of this.strikes) if (q.hits && within(q.w, P.x, P.z, this.body.radius) && q.arm.touches(P, this.body, _a)) { const go = q.dir || 0; this.lands(q, P.x - (cos(q.at) * go + 0.35 * sin(q.at)) * 0.2, P.z - (-sin(q.at) * go + 0.35 * cos(q.at)) * 0.2); }
     for (let i = this.strikes.length - 1; i >= 0; i--) if (this.strikes[i].over) this.strikes.splice(i, 1);
@@ -103,7 +104,7 @@ export const ATTACKS = {
   },
   // Between strikes: out at the edge, behind it, one or two stand and feel about, close on nothing, tremble; and the one a grasp left standing does. And now and then something under the floor is heard
   watches(dt, P, off) {
-    const S = this.skill('arms'), A = this.arms, many = off || this.part > 2 || this.state === 'comes' || this.state === 'drop' || this.state === 'rank' ? 0 : this.state === 'grasp' ? 1 : this.part > 1 ? S.crowd : S.watch; let n = 0;
+    const S = this.skill('arms'), A = this.arms, many = off || this.part > 2 || this.state === 'comes' || this.state === 'drop' || this.state === 'rank' || this.state === 'two' ? 0 : this.state === 'grasp' ? 1 : this.part > 1 ? S.crowd : S.watch; let n = 0;
     for (const a of A.all) {
       if (!a.on || a.going) continue; if (a.solid > 0) { const d = hypot(P.x - a.at.x, P.z - a.at.z) || 1e-3, by = a.r[0] + this.body.radius + 0.01 - d; if (by > 0 && P.y < this.y0 + a.long * 0.6) { P.x += (P.x - a.at.x) / d * by; P.z += (P.z - a.at.z) / d * by; } a.heat = 0.25 + 0.2 * sin(a.t * 1.7); feels(a, P, 0.9); if ((a.solid -= dt) <= 0) this.letGo(a); continue; }
       if (!a.idle) continue; n++; const I = a.idle; I.t += dt; if (n > many || I.t > I.long) { this.letGo(a); continue; } if (I.t < I.up) { a.swell = smooth(0, I.up, I.t); continue; } if (I.t - dt < I.up) { a.breaks(); this.coast.ripples?.push(a.at.x, a.at.z, 0.08, 1); } a.heat = this.strikes.length ? 0.55 : 0.18; feels(a, P, 1);

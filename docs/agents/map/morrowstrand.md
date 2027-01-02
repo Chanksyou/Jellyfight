@@ -312,6 +312,9 @@ in stages 2 and 3 it fights in set combos: `strings` takes the next one, `next` 
 `ahead`: where the jelly will be;
 `spokes`: wedges all round in one draw;
 and `Mark`: one of the others as a target),
+`src/farbell-two.js` (`TWO`: Two of You, in stages 1 and 2 on a Bad Night only, by a clock of its own;
+`Double`: the other one of you, the jelly's own look built once more, turned round `mid`;
+a strike with `twin` hurts the jelly whichever of the two stands in it),
 `src/farbell-last.js` (`LAST`: stage 3, every blow of it on a beat (`toll`, `march`, `drowned`, `undertow`, `longwave`;
 `pressed`: how much more it does as its bar goes down), and the end;
 `REST3`: how the bell stands;

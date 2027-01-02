@@ -23,6 +23,7 @@ import { ATTACKS as VACUUM_ATTACKS } from '../vacuum.js';
 import { ATTACKS as CLOG_ATTACKS } from '../clog.js';
 import { ATTACKS as SHARK_ATTACKS } from '../shark.js';
 import { ATTACKS as ENCORE_ATTACKS } from '../encore.js';
+import { ARENA } from '../farbell-tide.js';
 
 // Call before each step of a story that may run past 180 s: the Boss would come then, and a well Elite goes with it
 export const stayNight = () => { const { run } = G(); run.t = Math.min(run.t, 170); };
@@ -1116,7 +1117,18 @@ EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.ma
 // Checked by bosses/bad-night-adds-an-attack; each goes off in its own Boss's stories
 export const NIGHT_ATTACKS = { tanglecrown: { strangle: { is: 'volume', start: () => startStrangle(), end: () => step(60 * 20, () => G().run.boss.state !== 'strangle') } },
   underbell: { takeback: { is: 'volume', start: () => startBack(), end: () => step(60 * 20, () => G().run.boss.state !== 'takeback') } } ,
-  stillclaw: { stare: { is: 'volume', start: () => startStill('stare', { d: 0.9, night: true }), end: () => step(60 * 30, () => G().run.boss.state !== 'stare') } } };
+  stillclaw: { stare: { is: 'volume', start: () => startStill('stare', { d: 0.9, night: true }), end: () => step(60 * 30, () => G().run.boss.state !== 'stare') } },
+  farbell: { two: { is: 'volume', start: () => startTwo(), end: () => step(60 * 30, () => G().run.boss.state !== 'two') } } };
+// where to go in Two of You, for one that knows: out of what has shown for `late` s or more, here and (turned round the middle) over there, by the shortest way that is free
+export function twoKnows(B, late = 0.25, go = swim) {
+  const { player } = G(), P = player.position, O = B.A.mid, by = player.cfg.radius + 0.015, far = ARENA - player.cfg.radius - 0.01; if (B.state !== 'two' || !O) return go(0, 0); const on = B.strikes.filter((q) => q.w && q.t >= late);
+  const inside = (w, x, z) => { const u = x - w.x, v = z - w.z, s = Math.sin(w.yaw), c = Math.cos(w.yaw), a = u * s + v * c; return w.shape === 'strip' ? a > -by && a < w.len + by && Math.abs(u * c - v * s) < w.width / 2 + by : Math.hypot(u, v) < w.r + by; };
+  const marked = (x, z) => on.some((q) => inside(q.w, x, z) || inside(q.w, 2 * O.x - x, 2 * O.z - z)), bad = (x, z) => marked(x, z) || Math.hypot(x, z) > far || Math.hypot(2 * O.x - x, 2 * O.z - z) > far || Math.hypot(x - O.x, z - O.z) < 0.12;
+  if (!marked(P.x, P.z)) { B.wayOut = null; return go(0, 0); } const to = B.wayOut; if (to && !bad(to[0], to[1])) { const x = to[0] - P.x, z = to[1] - P.z, l = Math.hypot(x, z); if (l > 0.01) return go(x / l, z / l); }      // (it keeps to the way it chose while that is free)
+  for (let d = 0.03; d < 0.6; d += 0.03) for (let i = 0; i < 24; i++) { const u = Math.sin(i * Math.PI / 12), v = Math.cos(i * Math.PI / 12), x = P.x + u * d, z = P.z + v * d; if (!bad(x, z)) { B.wayOut = [x + u * 0.02, z + v * 0.02]; return go(u, v); } } go(0, 0);
+}
+// The Farbell on a Bad Night, in its first part or its second, and Two of You begun
+export function startTwo({ part = 1, ...more } = {}) { const B = bellFight({ part }); B.def = withBadNight(B.def); return startBell('two', { part, B, ...more }); }
 // The Tanglecrown on a Bad Night, off the taproot, the jelly swimming round it: and its Stranglehold begun
 export function startStrangle(B = tangleFight(), raw = false) {
   B.def = withBadNight({ ...B.def, badNight: CONTENT.bosses.tanglecrown.badNight }); B.shedDone = raw; uncoil(B); B.combo = []; B.go('strangle'); return B;

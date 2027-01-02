@@ -530,5 +530,9 @@ boss "farbell" name="The Farbell" icon="🔔" hp=36000 contact=0 test=#true tip=
     bad-night {
         grasp   count=5 more=8
         drowned count=14
+        // Two of You (src/farbell-two.js): `first` s into the fight, and `every` s after each, in its first two parts. `takes` s in the other you climbs out, `apart` m off across the Well (the point between you no further out than `middle` m), and it kneels `aside` m to the side of you both, `back` m beyond the middle.
+        // `windup` s in the first of `times` blows lands, each shown `shown` beats: the first `easy` only on the other you; then by turns a circle (`radius` m) where you are and one where you are going, over there (`off` m aside if you stand still), and a strip (`width`, `reach` m) on each of you, crossed.
+        // `each` beats apart till `slow` of them have been, then `quick`. Then it is spent for `spent` s. The eye: `distance`, `pitch`… as in `duel`
+        attack "two" first=14 every=30 windup=2.6 takes=0.8 aside=0.8 back=0.55 apart=0.95 middle=1 times=10 easy=2 slow=6 each=2 quick=1.5 shown=2 radius=0.15 off=0.17 width=0.17 reach=0.8 long=0.62 wash=0.05 dmg=12 knock=0.9 spent=2.4 distance=1.35 pitch=0.62 ahead=0.55 rise=0.1 wide=8
     }
 }
