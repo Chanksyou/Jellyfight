@@ -170,7 +170,8 @@ story('wild/the-jungle-leads-on-to-the-bog', {
     const same = c.world === 'mire' && c.then.continue && c.carry.level === 9 && c.carry.stats.health === run.stats.health && c.carry.stats.bubbleDamage === run.stats.bubbleDamage && c.carry.owned.some(([id]) => id === 'redEnvelope') && c.carry.upgrades.includes('kept-upgrade');
     const keeps = k?.world === 'mire' && to === `?mire=${k.seed}` && k.carry.level === 9 && !keptRun();
     localStorage.removeItem(WILD_KEY); run.devRun(); run.actComplete(next);
-    const card = document.getElementById('loading'), was = [card.className, card.dataset.place, card.hidden]; placeCard.open('mire'); const says = card.querySelector('.pc-behind').textContent; placeCard.fail(); card.querySelector('.place-card').remove(); [card.className, card.dataset.place, card.hidden] = was;
+    const card = document.getElementById('loading'), was = [card.className, card.dataset.place, card.hidden]; 
+    sessionStorage.setItem('jellyrun.act', JSON.stringify({ ...state(), world: 'jungle' })); placeCard.open('mire'); const says = card.querySelector('.pc-behind').textContent; placeCard.fail(); card.querySelector('.place-card').remove(); [card.className, card.dataset.place, card.hidden] = was;
     const tools = !run.wildRun && /^\?mire=/.test(went.pop()) && !keptWild();
     return ok(real && shut && says === `7:12 · Level 9 · Score ${run.score().toLocaleString()} · Achievement: Dust Settles` && same && keeps && tools, { real, shut, says, to, same, keeps, tools });
   }),
