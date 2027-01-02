@@ -154,7 +154,7 @@ for (const land of ['jungle', 'mire', 'shore', 'coast']) story(land + '/elites-c
     let most = 0, built = true;
     for (const e of [...run.elites.alive]) for (const { q } of E.parts(e.brain.model, R)) built &&= !!R.properties.get(q.material).currentProgram;
     for (const e of [...run.elites.alive]) {
-      const h = e.holder.position; tp(h.x + 0.45, L.at(h.x + 0.45, h.z) + 0.01, h.z, 0); e.wake?.(); step(40); const before = E.renders; step(1); most = Math.max(most, E.renders - before);
+      const h = e.holder.position; tp(h.x + 0.45, L.at(h.x + 0.45, h.z) + 0.01, h.z, 0); e.wake?.(); step(60); const before = E.renders; step(1); most = Math.max(most, E.renders - before);   // (a second: left alone out of sight, its arms settle as you come up)
       const s = E.slots.find((q) => q.who === e.brain.model); if (!s) { seen[e.kind] = null; continue; }
       const { x, y, z } = h, scene = new THREE.Scene(), home = s.m.parent, was = R.getRenderTarget(); cam.position.set(x, y + 4, z); cam.lookAt(x, y, z); cam.updateMatrixWorld(); E.draw(R, s); scene.add(s.m);
       try { R.setRenderTarget(rt); R.setClearColor(0, 0); R.clear(); R.render(scene, cam); R.readRenderTargetPixels(rt, 0, 0, N, N, px); } finally { R.setRenderTarget(was); R.setClearColor(clear, alpha); home.add(s.m); }
