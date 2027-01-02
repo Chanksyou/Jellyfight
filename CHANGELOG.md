@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1433 ruffles the bell's rim on a long fall: after about a third of a second of coming down the rim lifts, opens and waves run round it, more the longer the fall lasts, and a landing snaps it back. A plain hop barely shows it. Every jelly type, both worlds; nothing about jumping, speed or hits changes (`--jelly-motion-fall-*` in `content/look.css`).
+
 v1432 gives Treasures and Attack upgrades their own look in the new world: area hits are waves of light, water, frost, fire, wind or lightning over the ground instead of a flat ring, Overload strikes from the sky, Inferno and Fire Breath are real flames, the Cyclone is a whirlwind, the Geyser Pod boils over with bubbles, and the Hunting Beetle, Flash Bloom, Ball Lightning, Storm Seed, Drumcap and Moonbeam Pearl hit harder on the eye. Burst bubbles leave a wet film instead of a flat blot. Damage and reach are unchanged, and the apartment looks as it did.
 
 v1431 clears the screen for the new world's Bosses: the Health, map, bars and thumb controls fade away while a Boss comes for the jelly, while it heals and leaves, in the way out of a land and over the jelly's own death, and come back when it can move. A beaten Boss's words are one quiet line low on the screen in place of the gold stamp, the "Time's up!" pop-up is gone there, and the camera drifts nearer to the healed Underbell.
