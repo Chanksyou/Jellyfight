@@ -402,7 +402,7 @@ class Jungle {
     this.bloom.mesh.name = 'afterbloom'; root.add(this.bloom.mesh);
     this.blooms = []; this.bloomed = 0;
 
-    this.uniforms = { ...uniforms, ...standsOut() };      // (what fights here, and what is to be found, takes these: only the scenery is quieter)
+    this.calm = { uCalm: uniforms.uCalm, uGentle: uniforms.uGentle }; this.uniforms = { ...uniforms, ...standsOut() };      // (what fights here, and what is to be found, takes these: only the scenery is quieter)
     this.sower = new TreasureSeed(root, this.uniforms, {
       ways: land.roads.map((road) => { const line = road.slice(road.indexOf(stepOut(road))), long = (i) => { let s = 0; for (let k = i + 1; k < line.length; k++) s += Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]); return s; }; return line.filter((_, i) => !i || long(i) > SICK); }),   // (each root from its foot out, as far as it is always sound)
       dims: [uniforms.uPulse.value, this.elder.uniforms.uBell.value], land, crawl: this.crawl, level: (x, z) => land.at(x, z) + land.water(x, z), ripples: this.ripples });

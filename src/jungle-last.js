@@ -8,7 +8,7 @@
 // Reduce effects: only the quiet. All of it comes from how many seconds are left, so a pause holds it. None of it touches the jelly. Numbers: `--jungle-last-*` in content/look.css.
 import * as THREE from 'three';
 import { HALF, PLAY, smooth } from './jungle-land.js';
-import { SHARED, calmOf } from './jungle-shader.js';
+import { SHARED } from './jungle-shader.js';
 import { juice } from './juice.js';
 import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
@@ -59,7 +59,7 @@ class Passing {
     for (let i = 0; i < AT; i++) for (let j = 0; j <= ROUND; j++) { const k = i * (ROUND + 1) + j; skin.push(i / (AT - 1), j / ROUND); if (i < AT - 1 && j < ROUND) ix.push(k, k + 1, k + ROUND + 1, k + 1, k + ROUND + 2, k + ROUND + 1); }
     g.setAttribute('position', f(3)); g.setAttribute('normal', f(3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(skin, 2)); g.setIndex(ix);
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'passing', side: THREE.DoubleSide,
-      uniforms: { ...jungle.uniforms, ...calmOf('jungle'), uHide: hue('jungle-last-hide', '#2a382f'), uHideLit: hue('jungle-last-hide-lit', '#7a7748'), uLong: { value: this.length } },
+      uniforms: { ...jungle.uniforms, ...jungle.calm, uHide: hue('jungle-last-hide', '#2a382f'), uHideLit: hue('jungle-last-hide-lit', '#7a7748'), uLong: { value: this.length } },
       vertexShader: /* glsl */`
         #include <common>
         #include <logdepthbuf_pars_vertex>
