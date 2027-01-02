@@ -195,6 +195,18 @@ A new pool: `glowPool(kind, colour, true)` (`src/treasure-glow.js`) + `drape` wh
 Splashes (`src/fx.js` `splat`) and frost flowers (`src/ice-looks.js`) tilt to the slope;
 stories `jungle/pools-lie-on-the-slope`, `treasures/puddle-stops-at-the-edge`, `treasures/glows-stay-on-the-floor`
 
+## The mark the jelly leaves where it lands
+
+Covers: (a landing's splash, wet ground, drops)
+
+`src/landing-mark.js` (the new world: `water` is the sheet's shader, lit by the land's moon, sky and the jelly's own light;
+`land` lays one on the ground and `throw` sends the drops;
+into water it leaves only the land's ripples);
+`src/main.js` makes it as `fx.landing`;
+`--landing-*` in `look.css`;
+the apartment's is `fx.splat` and `fitMark` (`src/floor-marks.js`), called from `onLand` in `src/run.js`;
+stories `floor-marks/a-landing-wets-the-ground`, `floor-marks/landing-splash-stays-on-the-surface`
+
 ## Element looks
 
 `src/bubble-looks.js` (an Element bubble in flight);
