@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1435 eases the Underbell, act 2's Boss in the new world: every hit of hers takes 1 less Health, her attacks show sooner and move about 15% slower, and her stabbing arms come in threes with a breath between. Her combos are the same attacks in the same order.
+
 v1434 In Again, Little Light, the corrupted stump, toadstool, salt crystal and shell that hold the Treasures look like real things that grew there: cracked bark, a sagging wet cap, cloudy salt and a worn shell, with the corruption glowing only in a few veins. They are as big as before, and still beat.
 
 v1433 ruffles the bell's rim on a long fall: after about a third of a second of coming down the rim lifts, opens and waves run round it, more the longer the fall lasts, and a landing snaps it back. A plain hop barely shows it. Every jelly type, both worlds; nothing about jumping, speed or hits changes (`--jelly-motion-fall-*` in `content/look.css`).
