@@ -999,6 +999,7 @@
   --treasure-ping-slow: 5;      /* seconds between a fading Treasure's pings when it turns up… */
   --treasure-ping-fast: 0.7;    /* …and as it's about to fade */
   --blight-gold: #ff9a1e;       /* a Blight (src/blights.js, blight-looks.js): the Treasure's light through its cracks, */
+  --blight-creep-secs: 0.35 1.9;  --blight-creep-reach: 0.5;  --blight-creep: #1a1012;  --blight-creep-vein: #ff2a12;  --blight-creep-far: 1.5;  --blight-creep-light: 0.42;  --blight-creep-glow: 0.85;   /* how the corruption takes the light (src/blight-creep.js): s the light lies there, and s till it is closed over; how far off it starts (m), its colours; how far off (m) a dim light comes from there, how wide (m) and how bright */
   --blight-gold-glow: 1.3;      /* and how bright */
   --blight-body: 0.22;          /* how much it stands out of the dark in its own colours, */
   --blight-rim: 0.25;           /* and along its edge */

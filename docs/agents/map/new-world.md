@@ -124,6 +124,7 @@ How it stands, takes its 4 hits, breaks and throws out its bugs: `src/blights.js
 which bugs come out of the first, second and so on, its name, and its times: `blights` in `content/waves.kdl` (read by `compileWaves` in `src/content.js`);
 its size is `SCALE` in `src/blight-looks.js`, and its heartbeat `--blight-pulse`, `-pulse-glow` and `-heart-rate` in `content/look.css` (Reduce effects keeps a faint glow and no swelling);
 where one may stand (ground level out to its foot, or the nearest place that is): `footing` and `levelSpot` in `src/run.js`, `LEVEL`;
+how the corruption creeps in over the Treasure's light before it stands, and the light that says which way: `src/blight-creep.js` (`Creep`), `born` below 0 in `src/blights.js`, `--blight-creep-*`, story `jungle/the-corruption-closes-over-the-light`;
 how it thins away while it is between the camera and the jelly: `hides` in `src/blights.js`, `--blight-veil`;
 its four shapes, how they are cut in pieces, and the shader that throws the pieces and opens the cracks: `src/blight-looks.js` (`SHAPES`, `cut`, `blightLook`);
 when it comes: `scheduleTreasures`, `blightDue` and `blightFreed` in `src/run.js`;

@@ -1638,6 +1638,8 @@ export const sfx = {
   // a scheduled Treasure turning up in the room (pickups.js show): a rising glassy shimmer, louder than the pings after it
   treasureAppear() { if (!ready() || !gap('treasureAppear', 300)) return; [0, 4, 7, 12, 16].forEach((s, i) => { const f = 880 * Math.pow(2, s / 12); tone('sine', f, f * 1.01, 0.5 - i * 0.03, 0.11, i * 0.07); }); tone('triangle', 440, 1320, 0.3, 0.07); noise(7000, 1, 0.35, 0.05, 'highpass', 0.05); },
   // a Blight (blights.js): dry and hard, something brittle with a hollow in it. It pushes up out of the ground (0.9 s)
+  // the corruption creeping in over a Treasure's light, `secs` long: dry and low, closing (blight-creep.js)
+  blightCreep(secs = 2) { if (!ready() || !gap('blightCreep', 300)) return; const j = jitter(0.05); swell('noise', [520 * j, 300 * j, 190 * j], secs, 0.05, { peak: 0.8, q: 1.4 }); patter(9, 0.25, secs * 0.85, 0.03); tone('triangle', 92 * j, 58 * j, secs, 0.05); },
   blightRise() { if (!ready() || !gap('blightRise', 300)) return; const j = jitter(0.05); grind([240 * j, 420 * j, 300 * j], 0.85, 0.2, { peak: 0.5, from: 14, to: 34 }); tone('triangle', 70 * j, 118 * j, 0.7, 0.16); [0.16, 0.33, 0.47, 0.6, 0.72].forEach((at, i) => noise((900 + 240 * i) * j, 2.2, 0.03, 0.22, 'bandpass', at)); },
   // ... cracks (i 0..2: each hit opens it further, so it splits lower and longer, and what is inside rings clearer through the gap)
   blightCrack(i = 0) {

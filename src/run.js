@@ -164,7 +164,7 @@ export class Run {
     this.bubbles.grace = this.cfg.radius;
     // treasures waiting in the room as golden chests: on a schedule (stage.treasures) and where elites fall
     this.roomTreasures = [new RoomTreasure(ctx.scene, ctx.fx)];
-    this.blight = this.wild ? new Blight(ctx.scene, this.enemies, ctx.fx, this.wild, { send: (type, at) => this.sendBug(type, at), freed: (b) => this.blightFreed(b) }) : null;   // the new world's scheduled Treasures come inside one (blights.js)
+    this.blight = this.wild ? new Blight(ctx.scene, this.enemies, ctx.fx, this.wild, { send: (type, at) => this.sendBug(type, at), freed: (b) => this.blightFreed(b), ground: ctx.stage.ground || null }) : null;   // the new world's scheduled Treasures come inside one (blights.js)
     this.friendly = friendlyColor().getHex();   // look.css --friendly: reflect and death-save flashes
     // a soft cool ring under the jelly that fades in while bugs crowd it, so you can always find yourself
     this.crowdRing = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: this.friendly, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
@@ -2658,8 +2658,11 @@ export class Run {
     if (this.blight) {
       const name = this.blight.name, say = `A corrupted ${name} holds a Treasure: ${spot.label}.`;
       if (gift && this.stop('blight', () => [{ at: this.blight.center() }], name)) return;
-      this.hud.toast(say, TREASURE_LINE * 1000); this.treasureLine = { chest, label: spot.label, unread: TREASURE_LINE, covered: false, say };
-      if (!gift) this.stop('blightMap', () => [{ sel: '#hud .map', round: true }], name);
+      const tell = () => {
+        this.hud.toast(say, TREASURE_LINE * 1000); this.treasureLine = { chest, label: spot.label, unread: TREASURE_LINE, covered: false, say };
+        if (!gift) this.stop('blightMap', () => [{ sel: '#hud .map', round: true }], name);
+      };
+      if (this.blight.born < 0) this.blight.closed = tell; else tell();   // (its line would lie right over the corruption closing in: blight-creep.js)
       return;
     }
     if (gift && this.stop('treasure', () => [{ at: chest.pos.clone().setY(chest.pos.y + 0.03) }])) return;   // the first Treasure says it in a stop instead (first-run.js)
