@@ -209,7 +209,8 @@ stories `land-links/the-jelly-leaves-*`, `land-links/the-camera-turns-smoothly-o
 
 While a Boss comes for the jelly, goes, or the jelly dies or wins, the Health, map, bars and thumb controls fade out: `inScene` in `src/run.js` and the `in-scene` class `GAME.step` sets in `src/main.js` (an act's opening and a Boss's own `cut` set it too), styled in `src/hud.js` and `src/touch.js`;
 the one quiet line low over a scene, such as a Boss's `falls`: `tells` in `src/hud.js`, `--boss-falls-ms` in `content/look.css`
-A beaten Elite's line waits for its color the same way (`eliteTreasure` in `src/run.js`, `--elite-freed-*`; story `wild/an-elite-heals-with-nothing-over-it`).
+A beaten Elite's line waits for its color the same way (`eliteTreasure` in `src/run.js`, `--elite-freed-*`;
+story `wild/an-elite-heals-with-nothing-over-it`).
 
 Story `wild/a-boss-comes-and-goes-with-nothing-over-it` (`src/stories/deaths.js`)
 
