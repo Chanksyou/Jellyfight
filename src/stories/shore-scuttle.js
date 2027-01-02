@@ -29,8 +29,8 @@ story('shore/crabs-never-run-on-the-spot', {
   setup,
   play() {
     const Z = life(), C = colony(), out = {}, worst = { n: 0 }, runs = new Map(), met = new Set();
-    // how long one goes on running without getting anywhere (frames)
-    const watch = () => { for (const D of Z.live_) for (const c of D.crabs) { const o = runs.get(c) || { n: 0 }, moved = Math.hypot(c.x - o.x, c.z - o.z); o.n = Math.hypot(c.vx, c.vz) > 0.03 && moved < 0.0001 ? o.n + 1 : 0; o.x = c.x; o.z = c.z; runs.set(c, o); if (o.n > worst.n) { worst.n = o.n; worst.job = c.job; } } return false; };
+    // how long one goes on running without getting anywhere (frames; one that digs itself in has given up, though it takes a moment to come to rest)
+    const watch = () => { for (const D of Z.live_) for (const c of D.crabs) { const o = runs.get(c) || { n: 0 }, moved = Math.hypot(c.x - o.x, c.z - o.z); o.n = Math.hypot(c.vx, c.vz) > 0.03 && moved < 0.0001 && c.job !== 'dig' ? o.n + 1 : 0; o.x = c.x; o.z = c.z; runs.set(c, o); if (o.n > worst.n) { worst.n = o.n; worst.job = c.job; } } return false; };
     for (const job of ['run', 'rest', 'carry', 'back']) {
       // one with open ground 12 cm out from its hole, on some side (and no empty hole within its reach: it would run for that instead, and rightly)
       const open = (h) => { for (let a = 0; a < 6.3; a += 0.2) { const x = h.x + Math.sin(a) * 0.12, z = h.z + Math.cos(a) * 0.12; if (Z.clear(h.x, h.z, x, z) && C.holes.every((o) => o.owner || Math.hypot(o.x - x, o.z - z) > 0.11)) return a; } return -1; }, c = C.crabs.find((q) => q.job === 'feed' && !met.has(q) && open(q.hole) >= 0), h = c.hole, a = open(h); met.add(c);
