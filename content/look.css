@@ -2897,6 +2897,12 @@
   --splat-opacity: 0.45;
   --splat-life: 2;             /* seconds, the last 40% fading */
   --splat-most: 24;            /* at once; past that the oldest goes */
+  /* the wet mark the jelly lands in, in the new world (src/landing-mark.js) */
+  --landing-secs: 3.2;         /* s from the splash until the ground is dry */
+  --landing-damp: #070b0a;     /* what it darkens the ground toward, */
+  --landing-damp-opacity: 0.5; /* and how far */
+  --landing-shine: 1;          /* how strongly the moon, the sky and the jelly shine in the water */
+  --landing-drop: #6f9a9e;     /* the drops it throws */
 
   /* --- how often and how sharp (src/pacing.js, src/light-slots.js) ------------- */
   --phone-fps: 60;             /* frame-rate cap on phones by default, also on 120 Hz screens (Settings offers 30 or 60): 30 is the cooler pick for long runs */
