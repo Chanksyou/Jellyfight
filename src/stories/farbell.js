@@ -414,11 +414,11 @@ fbStory('keeps-the-beat', 'All it does as the great bell is on the song\'s beat:
   return ok(fine && feet.length > 4 && max(...feet) < 0.06, out);
 });
 
-fbStory('march-is-danced', 'Nine wedges round it, then the nine between them, two beats apart: they leave no place where a jelly could stand still, wherever that is, and none can be hopped over. The next nine show faint before the last have landed. One that steps to the side in time, seeing each only when it shows, comes through: out of thirty goes at it, one at most is hit (which, if any, hangs on what was played before this).', () => {
+fbStory('march-is-danced', 'Nine wedges round it, then the nine between them, two beats apart: they leave no place where a jelly could stand still, wherever that is, and none can be hopped over. The next nine show faint before the last have landed. One that steps to the side in time, seeing each only when it shows, is never hit.', () => {
   const B = bellFight({ part: 3 }), log = record('damage_taken'), out = { stood: [], hopped: 0 }, S = SK().march; let least = 9; B.marched = 0;
   for (let i = 0; i < 12; i++) { startBell('march', { B, x: 0, z: 0.5 + i * 0.1 }); B.howls = 2; const P = G().player.position, a = i / 12 * 2 * PI / 9; step(2); P.set(sin(a) * (0.5 + i * 0.1), B.y0, cos(a) * (0.5 + i * 0.1)); log.length = 0; through(B, 60 * 12); out.stood.push(hits(log, 'march').length); least = min(least, out.stood.at(-1)); }
   startBell('march', { B, z: 1.1 }); at(B, 0, 1.1, 0.19); holdJelly(); log.length = 0; let one = null, most = 0; through(B, 60 * 12, () => { most = max(most, B.fans.length); if (B.fans.length > 1) one = B.fans.at(-1).w[0].floor.material.opacity; }); out.hopped = hits(log, 'march').length; out.faint = one; out.sets = most; out.calm = danced(B, 'march', 0.97); out.late = danced(B, 'march', 0.03);
-  return ok(least >= 1 && out.hopped >= 1 && one < 0.5 && most === 2 && out.calm.hits + out.late.hits <= 1 && S.dmg <= 14, out);
+  return ok(least >= 1 && out.hopped >= 1 && one < 0.5 && most === 2 && !out.calm.hits && !out.late.hits && S.dmg <= 14, out);
 });
 
 // one frame of a jelly that minds everything: from an arm that sweeps it hops away, and it steps out of the way of Shots; the rest is `dance`
@@ -520,10 +520,10 @@ fbStory('swim-out', 'Then the jelly itself swims out, and all the player does is
 
 fbStory('the-win-stays-in-the-sea', 'The run won, nothing takes the sea away: the jelly comes up again and swims on toward the sun while the eye stays behind, no panel and no other water; then "You are free", the one line and the run\'s numbers come over it, with the rest behind Run details and back. A new night clears it.', () => {
   const B = bellFight({ part: 3 }), { run } = G(), P = G().player.position, c = run.tpc.camera, saw = swam(swimOut(B, { x: 0, y: 1 })), q = (s) => document.querySelector(s), press = (t) => [...document.querySelectorAll('.jf-pulse button, .jf-end button')].find((b) => b.textContent.includes(t))?.click();
-  step(60); const eye = c.position.clone(), far = eye.distanceTo(P), out = { early: !!q('.jf-pulse'), other: !!q('.jf-victory'), sea: run.victory.boss === B && document.body.classList.contains('dawn') && run.fade.style.opacity !== '1' }; step(60 * 3);
+  step(60); const eye = c.position.clone(), far = eye.distanceTo(P), out = { early: !!q('.jf-pulse'), other: !!q('.jf-victory'), sea: run.victory.boss === B && document.body.classList.contains('dawn') && run.fade.style.opacity !== '1' }; step(60 * 2.5); const tide = B.coast.t; step(30); out.moves = run.ui.open && B.coast.t > tide + 0.4;
   Object.assign(out, { on: r3(c.position.distanceTo(P) - far), stays: eye.distanceTo(c.position) < 0.1, up: P.y > B.coast.land.at(0, 0) - 1, title: q('.jf-pulse h2')?.textContent, line: q('.jf-pulse .jf-said')?.textContent, place: q('.jf-pulse .jf-place')?.textContent, first: q('.jf-memory span')?.textContent });
   press('Run details'); out.more = !!q('.jf-stats') && !q('.jf-pulse'); press('Back'); out.back = !!q('.jf-pulse'); run.ui.close(); fresh(); step(2); out.clear = !document.body.classList.contains('dawn') && !run.victory.active && !c.view?.enabled;
-  return ok(saw && !out.early && !out.other && out.sea && out.on > 0.3 && out.stays && out.title === 'You are free' && out.line === 'You are home, little light.' && out.place && out.first.startsWith('Time') && out.more && out.back && out.clear, out);
+  return ok(saw && out.moves && !out.early && !out.other && out.sea && out.on > 0.3 && out.stays && out.title === 'You are free' && out.line === 'You are home, little light.' && out.place && out.first.startsWith('Time') && out.more && out.back && out.clear, out);
 });
 
 fbStory('swim-out-is-never-broken-into', 'A level still owed is picked before the swim begins, and nothing opens over it once it is on its way. Left in the middle, a new night begins as every night does.', () => {

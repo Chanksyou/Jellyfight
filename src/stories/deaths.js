@@ -101,7 +101,8 @@ story('wild/an-elite-heals-with-nothing-over-it', {
       stub(run.hud, 'toast', (t) => toasts.push(t)); run.eliteTreasure(run.player.position.clone(), 'It is itself again.', 2400);
       const e = line(), by = e?.getAnimations()[0], at = (ms) => { by.pause(); by.currentTime = ms; return +getComputedStyle(e).opacity; }, { delay, duration } = by?.effect.getTiming() || {};
       const out = { said: e?.textContent, toasts, delay, hidden: at(delay - 50), shown: at(delay + duration / 2) };
-      return ok(out.said === 'It is itself again.' && !toasts.length && delay >= 3000 && out.hidden === 0 && out.shown === 1, out);
+      run.startBossIntro(); out.clear = !line();
+      return ok(out.clear && out.said === 'It is itself again.' && !toasts.length && delay >= 3000 && out.hidden === 0 && out.shown === 1, out);
     } finally { line()?.remove(); fresh(); }
   },
 });

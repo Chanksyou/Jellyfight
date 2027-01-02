@@ -2930,7 +2930,7 @@ export class Run {
 
   // ------------------------------------------------------------ boss
   startBossIntro() {
-    this.phase = 'intro';
+    this.phase = 'intro'; this.hud.tells();      // (a healed Elite's line may still be up)
     this.blight?.shrivel();
     this.liftT = 0;
     this.fadeLook ??= this.fade.style.background;
@@ -3165,7 +3165,7 @@ export class Run {
 
   die() {
     if (this.phase === 'dead') return;
-    this.phase = 'dead';
+    this.phase = 'dead'; this.hud.tells();
     this.tpc.dropKeep();
     this.forget();
     if (!this.dev) markPlayed();
