@@ -654,7 +654,7 @@ export class Shellwarden {
     O.x += this.x; O.z += this.z; O.yaw = this.yaw; for (const q in REST) M.pose[q] = O[q];
     this.gather(); this.arms.rate = this.move === 'asleep' ? 0.15 : this.healed ? 0.7 : e?.angry ? 1.4 : 1;
     M.sick = this.sick; M.line = this.line; M.hope = this.healed ? (this.move === 'heal' ? smooth(HEAL.rise[0], HEAL.rise[1] + 0.4, t) : 1) : 0; M.rage = this.healed && this.move !== 'heal' ? 0 : this.rage; M.uniforms.uFlash.value = pop * LOOK.num('shellwarden-flash', 0.14);
-    this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
+    if (this.owner?.unseen(e)) return; this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
     this.arms.update(this.owed); M.update(this.owed); this.shells.update(this.owed); this.owed = 0;
   }
 }

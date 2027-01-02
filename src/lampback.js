@@ -564,7 +564,7 @@ export class Lampback {
     M.uniforms.uFlash.value = pop * LOOK.num('lampback-flash', 0.16); M.uniforms.uGround.value = this.home.y;
     if (this.healed) O.lean = this.far < 0.7 ? 1 : 0.3;
     // far off and only pottering about, it is worked out anew one frame in four
-    this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
+    if (this.owner?.unseen(e)) return; this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
     M.update(this.owed); this.owed = 0;
   }
 }

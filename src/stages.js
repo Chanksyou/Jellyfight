@@ -54,7 +54,10 @@ export const currentStage = () => stageOf(currentAct(), load()?.scene);
 export const carried = () => load()?.carry || null;
 
 // how the page reloads (a story swaps it out to see where a run goes next without leaving the page)
-export const nav = { reload: () => location.reload(), open: (query, instead = false) => { location[instead ? 'replace' : 'assign'](location.pathname + query); } };   // instead: Back doesn't come back to this page
+export const nav = { reload: () => location.reload(), open: (query, instead = false) => {   // instead: Back doesn't come back to this page
+  if (!instead) history.pushState(null, '', location.href);   // a second entry for this page, and that one is replaced: Back still comes here, loaded afresh. Left any other way, the browser keeps the whole page for Back (450 MB of graphics memory)
+  location.replace(location.pathname + query);
+} };
 
 // the clock in minutes after midnight as the card shows it: 120 is "2:00 AM"
 export const clockText = (min) => `${Math.floor(min / 60) % 12 || 12}:${String(Math.round(min % 60)).padStart(2, '0')} ${min % 1440 < 720 ? 'AM' : 'PM'}`;

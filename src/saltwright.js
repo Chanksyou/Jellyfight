@@ -532,7 +532,7 @@ export class Saltwright {
     for (const q in M.pose) M.pose[q] = O[q];
     M.look.copy(this.P || this.home).y += 0.05; M.sick = this.sick; M.line = this.line; M.hope = this.healed ? 1 : this.met ? 0.2 : 0.1; M.rage = this.rage; M.salt = this.salt;
     M.uniforms.uFlash.value = pop * LOOK.num('saltwright-flash', 0.14); M.uniforms.uGround.value = this.home.y;
-    this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
+    if (this.owner?.unseen(e)) return; this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
     M.update(this.owed); this.owed = 0;
   }
 }

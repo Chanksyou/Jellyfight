@@ -563,7 +563,7 @@ export class Loomwalker {
     Object.assign(M.pose, O);
     M.jelly.copy(this.P || this.home); M.sick = this.sick; M.line = this.line; M.hope = this.healed ? 1 : this.met ? 0.25 : 0.1;
     M.uniforms.uFlash.value = pop * LOOK.num('loomwalker-flash', 0.16); M.uniforms.uGround.value = this.home.y;
-    this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
+    if (this.owner?.unseen(e)) return; this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
     M.update(this.owed); this.owed = 0;
   }
 }

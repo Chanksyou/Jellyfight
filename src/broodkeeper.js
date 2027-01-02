@@ -456,7 +456,7 @@ export class Broodkeeper {
     this.settle(O, dt); O.x = this.x; O.z = this.z; O.yaw = this.yaw; O.y = max(this.jungle.land.at(this.home.x + this.x, this.home.z + this.z) - this.home.y, this.move === 'eight' ? -0.04 : -9) + this.h + 0.016 * sin(c * 1.7 + 1.6) * rest;
     if (this.hold > 0) { const A = this.arch, T = M.tailAt, w = this.hold * smooth(0, 1, this.hold); O.x += clamp(this.home.x + A.x - T.x, -0.35, 0.35) * w * 0.7; O.z += clamp(this.home.z + A.z - T.z, -0.35, 0.35) * w * 0.6; O.y += clamp(this.home.y + A.y + 0.03 - T.y, -0.2, 0.2) * w * 0.6; }      // (his tail is on the crown of the arch, and he hangs from it)
     for (const q in REST) M.pose[q] = O[q]; if (e?.bar && !e.dead) e.bar.visible = !this.hidden; M.sick = this.sick; M.line = this.line; M.hope = this.healed ? 1 : 0; M.rage = this.healed ? 0 : this.rage; M.lag += ((this.move === 'eight' ? 1.7 : 1) - M.lag) * (1 - exp(-14 * dt)); M.fat = 1 - 0.16 * this.rage * (this.healed ? 0 : 1); M.flash = pop * LOOK.num('broodkeeper-flash', 0.14); this.weed(dt);
-    this.owed += dt; if (this.far > 3 && e?.state !== 'windup' && ++this.skip % 4) return;
+    if (this.owner?.unseen(e)) return; this.owed += dt; if (this.far > 3 && e?.state !== 'windup' && ++this.skip % 4) return;
     const you = _a.copy(this.P || this.home); you.y += 0.06; const look = 1 - exp(-10 * this.owed); for (const i of [0, 1]) M.look(i, this.eyes[i] === 2 ? this.life.watching : this.eyes[i] ? M.eggsAt : you, look); M.update(this.owed); this.owed = 0;
   }
   // what he is told, through his springs (FLOW), in small steps so it is the same at any frame rate

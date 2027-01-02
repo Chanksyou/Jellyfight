@@ -410,7 +410,7 @@ export class Gloamwing {
     for (const q in M.pose) M.pose[q] = O[q];
     M.sick = this.sick; M.line = this.line; M.hope = this.healed ? 1 : 0.1; M.rage = this.healed ? 0 : this.rage; M.fray = this.fray; M.glare = O.glare;
     M.uniforms.uFlash.value = pop * LOOK.num('gloamwing-flash', 0.12); M.uniforms.uGround.value = this.home.y;
-    this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
+    if (this.owner?.unseen(e)) return; this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
     M.update(this.owed); this.owed = 0;
   }
 }

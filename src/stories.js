@@ -92,6 +92,7 @@ import './stories/xp-feel.js';
 import './stories/elites.js';
 import './stories/elite-platforms.js';
 import './stories/elite-reach.js';
+import './stories/elite-rest.js';
 import './stories/elite-room.js';
 import './stories/events-boss.js';
 import './stories/main-screen-modes-engine.js';

@@ -494,7 +494,7 @@ export class Nightmantle {
     if (this.pour > 0 && this.near) for (let n = this.pour * dt * 130; n > random(); n--) { const w = random() < 0.5 ? 0 : 1, T = M.tips[w], q = random(), a = M.chest; this.sand.fly(0, mix(a.x, T.x, q), mix(a.y, T.y, q) - 0.004, mix(a.z, T.z, q), (random() - 0.5) * 0.08, -0.05, (random() - 0.5) * 0.08, 0.7, 0.0026); } this.pour = max(0, this.pour - dt * 3);
     if (!this.healed && this.leak > 0.12 && this.near && random() < dt * 16 * this.leak) this.glow(1, 0.2, 0.05);
     for (const q in REST) M.pose[q] = O[q]; M.pose.breath = O.breath;
-    M.sick = this.sick; M.line = this.line; M.leak = this.leak; M.stretch = this.stretch || 1; M.flash = pop * (this.flash ??= LOOK.num('nightmantle-flash', 0.12)); this.owed += dt; if (this.far > 2.8 && e?.state !== 'windup' && ++this.skip % 4) return; M.update(this.owed); this.sand.trail(M.tips, this.owed, O.y > -0.02 && !this.healed ? 0.35 + 0.65 * this.leak : 0); this.owed = 0;
+    M.sick = this.sick; M.line = this.line; M.leak = this.leak; M.stretch = this.stretch || 1; M.flash = pop * (this.flash ??= LOOK.num('nightmantle-flash', 0.12)); if (this.owner?.unseen(e)) return; this.owed += dt; if (this.far > 2.8 && e?.state !== 'windup' && ++this.skip % 4) return; M.update(this.owed); this.sand.trail(M.tips, this.owed, O.y > -0.02 && !this.healed ? 0.35 + 0.65 * this.leak : 0); this.owed = 0;
   }
   // it has turned over `n` times: all it remembers of that is wound back, so it doesn't unwind it in the air
   unwind(n) { const a = n * TAU, f = this.flow.pitch; this.base.pitch -= a; this.from.pitch -= a; this.pose.pitch -= a; f.x -= a; f.y -= a; for (const p of this.model.past) p.pitch -= a; }

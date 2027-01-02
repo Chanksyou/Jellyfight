@@ -3,6 +3,7 @@
 ## A new world run ("Again, Little Light") through its four acts
 
 `WORLDS` in `src/stages.js` is their order, each a page of its own address;
+`nav.open` there leaves the apartment in a way that Back still finds it but the browser does not keep its page, and its graphics memory, behind the new world (story `world-pick/the-apartment-is-not-kept-behind`);
 `src/run.js` `wildRun` says whether a run is a real one (from the jungle on, no Dev tools), and only then is `dev` false there, so what a run may save asks `dev` in either world;
 stories `wild/a-real-run-counts` and `coast/a-real-run-counts`.
 Achievements about the apartment's own things carry `apartment: true` (`src/achievements.js`).
@@ -328,6 +329,11 @@ it only ever moves the jelly, by its own `moveHorizontal`), filled by each model
 `covers` there keeps a beaten one's Treasure out of its body (`openSpotNear` in `src/run.js`, which also keeps it from behind a rock), and `openSpot` out of the rock (story `*/no-treasure-lands-inside-a-rock`)
 
 Stories: `*/touching-an-elite-hurts`, `jungle/an-elites-touch-and-its-attack-are-one-blow`, `*/a-beaten-elites-treasure-can-be-reached`, `*/elites-are-solid`, `*/elites-cant-be-stood-on`, `*/healed-elites-are-solid`, `jungle/a-charging-elite-goes-through`, `jungle/an-elite-never-shuts-the-jelly-in`, `jungle/the-jellys-dash-goes-through-elites` (`src/stories/elite-solid.js`)
+
+## An Elite asleep out of sight
+
+`unseen(e)` in `src/elites.js`: asleep, over 3 m off and outside the camera's view, its body is left as last drawn; every brain's `draw` asks it before its model's `update` (a new Elite with a `brain` needs the same line).
+Story `*/sleeping-elites-rest-out-of-sight` (`src/stories/elite-rest.js`).
 
 ## What a blow throws up in the bog and on the shore
 

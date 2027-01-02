@@ -508,7 +508,7 @@ export class Veilcrane {
     Object.assign(this.model.pose, O);
     U.uSick.value = this.sick; U.uLine.value = this.line; U.uFlash.value = pop * LOOK.num('veilcrane-flash', 0.16); U.uGround.value = this.home.y;
     // far off and only pottering about, it is worked out anew one frame in four
-    this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
+    if (this.owner?.unseen(e)) return; this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
     this.model.update(this.owed); this.owed = 0;
   }
 }

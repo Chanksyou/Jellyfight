@@ -504,6 +504,6 @@ export class Holdfast {
     const want = clamp(wrap(toward - this.yaw - this.side * 1.05 * clamp(O.eye, 0, 1)), -1.5, 1.5) * O.look; this.gaze += (want - this.gaze) * (1 - exp(-15 * dt)); O.nyaw += this.gaze * 0.45; O.hyaw += this.gaze * 0.55; O.htilt += 0.10 * this.side * O.eye * O.look;
     O.x = this.x + (sin(this.yaw) * O.ahead + cos(this.yaw) * O.aside) * SIZE; O.z = this.z + (cos(this.yaw) * O.ahead - sin(this.yaw) * O.aside) * SIZE; O.yaw = this.yaw; O.over = this.over; O.s = this.s; if (this.hopY > 0.01 && this.up !== null) { O.y += max(0.01, this.up - this.ground(this.home.x + O.x, this.home.z + O.z)) - this.hopY; O.air = 1; } this.up = null; M.stands(O);
     this.tell(); M.uniforms.uFlash.value = pop * LOOK.num('holdfast-flash', 0.14); M.wet = this.wet; M.skin.visible = !this.away; if (e?.bar && !e.dead) e.bar.visible = !this.away;
-    this.owed += dt; if (this.far > 2.8 && e?.state !== 'windup' && ++this.skip % 4) return; M.update(this.owed); this.owed = 0; if (this.away) M.shade.visible = false;
+    if (this.owner?.unseen(e)) return; this.owed += dt; if (this.far > 2.8 && e?.state !== 'windup' && ++this.skip % 4) return; M.update(this.owed); this.owed = 0; if (this.away) M.shade.visible = false;
   }
 }
