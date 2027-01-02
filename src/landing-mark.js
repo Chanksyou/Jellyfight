@@ -1,27 +1,27 @@
 // Where the jelly comes down in the new world: a thin sheet of water thrown out from under it. It spreads with a raised rim, flings spatter
 // past its edge, shines under the moon and the jelly's own light, sinks into the ground and leaves it damp, and dries from the edge in.
 // It hurts nobody, never glows by itself, and lies under every Warning (ground-look.js). Into water it leaves no mark: the land's ripples tell that.
-// One draw for the marks and one for the drops, none while nothing is wet. main.js makes it (fx.landing); the apartment keeps fx.splat.
+// One draw for the marks on the land, one for the drops and one for each of the two latest on a stone or a root, laid over its shape;
+// none while nothing is wet. main.js makes it (fx.landing); the apartment keeps fx.splat.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { batcher } from './batch.js';
-import { ground, groundMaterial } from './ground-look.js';
-import { fitMark } from './floor-marks.js';
+import { drape, ground, groundMaterial, shell } from './ground-look.js';
 import { hills } from './vfx.js';
 
-const MOST = 6, DROPS = 36, LIES = 0.01;   // marks and drops at once; m off the land that is still on it (ground-look.js reads it the same way)
+const MOST = 6, STONES = 2, DROPS = 36, LIES = 0.01;   // marks and drops at once; m off the land that is still on it (ground-look.js reads it the same way)
 const UP = new THREE.Vector3(0, 1, 0), _v = new THREE.Vector3();
 
-// extra: its age, s. The light is the land's own (jungle-shader.js): the moon, the sky, and the jelly wherever it has got to
+// extra (or uAge, for one that draws itself): its age, s. The light is the land's own (jungle-shader.js): the moon, the sky, and the jelly wherever it has got to
 const water = (U, secs) => groundMaterial({
   ragged: 0, level: 0.06,
   uniforms: {
     uJ: U.uJ, uJellyColor: U.uJellyColor, uJellyLight: U.uJellyLight, uMoon: U.uMoon, uMoonDir: U.uMoonDir, uSky: U.uSky, uNight: U.uNight,
-    uMap: { value: new THREE.Vector2(hills.scale, hills.offset) }, uDamp: { value: new THREE.Color(LOOK.color('landing-damp', '#070b0a')) },
+    uAge: { value: 0 }, uMap: { value: new THREE.Vector2(hills.scale, hills.offset) }, uDamp: { value: new THREE.Color(LOOK.color('landing-damp', '#070b0a')) },
     uHow: { value: new THREE.Vector3(secs, LOOK.num('landing-damp-opacity', 0.5), LOOK.num('landing-shine', 1)) },
   },
   look: /* glsl */`
-    uniform vec3 uJ, uJellyColor, uMoon, uMoonDir, uSky, uDamp, uHow; uniform vec2 uMap; uniform float uJellyLight, uNight;
+    uniform vec3 uJ, uJellyColor, uMoon, uMoonDir, uSky, uDamp, uHow; uniform vec2 uMap; uniform float uAge, uJellyLight, uNight;
     // how deep the water stands at p: the sheet, its lobes never the same twice, and the spatter flung out past it (longest the way it flew)
     float deep(vec2 p, float age) {
       float s = floor(vSeed); p += 0.16 * (vec2(noise(p * 3.5 + s), noise(p * 3.5 + s + 40.0)) - 0.5); float d = length(p); vec2 way = p / max(d, 1e-4);
@@ -34,7 +34,7 @@ const water = (U, secs) => groundMaterial({
       return max(h, sqrt(max(0.0, 1.0 - dot(f, f))) * size * step(0.3 + 0.55 * far, hash(c + s + 31.0)) * smoothstep(0.9, 0.8, far) * smoothstep(0.05, 0.09, age - 0.14 * far));
     }
     vec4 look(vec2 p, vec2 q, float into, float age, float t) {
-      const float D = 0.018; float h = deep(p, age); if (h <= 0.001) discard;
+      const float D = 0.018; age += uAge; float h = deep(p, age); if (h <= 0.001) discard;
       vec3 n = normalize(vec3(h - deep(p + vec2(D, 0.0), age), D * 3.2, h - deep(p + vec2(0.0, D), age)));
       float soil = noise(q * 7.0), sunk = smoothstep(0.15, uHow.x * 0.62, age), dry = smoothstep(uHow.x * 0.35, uHow.x, age);
       float film = smoothstep(0.0, 0.07, h - sunk * (0.2 + 0.4 * soil)), damp = smoothstep(0.0, 0.05, h) * smoothstep(0.0, 0.35, 0.35 + h + 0.3 * soil - dry);
@@ -50,9 +50,13 @@ const water = (U, secs) => groundMaterial({
 export class LandingMarks {
   // land: the stage's world (APT.jungle)
   constructor(fx, world, land) {
-    Object.assign(this, { fx, world, crawl: land.crawl, wet: (x, z) => land.ripples.wetAt(x, z), marks: [], drops: [] });
+    Object.assign(this, { fx, world, crawl: land.crawl, wet: (x, z) => land.ripples.wetAt(x, z), marks: [], stones: [], drops: [] });
     this.secs = LOOK.num('landing-secs', 3.2);
     this.kind = ground(fx.scene, 'landing', () => water(land.uniforms, this.secs));
+    for (let i = 0; i < STONES; i++) {   // (each its own shape, so each its own draw)
+      const m = new THREE.Mesh(shell(), water(land.uniforms, this.secs)); m.userData.ownDraw = true; m.renderOrder = -2; m.visible = false;
+      fx.scene.add(m); this.stones.push({ m, t: 0 });
+    }
     this.dropGeo = new THREE.IcosahedronGeometry(1, 1);
     this.dropMat = new THREE.MeshStandardMaterial({ roughness: 0.15, transparent: true }); this.dropMat.userData.perInstance = true;
     this.tint = new THREE.Color(LOOK.color('landing-drop', '#8fb4b8'));
@@ -62,15 +66,18 @@ export class LandingMarks {
     const y = this.crawl.land(at.x, at.z), onLand = Math.abs(at.y - y) < LIES;
     this.throw(at, k, r);
     if (onLand && this.wet(at.x, at.z)) return;
-    const want = r * (1.7 + 1.1 * k), size = onLand ? want : fitMark(this.world, at, want, 0.008);   // on a stone or a root: only as far as it lies on it
-    if (size >= want * 0.4) this.mark(at, size, onLand ? y : null);
+    const size = r * (1.7 + 1.1 * k);
+    if (onLand) this.mark(_v.copy(at).setY(y), size); else this.stone(at, size);
   }
-  // y: the land's height there, or null on something that stands on it
-  mark(at, size, y = null) {
+  mark(at, size) {
     if (this.marks.length >= MOST) this.kind.lift(this.marks.shift().m);
-    const C = this.crawl, m = this.kind.lay(_v.copy(at).setY(y ?? at.y), size); m.userData.opacity = 1;
-    if (y === null && Math.abs(at.y - C.at(at.x, at.z)) < 0.03) m.quaternion.copy(C.flat(at.x, at.z, size));
+    const m = this.kind.lay(at, size); m.userData.opacity = 1;
     this.marks.push({ m, t: 0 });
+  }
+  // on something that stands on the land: laid over its shape, and ending where it does
+  stone(at, size) {
+    const p = this.stones.reduce((a, b) => (!b.m.visible || (a.m.visible && b.t > a.t) ? b : a));
+    p.t = p.m.material.uniforms.uAge.value = 0; p.m.position.copy(at); p.m.visible = true; drape(p.m, this.world, size);
   }
   // the drops it knocks out of itself: low and outward, each drawn out along its way while it is fast
   throw(at, k, r) {
@@ -91,11 +98,12 @@ export class LandingMarks {
   update(dt) {
     for (const p of this.marks) p.m.userData.extra = p.t += dt;
     while (this.marks.length && this.marks[0].t >= this.secs) this.kind.lift(this.marks.shift().m);
+    for (const p of this.stones) if (p.m.visible) { p.m.material.uniforms.uAge.value = p.t += dt; p.m.visible = p.t < this.secs; }
     for (const d of this.drops) {
       if (!d.m.visible) continue;
       d.v.y -= 1.9 * dt; d.m.position.addScaledVector(d.v, dt); this.turn(d);
       if (d.v.y < 0 && d.m.position.y < this.crawl.at(d.m.position.x, d.m.position.z)) d.m.visible = false;   // (the spatter in the mark is where they come down)
     }
   }
-  clear() { for (const p of this.marks) this.kind.lift(p.m); this.marks.length = 0; for (const d of this.drops) d.m.visible = false; }
+  clear() { for (const p of this.marks) this.kind.lift(p.m); this.marks.length = 0; for (const p of this.stones) p.m.visible = false; for (const d of this.drops) d.m.visible = false; }
 }

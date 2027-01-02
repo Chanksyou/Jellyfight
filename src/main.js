@@ -1705,7 +1705,7 @@ async function warmUp() {
   fx.ring(P.clone(), 0xffffff, 0.05, 1);
   fx.burst(P.clone().setY(P.y + 0.02), ['#ffffff'], 2);
   fx.splat(P.clone(), 0xffffff, 0.01, 'ink');   // the floor marks' painted sheet (every shape shares its shader)
-  fx.landing?.land(P.clone(), 1, 0.01); fx.landing?.mark(P.clone(), 0.02);
+  if (fx.landing) { fx.landing.throw(P, 1, 0.01); fx.landing.mark(P, 0.02); fx.landing.stone(P, 0.02); }   // the wet marks and drops of a landing
   const flash = new THREE.Mesh(new THREE.SphereGeometry(0.005), FLASH);
   flash.position.copy(P).setY(P.y + 0.02);
   scene.add(flash);
