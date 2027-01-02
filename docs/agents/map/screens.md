@@ -23,7 +23,8 @@ the stories `ui/text-at-least-12px`, `ui/targets-at-least-44px`, `ui/motion-is-c
 the jelly from `jellyPortrait` with `size`, colours `--share-*`);
 `src/dried-out.js` (the jelly behind the death screen, and the new world's still water behind it: `--death-wild-*`, drawn by `UnderwaterBackdrop` in `src/main-menu.js`;
 story `wild/a-light-goes-out-over-still-water`);
-`src/victory.js` (the ending after the last boss);
+`src/victory.js` (the ending after the last boss;
+`dawn` is the new world's: no other water, the sea of the Farbell's end goes on with `beyond` in `src/farbell-home.js`, and `endRun` lays the quiet `.jf-pulse` words over it: `.dawn` in `src/end-screen.js`, `--victory-dawn-*`, story `the-win-stays-in-the-sea`);
 `src/achievements.js` (win-gated challenges);
 `src/easy.js` (Easy mode setting);
 `src/creator.js` (the character creator panel)

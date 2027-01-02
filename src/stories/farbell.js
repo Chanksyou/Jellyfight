@@ -518,6 +518,14 @@ fbStory('swim-out', 'Then the jelly itself swims out, and all the player does is
   return ok(Object.values(out).every((o) => swam(o) && o.secs < 10 && o.calls.length === 2 && o.calls[1] < o.calls[0] / 2) && out.on.secs > 5 && out.on.secs < 7.5, out);
 });
 
+fbStory('the-win-stays-in-the-sea', 'The run won, nothing takes the sea away: the jelly comes up again and swims on toward the sun while the eye stays behind, no panel and no other water; then "You are free", the one line and the run\'s numbers come over it, with the rest behind Run details and back. A new night clears it.', () => {
+  const B = bellFight({ part: 3 }), { run } = G(), P = G().player.position, c = run.tpc.camera, saw = swam(swimOut(B, { x: 0, y: 1 })), q = (s) => document.querySelector(s), press = (t) => [...document.querySelectorAll('.jf-pulse button, .jf-end button')].find((b) => b.textContent.includes(t))?.click();
+  step(60); const eye = c.position.clone(), far = eye.distanceTo(P), out = { early: !!q('.jf-pulse'), other: !!q('.jf-victory'), sea: run.victory.boss === B && document.body.classList.contains('dawn') && run.fade.style.opacity !== '1' }; step(60 * 3);
+  Object.assign(out, { on: r3(c.position.distanceTo(P) - far), stays: eye.distanceTo(c.position) < 0.1, up: P.y > B.coast.land.at(0, 0) - 1, title: q('.jf-pulse h2')?.textContent, line: q('.jf-pulse .jf-said')?.textContent, place: q('.jf-pulse .jf-place')?.textContent, first: q('.jf-memory span')?.textContent });
+  press('Run details'); out.more = !!q('.jf-stats') && !q('.jf-pulse'); press('Back'); out.back = !!q('.jf-pulse'); run.ui.close(); fresh(); step(2); out.clear = !document.body.classList.contains('dawn') && !run.victory.active && !c.view?.enabled;
+  return ok(saw && !out.early && !out.other && out.sea && out.on > 0.3 && out.stays && out.title === 'You are free' && out.line === 'You are home, little light.' && out.place && out.first.startsWith('Time') && out.more && out.back && out.clear, out);
+});
+
 fbStory('swim-out-is-never-broken-into', 'A level still owed is picked before the swim begins, and nothing opens over it once it is on its way. Left in the middle, a new night begins as every night does.', () => {
   let opened = 0; const B = bellFight({ part: 3 }), { run } = G(), out = swimOut(B, { x: 0, y: 1 }, { owed: 1, each: () => { if (run.ui.open) opened++; } });
   const C = bellFight({ part: 3 }); C.go('ends'); C.st = SK().ends.time; step(60, () => C.home); step(60); const mid = !!C.home, body = document.body.classList; out.scene = [mid, body.contains('in-scene')]; fresh(); step(5); out.after = [body.contains('in-scene'), run.fade.style.opacity, run.phase]; out.opened = opened;
