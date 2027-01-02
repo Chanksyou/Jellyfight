@@ -438,7 +438,7 @@ tcStory('a-freed-light-takes-a-hit', "In an opening its side cracks over one lig
 
 tcStory('comes-out-of-the-dark', "The jelly wakes in the dark with its own light and the Tanglecrown goes round it: nothing on the screen, the jelly held, the Hollow near black. Its head comes up over the jelly, its crown opens, the light comes back; only then is its name said, once, with its sound, and the jelly let go.", () => {
   fresh({ bubbles: false, lash: false, elites: false });
-  const { run, player, renderer } = G(), bright = renderer.toneMappingExposure, cards = [], off = bus.on('title_card', (c) => cards.push(c.title)); let sounds = 0; stub(sfx, 'bossEntrance', () => { sounds++; });
+  const { run, player, APT: { renderer } } = G(), bright = renderer.toneMappingExposure, cards = [], off = bus.on('title_card', (c) => cards.push(c.title)); let sounds = 0; stub(sfx, 'bossEntrance', () => { sounds++; });
   run.startBossIntro(); step(60 * 4, () => run.phase === 'boss' && run.boss);
   const B = run.boss, P = player.position, from = P.clone(); let round = 0, was = null, near = 9, dark = 1, early = 0, moved = 0, frames = 0, flare = 0, up = 0;
   step(60 * 8, () => {
