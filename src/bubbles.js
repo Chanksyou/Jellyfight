@@ -364,7 +364,7 @@ export class Bubbles {
         : { size, dmg, golden, elems, tint, pierce, spread, off, main: true });
     }
     if (big?.pierce > 1 && !this.fx.low() && !juice.calm) {   // a shot that goes through every bug (Bubble Ring): a ring leaves the bell with it
-      this.fx.ring(origin, this.ringCol.getHex(), this.drawn({ r: RADIUS * size * big.size, big: true }) * this.upLook.ringLaunch, this.upLook.ringLaunchLife);
+      this.fx.ring(origin, this.ringCol.getHex(), this.drawn({ r: RADIUS * size * big.size, big: true }) * this.upLook.ringLaunch, this.upLook.ringLaunchLife, 'water');
     }
     // rear-shot (Bubble Wand): more straight out behind you, each at full damage
     for (let k = 0; k < (B.rear || 0); k++) this.blow(origin.clone(), null, { size, dmg: stats.bubbleDamage * this.hit * AD, golden, elems, tint, pierce, dir: dir.clone().negate(), spread: (k - (B.rear - 1) / 2) * 0.15 });
@@ -382,7 +382,7 @@ export class Bubbles {
   leaveBubble(at, stats, W) {
     this.blow(at, null, { size: stats.bubbleSize, dmg: stats.bubbleDamage * W.dmg * this.hit, pierce: 1, dir: _down, speed: 0.001, life: W.life, blast: W.reach, wake: true });
     attackSfx.blow();   // a bloop as it is left; the ring is the size it will burst to
-    this.fx.ring(at, this.tint.wake.getHex(), W.reach, this.upLook.wakeRingLife);
+    this.fx.ring(at, this.tint.wake.getHex(), W.reach, this.upLook.wakeRingLife, 'water');
   }
 
   // each of `n` Attacks side by side does this share of Attack damage (stats.js bubbleShare), the free
@@ -516,7 +516,9 @@ export class Bubbles {
       this.blow(origin, null, { size: stats.bubbleSize, dmg, pierce: mods.bubbles.pierce, dir });
       this.treasureLooks?.streak(origin,origin.clone().addScaledVector(dir,.035),this.treasureLooks.color,.0009,.16);
     }
-    this.treasureLooks?.arc(origin,.035,this.treasureLooks.color,.22);attackSfx.gadgetBath();
+    if (this.fx.wild) this.fx.wild.soap(origin, a0, count, SPEED, stats.range);
+    else this.treasureLooks?.arc(origin,.035,this.treasureLooks.color,.22);
+    attackSfx.gadgetBath();
     this.onBlow?.();
   }
 
@@ -659,7 +661,7 @@ export class Bubbles {
   dazzle(e, ep) {
     const E = this.enemies, at = E.center(e).clone(), c = this._ic;
     this.fx.glow.emit(at, this.beams.colors.crit, ep.dazzle, ep.dazzle * 0.4, 0.12, 1.1);
-    if (!juice.calm) this.fx.ring(at, EL.prism.color, ep.dazzle, 0.2);
+    if (!juice.calm) this.fx.ring(at, EL.prism.color, ep.dazzle, 0.2, 'light');
     for (const n of E.list) if (!n.dead && E.center(n, c).distanceTo(at) < ep.dazzle + n.r) bus.emit('status_applied', { targetId: n.id, status: 'stun', duration: ep.dazzleStun ?? 0.8 });
     attackSfx.prismDazzle();
   }
@@ -874,7 +876,7 @@ export class Bubbles {
     // fx.ring's pool is shared with hostile floor Warnings: ripples are decoration, so leave it room
     let alive = 0; for (const r of this.fx.rings) if (r.alive) alive++;
     if (alive > LOOK.num('bubble-ring-trail-most', 6)) return;
-    this.fx.ring(b.m.position, this.ringCol.getHex(), R * this.upLook.ringTrail, this.upLook.ringTrailLife);
+    this.fx.ring(b.m.position, this.ringCol.getHex(), R * this.upLook.ringTrail, this.upLook.ringTrailLife, 'water');
   }
 
   // a homing bubble that is steering toward a bug (b.seeking) draws a thin streak behind it, so the curve shows
@@ -1135,7 +1137,7 @@ export class Bubbles {
     this.fx.glow.hold(c, L.color, r * L.ring, 0.3);
     if ((S.pulse -= dt) <= 0) {
       S.pulse = L.every;
-      if (!juice.calm) this.fx.ring(V3.set(c.x, S.e.T?.fly ? c.y - r : S.e.pos.y + 0.003, c.z), L.color.getHex(), r * L.ring, L.every * 0.9);
+      if (!juice.calm) this.fx.ring(V3.set(c.x, S.e.T?.fly ? c.y - r : S.e.pos.y + 0.003, c.z), L.color.getHex(), r * L.ring, L.every * 0.9, 'light');
     }
   }
 
@@ -1325,7 +1327,7 @@ export class Bubbles {
       this.looks.fireLaunch(this._t, n.r * 0.6, blue);
       lit++;
     }
-    if (!juice.calm && (lit || reach > ELEMENT_BASE.fire.spread * 1.1)) this.fx.ring(this._s.set(c.x, E.floorBelow(c, c.y - e.r) + 0.003, c.z), F.edge.getHex(), reach, LOOK.num('fire-spread-ring-life', 0.26));
+    if (!juice.calm && (lit || reach > ELEMENT_BASE.fire.spread * 1.1)) this.fx.ring(this._s.set(c.x, E.floorBelow(c, c.y - e.r) + 0.003, c.z), F.edge.getHex(), reach, LOOK.num('fire-spread-ring-life', 0.26), 'fire');
   }
 
   // Slow Burn's stacks: f.n - 1 embers circling a burning bug at its middle, bigger and brighter at 3
@@ -1400,7 +1402,7 @@ export class Bubbles {
   // (except `skip`), `S.dmg` times the shot's damage each; H, golden: what an arc carries (procs)
   strikeAround(p, S, dmg, skip, H, golden) {
     const E = this.enemies, c = this._c;
-    this.fx.ring(V3.set(p.x, E.floorBelow(p, p.y - 0.03), p.z), STRIKE, S.strike, 0.35);
+    this.fx.ring(V3.set(p.x, E.floorBelow(p, p.y - 0.03), p.z), STRIKE, S.strike, 0.35, 'bolt');
     juice.feel('hit-big'); attackSfx.lightningBig(true);
     let k = 0;
     for (const e of this.inRange(p, S.strike, skip)) {
@@ -1438,7 +1440,7 @@ export class Bubbles {
       this.looks.glitterPop(p, splash);
       juice.feel('hit-big');
     }
-    this.fx.ring(p.clone().setY(p.y - b.r), glitter ? 0xff9ae8 : b.tint ? EL[b.tint].color : b.wake ? this.tint.wake.getHex() : 0xbfe8ff, splash, 0.22);
+    this.fx.ring(p.clone().setY(p.y - b.r), glitter ? 0xff9ae8 : b.tint ? EL[b.tint].color : b.wake ? this.tint.wake.getHex() : 0xbfe8ff, splash, 0.22, glitter ? 'light' : 'water');
     for (const e of E.list) {
       if (e.dead || b.hit.has(e)) continue;
       if (E.center(e, c).distanceTo(p) >= splash + e.r) continue;
@@ -1457,7 +1459,7 @@ export class Bubbles {
   // out-punches a plain one (the droplets are decorative: not on Low or in Reduce effects)
   finishLook(b, p, splash) {
     const L = this.upLook;
-    this.fx.ring(_fp.copy(p).setY(p.y - b.r), this.finishCol.getHex(), splash * L.finishInner, L.finishLife);
+    this.fx.ring(_fp.copy(p).setY(p.y - b.r), this.finishCol.getHex(), splash * L.finishInner, L.finishLife, 'water');
     if (!this.fx.low() && !juice.calm) this.dropletRing(b, p, splash * L.finishDrops, true);
     attackSfx.bigFinish();
   }
@@ -1680,7 +1682,7 @@ export class Bubbles {
       else if (!b.elems.has('wind')) heardAt(p, () => attackSfx.pop(heavy, false, null, b.r));
       // the wet mark it leaves on the floor, fading (only a plain bubble's: an Element's colour
       // on the floor would look like an acid puddle)
-      if (!b.tint) this.fx.splat(V3.set(p.x, this.enemies.floorBelow(p, p.y - 0.03), p.z), b.golden ? 0xffe8a0 : null, b.r * (heavy ? 2.2 : 1.6));
+      if (!b.tint) this.fx.wet(V3.set(p.x, this.enemies.floorBelow(p, p.y - 0.03), p.z), b.golden ? 0xffe8a0 : null, b.r * (heavy ? 2.2 : 1.6));
     }
     juice.feel(heavy ? 'hit-big' : 'hit');
     const el = b.elems;
