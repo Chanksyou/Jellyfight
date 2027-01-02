@@ -87,7 +87,7 @@ export class Tanglecrown {
     this.look = H.turn + PI;
     this.hd.copy(this.lead);
     const ph = IS_TOUCH ? '-phone' : '';
-    this.outro = LOOK.num('tanglecrown-outro', 5200);   // ms: the run waits, and keeps this view, while it falls and climbs home
+    this.outro = LOOK.num('tanglecrown-outro', 7800);   // ms: the run waits, and keeps this view, while it falls and climbs home
     this.camera = { distance: LOOK.num('tanglecrown-camera-distance' + ph, IS_TOUCH ? 1.35 : 1.6), pitch: LOOK.num('tanglecrown-camera-tilt' + ph, 0.6), ahead: LOOK.num('tanglecrown-camera-ahead', 0.35), wide: LOOK.num('tanglecrown-camera-wide', 8), rise: LOOK.num('tanglecrown-camera-rise', 0.06), blur: LOOK.num('tanglecrown-camera-blur', 0.25) };
     this.view = { ...this.camera };                         // (the camera's own, eased from per attack: `look`)
     this.pose(0); this.shock(); this.shock();

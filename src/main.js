@@ -1279,7 +1279,7 @@ function stepBossCut(dt) {
     if (bossCut) endBossCut();
     return false;
   }
-  input.consumeMouse();
+  input.consumeMouse(); input.consumeJump(); if (C.yaw !== undefined) bossCut.yaw = C.yaw;
   if (!overlay.hidden || run.paused || state.mode !== 'play' || menuOpen()) { C.step?.(0); return true; }   // (menuOpen: the turn-your-phone cover and the count after a pause too; a step of 0: it waits, and a press on the menu is not one to hurry it)
   juice.update(dt);
   if (C.step) { if (!C.step(dt)) B.cut = null; }     // (a way out of the land after it, which plays itself: run.js leavesLand)
@@ -1287,7 +1287,7 @@ function stepBossCut(dt) {
   if (B.over && !B.cut) { endBossCut(); B.over(); }   // its last scene, and the run's: on to the end at once, with no frame of play between
   return true;
 }
-function endBossCut() { hud.el.hidden = bossCut.hudHidden; tpc.snapTo(player.position); bossCut = null; }
+function endBossCut() { hud.el.hidden = bossCut.hudHidden; if (bossCut.yaw !== undefined) tpc.yaw = bossCut.yaw; tpc.snapTo(player.position); bossCut = null; }
 // (after the follow camera's own update, which this frame's shot replaces)
 function frameBossCut() {
   const C = bossCut && run.boss?.cut;

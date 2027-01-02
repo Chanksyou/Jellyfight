@@ -1327,7 +1327,11 @@
   --tanglecrown-bits: #4a3826 #2a1e14 #ff3a12;  --tanglecrown-pod-bits: #a48c66 #6b5a44;  --tanglecrown-husk-bits: #b7a684 #6b5a44;   /* what flies up when it strikes, when a pod bursts, when it sheds */
   --tanglecrown-dust: #a08a6c;   --tanglecrown-scar: #1a120c;   /* the soil thrown up, and the mark it leaves */
   --tanglecrown-strike-shake: 0.18;  --tanglecrown-coil-shake: 0.12;  --tanglecrown-whip-shake: 0.1;  --tanglecrown-slam-shake: 0.22;  --tanglecrown-strangle-shake: 0.16;  --tanglecrown-shed-shake: 0.15;  --tanglecrown-grab-shake: 0.16;
-  --tanglecrown-comes: 0.8 3.9 4.7 5.7;  --hollow-dark: 0.06;   /* its arrival (tanglecrown-arrival.js): s at which it sets off round the jelly, rears up over it, opens its crown, and the jelly is let go; and how much of the Hollow's light there is till then */
+  --tanglecrown-comes: 0.8 3.9 4.7 5.7;  --tanglecrown-comes-calm: 0.3 1.2 2 2.8;  --tanglecrown-outro-turn: 1.7;   /* ... the same with Reduce effects; and how fast the view comes round to its tree at the end (radians a second) */
+  /* the jungle's last minute (src/jungle-last.js), in s before the night's end: when its far call, its Dartlings, its high insects and its low ones fall quiet; when the roots draw in, and for how long; when something long goes by, and for how long; how thick and long it is, how far off it goes by, how near the jelly it is under the soil (m), and its hide */
+  --jungle-last-quiet: 56 45 33 20;  --jungle-last-roots: 48 29 12;  --jungle-last-roots-secs: 6.5;  --jungle-last-roots-lit: 0.24;  --jungle-last-passing: 39 19;  --jungle-last-passing-secs: 9;
+  --jungle-last-body: 0.07 5.5 1.05 0.6;  --jungle-last-hide: #2a382f;  --jungle-last-hide-lit: #7a7748;
+  --hollow-dark: 0.06;   /* its arrival (tanglecrown-arrival.js): s at which it sets off round the jelly, rears up over it, opens its crown, and the jelly is let go; and how much of the Hollow's light there is till then */
   --tanglecrown-camera-distance: 1.4;  --tanglecrown-camera-tilt: 0.54;  --tanglecrown-camera-ahead: 0.35;  --tanglecrown-camera-wide: 8;  --tanglecrown-camera-rise: 0.06;  --tanglecrown-camera-blur: 0.25;  --tanglecrown-outro: 7800;   /* its fight view: back and up, to keep a 4 m snake in frame, with only this much of High's focus blur; how long (ms) its ending holds the run's */
   --tanglecrown-camera-distance-phone: 1.2;  --tanglecrown-camera-tilt-phone: 0.46;
   /* its Hollow (jungle-hollow.js): the Elderbell's light in the taproot, the Boss's sap in the walls and floor, the glow of the deep jungle beyond the cage; soil, moss, bark; its own haze */
@@ -1398,9 +1402,6 @@
   --mire-bell-ash-a: #4b4652;    --mire-bell-ash-b: #b3adb8;   /* the Underbell: her ash, dark to light; what is under it and comes back as she heals; her lamps */
   --mire-bell-mauve: #8d5583;    --mire-bell-pink: #f0a9c6;    --mire-bell-lamp: #7fe0d0;    --mire-bell-aura: 0.1;   /* (and how much of her light hangs in the air) */
   /* the hush (src/mire-hush.js): how its night ends. Seconds are from the night's end on */
-  /* the jungle's last minute (src/jungle-last.js), in s before the night's end: when its far call, its Dartlings, its high insects and its low ones fall quiet; when the roots draw in, and for how long; when something long goes by, and for how long; how thick and long it is, how far off it goes by, how near the jelly it is under the soil (m), and its hide */
-  --jungle-last-quiet: 56 45 33 20;  --jungle-last-roots: 48 29 12;  --jungle-last-roots-secs: 6.5;  --jungle-last-roots-lit: 0.24;  --jungle-last-passing: 39 19;  --jungle-last-passing-secs: 9;
-  --jungle-last-body: 0.095 5.5 1.75 0.9;  --jungle-last-hide: #2a382f;  --jungle-last-hide-lit: #7a7748;
   --mire-hush-near: 60;          /* s before the night's end her deep breaths start coming closer together and the marsh lights to lean to her */
   --mire-hush-drink: 0.1 2.6;    --mire-hush-ride: 0.3 3.3;    /* s: she drinks the pools from, to; the last of the water carries the jelly from, to */
   --mire-hush-clear: 1;          --mire-hush-wake: 1.05;       /* s before the ride ends: the ground starts to clear for her; she starts to get up */
