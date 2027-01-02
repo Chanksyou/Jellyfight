@@ -688,15 +688,15 @@ const wildNight = (kind, act, world, about, play) => story('bosses/bad-night-' +
 });
 const nightOf = (def, bad) => (bad ? withBadNight(def) : def).skills;
 
-wildNight('tanglecrown', 1, 'jungle', 'the Tanglecrown strikes 4 times in a row in place of 3 and its tail falls 4 times in place of 3, one more of each once it has shed; and within 20 s of its rise, and again within 45 s of that, it does its Stranglehold, which it never does in the plain fight.', (def, bad) => {
+wildNight('tanglecrown', 1, 'jungle', 'the Tanglecrown strikes 4 times in a row in place of 3 and its tail falls 4 times in place of 3, one more of each once it has shed; and it does its Stranglehold twice in its first 75 s, each time at the first chance it has once one is due, which it never does in the plain fight.', (def, bad) => {
   const S = nightOf(def, bad), B = tangleFight(), got = {};
   for (const name of ['strike', 'fell']) {
     startTangle(name, B); let most = 0; step(60 * 14, () => { most = Math.max(most, B.nth); return B.state === 'stalk'; }); got[name] = most;
     B.shedDone = true; got[name + 'Angry'] = B.times(B.skill(name)); B.shedDone = false;
   }
-  const C = tangleFight(), holds = []; let was = ''; C.def = G().run.mods.badNight.includes('tanglecrown') ? withBadNight(def) : def;
-  step(60 * 64, (f) => { if (C.state !== was && (was = C.state) === 'strangle') holds.push(+(f / 60).toFixed(1)); return holds.length > 1; });
-  got.holds = holds; const held = bad ? holds[0] < 20 && holds[1] - holds[0] < 45 : !holds.length;
+  const C = tangleFight(), { choose } = C, holds = []; let was = '', late = 0; C.choose = function (...a) { late += this.strangles(); return choose.apply(this, a); }; C.def = G().run.mods.badNight.includes('tanglecrown') ? withBadNight(def) : def;
+  step(60 * 75, (f) => { if (C.state !== was && (was = C.state) === 'strangle') holds.push(+(f / 60).toFixed(1)); return holds.length > 1; });
+  got.holds = holds; got.late = late; const held = holds.length === (bad ? 2 : 0) && !late;      // (how long its own attacks take goes by the roll: what it may not do is begin another while one is due)
   return { ...got, fits: held && got.strike === S.strike.times && got.fell === S.fell.times && got.strikeAngry === S.strike.rawTimes && got.fellAngry === S.fell.rawTimes && S.strike.times === (bad ? 4 : 3) && S.fell.times === (bad ? 4 : 3) };
 });
 
@@ -717,12 +717,12 @@ wildNight('stillclaw', 3, 'shore', 'the Stillclaw keeps up to 7 pieces of salt s
   return { stand, thrown: marks.size, looks, fits: stand === (bad ? 7 : 6) && marks.size === (bad ? 7 : 5) && (bad ? looks[0] < 25 && looks[1] - looks[0] < 75 : !looks.length) };
 });
 
-wildNight('farbell', 4, 'coast', 'the Farbell grabs with 5 arms in a row in place of 4, 8 in place of 7 once the others stand up, each with an arm of its own, and lets 14 lights fall in place of 12; and within 25 s of its first blow, and again within 50 s of that, it does Two of You, which it never does in the plain fight.', (def, bad) => {
+wildNight('farbell', 4, 'coast', 'the Farbell grabs with 5 arms in a row in place of 4, 8 in place of 7 once the others stand up, each with an arm of its own, and lets 14 lights fall in place of 12; and it does Two of You twice in its first 76 s, each time before it rests again once one is due, which it never does in the plain fight.', (def, bad) => {
   const arms = (part) => { const B = startBell('grasp', { part }), on = new Set(); let lent = 0; step(60 * 10, () => { for (const q of B.strikes) if (q.what === 'grasp') on.add(q); const own = B.strikes.map((q) => q.arm).filter(Boolean); lent += own.length - new Set(own).size; return B.state !== 'grasp'; }); return lent ? -1 : on.size; };
   const first = arms(1), second = arms(2), C = startBell('drowned'); let falls = 0; const drop = C.fall.bind(C); stub(C, 'fall', (...a) => { falls++; return drop(...a); });
   step(60 * 14, () => C.state !== 'drowned');
-  const D = bellFight(), twos = []; let was = ''; D.def = G().run.mods.badNight.includes('farbell') ? withBadNight(def) : def; D.goOn(); step(60 * 76, (f) => { if (D.state !== was && (was = D.state) === 'two') twos.push(+(f / 60).toFixed(1)); return twos.length > 1; });
-  return { first, second, falls, twos, fits: (bad ? twos[0] < 25 && twos[1] - twos[0] < 50 : !twos.length) && first === (bad ? 5 : 4) && second === (bad ? 8 : 7) && falls === (bad ? 14 : 12) };
+  const D = bellFight(), { go } = D, twos = []; let was = '', late = 0; D.go = function (s) { late += s === 'rest' && this.twos(); return go.call(this, s); }; D.def = G().run.mods.badNight.includes('farbell') ? withBadNight(def) : def; D.goOn(); step(60 * 76, (f) => { if (D.state !== was && (was = D.state) === 'two') twos.push(+(f / 60).toFixed(1)); return twos.length > 1; });
+  return { first, second, falls, twos, late, fits: twos.length === (bad ? 2 : 0) && !late && first === (bad ? 5 : 4) && second === (bad ? 8 : 7) && falls === (bad ? 14 : 12) };
 });
 
 story('words/bad-night', {
