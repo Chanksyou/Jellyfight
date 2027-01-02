@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1430 replaces the flat grey blob the jelly left where it landed in the new world: it now comes down in a thin splash of water that spreads, shines under the moon and the jelly's own light, soaks in and dries away. Into water it leaves only ripples and drops.
+
 v1429 In Again, Little Light, the hint and the line about a corrupted stump, toadstool, salt crystal or shell no longer say how many hits it takes. It still takes four.
 
 v1428 gives the arrival in each act of Again, Little Light 2 more seconds, so the voice and music play out before the run starts; a tap or a key still hurries it.
