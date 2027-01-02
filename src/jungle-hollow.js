@@ -181,7 +181,7 @@ export class Hollow {
     this.uniforms.uFlood.value.set(0, 0, 0, 0); this.close(0, 0); this.dark = 0; this.shade(); this.flowers.mesh.visible = false;
   }
   // how dark it is in here (`dark`, 0..1): the whole picture's exposure, so nothing in it needs a light of its own or a new shader
-  shade() { const R = this.renderer; if (!R) return; this.bright ??= R.toneMappingExposure; R.toneMappingExposure = this.bright * (1 - (1 - LOOK.num('hollow-dark', 0.16)) * this.dark); }
+  shade() { const R = this.renderer; if (!R) return; this.bright ??= R.toneMappingExposure; R.toneMappingExposure = this.bright * (1 - (1 - LOOK.num('hollow-dark', 0.06)) * this.dark); }
   update(dt, renderer) {
     this.t += dt; this.clouds.update(); this.renderer = renderer || this.renderer; this.shade();
     if (renderer) { const h = renderer.getDrawingBufferSize(_size).y; this.motes.material.uniforms.uSize.value = h / 900; }
