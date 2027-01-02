@@ -16,7 +16,7 @@ const CAP = 360, N = 26, SIZE = 128;   // (the oldest goes past CAP)
 
 // tiling noise, painted once: r how thick, g and b which way it slopes (its billows are lit by that), alpha plain specks
 let tex = null;
-function noiseTexture() {
+export function noiseTexture() {
   if (tex) return tex;
   let seed = 11;
   const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647, h = new Float32Array(SIZE * SIZE), d = new Uint8Array(SIZE * SIZE * 4);
