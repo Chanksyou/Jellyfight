@@ -172,7 +172,7 @@ story('wild/the-jungle-leads-on-to-the-bog', {
     localStorage.removeItem(WILD_KEY); run.devRun(); run.actComplete(next);
     const card = document.getElementById('loading'), was = [card.className, card.dataset.place, card.hidden]; placeCard.open('mire'); const says = card.querySelector('.pc-behind').textContent; placeCard.fail(); card.querySelector('.place-card').remove(); [card.className, card.dataset.place, card.hidden] = was;
     const tools = !run.wildRun && /^\?mire=/.test(went.pop()) && !keptWild();
-    return ok(real && shut && says === `7:12 · Level 9 · Score ${run.score().toLocaleString()} · Dust Settles` && same && keeps && tools, { real, shut, says, to, same, keeps, tools });
+    return ok(real && shut && says === `7:12 · Level 9 · Score ${run.score().toLocaleString()} · Achievement: Dust Settles` && same && keeps && tools, { real, shut, says, to, same, keeps, tools });
   }),
 });
 

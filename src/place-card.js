@@ -62,7 +62,7 @@ export const placeCard = {
 function behind(c) {
   if (!c?.behind) return '';
   const { t, earned = [] } = c.behind;
-  return [`${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, `Level ${c.level}`, `Score ${c.score.toLocaleString()}`, ...earned].join(' · ');
+  return [`${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, `Level ${c.level}`, `Score ${c.score.toLocaleString()}`, ...earned.map((name) => `Achievement: ${name}`)].join(' · ');
 }
 function styled() { if (!document.getElementById('place-card-css')) document.head.insertAdjacentHTML('beforeend', `<style id="place-card-css">${CSS}</style>`); }
 // a land's living picture for another screen, in an element of class `wp` with data-place (and `still` for Reduce effects). `src`: the
