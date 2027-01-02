@@ -154,7 +154,7 @@ tcStory('its-tail-sweeps-low', "Sweep: the tail goes low across the wedge it mar
 });
 
 tcStory('charges-across-the-hollow', "Charge: it goes down a lane into the wall, the whole length of it after its jaws, `times` in a row, then lies dazed. In the lane the jelly is hit as its snout gets there; out of it, it isn't.", () => {
-  const S = SK().charge, B = tangleFight(), a = record('damage_taken'); startTangle('charge', B); let ran = 0, dazed = 0, was = null;
+  const S = SK().charge, B = tangleFight(), a = record('damage_taken'); startTangle('charge', B, true); let ran = 0, dazed = 0, was = null;
   through(B, 60 * 10, () => { if (B.sub === 1) { if (was) ran += Math.hypot(B.lead.x - was.x, B.lead.z - was.z); was = B.lead.clone(); } else was = null; if (B.sub === 3) dazed++; });
   const caught = hits(a, 'charge').length, b = record('damage_taken'); startTangle('charge', B); const dodged = sidestep(B, () => B.lane, 0.22), aside = hits(b, 'charge').length;
   return ok(caught >= 1 && ran > 1.2 && dazed >= S.stuck * 60 - 3 && dodged === S.times && aside === 0, { caught, ran: r3(ran), dazed, dodged, aside });
