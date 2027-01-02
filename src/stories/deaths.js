@@ -91,6 +91,21 @@ story('wild/elites-and-bosses-are-freed', {
   }),
 });
 
+story('wild/an-elite-heals-with-nothing-over-it', {
+  about: 'In the new world no words come over an Elite while its color returns: about 4 s later one quiet line, low on the screen, says it is itself again and where the Treasure is.',
+  jungle: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G(), toasts = [], line = () => document.querySelector('.farewell');
+    try {
+      stub(run.hud, 'toast', (t) => toasts.push(t)); run.eliteTreasure(run.player.position.clone(), 'It is itself again.', 2400);
+      const e = line(), by = e?.getAnimations()[0], at = (ms) => { by.pause(); by.currentTime = ms; return +getComputedStyle(e).opacity; }, { delay, duration } = by?.effect.getTiming() || {};
+      const out = { said: e?.textContent, toasts, delay, hidden: at(delay - 50), shown: at(delay + duration / 2) };
+      return ok(out.said === 'It is itself again.' && !toasts.length && delay >= 3000 && out.hidden === 0 && out.shown === 1, out);
+    } finally { line()?.remove(); fresh(); }
+  },
+});
+
 story('wild/last-pulse', {
   about: 'The first farewell lasts longer. Space or tap brings up the results once. Details and Back do not record another death, and a new run removes the light.',
   jungle: true,

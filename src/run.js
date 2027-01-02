@@ -1992,13 +1992,15 @@ export class Run {
   // A beaten Elite's treasure; with the Goodie Bag (elite-bonus) every `every`th Elite leaves a second one beside it
   eliteTreasure(at, text, ms) {
     const first = this.dropTreasure(at), B = this.mods.eliteBonus;
-    if (!B) return this.hud.toast(text, ms);
+    // in the new world the color comes back into it first, with nothing over it, and it looks at you; then the line, low on the screen
+    const says = (line) => (this.wild ? this.hud.tells(line, LOOK.num('elite-freed-ms', 3600), LOOK.num('elite-freed-wait', 4000)) : this.hud.toast(line, ms));
+    if (!B) return says(text);
     const n = this.growCount.goodieBag = (this.growCount.goodieBag || 0) + 1;
-    if (n % B.every) return this.hud.toast(`${text} ${this.ownerName('eliteBonus', 'Goodie Bag')}: next one.`, ms);
+    if (n % B.every) return says(`${text} ${this.ownerName('eliteBonus', 'Goodie Bag')}: next one.`);
     const bonus = this.spotBeside(first);
     this.placeTreasure(bonus, Infinity, Math.random() * Math.PI * 2);
     this.buffLooks.goodie(first, bonus);
-    this.hud.toast(`${this.ownerName('eliteBonus', 'Goodie Bag')}! It left two Treasures.`, ms);
+    says(`${this.ownerName('eliteBonus', 'Goodie Bag')}! It left two Treasures.`);
   }
 
   // stomp (Pogo Stick): the jelly's underside falling from `from` to `to` (after a drop) through the top of
