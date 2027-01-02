@@ -2998,12 +2998,12 @@ export class Run {
       this.enemies.addProxy(this.boss).boss = true;   // percent-dot spares the boss
       this.phase = 'boss';
       bus.emit('moment', 'boss');
-      sfx.bossEntrance();   // (each act's own recording: the threats pack's boss-entrance)
       this.bossStartT = this.t;
       this.bossStarted = false;
       this.bossHurt = false;
-      if (B.line) bus.emit('title_card', { title: B.name.toUpperCase(), sub: (isFound('bosses', B.kind) && B.lineWon) || (deaths().by[B.kind] && B.lineLost) || B.line, ms: LOOK.num('boss-card-ms', 2200) });   // the name card (a stage's boss entry names its line, and what it says once it has put you out, `lineLost`, or you have beaten it, `lineWon`)
-      else if (!this.boss.cards) this.hud.toast(B.intro || `${B.name} rises!`, 2400);   // (a boss with its own title cards opens on those)
+      const says = () => { sfx.bossEntrance(); if (B.line) bus.emit('title_card', { title: B.name.toUpperCase(), sub: (isFound('bosses', B.kind) && B.lineWon) || (deaths().by[B.kind] && B.lineLost) || B.line, ms: LOOK.num('boss-card-ms', 2200) }); };   // the name card (a stage's boss entry names its line, and what it says once it has put you out, `lineLost`, or you have beaten it, `lineWon`), with each act's own recording (the threats pack's boss-entrance)
+      if (B.namesItself) this.boss.announce = says; else says();   // (one that comes out of the dark is named when it is seen: tanglecrown-arrival.js)
+      if (!B.line && !this.boss.cards) this.hud.toast(B.intro || `${B.name} rises!`, 2400);   // (a boss with its own title cards opens on those)
     }
   }
 

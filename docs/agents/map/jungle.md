@@ -144,6 +144,9 @@ that attack opens one of the `combos` in `content/bosses.kdl`, and each of a com
 its raised neck and tail are bent from where they leave the ground, never placed, so they keep their length and can't fold (`raise`, `reach`);
 `poise` says how the neck is held, `look_` leans the fight camera for each attack;
 `solid()` keeps the jelly out of its body and the husk),
+`src/tanglecrown-arrival.js` (`ARRIVAL.comes`: how it meets the jelly, a `cut` with the Hollow dark (`Hollow.dark`, the whole picture's exposure), its name said by run.js `announce` only as the cut ends;
+`FLOWERING`: the flowers that open along it once healed, and the camera's look up after it;
+`tanglecrown/comes-out-of-the-dark` and `tanglecrown/flowers-open-along-it` guard it),
 `src/tanglecrown-attacks.js` (one method per attack: `strike`, `coil`, `noose`, `fell`, `sweep`, `charge`, `slam`, `spit`, `burrow`;
 `windup` and `onTheBeat` land every blow on a beat or half beat of the fight's song (`halfBeat` in `src/on-beat.js`), and `ahead` sends every other one to where the jelly will be;
 each Warning is laid with `lay`/`sign` where the body will go, and a hit lands only as the snout or tail gets there, `bite`/`touches`;

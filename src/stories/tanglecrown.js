@@ -4,6 +4,7 @@
 import { PLAYER, bus } from '../events.js';
 import { CONTENT } from '../content.js';
 import { LOOK } from '../look.js';
+import { sfx } from '../sfx.js';
 import { tapR } from '../jungle-hollow.js';
 import { HEAD, LIGHTS, SEG, girth } from '../tanglecrown-model.js';
 import { DEATHS_KEY, remember } from '../deaths.js';
@@ -434,6 +435,30 @@ tcStory('a-freed-light-takes-a-hit', "In an opening its side cracks over one lig
   const first = hit(), left = B.leaves()[L.i], second = hit(); step(60);
   return ok(offered.own && offered.open && offered.cracked && offered.many === 1 && shut && loose && beside < 0.16 && !again && first.cost === 0 && first.shoved === 0 && left === 'used' && !A.mate && second.cost > 0 && second.shoved === 1 && L.size === 0, { offered, shut, loose, beside: r3(beside), again, first, left, second, size: L.size });
 }));
+
+tcStory('comes-out-of-the-dark', "The jelly wakes in the dark with its own light and the Tanglecrown goes round it: nothing on the screen, the jelly held, the Hollow near black. Its head comes up over the jelly, its crown opens, the light comes back; only then is its name said, once, with its sound, and the jelly let go.", () => {
+  fresh({ bubbles: false, lash: false, elites: false });
+  const { run, player, renderer } = G(), bright = renderer.toneMappingExposure, cards = [], off = bus.on('title_card', (c) => cards.push(c.title)); let sounds = 0; stub(sfx, 'bossEntrance', () => { sounds++; });
+  run.startBossIntro(); step(60 * 4, () => run.phase === 'boss' && run.boss);
+  const B = run.boss, P = player.position, from = P.clone(); let round = 0, was = null, near = 9, dark = 1, early = 0, moved = 0, frames = 0, flare = 0, up = 0;
+  step(60 * 8, () => {
+    if (!B.cut && frames) return true; if (!B.cut) return false; frames++;
+    const a = Math.atan2(B.lead.x - P.x, B.lead.z - P.z); if (was !== null) round += Math.abs(Math.atan2(Math.sin(a - was), Math.cos(a - was))); was = a;
+    near = Math.min(near, Math.hypot(B.lead.x - P.x, B.lead.z - P.z)); dark = Math.min(dark, renderer.toneMappingExposure / bright); if (cards.length || sounds) early++;
+    moved = Math.max(moved, P.distanceTo(from)); flare = Math.max(flare, B.flare); up = Math.max(up, B.hd.y - B.floor);
+  });
+  off(); const said = cards.join() === 'THE TANGLECROWN' && sounds === 1, back = renderer.toneMappingExposure === bright && !B.model.uniforms.uWhole.value;
+  return ok(frames > 240 && frames < 420 && round > 3 && near > 0.25 && dark < 0.15 && !early && moved < 0.05 && flare > 0.9 && up > 0.22 && said && back && !B.cut, { frames, round: r3(round), near: r3(near), dark: r3(dark), early, moved: r3(moved), flare: r3(flare), up: r3(up), cards, sounds, back });
+});
+
+tcStory('flowers-open-along-it', "Healed, the jungle's own flowers open along its back as the light runs up it, and it takes them with it up the taproot, out of sight, before the scene is over.", () => {
+  const B = tangleFight(), F = B.hollow.flowers, before = F.mesh.visible, open = () => { let n = 0; for (let i = 5; i < F.data.array.length; i += 8) if (F.data.array[i] > 0.9) n++; return n; };
+  B.damage(B.hp + 10); step(60); const early = open(); step(60 * 2.6); const all = open(); let off = 0; const p = B.model.points, A = F.data.array;
+  for (let i = 0; i < A.length; i += 8) { let d = 9; for (let j = 0; j < p.length; j += 3) d = Math.min(d, Math.hypot(A[i] - p[j], A[i + 1] - p[j + 1], A[i + 2] - p[j + 2])); off = Math.max(off, d); }
+  step(Math.round(60 * (B.outro / 1000 - 3.6 - 0.3))); let low = 9; for (let j = 1; j < p.length; j += 3) low = Math.min(low, p[j] - B.floor);
+  tangleFight(); const gone = !F.mesh.visible;
+  return ok(!before && early < all && all === A.length / 8 && off < 0.25 && low > 1 && gone, { before, early, all, of: A.length / 8, off: r3(off), low: r3(low), gone });
+});
 
 tcStory('its-lights-fly-home', "Beaten, only the lights it still has fly home, the one swimming with the jelly too: `leaves()` calls those whole and the one that took a hit used, and the run keeps that. They are gone before its climb is over, and the next fight begins with all seven.", withDeaths(DEAD, () => {
   const B = tangleFight(), A = B.lights, free = () => { const L = openUp(B); touch(L); return L; }, spent = free(); A.take(); const mate = free();

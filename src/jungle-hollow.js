@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
 import { SHARED, closeUp, lit, standsOut } from './jungle-shader.js';
-import { PLANTS, livingMesh } from './jungle-plants.js';
+import { AFTERBLOOM, PLANTS, livingMesh } from './jungle-plants.js';
 import { rng, HALF } from './jungle-land.js';
 import { WOOD, fused, repeats } from './jungle-wood.js';
 
@@ -54,7 +54,7 @@ export class Hollow {
   // land: the jungle's (its lowest point); random: the jungle's dice; uniforms: the jungle's; parent: where its colliders go
   constructor(land, random, uniforms, solidsParent) {
     this.center = new THREE.Vector3(0, land.high + 1.5, HALF + RAD + 1.0);   // (off the map's +z edge, over it)
-    this.y = this.center.y; this.on = false; this.t = 0;
+    this.y = this.center.y; this.on = false; this.t = 0; this.dark = 0;
     this.turn = random() * TAU; this.halo = LOOK.num('hollow-bug-halo', 0.32);
     // the Elderbell's three roots across the floor: from the taproot out to the wall
     this.roots = Array.from({ length: FLOOR_ROOTS }, (_, i) => this.turn + i * TAU / FLOOR_ROOTS + (random() - 0.5) * 0.3);
@@ -163,6 +163,8 @@ export class Hollow {
     };
     some('moongrass', 900, 0.30, RAD + 0.1, 0.62); some('mosscushion', 90, 0.35, RAD, 0.7);
     some('veilfern', 60, RAD - 0.12, RAD + 0.5); some('umbraleaf', 34, RAD - 0.08, RAD + 0.4); some('puffcap', 30, RAD - 0.15, RAD + 0.25, 0.8);
+    // (and what opens along the Tanglecrown's back once it is healed: tanglecrown-arrival.js)
+    this.flowers = livingMesh(AFTERBLOOM, shared, 40, R); this.flowers.mesh.name = 'healed flowers'; this.flowers.mesh.material.uniforms.uFar.value.set(7, 8); this.flowers.mesh.visible = false; this.group.add(this.flowers.mesh);
     some('skyfrond', 26, RAD + 0.25, RAD + 1.0); some('sailleaf', 18, RAD + 0.25, RAD + 0.9);
   }
 
@@ -176,10 +178,12 @@ export class Hollow {
   leave() {
     if (!this.on) return; this.on = false; this.group.visible = false;
     for (const o of this.hidden || []) o.visible = true; this.hidden = null;
-    this.uniforms.uFlood.value.set(0, 0, 0, 0); this.close(0, 0);
+    this.uniforms.uFlood.value.set(0, 0, 0, 0); this.close(0, 0); this.dark = 0; this.shade(); this.flowers.mesh.visible = false;
   }
+  // how dark it is in here (`dark`, 0..1): the whole picture's exposure, so nothing in it needs a light of its own or a new shader
+  shade() { const R = this.renderer; if (!R) return; this.bright ??= R.toneMappingExposure; R.toneMappingExposure = this.bright * (1 - (1 - LOOK.num('hollow-dark', 0.16)) * this.dark); }
   update(dt, renderer) {
-    this.t += dt; this.clouds.update();
+    this.t += dt; this.clouds.update(); this.renderer = renderer || this.renderer; this.shade();
     if (renderer) { const h = renderer.getDrawingBufferSize(_size).y; this.motes.material.uniforms.uSize.value = h / 900; }
   }
   // the radius of the floor there is left, its walls where they now stand
