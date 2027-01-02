@@ -296,6 +296,7 @@ The bell's bend: `src/bell-flex.js` (the bell's shader patch;
 and the `bellFlex` CPU mirror, which hats and tentacle roots follow);
 the stroke, second surge, idle hold and the `spring`: `src/swim.js`;
 its weight (lean, bank, the rim's `sway`, stretching and bunching up, turning late): `BODY` in `src/character.js`, held in the room while the jelly turns, drawn only (the speed, steering and hit area are `src/player.js`);
+a long fall lifting and ruffling the rim: `fell` in `src/character.js` times it, `FALL` in `src/bell-flex.js` draws it (`--jelly-motion-fall-*`), and the waves are drawn only, so the tentacle roots and riders follow the lift without them;
 the tentacles: `src/tentacles.js`;
 the oral arms: `src/arms.js`;
 the chain step they share: `src/chain.js`;
