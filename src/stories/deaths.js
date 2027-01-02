@@ -59,6 +59,23 @@ story('wild/her-line-fits-what-put-you-out', {
   }),
 });
 
+story('wild/a-boss-comes-and-goes-with-nothing-over-it', {
+  about: 'While a new world\'s Boss comes for the jelly, goes, or the jelly dies, the Health, map, bars and thumb controls fade out and no pop-up opens; they are back for the fight. Its last words are one quiet line that goes by itself.',
+  jungle: true, phone: true,
+  setup() { fresh({ elites: false }); },
+  play: async () => {
+    const { run } = G(), toasts = [], at = (q) => +getComputedStyle(document.querySelector(q)).opacity, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const seen = async () => { step(2); await wait(600); return [...['#hud .tl', '#hud .map', '#hud .boss', '#touch'].map(at)].map((v) => +v.toFixed(2)).join(); };
+    stub(run.hud, 'toast', (t) => toasts.push(t));
+    try {
+      const before = await seen(); run.startBossIntro(); const comes = await seen(); step(60 * 5, () => run.phase === 'boss' && run.boss); run.boss.damage = () => {}; const fight = await seen();
+      stub(run, 'later', () => {}); run.onBossDead({ impact: false }); const goes = await seen(), line = document.querySelector('.farewell'), said = line?.textContent, by = line?.getAnimations()[0]?.effect.getTiming();
+      fresh({ elites: false }); const after = await seen(); run.phase = 'dead'; const dead = await seen(); run.phase = 'explore';
+      return ok(before === '1,1,1,1' && comes === '0,0,0,0' && fight === before && goes === comes && after === before && dead === comes && !toasts.length && said === run.stage.boss.falls && by?.duration > 2000, { before, comes, fight, goes, after, dead, toasts, said });
+    } finally { document.querySelector('.farewell')?.remove(); fresh(); }
+  },
+});
+
 story('wild/elites-and-bosses-are-freed', {
   about: 'In the new world a beaten Elite is itself again (herself, himself), and a Boss\'s name card says something else once it has put you out, and again once you have beaten it; as it falls it has words of its own.',
   jungle: true,
@@ -67,7 +84,7 @@ story('wild/elites-and-bosses-are-freed', {
     const { run } = G(), B = run.stage.boss, cards = [], said = [], off = bus.on('title_card', (c) => cards.push(c.sub)), meet = () => { fresh({ elites: false }); run.startBossIntro(); step(60 * 5, () => run.phase === 'boss' && run.boss); };
     try {
       meet(); remember({ place: 'jungle', by: B.kind, jelly: 'fire', look: null }); meet(); localStorage.setItem(FOUND_KEY, `{"bosses":["${B.kind}"]}`); meet();
-      stub(run, 'later', () => {}); stub(run.hud, 'toast', (t) => said.push(t)); run.onBossDead();
+      stub(run, 'later', () => {}); stub(run.hud, 'tells', (t) => said.push(t)); run.onBossDead();
       const freed = wordsOf(1).freed('The Wickmother', ELITE_SELF.wickmother, 'west north high ground');
       return ok(cards.join() === [B.line, B.lineLost, B.lineWon].join() && said.includes(B.falls) && /^The Wickmother is herself again\. /.test(freed), { cards, said, freed });
     } finally { off?.(); fresh(); }

@@ -159,6 +159,9 @@ body.calm #hud .shield-bar.charging > i::after { animation: none; opacity: 0; }
 .farewell { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 7vh); width: min(620px, 62vw); transform: translateX(-50%); z-index: 8; pointer-events: none; text-align: center; text-wrap: balance;
   color: var(--ui-ink); font: 500 var(--ui-size-title)/1.25 var(--ui-font-display); text-shadow: 0 1px 3px #04101ccc, 0 0 18px #04101c99; opacity: 0; transition: opacity .7s; }
 .farewell.on { opacity: 1; }
+/* a scene: everything but the words said over it and the dark fades away */
+#hud > :is(.tl, .tc, .boss, .elite, .map) { transition: opacity var(--ui-slow); }
+body.in-scene #hud > :not(.card, .toast, .veil) { opacity: 0; }
 #hud kbd { background: var(--ui-glass-strong); border: 1px solid var(--ui-line); border-radius: 4px; padding: 0 5px; font: inherit; }
 /* a note in the middle of the screen: the kit's .ui-toast, on one line */
 #hud .toast { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); display: block; max-width: 92vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
@@ -575,6 +578,17 @@ export class Hud {
     t.classList.add('on');
     clearTimeout(this._toastT);
     this._toastT = setTimeout(() => t.classList.remove('on'), ms);
+  }
+
+  // One quiet line low on the screen, over a scene; `ms`: it comes and goes by itself in that long, after `wait` (else whoever asked shows and removes it)
+  tells(text, ms = 0, wait = 0) {
+    document.querySelector('.farewell')?.remove();
+    if (!text) return null;
+    const e = document.createElement('div');
+    e.className = 'farewell'; e.setAttribute('role', 'status'); e.textContent = text;
+    document.body.appendChild(e);
+    if (ms) e.animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: ms, delay: wait }).onfinish = () => e.remove();
+    return e;
   }
 
   untoast() { clearTimeout(this._toastT); this.$('.toast').classList.remove('on'); }

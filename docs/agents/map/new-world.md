@@ -204,6 +204,13 @@ started by `leavesLand` in `src/run.js`;
 look.css `--leaving-dark`, `--jungle-leaving-*`, `--mire-leaving-*`, `--shore-leaving-*`;
 stories `land-links/the-jelly-leaves-*`, `land-links/the-camera-turns-smoothly-out-of-*`, `tanglecrown/beaten-climbs-the-taproot`
 
+## The screen cleared for a scene in the new world
+
+While a Boss comes for the jelly, goes, or the jelly dies or wins, the Health, map, bars and thumb controls fade out: `inScene` in `src/run.js` and the `in-scene` class `GAME.step` sets in `src/main.js` (an act's opening and a Boss's own `cut` set it too), styled in `src/hud.js` and `src/touch.js`;
+the one quiet line low over a scene, such as a Boss's `falls`: `tells` in `src/hud.js`, `--boss-falls-ms` in `content/look.css`
+
+Story `wild/a-boss-comes-and-goes-with-nothing-over-it` (`src/stories/deaths.js`)
+
 ## What the new world remembers of the player's deaths, and the Elderbell's line on its death screen
 
 `src/deaths.js` (`remember`, from `Run.die`;
