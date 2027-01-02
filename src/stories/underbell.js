@@ -210,7 +210,8 @@ ubStory('can-be-dodged', 'Fall, Drum, Toll, Close, Turn, Drop, Reach, Pulse and 
     const part = ['spokes', 'drop', 'reach'].includes(name) ? 2 : name === 'pulse' ? 3 : 1, r = out[key] = {};
     for (const how of ['knows', 'round']) {
       let n = 0; const by = []; for (const a of [0.4, 2.7]) {
-        const B = underFight({ part }), { player } = G(), P = player.position, d = { drum: 0.45, close: 0.7, drop: 0.95, spokes: 0.7, reach: 0.8, pulse: 0.5, toll: 0.8 }[over || name] ?? 0.62; tp(sin(a) * d, B.floorAt(sin(a) * d, cos(a) * d) + 0.01, cos(a) * d); delete player.update; stub(player.cfg, 'walkSpeed', player.cfg.walkSpeed * 1.3); const log = record('damage_taken'); B.last = {}; B.hopped = false; B.go(name); if (over) { B.over = over; B.late = 0.3; }
+        const B = underFight({ part }), { player, run } = G(), P = player.position; stub(run, 'song', null); const d = { drum: 0.45, close: 0.7, drop: 0.95, spokes: 0.7, reach: 0.8, pulse: 0.5, toll: 0.8 }[over || name] ?? 0.62; tp(sin(a) * d, B.floorAt(sin(a) * d, cos(a) * d) + 0.01, cos(a) * d); delete player.update; stub(player.cfg, 'walkSpeed', player.cfg.walkSpeed * 1.3); const log = record('damage_taken'); B.last = {}; B.hopped = false; B.go(name); if (over) { B.over = over; const w = B.skill(over).windup; B.late = B.beat(0.3 + w) - w; }      // (as `next` lays it over)
+       
         step(SECS, () => { if (B.state === name) { if (how === 'knows') knows(B, P, B.skill(name)); else { const l = hypot(P.x, P.z) || 1, k = (d - l) * 2; swim(P.z / l + P.x / l * k, -P.x / l + P.z / l * k); } } else swim(0, 0); return B.state === 'wait' || B.state === 'limp'; });
         const h = hits(log).map((x) => x.from.slice(10)); n += h.length; by.push(...h);
       }

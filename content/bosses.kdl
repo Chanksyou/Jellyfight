@@ -301,8 +301,9 @@ boss "underbell" name="The Underbell" icon="🔔" hp=2400 contact=0 test=#true t
     fall    windup=0.95 next=1.5 quick=0.5 times=4 lock=0.34 shown=0.76 falls=0.23 turn=6 width=0.14 reach=0.93 height=0.22 dmg=8 knock=1.0 rest=0.75 sweep=1.9 time=0.54 low=0.08 dragDmg=7
     // Drum: four arms beat her middle (all within `split` m) and four her rim (all beyond it), by turns, `gaps` beats from one blow to the next; the first is shown all the while it is wound up, each after it `shown` beats ahead, and never before the one before it has landed
     drum    windup=1.2 gaps="1 1 0.5 1 1 0.5" shown=1 split=0.52 reach=0.95 height=0.24 up=0.34 dmg=6 knock=0.35
+    // (Toll's `windup` and 0.3 s are Fall's: laid over it, the first wave leaves as the first arm lands, whatever the beat. Half a beat apart, no hop clears the one and a step the other)
     // Toll: a wave `height` m high rolls out from `from` m to `reach` m (`reachDown` once she hangs) at `speed` m/s, and back `faster` times as fast; `times` of them (`more` later on), `apart` beats apart
-    toll    windup=0.7 from=0.26 reach=0.94 reachDown=1.15 speed=0.73 faster=1.25 height=0.09 times=2 more=3 apart=2 dmg=5 knock=0.6
+    toll    windup=0.65 from=0.26 reach=0.94 reachDown=1.15 speed=0.73 faster=1.25 height=0.09 times=2 more=3 apart=2 dmg=5 knock=0.6
     // Sting: `count` seeds (`fewer` over another attack) `size` m round hang `edge` m out, `high` m up; they come home at `home` m/s, turning by `twist`; `gap` rad of
     // room beside each living root in the Held breath
     sting   windup=0.7 count=22 fewer=14 size=0.012 edge=0.84 high=0.045 out=1.9 home=0.77 twist=1.1 gap=0.24 dmg=5 knock=0.4
