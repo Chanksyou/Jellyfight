@@ -2,6 +2,7 @@
 
 import { G, V, fresh, ok, step, story, stub, tp } from './kit.js';
 import { CONTENT } from '../content.js';
+import { STOPS } from '../first-run.js';
 
 const B = CONTENT.waves.blights, blight = () => G().run.blight, hit = (o = {}, amount = 1) => G().enemies.applyDamage(blight().entry, amount, '#fff', 'story', o);
 const broken = () => { for (let i = 0; i < 4 && blight().active; i++) { hit(); step(Math.ceil(B.gap * 60) + 1); } };
@@ -22,6 +23,7 @@ for (const [world, act] of [['jungle', 1], ['mire', 2], ['shore', 3], ['coast', 
       const check = (k, v) => { if (!v) { fine = false; out.push(k); } };
       grown(20); const slots = { ...run.scheduledTreasureSlots };
       check('stands', b.active && !chests().length && run.markers().some((m) => m.kind === 'blight') && !run.markers().some((m) => m.kind === 'treasure'));
+      check('its words name it, not how many hits', [run.treasureLine?.say, STOPS.blight.text(true, b.name)].every((s) => s?.includes(b.name) && !/\d|four|times/i.test(s)));
       const wide = [], lit = []; for (let i = 0; i < 90; i++) { step(1); wide.push(b.mesh.scale.x); lit.push(b.u.uPulse.value); }
       check('a heartbeat', Math.max(...wide) / Math.min(...wide) > 1.08 && Math.max(...lit) > 0.9 && Math.min(...lit) < 0.1);
       run.treasureTimesLeft = [25, 30]; for (let i = 0; i < 400; i++) { step(1); if (i % 4 === 0) run.t += 0.3; } const long = run.t;
