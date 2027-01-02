@@ -1663,7 +1663,7 @@
   --farbell-day: 1.3;  --farbell-day-sun: 0.11;  --farbell-day-glare: 22;
   --farbell-day-low: #93c2dc;  --farbell-day-high: #2c70b4;  --farbell-day-far: #7fb2d2;  --farbell-day-rose: #f2ab92;  --farbell-day-gold: #ffcf90;  --farbell-day-belt: #9dc0da;
   --farbell-day-sky: #9dbfda;  --farbell-day-under: #6f6e6a;  --farbell-day-light: #ffdcae;  --farbell-day-pale: #eafcf6;
-  --farbell-home-eye: 0.62 0.2 0.86 0.27;  --farbell-home-under: #175c70;   /* the jelly's way out (farbell-home.js): how far behind it the camera is and how high over it (m), as it sets off and out at sea; what the screen fills with as it goes under */
+  --farbell-home-eye: 0.62 0.2 0.86 0.27;   /* the jelly's way out (farbell-home.js): how far behind it the camera is and how high over it (m), as it sets off and out at sea */
   --farbell-pale: #b4c0d4;       --farbell-selves: 1.7 0.5 0.9 0.9;  --farbell-selves-size: 1.55;  --farbell-selves-own: 0.12 0.55 0.9;   /* the past selves; how bright, how solid, the light of whose they are, that light in the hollows of their eyes; how many times the size of the jelly; how far the player's own dead take their own colours, 0..1: the bell of one that has no side, its arms (the bell's light says whose side it is on: keep that one low), and all of it once it is free */
   /* its great arms (farbell-arms.js), which have the great one's colors: the light on them, the dawn on their rims, the ember in them, how much they glisten; the water they break */
   --farbell-arm-look: 1 1 1 1;  --farbell-arm-water: #587482;
@@ -2182,6 +2182,7 @@
   --encore-meltdown-calm-time: 1.2;
   --encore-defeat-time: 4.6;     /* its defeat scene (s): explosions, panels dying, the DJs slumping; --encore-defeat-calm-time with reduced effects */
   --encore-defeat-calm-time: 1.5;
+  --victory-dawn-words: 2.2;  --victory-dawn-turn: 5;  --victory-dawn-x: 0.24;   /* the new world's win, in the sea it swam out to (victory.js `dawn`): s before the words come, s the view takes to turn from the sun, and where that leaves the sun on a wide screen (0-1 across) */
   --victory-bubble: #bff4ff;     /* the bubbles rising past the jelly as it swims home (victory.js) */
   --victory-continue-after: 1.6; /* s before Continue shows on the win screen */
   --victory-camera-distance: 1.35; /* jelly heights from the jelly to the camera on the win screen */

@@ -2,7 +2,7 @@
 //
 // One way, from wherever the jelly stands, through the open bay on the dawn's side (farbell-tide.js `from`), over the edge of the land and out toward the sun. All the player does is push on: any push but
 // back takes it along, a push to the side only sways it, and the sea takes it by itself if nobody does (`idle`). The others wait along both sides of the way and fall in as it goes by. The Elderbell's beat
-// is called twice more from behind, each fainter, and then it is not heard again. At the end it leaps, once, against the sun, and goes under: from there victory.js has it.
+// is called twice more from behind, each fainter, and then it is not heard again. At the end it leaps, once, against the sun, and goes under; then it is up again and swims on, smaller and smaller, and the eye lets it go (`beyond`, for as long as victory.js shows it).
 //
 // One line of the Elderbell's is shown on the way, another at each win, and none once all are told (`farewell` in the same place).
 //
@@ -40,6 +40,7 @@ function along(w, s, out) { const n = w.x.length, q = max(0, min(n - 1.001, s / 
 
 export const HOME = {
   sails(dt, P) {
+    if (this.over_ && this.home) { this.beyond(dt, P); return; }
     const S = this.skill('home'), run = this.tide.run, J = this.player; let H = this.home;
     if (!H) {
       if (this.over_ || run.pendingLevels > 0) return; const eye = run.tpc.camera;      // (a level still owed is picked first: nothing opens once it is on its way)
@@ -63,9 +64,16 @@ export const HOME = {
     this.others(dt, P, H, A); this.sees(dt, P, H, q, swum + 0.3 * S.far * min(1, q));
     // the Elderbell, from behind: twice more, and then no more
     if (was < 0.12 && H.u >= 0.12) this.say('calls', _a.set(-A.dx * 4, 0, -A.dz * 4), 0.55); if (was < 0.42 && H.u >= 0.42) this.say('calls', _a.set(-A.dx * 4, 0, -A.dz * 4), 0.22);
-    if (q >= 0.94 && !H.under) { H.under = true; _a.copy(P); this.fx.burst(_a, this.spray ||= LOOK.list('farbell-spray', ['#b9cfd8', '#7e98a8', '#dfeaee']), 22, 0.006, 0.9, _a.y - 0.05); this.goesUnder?.(); }
+    if (q >= 0.94 && !H.under) { H.under = true; _a.copy(P); this.fx.burst(_a, this.spray ||= LOOK.list('farbell-spray', ['#b9cfd8', '#7e98a8', '#dfeaee']), 22, 0.006, 0.9, _a.y - 0.05); }
     H.said?.classList.toggle('on', H.t > 0.5 && q < 0.9);
-    if (q >= 1 + 0.45 / S.leap) { H.said?.remove(); this.over_ = true; this.home = null; this.cut = null; }
+    if (q >= 1 + 0.45 / S.leap) { H.said?.remove(); this.over_ = true; this.cut = null; }
+  },
+  // the run is won: it comes up again and swims on toward the sun, slower and slower to the eye, which stays where it is and only rises a little
+  beyond(dt, P) {
+    const H = this.home, { at: A, swims } = H, J = this.player; H.on = (H.on || 0) + dt; H.end ??= H.s; const was = H.s; H.s = H.end + 7 * (1 - exp(-H.on / 16)); along(H.way, H.s, A);
+    H.y += (0.05 + 0.008 * sin(H.t * 3) - H.y) * (1 - exp(-1.6 * dt)); H.t += dt; const y = P.y; P.set(A.x, P.y + (H.y - P.y) * (1 - exp(-2.5 * dt)), A.z); J.facing = H.face += turn(atan2(A.dx, A.dz) - H.face) * (1 - exp(-3 * dt));
+    const speed = dt > 0 ? (H.s - was) / dt : 0; H.stroke = (H.stroke + dt * 0.6) % 1; swims.speed = speed; swims.swim = H.stroke; swims.vy = dt > 0 ? (P.y - y) / dt : 0; swims.vel.set(A.dx * speed, swims.vy, A.dz * speed); J.syncMesh(); J.avatar?.update(dt, swims);
+    this.wake(dt, P, A, speed); this.others(dt, P, H, A); if (!juice.calm) H.eye.y += 0.012 * dt * exp(-H.on / 16);
   },
   shut(W, x, z, y) { return (max(abs(x), abs(z)) < HALF && this.coast.land.at(x, z) > y + 0.01) || W.hard.some((h) => hypot(x - h.x, z - h.z) < h.r - 0.04); },
   // the light it leaves on the water, and the drops it throws

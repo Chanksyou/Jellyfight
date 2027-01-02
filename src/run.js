@@ -3047,9 +3047,8 @@ export class Run {
     }
     // the last act's boss: straight on to the ending (nothing after it to grow into); otherwise the metamorphosis
     const on = () => { if (this.wild) this.tellFed(this.fed, 0); if (this.nextAct) { this.bossXp(); this.metamorph(); } else this.won(); }, B = this.boss;
-    if (B.outro === true) {   // (one whose ending is played, not waited for, says itself when it is over: main.js stepBossCut; and `goesUnder` as the screen fills with the sea before that: farbell-home.js)
-      B.goesUnder = () => { this.fade.style.background = LOOK.color('farbell-home-under', '#175c70'); this.fade.style.opacity = 1; };
-      B.over = () => { on(); this.fade.style.opacity = 0; this.later(() => { this.fade.style.background = this.fadeLook; }, 700); };
+    if (B.outro === true) {   // (one whose ending is played, not waited for, says itself when it is over: main.js stepBossCut)
+      B.over = on;
     } else this.later(this.nextAct && this.stage.leaving ? () => this.leavesLand(this.stage.leaving, on) : on, B.outro || 2200);
   }
   // A land of the new world has its own way out (its stage's `leaving`: jungle-leaving.js), played in the dark between its Boss's end and the picks: dark, the scene, and dark
@@ -3092,7 +3091,8 @@ export class Run {
     this.bossXp();   // whatever XP hadn't reached you still counts
     this.hud.setBoss(null);
     if (document.pointerLockElement) document.exitPointerLock();
-    this.victory.begin(() => this.endRun(`${icon('trophy')} Run complete`, '', this.say.again, { parts: true }));
+    if (this.boss?.home) this.victory.dawn(this.boss, () => this.endRun(this.say.won, `<i class="jf-said">${this.stage.won}</i>`, this.say.again, { parts: true }));   // (the sea it swam out to stays, and the words come over it)
+    else this.victory.begin(() => this.endRun(`${icon('trophy')} Run complete`, '', this.say.again, { parts: true }));
   }
 
   // what the last act's Boss beaten opens for good, once
@@ -3261,7 +3261,7 @@ export class Run {
     };
     const finds = this.newFinds.length ? [[`${icon('book')} New in your book`, `${this.newFinds.slice(0, 3).map(discovery).join(', ')}${this.newFinds.length > 3 ? ` <small>+${this.newFinds.length - 3} more</small>` : ''}`]] : [];
     // result: what came of a Submit (null until you submit); last: the newest one, for coming back from elsewhere
-    const pulse = dead && this.driedOut.pulse;
+    const pulse = dead && this.driedOut.pulse, quiet = pulse || (won && !!this.victory.boss);   // (quiet: a few words over the scene itself, the rest behind Run details)
     let last = null, details = false;
     const show = (result) => {
       this.endView = 'summary';
@@ -3295,15 +3295,15 @@ export class Run {
       // back to the title, whose Play picks a jelly and a world; after a death it is the big button (Enter still submits).
       // A new world's later act opened by its own address starts over there
       const tryAgain = { label: again, go: dead || !canPost, onClick: () => { if (this.wild > 1 && !this.carry) goToAct(1); else this.onMainMenu(); } };
-      if (pulse) {
-        const retry = { label: again, go: true, onClick: () => {
+      if (quiet) {
+        const retry = { label: again, go: true, onClick: !pulse ? tryAgain.onClick : () => {
           this.endView = 'retry';
           pulse.retry(() => goToWorld('jungle', { continue: true, fresh: true }));
         } };
         if (!details) {
           endStyles();
           const more = { label: canPost ? 'Run details & submit' : 'Run details', onClick: () => { details = true; show(last); } };
-          this.ui.message(title, sub, [], [retry, more, { label: 'Main menu', onClick: () => this.onMainMenu() }, ...found], 'jf-end jf-end-dead jf-pulse');
+          this.ui.message(title, sub, [], [retry, more, { label: 'Main menu', onClick: () => this.onMainMenu() }, ...found], `jf-end${dead ? ' jf-end-dead' : ''} jf-pulse`);
           dressEnd(this.ui.modal, this, { memorial: {
             place: WORLDS[this.wild - 1]?.place || '', killer, shown, best: best && !deep,
             record: !deep && B?.localBest?.score,
