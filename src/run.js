@@ -3094,7 +3094,7 @@ export class Run {
     this.bossXp();   // whatever XP hadn't reached you still counts
     this.hud.setBoss(null);
     if (document.pointerLockElement) document.exitPointerLock();
-    if (this.boss?.home) this.victory.dawn(this.boss, () => this.endRun(this.say.won, `<i class="jf-said">${this.stage.won}</i>`, this.say.again, { parts: true }));   // (the sea it swam out to stays, and the words come over it)
+    if (this.wild && this.boss?.home?.eye) this.victory.dawn(this.boss, () => this.endRun(this.say.won, `<i class="jf-said">${this.stage.won}</i>`, this.say.again, { parts: true }));   // (the sea it swam out to stays, and the words come over it)
     else this.victory.begin(() => this.endRun(`${icon('trophy')} Run complete`, '', this.say.again, { parts: true }));
   }
 
