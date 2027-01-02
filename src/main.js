@@ -64,6 +64,7 @@ window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
 import { Fx } from './fx.js';
+import { LandingMarks } from './landing-mark.js';
 import { UI } from './ui.js';
 import { initUiJuice } from './ui-juice.js';
 import { Run, makeBoss, stageBugs, DEV_KEY, devSession } from './run.js';
@@ -565,6 +566,7 @@ const air = BUILT ? null : new AirLight(scene, stage, { low: () => gfx.quality =
 window.air = air;
 const enemies = new Enemies(scene, world, fx);
 if (JUNGLE) enemies.crawl = fx.crawl = fx.ice.crawl = JUNGLE.crawl;   // on its hills every walking bug holds on to any slope (bug-crawl.js)
+if (JUNGLE) fx.landing = new LandingMarks(fx, world, JUNGLE);   // the wet mark the jelly lands in there
 if (!ARENA) {
   enemies.nav = new BugNav(world, plan, stage, enemies.crawl);   // the bugs' floor map (bug-nav.js): built during the warm-up below
   // kept in the browser between visits (nav-store.js), but not by stories and the bench (each starts from a built map), a dev tab or the layout editor
@@ -1703,6 +1705,7 @@ async function warmUp() {
   fx.ring(P.clone(), 0xffffff, 0.05, 1);
   fx.burst(P.clone().setY(P.y + 0.02), ['#ffffff'], 2);
   fx.splat(P.clone(), 0xffffff, 0.01, 'ink');   // the floor marks' painted sheet (every shape shares its shader)
+  fx.landing?.land(P.clone(), 1, 0.01); fx.landing?.mark(P.clone(), 0.02);
   const flash = new THREE.Mesh(new THREE.SphereGeometry(0.005), FLASH);
   flash.position.copy(P).setY(P.y + 0.02);
   scene.add(flash);

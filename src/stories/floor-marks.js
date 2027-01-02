@@ -28,6 +28,25 @@ story('floor-marks/landing-splash-stays-on-the-surface', {
   },
 });
 
+story('floor-marks/a-landing-wets-the-ground', {
+  jungle: true,
+  about: 'In the new world a landing leaves a wet mark that lies on the ground and dries away; into water it leaves none. It is never the grey splat, a small step leaves nothing, and hopping on and on keeps only a few.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { APT, run, player, fx, enemies } = G(), L = fx.landing, C = enemies.crawl, wet = APT.jungle.ripples, P = player.position, out = {};
+    const find = (good) => { for (let x = -2.4; x < 2.4; x += 0.05) for (let z = -2.4; z < 2.4; z += 0.05) if (good(x, z)) return V(x, C.at(x, z), z); return null; };
+    const near = (x, z) => { let m = 0; for (let k = 0; k < 8; k++) m = Math.max(m, Math.abs(C.at(x + Math.cos(k * 0.785) * 0.08, z + Math.sin(k * 0.785) * 0.08) - C.at(x, z))); return m; };
+    const dry = find((x, z) => !wet.wetAt(x, z) && C.rise(x, z) < 0.001 && C.land(x, z) > 0.02 && near(x, z) < 0.02), pool = find((x, z) => wet.wetAt(x, z));
+    const drop = (at, d = 0.25) => { fx.clear(); P.copy(at); run.player.onLand(d); };
+    drop(dry, 0.02); out.step = L.marks.length;
+    drop(dry); const m = L.marks[0]?.m; out.dry = L.marks.length; out.off = m ? +Math.abs(m.position.y - C.land(dry.x, dry.z)).toFixed(4) : 9; out.splats = fx.splats.filter((s) => s.alive).length; out.drops = L.drops.filter((d) => d.m.visible).length;
+    for (let i = 0; i < 20; i++) run.player.onLand(0.25); out.many = L.marks.length;
+    for (let i = 0; i < 60 * (L.secs + 0.2); i++) L.update(1 / 60); out.left = L.marks.length + L.drops.filter((d) => d.m.visible).length;
+    drop(pool); out.pool = L.marks.length; fx.clear();
+    return ok(out.step === 0 && out.dry === 1 && out.off < 0.004 && !out.splats && out.drops > 5 && out.many > 1 && out.many <= 6 && !out.left && !out.pool, out);
+  },
+});
+
 story('floor-marks/what-lies-on-the-ground-keeps-to-its-shape', {
   readback: true,
   about: 'What an attack leaves on the ground is drawn only inside the shape it is given, turned the way it was laid: half a circle shows half of what a whole one does, on the side it faces.',

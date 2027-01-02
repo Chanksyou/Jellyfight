@@ -84,10 +84,10 @@ export function paintFloorMarks() {
 
 // A mark must not hang in the air past the edge of what it lands on (a table top, a shelf): probe the floor
 // round it, and shrink it so its reach (up to 1.25 x its radius) ends where the surface does. It can shrink to nothing.
-// a mark on open floor, or a step down of under 3 cm, comes back unchanged.
+// a mark on open floor, or a step down of under `drop` m, comes back unchanged.
 const _o = new THREE.Vector3(), _down = new THREE.Vector3(0, -1, 0), _hit = hitSpot();
 const SPOTS = [0.45, 0.8, 1.25], SIDES = 12;
-export function fitMark(world, pos, radius) {
+export function fitMark(world, pos, radius, drop = 0.03) {
   let reach = Infinity;
   for (let i = 0; i < SIDES; i++) {
     const a = (i / SIDES) * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a);
@@ -95,7 +95,7 @@ export function fitMark(world, pos, radius) {
     for (const k of SPOTS) {
       _o.set(pos.x + dx * radius * k, pos.y + 0.04, pos.z + dz * radius * k);
       const h = world.cast(_o, _down, 0.1, null, false, _hit);
-      if (!h || h.point.y < pos.y - 0.03) break;
+      if (!h || h.point.y < pos.y - drop) break;
       good = k;
     }
     if (good < SPOTS[SPOTS.length - 1]) reach = Math.min(reach, good);
