@@ -3052,14 +3052,8 @@ export class Run {
     }
     // the last act's boss: straight on to the ending (nothing after it to grow into); otherwise the metamorphosis
     const on = () => { if (this.wild) this.tellFed(this.fed, 0); if (this.nextAct) { this.bossXp(); this.metamorph(); } else this.won(); }, B = this.boss;
-<<<<<<< HEAD
     if (B.outro === true) {   // (one whose ending is played, not waited for, says itself when it is over: main.js stepBossCut)
       B.over = on;
-=======
-    if (B.outro === true) {   // (one whose ending is played, not waited for, says itself when it is over: main.js stepBossCut; and `goesUnder` as the screen fills with the sea before that: farbell-home.js)
-      B.goesUnder = () => { this.fade.style.background = LOOK.color('farbell-home-under', '#175c70'); this.fade.style.opacity = 1; };
-      B.over = () => { on(); this.fade.style.opacity = 0; this.later(() => { this.fade.style.background = this.fadeLook; }, 700); };
->>>>>>> origin/main
     } else this.later(this.nextAct && this.stage.leaving ? () => this.leavesLand(this.stage.leaving, on) : on, B.outro || 2200);
   }
   // A land of the new world has its own way out (its stage's `leaving`: jungle-leaving.js), played in the dark between its Boss's end and the picks: dark, the scene, and dark
