@@ -27,6 +27,7 @@ Covers: ("Tap to wake"): the place's name over a picture of it while an act load
 `src/place-card.js` (`placeCard`: `open`, `ready`, `close`, `fail`;
 its pictures are `land`: the photographs `assets/ui/places/<land>-far/mid/near.webp`, taken again with `node tools/place-plates.mjs` after a change to how a land looks, with that land's `LIFE` between them;
 only transform and opacity move);
+its small line says how the land just left went (`behind`, from `carry.behind`, which `actComplete` in `src/run.js` sets as it goes straight on, no screen between);
 opened as `src/boot.js` starts, on a page of the new world with a run to go on with;
 `diveIn`, `inPlay` and `lockRefused` in `src/main.js` start and close it;
 `.place` in `index.html` keeps the apartment's loading picture away until it is in;

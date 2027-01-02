@@ -29,7 +29,7 @@ import { Wake } from './wake.js';
 import { Turrets } from './turrets.js';
 import { EvolutionReveal } from './evolution-reveal.js';
 import { Victory } from './victory.js';
-import { the, wordsOf } from './world-words.js';
+import { wordsOf } from './world-words.js';
 import { deaths, lineFor, reach, remember } from './deaths.js';
 import { settlePieces, showPieces, piecesFound } from './pieces.js';
 import { DriedOut } from './dried-out.js';
@@ -3534,6 +3534,7 @@ export class Run {
   actComplete(next, again = false) {
     this.flushFeats();
     const carry = this.carryOver(), score = carry.score;
+    if (next.world) carry.behind = { t: this.t, earned: this.newAchievements.map((a) => a.name) };   // said under the next land's name (place-card.js)
     this.recordRun('next-act');
     endStyles();
     const seed = 2 + Math.floor(Math.random() * 1e6);   // (a new world's next act: land of its own)
@@ -3548,7 +3549,8 @@ export class Run {
       if (next.world) goToWorld(next.world, { continue: true }, { carry, seed });   // another address
       else goToAct(next.id, carry, { continue: true });
     };
-    this.ui.message(`${stamp()} ${this.say.done(this.act, WORLDS[this.wild - 1]?.place)}`, `Next: ${this.wild ? the(next.subtitle) : next.subtitle}${next.clock ? `, ${clockText(next.clock[0])}` : ''}`,
+    if (next.world) { go(); return; }   // no screen between two lands: the next one's own card says how the last went
+    this.ui.message(`${stamp()} ${this.say.done(this.act)}`, `Next: ${next.subtitle}${next.clock ? `, ${clockText(next.clock[0])}` : ''}`,
       [...(this.newAchievements.length ? [this.achievementRow()] : []), ['Score so far', `<span class="jf-score">${counter(score, '', this.carry?.score || 0)}</span>`], ...this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, counter(v, '+')])],
       [{ label: this.say.onward(next), go: true, onClick: go }], 'jf-end', this.scoreHint(this.scoreParts()));   // straight into it, no main menu
     dressEnd(this.ui.modal, this);   // time, Level and bugs; the Treasures taken
