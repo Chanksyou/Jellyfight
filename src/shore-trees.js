@@ -576,7 +576,7 @@ function buildRoot({ root, land, uniforms, stain, seed, rooted }) {
     put(Array.from({ length: 9 }, (_, k) => { const u = k / 8, w = r * (1 - 0.86 * u); if (k) { const a = a0 + bend * u + 0.5 * Math.sin(i + k * 1.3); x += Math.cos(a) * far / 8; z += Math.sin(a) * far / 8; } return { x, z, y: at(x, z) + w * (0.35 - 1.5 * u * u), r: w, s: p.s }; }), 9, 5, 0);
   }
   // the last of the great roots the jelly left the bog by: over the edge behind where it comes in, down in one long arc, and into the salt before where play ends (3.6 m): so nothing that plays can come to it (act-arrival.js)
-  const DOWN = [[4.53, -0.12], [4.39, 0.1], [4.24, 0.16], [4.1, 0.15], [3.98, 0.2], [3.86, 0.13], [3.75, 0.055], [3.66, -0.01], [3.58, -0.08]], thick = LOOK.num('arrive-root-thick', 0.085), side = 0.05;
+  const DOWN = [[4.53, -0.12], [4.39, 0.1], [4.24, 0.16], [4.1, 0.15], [3.98, 0.2], [3.86, 0.13], [3.76, 0.03], [3.68, -0.05], [3.6, -0.13]], thick = LOOK.num('arrive-root-thick', 0.085), side = 0.05;
   const down = DOWN.map(([l, up], i) => { const o = side * Math.sin(i * 1.1 + seed), x = home.sx * l - home.sz * o, z = home.sz * l + home.sx * o; return { x, z, y: at(Math.max(-HALF, Math.min(HALF, x)), Math.max(-HALF, Math.min(HALF, z))) + up, r: thick * (1.12 - 0.06 * i), s: long * 0.45 }; });
   for (let g = 0; g < 2; g++) for (let i = 1; i < down.length - 1; i++) down[i].y = (down[i - 1].y + 2 * down[i].y + down[i + 1].y) / 4;
   put(down, 40, 14, 0.1); put(down.map((p, i) => { const a = i * 1.15 + seed, r = p.r * 0.45; return { ...p, x: p.x + Math.cos(a) * p.r * 0.8, y: p.y + Math.sin(a) * p.r * 0.75, z: p.z - Math.cos(a) * p.r * 0.8 * home.sx * home.sz, r }; }), 40, 8, 0.08);
