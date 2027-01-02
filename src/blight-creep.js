@@ -61,8 +61,8 @@ export class Creep {
     this.u.uRun.value = smooth(this.rests, this.time, this.t); this.u.uSunk.value = this.sunk; this.u.uT.value = this.t; this.mesh.visible = this.sunk < 1;
     const s = this.t - this.time + 0.3, dx = P.x - this.at.x, dz = P.z - this.at.z, d = hypot(dx, dz), far = smooth(this.far, this.far + 0.5, d);
     if (far > 0 && s > 0 && s < 2 * BEAT) {
-      const u = (s / BEAT) % 1, q = 0.5 + (min(d, 1.6) - 0.5) * (1 - u) ** 1.5, x = P.x - dx / d * q, z = P.z - dz / d * q;      // (from the edge of what is seen, in toward the jelly)
-      glow.hold(_p.set(x, (this.ground?.(x, z) ?? P.y) + 0.03, z), this.red, LOOK.num('blight-creep-light', 0.42), LOOK.num('blight-creep-glow', 0.85) * far * sin(Math.PI * u));
+      const u = (s / BEAT) % 1, q = 0.17 + (min(d, 1.6) - 0.17) * (1 - u) ** 2.6, x = P.x - dx / d * q, z = P.z - dz / d * q;      // (from out there in to the jelly's side, brightest there: a phone held upright sees no more than 0.2 m to each side of it)
+      glow.hold(_p.set(x, (this.ground?.(x, z) ?? P.y) + 0.03, z), this.red, LOOK.num('blight-creep-light', 0.42), LOOK.num('blight-creep-glow', 0.85) * far * sin(Math.PI * u ** 1.7));
     }
     if (this.sunk >= 1) this.stop();
   }

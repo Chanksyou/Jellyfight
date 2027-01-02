@@ -26,7 +26,7 @@ export class Blight {
     this.color = new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')); this.gold = new THREE.Color(LOOK.color('blight-gold', '#ff9a1e')); this.chips = LOOK.list(`blight-chips-${LANDS[land - 1]}`, ['#8a6a4c', '#3c1a1c']);
     const look = blightLook(LANDS[land - 1]); this.u = look.u; this.mesh = this.holder = new THREE.Mesh(look.geo, look.mat); Object.assign(this.mesh, { name: 'blight', visible: false, frustumCulled: false }); Object.assign(this.mesh.userData, { noCollide: true, noCameraFade: true }); scene.add(this.mesh); this.creep = new Creep(scene, ground);
     // solid to the jelly, as an Elite's body is (elites.js fill)
-    this.brain = { get hidden() { return !me.active || me.born < 0; }, model: { chest: this.position, solid: (S) => { const p = this.position; S.at(p.x, p.y, p.z, R); S.at(p.x, p.y + TALL * 0.7, p.z, R * 0.7); } } }; const me = this;
+    this.brain = { get hidden() { return !me.active || me.born < 0.3; }, model: { chest: this.position, solid: (S) => { const p = this.position; S.at(p.x, p.y, p.z, R); S.at(p.x, p.y + TALL * 0.7, p.z, R * 0.7); } } }; const me = this;
   }
   get immune() { return !this.active || this.asleep || this.born < 0; }   // (`born` below 0: the corruption is still creeping in over the light, and there is nothing yet to hit: blight-creep.js)
   get name() { return this.def.name; }
