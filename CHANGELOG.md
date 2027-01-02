@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1426 gives the Stillclaw something it does only on a Bad Night. Its other fights are as they were.
+
 v1425 In Again, Little Light, scheduled Treasures no longer fade. Each one comes inside something the corruption has taken: a stump in the Living Jungle, a toadstool in the Acidic Bog, salt crystals on the Salt Flats, a shell on the Morrow Sands. It towers over the jelly and beats like a heart, faster with every hit. Four hits break it, however hard you hit, and its bugs come out with the Treasure. It waits until you break it or the Boss comes, and the next one doesn't come while it stands. It has its own mark on the map, and a first run explains it. The apartment's Treasures haven't changed.
 
 v1424 gives the Underbell something she does only on a Bad Night. Her other fights are as they were.
