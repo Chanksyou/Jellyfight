@@ -183,9 +183,9 @@ story('wild/a-beaten-act-never-replaces-the-next', {
   play: () => wildRun(async (run, went) => {
     goToWorld('jungle', null, { carry: { ...run.carryOver(), score: 0, act1: true } }); run.carry = carried();   // (a tab gone on with: it has a copy of its own)
     run.bossWon = true; run.bossTime = 40; run.actComplete(run.nextAct); const k = keptWild(), bog = k?.world === 'mire';
-    run.ui.close(); run.carry = carried(); run.resumed = false; run.start(); run.keepProgress();   // (reloaded, and closed before it has played a frame)
+    went.length = 0; run.carry = carried(); run.resumed = false; run.start(); run.keepProgress();   // (reloaded, and closed before it has played a frame)
     const held = keptWild()?.world === 'mire' && keptWild().seed === k.seed;
-    went.length = 0; step(4); const again = went.pop() === `?mire=${k.seed}` && !run.ui.open && keptWild()?.world === 'mire' && keptWild().seed === k.seed;
+    step(4); const again = went.pop() === `?mire=${k.seed}` && !run.ui.open && keptWild()?.world === 'mire' && keptWild().seed === k.seed;
     return ok(bog && held && again, { bog, held, again, now: keptWild()?.world });
   }),
 });
