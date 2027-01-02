@@ -70,7 +70,7 @@ export class Mirage {
     this.group.visible = true;
     for (const m of this.materials) m.opacity = LOOK.num('mirage-opacity', 0.38);
     R.player.avatar?.pulse(0.8);
-    R.fx.ring(this.center, R.friendly, R.cfg.radius * 1.3, 0.4);
+    R.fx.ring(this.center, R.friendly, R.cfg.radius * 1.3, 0.4, 'water');
     sfx.mirage();
   }
 }

@@ -1696,7 +1696,7 @@ export class Run {
       this.iFrames = R.time + 0.5;
       this.player.avatar?.root.scale.setScalar(0.45 * drawScale());
       const P = this.player.position;
-      this.fx.ring(P.clone().setY(P.y + 0.004), this.friendly, 0.1, 0.8);
+      this.fx.ring(P.clone().setY(P.y + 0.004), this.friendly, 0.1, 0.8, 'light');
       this.hud.toast(this.say.reborn(R.time), 2400);
       return;
     }
@@ -1728,7 +1728,7 @@ export class Run {
     if (this.mods.shield.fromHealth) this.shield.hp = Math.max(this.shield.hp, this.S.shield * share);
     this.healthPulse = true;
     this.iFrames = Math.max(this.iFrames, 1.5);
-    this.fx.ring(P.clone().setY(P.y + 0.004), this.friendly, 0.12, 0.6);
+    this.fx.ring(P.clone().setY(P.y + 0.004), this.friendly, 0.12, 0.6, 'light');
   }
 
   // rebirth's end: the polyp blooms back into a jelly with full Health
@@ -1739,7 +1739,7 @@ export class Run {
     this.iFrames = 1;
     this.player.avatar?.root.scale.setScalar(drawScale());
     const P = this.player.position, c = P.clone().setY(P.y + this.cfg.height * 0.5);
-    this.fx.ring(P.clone().setY(P.y + 0.004), this.friendly, 0.18, 0.7);
+    this.fx.ring(P.clone().setY(P.y + 0.004), this.friendly, 0.18, 0.7, 'light');
     this.fx.impact(c, this.friendly, 0.05, 18);
     this.hud.toast('You bloom again, whole.', 2000);
   }
@@ -2037,7 +2037,7 @@ export class Run {
   // flame out to its real reach, embers thrown outward, a lick on each bug it lights and a whoosh; blue with Blue Flame
   burnDraft(LB, ep) {
     const P = this.player.position, L = this.bubbles.looks, blue = L.isBlue(ep), F = L.firePalette(blue), fx = this.fx;
-    fx.ring(_drop.set(P.x, P.y + 0.004, P.z), F.edge.getHex(), LB.radius, LOOK.num('fire-land-ring-life', 0.28));   // the whole reach, even over nothing (kept in Reduce effects: it is the reach)
+    fx.ring(_drop.set(P.x, P.y + 0.004, P.z), F.edge.getHex(), LB.radius, LOOK.num('fire-land-ring-life', 0.28), 'fire');   // the whole reach, even over nothing (kept in Reduce effects: it is the reach)
     let lit = 0;
     for (const e of this.gadgets.near(P, LB.radius)) {
       this.bubbles.ignite(e, this.power * 2.5, ep, 1, 1);
@@ -2056,7 +2056,7 @@ export class Run {
 
   shockwave(c, radius, dmg, color, push = 0) {
     if (push > 0) {
-      this.fx.ring(_drop.copy(c).setY(c.y + 0.003), 0xffffff, radius, 0.35);
+      this.fx.ring(_drop.copy(c).setY(c.y + 0.003), 0xffffff, radius, 0.35, 'wind');
       for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + 0.2; this.fx.wind.streaks(_drop.set(c.x + Math.cos(a) * radius * 0.4, c.y + 0.006, c.z + Math.sin(a) * radius * 0.4), _near.set(Math.cos(a), 0, Math.sin(a)), 1, 0.9, radius * 0.55); }
       this.player.avatar?.pulse(.4); sfx.windLaunch();
     }
@@ -2334,7 +2334,8 @@ export class Run {
     const dmg = this.S.bubbleDamage * F.dmg, calm = this.stillScreen();
     this.fx.impact(at, col, 0.06, calm ? 4 : 14);
     this.fx.glow.emit(at, col, F.radius * 0.6, F.radius * 0.2, 0.12, calm ? 0.35 : 1);   // the flash itself (dimmer under Reduce effects: no full-screen strobe)
-    this.fx.ring(_flashFloor.copy(at).setY(floor + 0.003), col, F.radius, LOOK.num('flash-ring-life', 0.32));
+    if (this.fx.wild) this.fx.wild.flash(at, floor, F.radius, col);
+    else this.fx.ring(_flashFloor.copy(at).setY(floor + 0.003), col, F.radius, LOOK.num('flash-ring-life', 0.32));
     P.avatar?.pulse?.(0.85);
     juice.feel('impact');
     sfx.cameraFlash(1);
@@ -2387,7 +2388,8 @@ export class Run {
       this.lash.copyBleed(dead, e);
       const p = E.center(e).clone(), L = this.gadgets.looks, floor = E.floorBelow(p, p.y);
       this.gadgets.bursts.at(i * gap, () => {   // a cascade: each bug's streak, flash and tile a beat after the last
-        L.streak(from, p, col, LOOK.num('treasure-domino-streak', 0.003), 0.3);
+        if (this.fx.wild) this.fx.wild.spores(from, p, col);
+        else L.streak(from, p, col, LOOK.num('treasure-domino-streak', 0.003), 0.3);
         L.contact(p, col, 0.016);
         const t = p.clone().setY(floor), back = from.clone().setY(floor).sub(t), d = back.length();   // the tile stands just in front of the bug, toward the one that died, so its body never hides it
         if (d > 1e-4) t.addScaledVector(back, Math.min(0.5, e.r * 1.6 / d));

@@ -13,6 +13,8 @@ import { juice } from './juice.js';
 import { DeathRemains } from './death-remains.js';
 import { ShotCue } from './shot-cue.js';
 import { MARKS, CELLS, SHEET, paintFloorMarks } from './floor-marks.js';
+import { WildEffects } from './wild-effects.js';
+import { wildBody } from './wild-bodies.js';
 import { corruption, GlowPoints, TeleMaterial, VolumeMaterial, volumeGeometry, shotHits, CRIT } from './vfx.js';
 
 const WHITE = new THREE.Color(1, 1, 1);
@@ -48,6 +50,7 @@ export class Fx {
     this.low = () => false;   // Low graphics (main.js sets it): effects drop their trails, sparks and motes
     this.crawl = null;        // open hills: what lies flat on their slope reads it (main.js: bug-crawl.js)
     this.ground = null;       // (p) => the floor or furniture top under p, or null (main.js: World.groundBelow): where falling remains land
+    this.wild = wildBody() ? new WildEffects(scene, this) : null;   // the new world's own look for area hits, and what goes with them (wild-effects.js)
     this.hitBetween = null;   // (a, b) => the first wall or furniture side between a and b, or null (main.js: World.hitBetween): what flying remains bounce off
     this.numberLook = {
       cap: LOOK.num('number-cap', 40), group: LOOK.num('number-tick-window', 0.6),
@@ -280,8 +283,16 @@ export class Fx {
     s.m.userData.color.set(color ?? LOOK.color('splat', '#9fd8ff'));
   }
 
+  // what a burst bubble or a lash leaves on the floor: a wet film in the new world, a splash mark in the apartment
+  wet(pos, color, radius) {
+    if (this.wild) this.wild.wave(pos, color ?? this.wild.cols.wet, radius * LOOK.num('wild-fx-wet-size', 1.3), LOOK.num('wild-fx-wet-life', 1.1), 'wet');
+    else this.splat(pos, color, radius);
+  }
+
   // A flat ring that grows out to `radius` and fades: shows the reach of an area attack
-  ring(pos, color = 0xffffff, radius = 0.1, life = 0.4) {
+  // kind: the jelly's own, and what it is made of (WAVES, wild-effects.js): in the new world it is a wave over the ground
+  ring(pos, color = 0xffffff, radius = 0.1, life = 0.4, kind = null) {
+    if (kind && this.wild) { this.wild.wave(pos, color, radius, life, kind); return; }
     let r = this.rings.find((x) => !x.alive);
     if (!r) {
       if (this.rings.length > 16) return;
@@ -440,6 +451,7 @@ export class Fx {
     this.glitter.update(dt);
     this.acid.update(dt);
     this.wind.update(dt);
+    this.wild?.update(dt);
     this.numberClock += dt;
     for (let i = this.fireCorpses.length - 1; i >= 0; i--) {
       const c = this.fireCorpses[i]; c.t += dt;
@@ -565,6 +577,7 @@ export class Fx {
     this.glitter.clear();
     this.acid.clear();
     this.wind.clear();
+    this.wild?.clear();
     for (const c of this.fireCorpses) this.freeFireCorpse(c);
     this.fireCorpses.length = 0;
     this.nums.forEach((n) => { n.alive = false; n.el.style.display = 'none'; });
