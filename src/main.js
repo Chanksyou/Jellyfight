@@ -1306,7 +1306,7 @@ let openHid = null;
 const openVoice = JUNGLE?.opening ? new OpeningVoice(`./assets/audio/opening-${stage.bed}.mp3`) : null;   // the voice that calls over it
 function beginOpening() {
   if (run.opened || run.startPicked || run.phase !== 'explore' || state.mode !== 'play' || menuOpen()) return;
-  run.opened = true; JUNGLE.opening.begin(player, juice.calm, world, !run.dev); openVoice.stop();
+  run.opened = true; if (JUNGLE.opening.comes) JUNGLE.opening.comes.fx = fx; JUNGLE.opening.begin(player, juice.calm, world, !run.dev); openVoice.stop();
 }
 function stepOpening(dt, holds) {
   const O = JUNGLE.opening;

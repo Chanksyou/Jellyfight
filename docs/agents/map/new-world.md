@@ -83,14 +83,16 @@ The cards are photographs of the real game with their depth,
 
 ## How each act of the new world opens
 
-Covers: (the hover in over the land, the jelly's walk in from the edge)
+Covers: (the hover in over the land, the jelly's way in: over the fall, down the root, on a wave;
+its walk in with Reduce effects)
 
 `src/act-opening.js` (`Flight`: the ways the camera may take and the check that one is clear of ground, rock and branches;
 `WalkIn`: the swamp's, the shore's and the coast's opening;
+how the jelly comes in meanwhile is `src/act-arrival.js`: `FallIn`, `RootIn`, whose root `src/shore-trees.js` draws, and `WaveIn`, whose sheet of water it draws;
 the jungle's is `src/jungle-birth.js`), drawn in place of the run by `stepOpening` in `src/main.js`.
 A mesh whose thin branches have no collider gets `userData.branches = true` so the flight keeps clear of them.
-Times and room: `--opening-*` in `content/look.css`.
-Stories: `*/opens-with-a-flight-and-a-walk-in`, `*/reduce-effects-opens-without-the-flight` (`src/stories/act-opening.js`),
+Times and room: `--opening-*` and `--arrive-*` in `content/look.css`.
+Stories: `*/opens-with-a-flight-and-comes-in-as-it-left`, `*/reduce-effects-opens-without-the-flight` (`src/stories/act-opening.js`),
 `jungle/the-elderbell-lets-the-jelly-go`
 
 ## The voice over how each act of the new world opens

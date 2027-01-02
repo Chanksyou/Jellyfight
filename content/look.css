@@ -160,6 +160,9 @@
   --intro-camera-seconds: 2;
   --opening-seconds: 5;              /* how long an act of the new world opens for (act-opening.js): the flight over it ... */
   --opening-walk: 1.3;               /* ... and for how much of that, at its end, the jelly walks in */
+  --arrive-fall-secs: 0.9 0.45 0.75 1.6;  --arrive-fall-under: 0.13;  --arrive-fall-drops: #cfe8e0, #5f7f78;   /* into the bog, as it left the jungle (act-arrival.js): s on the river, over the fall, under the water and up, and out to where it starts; how far under (m); its drops */
+  --arrive-root-secs: 2.6 1;  --arrive-root-side: 1;  --arrive-root-thick: 0.085;   /* on to the shore, down the last great root: s, and s it stands there before play; which side it is seen from; half how thick (m) */
+  --arrive-wave-secs: 1.5 0.2 1.7;  --arrive-wave-after: 1.5;  --arrive-wave-wide: 0.75;  --arrive-wave-thick: 0.04;  --arrive-wave-water: #2a4f58;  --arrive-wave-foam: #dfeaf0;   /* on to the sand, on a wave: s it comes, stands and goes; s the jelly stands there before play; half how wide and how deep (m), and its colours */
   --opening-room: 0.14;              /* m kept between the flying lens and the ground, rock and branches */
   --jungle-elder-spent: #6d7f86;     /* the lobe of the Elderbell's heart that the last run fell from: what is left of its light (jungle-elder.js) */
   --birth-ball: #8ff5e2;             /* the ball of light the jelly is, before it fades into it on its way down (jungle-birth.js) */

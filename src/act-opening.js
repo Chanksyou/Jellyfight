@@ -16,7 +16,7 @@ const STEPS = 24, SPREAD = 6;         // how closely a way is tried: points alon
 // middle of the land, at the light on the far horizon, and never leaves the walls of the land (3.6 m: jungle-land.js PLAY)
 const WAYS = [{ from: [2.3, 2.7, 0.55], by: [0.9, 1.6, 0.75] }, { from: [2.9, 2.2, 0.5], by: [1.2, 1.2, 0.75] }, { from: [1.6, 2.1, 0.5], by: [0.6, 1.4, 0.8] }], GAZE = [5.5, -1, 0.3];
 const LONG = 1 / STEPS;
-const V = () => new THREE.Vector3(), A = V(), B = V(), D = V();
+const V = () => new THREE.Vector3(), A = V(), B = V(), C = V(), D = V();
 
 // A key or a touch hurries `o` along while it runs, but not the press that began it, nor one on a menu over it, nor the page's first
 // real one while the browser waits for it to let sound start (an iPhone, after each act's reload): that one brings the voice in (opening-voice.js)
@@ -61,40 +61,54 @@ export class Flight {
     return out.set(w.from.x * a + w.by.x * b + end.x * c, w.from.y * a + w.by.y * b + end.y * c + up, w.from.z * a + w.by.z * b + end.z * c);
   }
 
-  // puts the camera where it is u of the time through; the camera comes in standing where the flight ends, looking as it will then
-  view(camera, u) {
+  // puts the camera where it is u of the time through; the camera comes in standing where the flight ends, looking as it will then. see: what it turns to on its way, if anything
+  view(camera, u, see = null) {
     if (!this.way) return;
     const k = u * (0.8 + u * (1.4 - 1.2 * u)), g = smooth(0.3, 0.92, u);   // (already gliding as it starts, at rest as it ends)
     camera.getWorldDirection(B);
     this.on(this.way, k, camera.position, A);
-    D.subVectors(this.way.gaze, A).normalize().lerp(B, g);
+    D.subVectors(this.way.gaze, A).normalize();
+    if (see) D.lerp(C.subVectors(see, A).normalize(), smooth(0.06, 0.52, u)).normalize().lerp(B, smooth(0.7, 1, u)); else D.lerp(B, g);
     camera.position.copy(A); camera.lookAt(D.add(A));
   }
 }
 
 export class WalkIn {
-  constructor({ land, start, root }) {
+  // comes(walkIn): the way this land is come into, if not on foot (act-arrival.js)
+  constructor({ land, start, root }, comes = null) {
     const l = Math.hypot(start.x, start.z), ix = -start.x / l, iz = -start.z / l, y = land.at(start.x, start.z);
     const put = ([ahead, side, up], s) => new THREE.Vector3(start.x + ix * ahead - iz * side * s, y + up, start.z + iz * ahead + ix * side * s);
     Object.assign(this, { land, root, ix, iz, on: false, t: 0, hurried: false, look: V(), end: new THREE.Vector3(start.x, y, start.z) });
-    this.flight = new Flight(land.at, WAYS.flatMap(({ from, by }) => [1, -1].map((s) => ({ from: put(from, s), by: put(by, s), gaze: put(GAZE, s) }))));
+    this.comes = comes?.(this) || null; if (this.comes?.ok === false) this.comes = null; const side = this.comes?.side || 1;
+    this.flight = new Flight(land.at, WAYS.flatMap(({ from, by }) => [side, -side].map((s) => ({ from: put(from, s), by: put(by, s), gaze: put(GAZE, s) }))));
     this.pace = hurried(this);
   }
 
   begin(player, calm, world) {
     this.on = true; this.t = this.ran = 0; this.hurried = false; this.calm = calm; this.world = world; this.flight.way = undefined;
     this.walk = LOOK.num('opening-walk', 1.3); this.long = calm ? this.walk : Math.max(this.walk, LOOK.num('opening-seconds', 5));
+    this.way = calm ? null : this.comes; this.way?.begin(); this.was = 0; this.swims = { speed: 0, walkSpeed: 1, grounded: false, vy: 0, swim: 0, vel: V() };
     this.place(player, 0);
   }
 
   // the jelly, on its way in: at its own pace, over the ground as it lies
   place(player, dt) {
+    if (this.way) return this.comesIn(player, dt);
     const P = player.position, c = player.cfg, left = Math.min(this.walk, Math.max(0, this.long - this.t)), off = left * c.walkSpeed, goes = left < this.walk;
     P.set(this.end.x - this.ix * off, 0, this.end.z - this.iz * off); P.y = this.land.at(P.x, P.z) + 0.002;
     player.velocity.set(goes ? this.ix * c.walkSpeed : 0, 0, goes ? this.iz * c.walkSpeed : 0); player.grounded = true;
     player.facing = Math.atan2(this.ix, this.iz); player.swim = (player.swim + dt * 1.6) % 1;
     player.syncMesh();
     player.avatar?.update(dt, { speed: goes ? c.walkSpeed : 0, walkSpeed: c.walkSpeed, grounded: true, vy: 0, swim: player.swim, vel: player.velocity, push: goes ? 1 : 0 });
+  }
+
+  // ... or as it left the land before
+  comesIn(player, dt) {
+    const W = this.way, t = Math.max(0, W.secs - Math.max(0, this.long - this.t)), P = player.position, w = this.swims, A = W.place(t); B.copy(P); P.set(A.x, A.y + 0.002, A.z);
+    const go = Math.atan2(A.dx, A.dz), off = dt ? Math.atan2(Math.sin(go - player.facing), Math.cos(go - player.facing)) * (1 - Math.exp(-6 * dt)) : go - player.facing; player.facing += off;
+    if (dt > 0) w.vel.subVectors(P, B).divideScalar(dt).clampLength(0, 1.2); else w.vel.set(0, 0, 0);
+    player.velocity.set(0, 0, 0); player.grounded = true; player.swim = w.swim = (w.swim + dt * 1.2) % 1; w.grounded = !A.swims; w.vy = A.swims ? w.vel.y : 0; w.walkSpeed = player.cfg.walkSpeed; w.speed = Math.min(w.walkSpeed * 1.2, Math.hypot(w.vel.x, w.vel.z));
+    player.syncMesh(); player.avatar?.update(dt, w); if (dt > 0 && t > 0) W.moved(this.was, t); this.was = t;
   }
 
   // one step of it. dt 0: it waits (the pause menu is open)
@@ -114,8 +128,11 @@ export class WalkIn {
   frame(camera, player) {
     this.look.copy(player.position).y += player.cfg.height;
     if (!this.calm) {
-      if (this.flight.way === undefined) this.flight.choose(this.world, this.root, camera.position.clone());
-      this.flight.view(camera, Math.min(1, this.t / (this.long * ARRIVE)));
+      if (this.flight.way === undefined) {
+        this.flight.choose(this.world, this.root, camera.position.clone());
+        if (!this.flight.way && this.way) { this.way = null; this.place(player, 0); this.look.copy(player.position).y += player.cfg.height; }   // (nowhere to fly: it would come in behind the play camera, so it walks in)
+      }
+      this.flight.view(camera, Math.min(1, this.t / (this.long * ARRIVE)), this.way ? this.look : null);
     }
     return camera.position.distanceTo(this.look);
   }

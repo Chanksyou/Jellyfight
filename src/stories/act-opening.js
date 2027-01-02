@@ -7,9 +7,11 @@ import { juice } from '../juice.js';
 const silent = () => { fresh(); for (const name of ['AudioContext', 'webkitAudioContext']) stub(window, name, undefined); };
 const begin = () => { const { run, menus, GAME } = G(); menus.close(); run.start(); run.startPicked = false; GAME.step(1 / 60); };
 
+// how each is come into: over the fall and under the water; down off the root; in with the sea, on a wave
+const ways = { mire: (r) => r.high > 0.2 && r.deep < -0.05, shore: (r) => r.high > 0.3 && r.deep > -0.01, coast: (r) => r.high < 0.1 && r.wave > 5 };
 const opens = (world) => {
-  story(`${world}/opens-with-a-flight-and-a-walk-in`, {
-    about: "A run opens with the camera hovering in over the land, clear of the ground, rock and branches, and coming round without a jump to the play camera's own view, in 5 seconds at most. The jelly walks in from the edge meanwhile, for the last second or so, to where the run starts. The night's clock and everything else wait, and the HUD is hidden. A key or a touch hurries it, and is no hop after it. The opening pick comes after it, once, and a second tap to hurry it takes no card. The pause menu holds it, and so does Change your look, with the HUD still hidden.",
+  story(`${world}/opens-with-a-flight-and-comes-in-as-it-left`, {
+    about: "A run opens with the camera hovering in over the land, clear of the ground, rock and branches, and coming round without a jump to the play camera's own view, in 5 seconds at most. The jelly comes in meanwhile the way it left the land before, to where the run starts: over the edge with the river, under the water and up again (the bog), down a great root (the shore), on a wave that draws back (the coast); in no jump, and in view from the turn of the camera on. The night's clock and everything else wait, and the HUD is hidden. A key or a touch hurries it, and is no hop after it. The opening pick comes after it, once, and a second tap to hurry it takes no card. The pause menu holds it, and so does Change your look, with the HUD still hidden.",
     [world]: true,
     setup() { silent(); },
     play() {
@@ -17,7 +19,7 @@ const opens = (world) => {
       const branches = []; J.root.traverse((o) => { if (o.userData.branches) branches.push(o.geometry.attributes.position.array); });
       const once = (hurry) => {
         begin(); const first = O.on && !menus.open;
-        const clock = run.t; let n = 0, early = false, jump = 0, turn = 0, low = 9, near = 9, hidden = true, walked = 0, sunk = 0, x = P.x, z = P.z;
+        const clock = run.t; let n = 0, early = false, jump = 0, turn = 0, low = 9, near = 9, hidden = true, came = 0, high = -9, deep = 9, leap = 0, lost = 0, wave = 0, x = P.x, y = P.y, z = P.z; const from = Math.hypot(P.x - S[0], P.z - S[2]), at = new THREE.Vector3();
         const far = Math.hypot(C.position.x - S[0], C.position.z - S[2]); was.copy(C.position); C.getWorldDirection(looked);
         const seen = () => {
           jump = Math.max(jump, C.position.distanceTo(was)); was.copy(C.position); C.getWorldDirection(look); turn = Math.max(turn, look.angleTo(looked)); looked.copy(look);
@@ -27,20 +29,21 @@ const opens = (world) => {
         for (; n < 400 && O.on; n++) {
           if (hurry && n === 20) { dispatchEvent(new PointerEvent('pointerdown')); G().input.jumpQueued = true; }
           step(1); seen(); if (O.on) { hidden &&= hud.el.hidden; early ||= menus.open; }
-          walked += (P.x - x) * -S[0] / Math.hypot(S[0], S[2]) + (P.z - z) * -S[2] / Math.hypot(S[0], S[2]); x = P.x; z = P.z; sunk = Math.max(sunk, Math.abs(P.y - J.land.at(P.x, P.z)));
+          const went = Math.hypot(P.x - x, P.y - y, P.z - z); came += went; leap = Math.max(leap, went); x = P.x; y = P.y; z = P.z; high = Math.max(high, P.y - S[1]); deep = Math.min(deep, P.y - J.land.at(P.x, P.z)); if (O.comes.sheet?.visible) wave++;
+          if (!hurry && O.t > 2.4) { at.copy(P).y += 0.05; C.updateMatrixWorld(); at.project(C); if (Math.abs(at.x) > 1 || Math.abs(at.y) > 1 || at.z > 1) lost++; }
         }
         let hop = 0; step(1); const pick = first && !early && menus.open && !O.on;
         const tap = () => { menus.modal.querySelector('.jf-card').click(); return !!menus.modal.querySelector('.jf-won'); }, stray = tap(); step(30); const takes = tap(); menus.close();
         const held = run.t - clock, off = Math.hypot(P.x - S[0], P.z - S[2]); step(20, () => { n++; seen(); early ||= O.on || menus.open; hop = Math.max(hop, P.y - J.land.at(P.x, P.z)); });
-        return { pick, stray, takes, once: !early, far, took: (n - 20) / 60, jump, turn, low, near, hidden, walked, sunk, hop, held, off, shown: !hud.el.hidden, goes: run.t - clock > 0.25, flew: !!O.flight.way };
+        return { pick, stray, takes, once: !early, far, took: (n - 20) / 60, jump, turn, low, near, hidden, from, came, high, deep, leap, lost, wave, hop, held, off, shown: !hud.el.hidden, goes: run.t - clock > 0.25, flew: !!O.flight.way };
       };
       const slow = once(false), fast = once(true);
       begin(); menus.close(); step(60);
       const cover = mainMenu.overlay, t0 = O.t; cover.hidden = false; step(20); dispatchEvent(new PointerEvent('pointerdown')); step(20);
       const paused = O.on && O.t === t0 && !O.hurried; 
       cover.querySelector('[data-act="creator"]').click(); step(20); const look2 = O.on && O.t === t0 && hud.el.hidden; document.querySelector('[data-act="cancel"]').click(); step(5); const still = O.on && O.t === t0 && hud.el.hidden; cover.hidden = true; for (let i = 0; i < 300 && O.on; i++) step(1);
-      const good = (r) => r.pick && !r.stray && r.takes && r.once && r.flew && r.far > 2 && r.low > 0.1 && r.near > 0.05 && r.hidden && r.walked > 0.4 && r.walked < 0.7 && r.sunk < 0.03 && r.hop < 0.03 && r.held < 0.02 && r.off < 0.03 && r.shown && r.goes;
-      return ok(good(slow) && good(fast) && slow.took > 4.8 && slow.took < 5.1 && slow.jump < 0.05 && slow.turn < 0.08 && fast.took < 1.5 && paused && look2 && still && !O.on && !hud.el.hidden, { slow, fast, paused, look2, still });
+      const good = (r) => r.pick && !r.stray && r.takes && r.once && r.flew && r.far > 2 && r.low > 0.1 && r.near > 0.05 && r.hidden && ways[world](r) && r.from > 0.6 && r.came > r.from && !r.lost && r.hop < 0.03 && r.held < 0.02 && r.off < 0.03 && r.shown && r.goes;
+      return ok(good(slow) && good(fast) && slow.took > 4.8 && slow.took < 5.1 && slow.jump < 0.05 && slow.turn < 0.08 && slow.leap < 0.04 && fast.took < 1.5 && paused && look2 && still && !O.on && !hud.el.hidden, { slow, fast, paused, look2, still });
     },
   });
   story(`${world}/reduce-effects-opens-without-the-flight`, {
