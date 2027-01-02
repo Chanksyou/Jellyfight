@@ -164,8 +164,8 @@ ubStory('whole-fight-at-any-frame-rate', 'Played from the first breath to the la
 });
 
 ubStory('presses-the-jelly', 'She keeps coming: over the first breaths of each part, the times she lies open among them, she strikes at the jelly at least so many times a minute, a wave or a pale jelly once each way and a cloud of seeds once; and in the first two parts whatever she let go of in a combo is over by the time she lies open.', () => {
-  // the first part is counted over more breaths: its attacks differ most in blows, and twenty still left it to the dice (30.4 to 35.5 a minute). Its limit is halfway from the slower pace she once had (29) to hers now (33)
-  const least = { 1: 50, 2: 165, 3: 140 }, out = {}, S = SK();
+  // the first part is counted over more breaths: its attacks differ most in blows, and twenty still left it to the dice (30.4 to 35.5 a minute). Since she was eased a little (Jan 2 2027) she strikes about 53, 172 and 171 times a minute
+  const least = { 1: 45, 2: 147, 3: 140 }, out = {}, S = SK();
   for (const part of [1, 2, 3]) {
     const B = underFight({ part }), { mark, wave, recall, go } = B, call = B.kept.call; let blows = 0, breaths = 0, left = 0; underHold(B, [0.62, 0.9, 0.5][part - 1], 0.4); B.heldOnce = false;
     B.mark = function (shape, x, z, o) { if (o.r !== S.toll.from) blows++; return mark.call(this, shape, x, z, o); }; B.wave = function (...a) { blows += 2; return wave.apply(this, a); }; B.recall = function (...a) { blows++; return recall.apply(this, a); }; B.kept.call = function (n, k) { blows += 2 * n; return call.call(this, n, k); };
@@ -196,7 +196,7 @@ export const KNOWS = (() => {
     },
     drop: (B, P, S) => { if (B.st < B.on) to(P, 1.08); else to(P, 0.6); },
     // away from each circle that has stopped, and after the last from the holes
-    reach: (B, P, S) => { const at = B.stabs?.map((s, i) => ({ s, left: B.on + i * S.next * B.Q - B.st })) ?? [], n = at.find((q) => q.left > 0 && q.left < S.lock)?.s; if (n) { const x = P.x - n.p.x, z = P.z - n.p.z, l = hypot(x, z); if (l > 0.02) swim(x, z); else round(P, 1); } else if (at.length && at.at(-1).left < 0) { const h = at.filter((q) => !q.s.gone).map((q) => q.s.p).sort((p, q) => hypot(P.x - p.x, P.z - p.z) - hypot(P.x - q.x, P.z - q.z))[0]; if (h && hypot(P.x - h.x, P.z - h.z) < S.burst + 0.06) swim(P.x - h.x, P.z - h.z); else swim(0, 0); } else swim(0, 0); },
+    reach: (B, P, S) => { const at = B.stabs?.map((s, i) => ({ s, left: B.at_[i] - B.st })) ?? [], n = at.find((q) => q.left > 0 && q.left < S.lock)?.s; if (n) { const x = P.x - n.p.x, z = P.z - n.p.z, l = hypot(x, z); if (l > 0.02) swim(x, z); else round(P, 1); } else if (at.length && at.at(-1).left < 0) { const h = at.filter((q) => !q.s.gone).map((q) => q.s.p).sort((p, q) => hypot(P.x - p.x, P.z - p.z) - hypot(P.x - q.x, P.z - q.z))[0]; if (h && hypot(P.x - h.x, P.z - h.z) < S.burst + 0.06) swim(P.x - h.x, P.z - h.z); else swim(0, 0); } else swim(0, 0); },
     // stands where the two waves meet, and hops them there
     pulse: (B, P, S) => { const i = B.pairs?.findIndex((p) => p.at > B.st); if (i < 0) return swim(0, 0); to(P, S.meet[i]); const near = B.pairs[i].at - B.st; if (near < 0.45 && near > 0.3) hop(); },
     toll: (B, P) => { swim(0, 0); waves(B, P); },
