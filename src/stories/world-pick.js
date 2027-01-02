@@ -178,16 +178,16 @@ story('wild/the-jungle-leads-on-to-the-bog', {
 });
 
 story('wild/a-beaten-act-never-replaces-the-next', {
-  about: 'The jungle\'s Boss beaten: the bog is kept before the page goes on to it. That tab reloaded goes on to the same bog, and closing it there leaves the bog kept, on the same land.',
+  about: 'The jungle\'s Boss beaten: the bog is kept, and the page goes on to that same bog. Whatever the jungle still plays or saves till the page has gone leaves the bog kept, on the same land.',
   jungle: true,
   setup() { fresh(); },
   play: () => wildRun(async (run, went) => {
     goToWorld('jungle', null, { carry: { ...run.carryOver(), score: 0, act1: true } }); run.carry = carried();   // (a tab gone on with: it has a copy of its own)
     run.bossWon = true; run.bossTime = 40; run.actComplete(run.nextAct); const k = keptWild(), bog = k?.world === 'mire';
-    went.length = 0; run.carry = carried(); run.resumed = false; run.start(); run.keepProgress();   // (reloaded, and closed before it has played a frame)
-    const held = keptWild()?.world === 'mire' && keptWild().seed === k.seed;
-    step(4); const again = went.pop() === `?mire=${k.seed}` && !run.ui.open && keptWild()?.world === 'mire' && keptWild().seed === k.seed;
-    return ok(bog && held && again, { bog, held, again, now: keptWild()?.world });
+    const goes = went.join() === `?mire=${k.seed}` && !run.ui.open;
+    step(4); run.keepProgress();   // (the page still up a moment, or closed there)
+    const held = keptWild()?.world === 'mire' && keptWild().seed === k.seed && went.length === 1;
+    return ok(bog && goes && held, { bog, goes, held, went, now: keptWild()?.world });
   }),
 });
 
