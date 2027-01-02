@@ -192,7 +192,7 @@ export function follow(mesh, world, at, r, y) {
 const KINDS = {};
 export const ground = (scene, name, make) => (KINDS[name] ||= new Ground(scene, make()));
 
-class Ground {
+export class Ground {
   constructor(scene, mat) {
     Object.assign(this, { scene, mat, spare: [] });
     this.geo = (hills.map ? new THREE.RingGeometry(0, 1, 32, 6) : new THREE.CircleGeometry(1, 32)).rotateX(-Math.PI / 2);   // (ringed on open hills, so it lies on the bumps)

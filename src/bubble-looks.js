@@ -343,10 +343,10 @@ export class BubbleLooks {
       }
     } else if (el === 'signal') {   // a crisp ping: a bright point, a cool ring of light opening round it
       glow.emit(pos, a, r * 6, r * 4, 0.14, 0.6);
-      this.fx.ring(_p.copy(pos), this.sig.color.getHex(), r * 5, 0.25);
+      this.fx.ring(_p.copy(pos), this.sig.color.getHex(), r * 5, 0.25, 'light');
     } else if (el === 'plunder') {   // a clink: a gold flash, a teal ring opening, gold glints flung off it
       glow.emit(pos, b, r * 5, r * 2, 0.1, 0.9);
-      this.fx.ring(_p.copy(pos), this.plunder.color.getHex(), r * 4.5, 0.22);
+      this.fx.ring(_p.copy(pos), this.plunder.color.getHex(), r * 4.5, 0.22, 'light');
       for (let k = 0; k < 6; k++) glow.emit(pos, k % 2 ? this.plunder.rim : this.plunder.core, r * 0.45, 0, 0.3 + Math.random() * 0.2, 1, _v.randomDirection().multiplyScalar(0.12 + Math.random() * 0.1), 0.8);
     } else if (el === 'prism') {   // a crisp point of light (the 4-point star is the beam's: bubbles.js beam), cool cyan opening round it
       glow.emit(pos, a, r * 5, r * 3, 0.12, 0.7);
@@ -386,7 +386,7 @@ export class BubbleLooks {
       this.fx.puff(_p.copy(pos).addScaledVector(_v, radius * out), k % 3 ? P.deep : P.blob, radius * (0.16 + Math.random() * 0.12), life * (0.8 + out * 1.4 + Math.random() * 0.3), rich ? 0.24 : 0.3);
     }
     if (rich) glow.emit(pos, P.deep, radius * 1.2, radius * 1.8, life * 2, 0.22);   // a soft haze round it, so its puffs blur into one cloud
-    this.fx.ring(pos, P.blob.getHex(), radius, life * 0.8);
+    this.fx.ring(pos, P.blob.getHex(), radius, life * 0.8, 'goo');
     for (let k = 0; k < 6; k++) {
       _v.randomDirection();
       glow.emit(_p.copy(pos).addScaledVector(_v, radius * 0.3), P.gas, radius * 0.2, radius * 0.4, life, 0.35, _a.copy(_v).multiplyScalar(radius * 2.2 / life), 0);
@@ -419,7 +419,7 @@ export class BubbleLooks {
   cloudPulse(pos, r, floor) {
     const P = this.pz, glow = this.fx.glow;
     glow.emit(pos, P.bright, r * 0.5, r * 1.1, 0.25, 0.55);
-    this.fx.ring(_p.set(pos.x, floor + 0.004, pos.z), P.gas.getHex(), r, 0.4);
+    this.fx.ring(_p.set(pos.x, floor + 0.004, pos.z), P.gas.getHex(), r, 0.4, 'goo');
     if (this.fx.low()) return;
     for (let k = 0; k < LOOK.num('poison-cloud-pulse-bubbles', 7); k++) this.cloudBubble(pos, r, floor);
   }
@@ -434,7 +434,7 @@ export class BubbleLooks {
   splitBurst(pos, dirs, r) {
     const P = this.pz, glow = this.fx.glow;
     glow.emit(pos, P.bright, r * 1.2, r * 3.2, 0.2, 0.9);
-    this.fx.ring(pos, P.blob.getHex(), r * 3.2, 0.3);
+    this.fx.ring(pos, P.blob.getHex(), r * 3.2, 0.3, 'goo');
     for (const d of dirs) for (let k = 0; k < (this.fx.low() ? 2 : 5); k++) {
       _v.copy(d).multiplyScalar(r * (7 + Math.random() * 7)); _v.x += (Math.random() - 0.5) * r * 3; _v.y += (Math.random() - 0.2) * r * 3; _v.z += (Math.random() - 0.5) * r * 3;
       glow.emit(pos, k % 2 ? P.blob : P.bright, r * 0.5, r * 0.15, 0.35 + Math.random() * 0.15, 1, _v, 0.6);

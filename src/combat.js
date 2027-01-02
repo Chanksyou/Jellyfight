@@ -346,7 +346,7 @@ export class Lash {
     this.slash(s.target, a, b);
     this.snap(a, b);
     // the streak (glowLash) fades behind it; floor droplets stay a moment longer
-    this.fx.splat(b.clone().setY(E.floorBelow(b, s.target.pos.y)), null, LOOK.num('lash-splat-size', 0.006));
+    this.fx.wet(b.clone().setY(E.floorBelow(b, s.target.pos.y)), null, LOOK.num('lash-splat-size', 0.006));
     // Bleed (venom, or a sweep's): another stack, and they all last a while longer
     const Vn = H.venom, bleeds = (Vn ? 1 : 0) + (X?.bleed || 0);
     if (bleeds && !s.target.dead) this.bleed(s.target, bleeds, Vn || BLEED, s.dmg);

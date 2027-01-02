@@ -222,7 +222,7 @@ export class HouseGadgets {
         }
         this.looks.contact(E.center(e, _a), this.pink, Math.max(0.008, e.r * 0.7));
       }
-      this.looks.geyser(b.to, ef.radius);
+      if (this.fx.wild) this.fx.wild.geyser(b.to, ef.radius); else this.looks.geyser(b.to, ef.radius);
       sfx.geyser(); if (!quiet) juice.feel('impact'); ctx.pulse?.(0.25);
       b.m.visible = b.disc.visible = false; b.m.scale.setScalar(1); b.done = true;
     }
