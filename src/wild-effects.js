@@ -248,7 +248,7 @@ export class WildEffects {
   // Overload: lightning out of the sky onto one enemy
   skyBolt(at, floor, color = this.cols.bolt) {
     const h = LOOK.num('wild-fx-sky', 0.42), foot = _p.copy(at).setY(floor + 0.004);
-    _v.set(rnd(-0.06, 0.06), h, rnd(-0.06, 0.06)); this.sprite('bolt', foot, color, 0.06, 0.34, { axis: _v });
+    _v.set(rnd(-0.06, 0.06), h, rnd(-0.06, 0.06)); this.sprite('bolt', foot, color, 0.06, 0.34, { axis: _v, alpha: this.still ? 0.45 : 1 });
     _v.set(rnd(-0.1, 0.1), h * 0.9, rnd(-0.1, 0.1)); this.sprite('bolt', foot, color, 0.045, 0.2, { axis: _v, alpha: 0.7 });
     this.sprite('flare', foot, color, 0.1, 0.24, { grow: 1.3, alpha: this.still ? 0.4 : 1 });
     this.round(7, (out) => this.sprite('bolt', foot, color, 0.008, rnd(0.18, 0.34), { axis: _v.copy(out).multiplyScalar(rnd(0.03, 0.065)).setY(rnd(0.002, 0.02)) }));
