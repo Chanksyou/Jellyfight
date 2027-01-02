@@ -9,11 +9,11 @@ import * as THREE from 'three';
 import { bus } from './events.js';
 import { smooth } from './jungle-land.js';
 import { lit } from './jungle-shader.js';
-import { BASE, BEAT } from './jungle-elder.js';
+import { BASE } from './jungle-elder.js';
 import { Flight, hurried } from './act-opening.js';
 import { fallFrom } from './deaths.js';
 
-const FLY = 1.7, WAIT = 0.9, FALL = 3.6;       // s of flight before it is close to the heart, s more curled up in there (the flight's end), s to come down
+const FLY = 3.7, WAIT = 0.9, FALL = 3.6;       // s of flight before it is close to the heart, s more curled up in there (the flight's end), s to come down
 export const LAND = 0.2;                       // m from the middle that it comes down
 const FADE = [0.1, 0.95];                      // over how much of the way down its ball of light fades into the jelly
 const LOBES = 4, FIRST = 0.4, OUT = 0.1;       // the heart's lobes: the first one's angle, and how far out they hang (jungle-elder.js `bell`)
@@ -41,7 +41,7 @@ export class Birth {
   begin(player, calm, world, keep = false) {
     const { from, dark } = fallFrom(this.near, keep); this.hold(from); this.elder.uniforms.uSpent.value = dark ?? -1;
     this.on = true; this.ran = 0; this.t = calm ? 0 : -FLY; this.world = world; this.flight.way = undefined; this.hurried = false; this.calm = calm; this.let = false;
-    this.elder.cradle(this.egg, 1); this.elder.beat = BEAT / 2;   // (between two beats)
+    this.elder.cradle(this.egg, 1); this.elder.beat = 1;   // (it beat a moment ago, and beats next as it lets go: a whole BEAT is longer than the flight)
     this.place(player, 0);
   }
 
