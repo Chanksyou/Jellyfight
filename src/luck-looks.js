@@ -105,7 +105,7 @@ export class LuckLooks {
     this.fx.glow.emit(c.clone().addScaledVector(up, -k * 0.25), this.paw, k * 0.9, k * 0.6, life, 1);
     for (const [x, y] of [[-0.62, 0.35], [-0.22, 0.72], [0.22, 0.72], [0.62, 0.35]]) this.fx.glow.emit(c.clone().addScaledVector(right, x * k).addScaledVector(up, y * k), this.paw, k * 0.42, k * 0.28, life, 1);
     this.fx.glow.emit(c, this.gold, k * 2.2, k * 0.8, life * 0.6, 0.7);
-    if (!quiet) this.fx.ring(new THREE.Vector3(P.x, P.y + 0.004, P.z), this.gold, h * 1.6, 0.6);
+    if (!quiet) this.fx.ring(new THREE.Vector3(P.x, P.y + 0.004, P.z), this.gold, h * 1.6, 0.6, 'light');
     if (!this.fx.low()) this.fx.burst(new THREE.Vector3(P.x, P.y + h * 0.6, P.z), [this.paw, this.gold, '#ffffff'], 14, 0.004, 0.4, P.y);
     this.fx.number(c.clone().addScaledVector(up, k * 1.3), 'Lucky!', LOOK.color('treasure-redEnvelope-gold', '#ffd45a'), 22);
     player.avatar?.pulse?.(0.6);

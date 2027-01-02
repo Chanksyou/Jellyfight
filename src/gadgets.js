@@ -508,7 +508,7 @@ export class Gadgets {
     this.wantedBug = this.wantedId = this.enemies.wanted = null; this.wantedMark.visible = false;
     if (!c) return;
     this.fx.burst(c, ['#4de0c8', '#ffe680', '#ffffff'], 14, 0.004, 0.45);
-    this.fx.ring(c.clone(), 0x4de0c8, 0.05, 0.3);
+    this.fx.ring(c.clone(), 0x4de0c8, 0.05, 0.3, 'light');
     sfx.wantedClear?.();
   }
   bountyPaid(c) {
@@ -788,6 +788,7 @@ export class Gadgets {
         this.beam.scale.y=LOOK.num('gadget-focus-height',.22)/.5;
         this.beam.material.opacity = LOOK.num('gadget-focus-opacity',.12) + .02*Math.sin(this.orbit*3);
         if (this.every('beam', dt, Bm.tick)) {
+          fx.wild?.moonbeam(_to.copy(c).setY(c.y-e.r),e.r,this.beam.material.color);
           ticked=true;this.focusKick=1;sfx.gadgetFocus();ctx.pulse?.(.08);
           bus.emit('damage_taken', { targetId: e.id, amount: power * Bm.dmg, color: '#ffd27a', source: 'beam', feedback:{soft:true} });   // a hit, as the bulbs' and the glow's (hits-only bonuses, overkill); soft: steady, so no white strobe (a glow in its colour)
           fx.impact(c, 0xfff0a0, Math.max(0.006, e.r * 0.7), 4);   // every burn shows where it lands
@@ -874,6 +875,7 @@ export class Gadgets {
       if (this.world.cast(o.m.position, o.dir, step + 0.004)) o.t = 0;
       o.m.position.addScaledVector(o.dir, step);
       this.fx.orbTick(o.m, dt);
+      if (fx.wild && (o.crackle = (o.crackle ?? 0) - dt) <= 0) { o.crackle = 0.07; fx.wild.ball(o.m.position, o.dir, o.speed, o.radius); }
       for (const e of this.near(o.m.position, o.radius)) {
         if (o.hit.has(e)) continue;
         o.hit.add(e);
@@ -935,7 +937,8 @@ export class Gadgets {
               this.looks.contact(E.center(e),this.looks.color,Math.max(.012,e.r*.7));
             }
             this.looks.spring(m);
-            if (Mo.splash) { fx.ring(m.clone().setY(m.y + 0.004), this.looks.color.getHex(), Mo.splash, 0.45); this.looks.studs(m.clone().setY(m.y + 0.01), this.looks.color, 8); }
+            if (Mo.splash && fx.wild) fx.wild.slam(m, Mo.splash, this.looks.color);
+            else if (Mo.splash) { fx.ring(m.clone().setY(m.y + 0.004), this.looks.color.getHex(), Mo.splash, 0.45); this.looks.studs(m.clone().setY(m.y + 0.01), this.looks.color, 8); }
             this.looks.arc(m,.025*Mo.size,this.looks.color,.22);sfx.gadgetMouse(Mo.splash?'slam':'hit');if(!this.looks.quiet)juice.feel(Mo.splash?'impact':'hit-big');ctx.pulse?.(.35);
             this.mouse.scale.set(1.2*Mo.size,.65*Mo.size,.8*Mo.size);this.mouseNose.scale.set(1,1,.5);
             this.mouseRun = null; this.mouseAfter=LOOK.num('gadget-mouse-after',.24);
@@ -1013,7 +1016,7 @@ export class Gadgets {
       }else if(ef.look==='needles'){
         this.looks.arc(feet.clone().setY(feet.y+.004),.025,col,.18);sfx.gadgetNeedles();ctx.pulse?.(.25);
       }
-      else { fx.ring(feet.clone().setY(feet.y + 0.004), col.getHex(), ef.radius, ef.show); sfx.ringPulse(ef.chill || ef.freeze ? 'cold' : ef.push ? 'gust' : 'plain'); }   // once per ring, not per bug
+      else { fx.ring(feet.clone().setY(feet.y + 0.004), col.getHex(), ef.radius, fx.wild ? Math.max(ef.show, 0.4) : ef.show, ef.chill || ef.freeze ? 'frost' : ef.push ? 'wind' : 'water'); sfx.ringPulse(ef.chill || ef.freeze ? 'cold' : ef.push ? 'gust' : 'plain'); }   // once per ring, not per bug
       const stung = [];
       for (const e of this.near(center, ef.radius, { proxies: ef.elites })) {
         if (ef.look === 'fire' && !e.dead) this.bubbles?.looks.fireLaunch(E.center(e, _to), e.r * 0.7, blue);   // a lick of flame on each bug it stings
@@ -1036,8 +1039,8 @@ export class Gadgets {
       if (ef.target === 'toughest') found.sort((a, b) => hp(b) - hp(a));   // (the sort is stable: the nearest of equals first)
       for (const e of found.slice(0, ef.count)) {
         const to = E.center(e);
-        if (ef.look === 'bolt') { this.bubbles?.zap(center, to, 0); ctx.pulse?.(.2); }
-        else { this.looks.signal(center,to);sfx.gadgetRemote();ctx.pulse?.(.12); }
+        if (ef.look === 'bolt') { this.bubbles?.zap(center, to, 0); fx.wild?.skyBolt(to, E.floorBelow(to, e.pos.y)); ctx.pulse?.(.2); }
+        else { if (fx.wild) { fx.wild.spark(center, to, fx.wild.cols.storm, 0.02); fx.ring(to, fx.wild.cols.storm, Math.max(0.02, e.r * 1.6), 0.3, 'bolt'); } else this.looks.signal(center,to); sfx.gadgetRemote();ctx.pulse?.(.12); }
         bus.emit('damage_taken', { targetId: e.id, amount: power * ef.dmg, color: ef.look === 'bolt' ? '#fff27a' : '#9fd8ff', source: ef.look === 'bolt' ? 'lightning' : 'zap' });
       }
     } else if (ef.kind === 'shards') {
@@ -1089,7 +1092,7 @@ export class Gadgets {
     } else if (ef.kind === 'reach-flare') {
       // the tentacles flare out: a ring on the floor out to the new reach, the bell swelling
       const r = ctx.flare?.(ef.mult);
-      if (r) { fx.ring(feet.clone().setY(feet.y + 0.004), new THREE.Color(LOOK.color('lash-trace', '#2ee9ff')).getHex(), r, 0.4); sfx.lashDraw(); ctx.pulse?.(0.3); }
+      if (r) { fx.ring(feet.clone().setY(feet.y + 0.004), new THREE.Color(LOOK.color('lash-trace', '#2ee9ff')).getHex(), r, 0.4, 'light'); sfx.lashDraw(); ctx.pulse?.(0.3); }
     } else if (ef.kind === 'ink') {
       ctx.ink?.(ef);
       this.inkSquirt(feet, center, ef.radius);
@@ -1162,7 +1165,8 @@ export class Gadgets {
     const at = E.center(e, _to).clone();
     at.y = e.proxy ? E.floorBelow(at, e.pos.y) : e.pos.y;
     (this.whirls ||= []).push({ at, r: ef.radius, t: ef.time, life: ef.time, pull: ef.pull, swirl: 0, streak: 0, turn: Math.random() * 6, dmg: (ef.dmg || 0) * power, sting: 0.5 });
-    this.fx.ring(at.clone().setY(at.y + 0.003), 0xffffff, ef.radius, 0.35);
+    if (this.fx.wild) this.fx.wild.whirl(at, ef.radius, ef.time);
+    else this.fx.ring(at.clone().setY(at.y + 0.003), 0xffffff, ef.radius, 0.35);
     this.fx.wind.swirl(at, ef.radius);
     sfx.windLaunch(); pulse?.(0.25);
   }
@@ -1246,7 +1250,8 @@ export class Gadgets {
   // across it, a boom. Nothing here touches the sting: that follows in fire()
   infernoRing(ef, { feet, center, pulse }, col, blue) {
     const fx = this.fx, F = this.bubbles?.looks, k = LOOK.num('fire-inferno-flash', 0.25);
-    fx.ring(_to.copy(feet).setY(feet.y + 0.004), col.getHex(), ef.radius, ef.show);   // (kept in Reduce effects: it is the reach)
+    if (fx.wild) fx.wild.blaze(feet, ef.radius, F ? F.firePalette(blue) : { flame: col, edge: col });
+    else fx.ring(_to.copy(feet).setY(feet.y + 0.004), col.getHex(), ef.radius, ef.show);   // (kept in Reduce effects: it is the reach)
     fx.impact(center, col, ef.radius * k, 10);
     F?.fireDeath(center, ef.radius * LOOK.num('fire-inferno-burst', 0.45), blue);
     if (F && !fx.low() && !juice.calm) {
@@ -1263,7 +1268,7 @@ export class Gadgets {
   // cone (Fire Breath): a flame cone toward the nearest bug in reach, or the way you face; everything
   // inside is hit and set alight with your Fire attack's Burn (bubbles.js ignite)
   cone(ef, { center, power, facing, mods, pulse }) {
-    const E = this.enemies, B = this.bubbles, F = B?.looks, near = this.near(center, ef.range);
+    const E = this.enemies, B = this.bubbles, fx = this.fx, F = B?.looks, near = this.near(center, ef.range);
     const dir = (near[0] ? E.center(near[0], _cone).sub(center) : _cone.set(Math.sin(facing), 0, Math.cos(facing))).setY(0);
     if (dir.lengthSq() < 1e-8) dir.set(0, 0, 1);
     dir.normalize();
@@ -1272,7 +1277,8 @@ export class Gadgets {
     const blue = !!F?.isBlue(mods?.element?.fire);   // Blue Flame: the whole breath in blue-white
     F?.fireLaunch(center, 0.012, blue);
     for (let i = 1; i <= 4; i++) for (let j = -1; j <= 1; j++) F?.fireBurn(_to.copy(dir).applyAxisAngle(UP, j * half * 0.75).multiplyScalar(ef.range * i / 4).add(center), 0.008 + 0.005 * i, { blue });
-    if (F && !juice.calm) for (const side of [-1, 1]) {   // two crisp streaks along the cone's sides, so its angle and reach read even in a crowd
+    if (F && fx.wild) fx.wild.breath(center, dir, ef.range, half, F.firePalette(blue));
+    else if (F && !juice.calm) for (const side of [-1, 1]) {   // two crisp streaks along the cone's sides, so its angle and reach read even in a crowd
       _to.copy(dir).applyAxisAngle(UP, side * half).multiplyScalar(ef.range * LOOK.num('fire-edge-reach', 0.9)).add(center);
       this.looks.streak(center, _to, F.firePalette(blue).flame, LOOK.num('fire-edge-streak', 0.003), LOOK.num('fire-edge-life', 0.16));
     }
@@ -1329,7 +1335,7 @@ export class Gadgets {
         for (const e of this.near(b.pos, b.radius)) {
           bus.emit('damage_taken', { targetId: e.id, amount: b.dmg, color: this.bombColorStr, source: 'bomb-treasure' });
         }
-        fx.ring(_rbPos.set(b.pos.x, E.floorBelow(b.pos, b.pos.y) + 0.004, b.pos.z), hex, b.radius, 0.35);
+        fx.ring(_rbPos.set(b.pos.x, E.floorBelow(b.pos, b.pos.y) + 0.004, b.pos.z), hex, b.radius, 0.35, 'light');
         fx.puff(b.pos, hex, Math.max(0.018, b.radius * 0.3), 0.35);
         fx.impact(b.pos, hex, Math.max(0.02, b.radius * 0.35), 10);
         // then two more little pops crackle round it, a candy fleck flying from each (the damage is all in the first)

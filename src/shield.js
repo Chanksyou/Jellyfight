@@ -114,7 +114,7 @@ export class Shield {
       if (!bursts.length) sfx.shieldBreak(true);
       if (sleep > 0) {   // shield-burst invuln (Cryo Sleep): the jelly freezes over and can't be hurt for a moment
         run.cantBeHurt(sleep, run.iFrames + sleep);   // hits: on top of the grace the breaking hit already gave
-        run.fx.ring(run.player.position.clone().setY(run.player.position.y + 0.004), 0xdff8ff, 0.04, 0.5);
+        run.fx.ring(run.player.position.clone().setY(run.player.position.y + 0.004), 0xdff8ff, 0.04, 0.5, 'frost');
         run.fx.ice.shatter(at, 10, 0.004, 0.3, run.player.position.y);
         run.fx.number(at.clone().setY(at.y + run.cfg.height * 0.5), 'CRYO SLEEP', '#bff4ff', 16);
       }
@@ -135,7 +135,7 @@ export class Shield {
       }, i * 35);
       sfx.wrapPops(n);
     } else {
-      run.fx.ring(feet.clone().setY(feet.y + 0.004), color, radius, 0.4);
+      run.fx.ring(feet.clone().setY(feet.y + 0.004), color, radius, 0.4, 'light');
       run.fx.puff(at, color, radius / 1.6, 0.3);   // puff expands to 1.6×: stop at the actual blast radius
       run.fx.burst(at, [color, '#ffffff'], 12, 0.003, 0.25, feet.y);
       sfx.shieldBreak(true);

@@ -773,6 +773,20 @@
   --mystery-tint: 1;           /* 1: a locked jelly's "?" glows in its own colour; 0: plain white, no clue */
   --pick-roll-time: 0.58;      /* seconds the Random (?) tile sweeps across unlocked jellies before landing */
   --pick-roll-steps: 10;       /* hops the Random (?) roulette makes before landing */
+  /* the new world's own look for area hits and big moments of Treasures and Attack upgrades (src/wild-effects.js); reach stays in the .kdl files */
+  --wild-fx-foam: #a9ece6;     /* soap and water: the Geyser Pod, the Eightfold Bell */
+  --wild-fx-fluff: #e9e2f4;    /* the Drumcap's landing */
+  --wild-fx-dust: #7d7a63;     /* ground thrown up */
+  --wild-fx-air: #dffaf2;      /* the Cyclone */
+  --wild-fx-bolt: #ffe87a;     /* Overload, Ball Lightning */
+  --wild-fx-storm: #9fd6ff;    /* the Storm Seed */
+  --wild-fx-salt: #d9f4ff;     /* Rock Salt */
+  --wild-fx-wet: #a8f0e6;      /* what a burst bubble leaves on the ground */
+  --wild-fx-wet-size: 1.3;     /* how wide that is, x what the apartment's is */
+  --wild-fx-wet-life: 1.1;     /* s until it has dried */
+  --wild-fx-sky: 0.42;         /* m: how far up Overload's bolt starts */
+  --wild-fx-moonbeam: 0.3;     /* m: how tall the Moonbeam Pearl's shaft of light is as it burns */
+
   /* "Where will you wake?" (src/world-pick.js): the pick between the apartment and the new world */
   --worlds-warm: #2b1219;      /* the screen on the apartment's side, and what its card goes into */
   --worlds-between: #0d0a12;
@@ -1796,6 +1810,16 @@
   --jelly-motion-pull-max: 0.35;      /* the most it is drawn out or bunched up (share of its length) */
   --jelly-motion-yaw-halflife: 0.14;   /* how long the body takes to come round after the way it swims */
   --jelly-motion-yaw-freq: 1.6;       /* and how much it turns past it before it settles (0 = not at all) */
+  /* a long fall ruffles the bell's rim (character.js `fell`, bell-flex.js); stronger or calmer: lift, open and ruffle together */
+  --jelly-motion-fall-lift: 0.24;     /* how far up the rim goes in a long fall, of the bell's height */
+  --jelly-motion-fall-open: 0.16;     /* how far out it opens, of its radius */
+  --jelly-motion-fall-ruffle: 0.12;   /* how deep the waves running round it are, of its radius (0 = none) */
+  --jelly-motion-fall-fringe: 0.9;    /* how far out the fringe's ends are blown (of its radius, per bell unit they hang) */
+  --jelly-motion-fall-from: 0.3;      /* seconds of falling before it starts (a plain hop falls for about 0.5) */
+  --jelly-motion-fall-full: 1.1;      /* and by when it is all the way up */
+  --jelly-motion-fall-rate: 9;        /* how fast the waves run (rad/s) */
+  --jelly-motion-fall-halflife: 0.1;  /* how quickly it follows, and snaps back on landing (s) */
+  --jelly-motion-fall-freq: 2.4;      /* and how much it bounces past (wobbles a second; 0 = none) */
   --jelly-light: 0.9;          /* the jelly's own light on the floor around it */
   /* floor vents (src/vent-air.js): a grille, wisps of air, dust motes and tell-tale ribbons; no column of light */
   --vent-air: #eaf6ff;         /* the colour of the wisps and the motes */
