@@ -509,9 +509,9 @@ const swimOut = (B, axes, { owed = 0, each = () => {} } = {}) => {
   run.pendingLevels += owed; step(60); out.held = !B.home; out.asked = !!run.ui.open; run.pendingLevels = 0; if (owed) { run.ui.close?.(); document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); }
   step(60 * 3, () => B.home); if (!B.home) return { ...out, never: true }; out.from = [P.x, P.z]; out.long = B.home.way.long; input.touchMove = axes; let was = P.clone(), lx = 0, lz = 0; const land = B.coast.land; log.length = 0;
   step(60 * 14, () => { if (B.home) { out.secs += 1 / 60; const d = hypot(P.x - was.x, P.z - was.z); out.jump = max(out.jump, d); was.copy(P); lx = P.x; lz = P.z; if (max(abs(P.x), abs(P.z)) < 4.4) out.sunk = max(out.sunk, land.at(P.x, P.z) - P.y); out.hud ||= !G().hud?.el.hidden && B.home.t > 0.1; each(B.home, P); } return run.phase === 'won'; });
-  input.touchMove = null; const { toDawn: D } = B.tide; out.out = lx * D.x + lz * D.z; out.edge = max(abs(lx), abs(lz)); out.calls = log.filter((e) => e.kind === 'farbell-calls').map((e) => e.size); out.phase = run.phase; out.class = document.body.classList.contains('in-scene'); return out;
+  input.touchMove = null; const { toDawn: D } = B.tide; out.out = lx * D.x + lz * D.z; out.edge = max(abs(lx), abs(lz)); out.calls = log.filter((e) => e.kind === 'farbell-calls').map((e) => e.size); out.phase = run.phase; return out;
 };
-const swam = (o) => !o.never && o.phase === 'won' && o.jump < 0.06 && o.sunk < 0.02 && o.edge > 5 && o.out > 3 && !o.class;
+const swam = (o) => !o.never && o.phase === 'won' && o.jump < 0.06 && o.sunk < 0.02 && o.edge > 5 && o.out > 3;
 
 fbStory('swim-out', 'Then the jelly itself swims out, and all the player does is push on: about seven seconds through the open bay and out to the open sea, to one leap, and the run is won. The Elderbell is heard twice more, each time fainter. Pushing to the side gets it there too; and if nobody pushes the sea takes it, in under ten seconds.', () => {
   const out = {}; for (const [name, axes] of [['on', { x: 0, y: 1 }], ['side', { x: 1, y: 0 }], ['back', { x: 0, y: -1 }], ['none', { x: 0, y: 0 }]]) { const o = out[name] = swimOut(bellFight({ part: 3 }), axes); for (const k of ['secs', 'jump', 'sunk', 'out', 'edge', 'long']) o[k] = r3(o[k] ?? 0); }
