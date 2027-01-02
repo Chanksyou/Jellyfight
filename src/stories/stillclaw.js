@@ -5,7 +5,7 @@ import { GRADE } from '../graphics.js';
 import { juice } from '../juice.js';
 import { LOOK } from '../look.js';
 import { Vector3 } from 'three';
-import { EVERY_ATTACK, G, checkAttack, holdJelly, ok, record, startStill, step, stillFight, stillHold, story, stub, tp } from './kit.js';
+import { EVERY_ATTACK, G, NIGHT_ATTACKS, checkAttack, holdJelly, hop, ok, record, startStill, step, stillFight, stillHold, story, stub, swim, tp } from './kit.js';
 
 const SK = () => CONTENT.bosses.stillclaw.skills, r3 = (v) => +v.toFixed(3), { sin, cos, hypot, abs, max, min, atan2, PI } = Math;
 const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source === 'boss' && (!what || d.from === 'stillclaw-' + what));
@@ -137,6 +137,53 @@ const walks = (B, dt, until, most = 14) => {
 scStory('can-be-walked-out-of', 'A jelly that stands in the middle of every mark till it stops following, and then only walks, gets out of each blow of each attack, in every part of the fight, at 24, 30 and 60 frames a second (of a Bad Night\'s seven thrown pieces, one may catch it). A wave it hops.', () => {
   const out = {}, bad = [];      // (as many blows as it ever strikes)
   for (const [name, part, night = ''] of [['set', 1], ['set', 2], ['set', 3], ['sidle', 1], ['sidle', 3], ['growl', 3], ['gate', 3], ['flick', 3], ['leap', 2], ['leap', 3], ['over', 2], ['throwing', 3], ['throwing', 3, ' on a Bad Night']]) for (const fps of [24, 30, 60]) { const B = startStill(name, { d: 0.95, a: 0.2, part, night, extra: 2 }), r = out[name + part + night + '/' + fps] = walks(B, 1 / fps, () => B.state !== name); if (r.hits.length > (night ? 1 : 0) || !r.marks) bad.push(name + part + night + '/' + fps); }
+  return ok(!bad.length, { bad, ...out });
+});
+
+// On a Bad Night only: Dead Still (src/stillclaw-stare.js)
+scStory('dead-still-warns', 'Dead Still, the attack it has on a Bad Night only, shows its Warnings the same way.', () => { const r = checkAttack('stillclaw', 'stare', NIGHT_ATTACKS.stillclaw.stare); return ok(r.shown && r.filling && r.gone && r.newShaders === 0, r); });
+
+scStory('goes-dead-still', 'Dead Still (a Bad Night only): all its salt crumbles and it shuts its eyes; then it looks and blinks, seven times. While it looks it does not stir, the night is black and its eyes are wide; while it blinks they are shut and the night is pale, and its claw comes down on a beat or half beat, in the middle of its mark, on the frame that is full. Then it lies open for two seconds, the night is as it was, and it comes to it again by the clock.', () => {
+  const out = {}, bad = [];
+  for (const part of [1, 2, 3]) {
+    const B = startStill('stare', { d: 0.9, part, salt: 3, night: true }), S = B.skill('stare'), M = B.model, { run } = G(), r = out[part] = { salt: 9, looks: 0, lands: 0, stir: 0, tip: 0, off: 0, full: 1, dark: 1, pale: 0, lids: 9, shut: 0, open: 0 }; let was = { x: 0, z: 0 }, A = B.A, w = null, n = 0, seen = false; stub(run, 'song', null);
+    step(60 * 40, () => {
+      if (B.state !== 'stare') return true; const looks = A.shut && B.st < A.shut && B.st > A.from + 0.15, blinks = A.shut && B.st > A.shut + 0.25 && B.st < A.hit; if (A.n && !n) r.salt = B.salt.standing.length; if (A.n !== n) { n = A.n; r.looks++; seen = false; }
+      if (looks) { if (seen) r.stir = max(r.stir, hypot(B.at.x - was.x, B.at.z - was.z)); seen = true; was = { x: B.at.x, z: B.at.z }; r.dark = min(r.dark, B.dread.on.dark.k); r.lids = min(r.lids, M.now.lids); } if (blinks) { r.shut = max(r.shut, M.now.lids); r.pale = max(r.pale, B.dread.on.dark.k); }
+      if (A.mark) { w = A.mark; w.was = w.floor.material.progress; } else if (w) { r.lands++; r.full = min(r.full, w.was); r.tip = max(r.tip, hypot(M.claws[0].tip.x - w.x, M.claws[0].tip.z - w.z)); const at = run.beat * 2; r.off = max(r.off, abs(at - Math.round(at)) / 2 * 60 / B.enemies.bpm); w = null; }
+      if (B.open) r.open += 1 / 60;
+    });
+    for (const k in r) r[k] = r3(r[k]); r.next = r3(B.nextStare); const nights = B.dread.on.dark.to;
+    if (!(r.salt === 0 && r.looks === S.times && r.lands === S.times && r.stir < 0.002 && r.tip < 0.06 && r.off < 0.035 && r.full > 0.95 && r.dark > 0.9 && r.pale < 0.4 && r.lids > 1.2 && r.shut < 0.2 && r.open > 2 && nights === [0.35, 0.6, 0.85][part - 1] && r.next > S.every - 25)) bad.push(part);
+  }
+  return ok(!bad.length, { bad, ...out });
+});
+
+scStory('dead-still-sees-every-move', 'While it looks, a jelly that swims or hops is struck, once a look, at any Move speed and in the air as well; one that only slides, or is thrown, is not. A jelly that never moves is under the claw every time. One with +30% Move speed that stands while it looks, and hops away a quarter of a second after it blinks, is never hit, in any part, wherever in the pan it stands.', () => {
+  const S = CONTENT.bosses.stillclaw.badNight.stare, { player } = G(), out = {}, bad = [];
+  const fight = (how, { part = 1, d = 0.9, a = 0, fast = 1.3 } = {}) => {
+    const B = startStill('stare', { d, a, part, night: true }), P = player.position, log = record('damage_taken'); delete player.update; stub(player.cfg, 'walkSpeed', player.cfg.walkSpeed * fast); B.last = {};
+    step(60 * 30, (f) => {
+      const A = B.A, m = A.mark, looks = A.shut && B.st < A.shut; if (B.state !== 'stare' || A.end) return true; const l = hypot(P.x, P.z) || 1;
+      if (how === 'swims') return void swim(P.z / l - P.x / l * 0.3, -P.x / l - P.z / l * 0.3); if (how === 'hops') { if (looks && f % 6 === 0) hop(); return void swim(0, 0); } if (how === 'thrown') { if (looks && f % 20 === 0) player.velocity.x = P.x > 0 ? -0.5 : 0.5; return void swim(0, 0); }
+      if (how === 'still' || !m || looks || B.st < A.shut + 0.25) return void swim(0, 0); const x = P.x - m.x, z = P.z - m.z, by = hypot(x, z); if (by > S.radius + player.cfg.radius + 0.03) return void swim(0, 0);      // (knows: with a hop, out by the way that leads back to the middle, or round it)
+      const room = (u, v) => min(1.25 - hypot(P.x + u * 0.25, P.z + v * 0.25), hypot(P.x + u * 0.25 - B.at.x, P.z + v * 0.25 - B.at.z) - 0.45, ...B.salt.standing.flatMap((q) => [0.08, 0.16, 0.25].map((k) => hypot(q.mid.x - P.x - u * k, q.mid.z - P.z - v * k) - 0.1)), 0.1);
+      if (B.went !== A.shut) { B.went = A.shut; let most = -9; for (let i = 0; i < 16; i++) { const u = sin(i * PI / 8), v = cos(i * PI / 8), k = room(u, v); if (k > most + 1e-6) { most = k; B.way = [u, v]; } } hop(); } swim(...B.way);
+    }); swim(0, 0); return hits(log).map((h) => h.amount).join(' ');
+  };
+  for (const [name, want, got] of [['swims', 'seen', fight('swims')], ['swims three times as fast', 'seen', fight('swims', { fast: 3 })], ['hops', 'seen', fight('hops')], ['still', 'claw', fight('still')]]) { out[name] = got; const n = got.split(' ').filter((h) => +h === (want === 'seen' ? S.seen : S.dmg)).length; if (n < S.times - 1) bad.push(name); }
+  out.thrown = fight('thrown'); if (out.thrown.split(' ').includes(String(S.seen))) bad.push('thrown');
+  for (const part of [1, 2, 3]) for (const [d, a] of [[0.9, 0], [0.5, 1.2], [1, 2.6]]) { const got = fight('knows', { part, d, a }); out['knows ' + part + ' ' + d] = got; if (got) bad.push('knows ' + part + ' ' + d); }
+  return ok(!bad.length, { bad, ...out });
+});
+
+scStory('dead-still-comes-alone', 'Dead Still comes alone: what the worn jellies had begun or left lying is gone before it first looks, and its swarm waits till it is over. Brought down to its last throw in the middle of it, it looks no more, and throws.', () => {
+  const S = CONTENT.bosses.stillclaw.badNight.stare, { player, enemies } = G(), out = {}, bad = [], mine = () => enemies.list.filter((e) => !e.proxy && !e.dead).length;
+  for (const [kind, early] of [['poison', 0.1], ['poison', 1], ['poison', 3.8], ['prism', 0.1], ['prism', 1], ['wind', 0.1], ['wind', 1]]) {      // (at 3.8 s its pool lies there)
+    const B = startStill('stare', { d: 0.9, part: 2, night: true }); B.go('rest'); B.idle = 0; B.worn.begin(kind); step(60 * early); const lay = B.worn.left.length; B.go('stare'); const log = record('damage_taken'); let n = 0; step(60 * 4, () => { n = B.A.n; return n > 0 && B.st > B.A.shut - 0.05; }); const h = hits(log).length; out[kind + early] = { h, lay, left: B.worn.left.length }; if (h || B.worn.left.length || B.worn.cast || n !== 1 || early > 3 && !lay) bad.push(kind + early);
+  }
+  { const B = startStill('stare', { d: 0.9, part: 2, night: true }); const before = mine(), at = CONTENT.bosses.stillclaw.skills.swarm; step(60 * 2); B.swarms = 0; B.hp = B.maxHp * at.first - 1; let during = 0, after = 0; step(60 * 40, () => { if (B.state === 'stare') during = max(during, mine() + B.queue.length - before); else after = max(after, B.queue.length); return after > 0; }); out.swarm = { during, after }; if (during || !after) bad.push('swarm'); }
+  { const B = startStill('stare', { d: 0.9, part: 3, night: true }); B.goOn(); B.go('stare'); step(60 * 2); const n = B.A.n, t = B.t; B.damage(B.maxHp * 2); let looks = n; step(60 * 30, () => { if (B.state === 'stare') looks = B.A.n; return B.state === 'throwing'; }); out.last = { n, looks, secs: r3(B.t - t), state: B.state }; if (n !== 1 || looks !== 1 || B.state !== 'throwing' || B.t - t > 7) bad.push('last'); }
   return ok(!bad.length, { bad, ...out });
 });
 

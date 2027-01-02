@@ -490,6 +490,8 @@ Covers: (`?shore=1`, `?shore=7`): how it stands up at the night's end, its pan, 
 `src/stillclaw.js` (`Stillclaw`: `next()` picks the attack;
 `mark` lays a Warning, `struck` hits the jelly, `carry` keeps the jelly in the pan and out of the salt),
 `src/stillclaw-attacks.js` (one method per state),
+`src/stillclaw-stare.js` (`STARE`: Dead Still, on a Bad Night only, by a clock of its own;
+`wish` in `src/player.js` is how hard the jelly is told to move, which is all it looks at),
 `src/stillclaw-salt.js` (`Salt`: the pieces that stand, `most` at once),
 `src/stillclaw-crust.js` (`Crust`: the shells of salt on its swarm, and what grows on the jelly in the Offer),
 `src/stillclaw-worn.js` (`Worn`: the jellies on its back: the player's own last three, `pastSelves` in `src/deaths.js`, each with its type's attack if the six have it, the rest dealt (`draw`), never two alike;

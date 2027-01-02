@@ -6,6 +6,7 @@
 //
 //   part 1   Set Down, Flick, Sidle, Growl, about every other one straight after the last; now and then a second claw, or it turns and runs back. Bait the Sidle through its own walls and it trips
 //   part 2   from `wear.at` of its Health the three jellies on its back light up and lay their attacks over its own; it always strikes twice, mostly comes back; with Gate, Walk Over and Drop In, now and then twice
+//   on a Bad Night, in any part, Dead Still (stillclaw-stare.js): while it looks, nothing may move
 //   part 3   from `grip.at`: nearly dark, three blows on end, no rest but after it has lain open, and the Offer; at `throwing.at`, once, it throws everything that still stands
 //
 // How it moves: dead still, then far too fast, then dead still. It runs sideways round the jelly and never into it (`scuttle`), it makes as if to strike and does not (`feint`: no Warning, because
@@ -14,6 +15,7 @@
 // (Not `dying` for any method here: main.js starts the cat's finish on a Boss's `dying`)
 import * as THREE from 'three';
 import { ATTACKS } from './stillclaw-attacks.js';
+import { STARE } from './stillclaw-stare.js';
 import { ENDING } from './stillclaw-end.js';
 import { PAN } from './stillclaw-pan.js';
 import { Salt } from './stillclaw-salt.js';
@@ -57,7 +59,7 @@ export class Stillclaw {
   get immune() { return this.dead || this.changing || this.away; }
   get angry() { return this.part > 1; }
   // no worn jelly starts anything while this is so (stillclaw-worn.js)
-  get busy() { return this.dead || this.changing || this.state === 'first' || this.state === 'offer' || this.state === 'throwing' || this.state === 'leap'; }
+  get busy() { return this.dead || this.changing || this.state === 'first' || this.state === 'offer' || this.state === 'throwing' || this.state === 'leap' || this.state === 'stare'; }
   leaves() { return this.worn.leaves(); }                          // how it leaves the three it wears (run.js `selves`)
   skill(name) { return this.def.skills[name]; }
   wind(S) { return S.windup * (1 - (1 - this.def.skills.rest.quicker) * (this.part - 1) / 2); }     // each part winds up a little faster
@@ -111,7 +113,7 @@ export class Stillclaw {
 
   // ---------------------------------------------------------------- the fight
   update(dt, player) {
-    const P = player.position, W = this.model.want; this.dt = dt; this.t += dt; this.was = this.st; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
+    const P = player.position, W = this.model.want; this.dt = dt; this.t += dt; this.was = this.st; this.st += dt; this.hurtT -= dt; this.tickStare(dt); this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
     this.model.reset(); this.drove = this.dead; if (this.state !== 'leap' && !this.dead && this.at.y > this.y0) this.at.y = max(this.y0, this.at.y - 3 * dt); W.look = P; W.cracks = [0.15, 0.55, 1][this.part - 1]; W.brows = 0.3 * (this.part - 1); this.open = this.belly = this.face_ = false;
     if (dt || this.st) this[this.state](dt, P);      // (Stunned just as an attack begins, it begins it once)
     if (!this.drove) this.v.x = this.v.z = 0; if ((this.snarl -= dt) > 0) { W.mouth = max(W.mouth, 0.9); W.brows = 1; W.roar = max(W.roar || 0, 0.5); W.still = 0; } if (!this.dead) this.swarm(dt);
@@ -182,6 +184,7 @@ export class Stillclaw {
     const [a, b] = this.lately; if (a) C[a] = 0; if (b) C[b] *= 0.5; if (AFTER[a]) C[AFTER[a]] = 0; return C;
   }
   pick(P) {
+    if (this.stares()) return 'stare';
     const C = this.chances(P); let all = 0; for (const k in C) all += C[k]; let what = this.lately[0] === 'set' ? 'sidle' : 'set';      // (nothing fits: one of these always can)
     if (all > 0) { let r = Math.random() * all; for (const k in C) { if (!C[k]) continue; what = k; if ((r -= C[k]) <= 0) break; } }
     this.took(what); return what;
@@ -218,7 +221,7 @@ export class Stillclaw {
 
   // the swarm: at each of its marks, once, they come in over the edge from all sides, each in a shell of salt
   swarm(dt) {
-    const S = this.def.skills.swarm; if (this.swarms < 3 && this.hp <= this.maxHp * [S.first, S.second, S.third][this.swarms]) { this.swarms++; const each = Stillclaw.bugs.flatMap((k) => Array(S[k] || 0).fill(k)), a = Math.random() * 6; each.forEach((kind, i) => this.queue.push({ kind, a: a + i / each.length * PI * 2, t: 0.2 + 0.09 * i })); }
+    const S = this.def.skills.swarm; if (this.state !== 'stare' && this.swarms < 3 && this.hp <= this.maxHp * [S.first, S.second, S.third][this.swarms]) { this.swarms++; const each = Stillclaw.bugs.flatMap((k) => Array(S[k] || 0).fill(k)), a = Math.random() * 6; each.forEach((kind, i) => this.queue.push({ kind, a: a + i / each.length * PI * 2, t: 0.2 + 0.09 * i })); }
     for (let i = this.queue.length - 1; i >= 0; i--) {
       const q = this.queue[i]; if ((q.t -= dt) > 0) continue; this.queue.splice(i, 1); const at = new THREE.Vector3(sin(q.a) * (PAN - 0.07), this.y0 + 0.003, cos(q.a) * (PAN - 0.07)), e = this.enemies.spawn(q.kind, at, S.tough / CONTENT.enemies[q.kind].hp); if (!e) continue;
       this.crust.shell(e); this.fx.burst(_b.copy(at).setY(this.y0 + 0.03), this.salt.dust, 6, 0.006, 0.6, this.y0); sfx.stillCrumble(0.3);
@@ -269,4 +272,4 @@ function flatShape(shape, inner, half) {
   if (shape === 'ring') { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = hypot(x, y), k = (0.4 + 0.6 * (r - inner) / (1 - inner)) / r * 0.5; uv.setXY(i, x * k + 0.5, y * k + 0.5); } }
   return g.rotateX(-PI / 2);
 }
-Object.assign(Stillclaw.prototype, ATTACKS, ENDING);
+Object.assign(Stillclaw.prototype, ATTACKS, STARE, ENDING);

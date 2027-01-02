@@ -53,9 +53,10 @@ story('shore/flock-goes-out-of-sight-along-the-ground', {
   shore: true,
   setup() { night(true); G().tpc.pitch = 0.3; },
   play() {
-    const F = flock(), p = P(), { fx, fz } = F.F, big = () => { let most = 0; if (F.state !== 'away') for (const i of all(F)) if (shore().view.sees(F.x[i], F.y[i], F.z[i])) most = Math.max(most, F.data.array[i * 12 + 3]); return most; };
-    step(5400, () => F.state === 'down'); const near = big(); F.lift(p.x, p.z, 0.8); F.leave(); let last = near, jump = 0, far = 0;
-    const secs = step(60 * 60, () => { F.stay = 99; F.outX = p.x + fx * 20; F.outZ = p.z + fz * 20; F.landing = 0; F.goal = F.stops; F.left = F.clock; const now = big(); if (F.state === 'away') return true; jump = Math.max(jump, last - now); last = now; far = Math.max(far, off(F, 0)); return false; }) / 60;
+    const F = flock(), p = P(), { fx, fz } = F.F, was = new Float32Array(F.many); let jump = 0;
+    const big = () => { let most = 0; for (const i of all(F)) { const size = F.state !== 'away' && shore().view.sees(F.x[i], F.y[i], F.z[i]) ? F.data.array[i * 12 + 3] : -1; if (size >= 0 && was[i] > 0) jump = Math.max(jump, was[i] - size); was[i] = size; most = Math.max(most, size); } return most; };      // (one that flies out past the side of the picture has not vanished in it)
+    step(5400, () => F.state === 'down'); const near = big(); F.lift(p.x, p.z, 0.8); F.leave(); let last = near, far = 0;
+    const secs = step(60 * 60, () => { F.stay = 99; F.outX = p.x + fx * 20; F.outZ = p.z + fz * 20; F.landing = 0; F.goal = F.stops; F.left = F.clock; const now = big(); if (F.state === 'away') return true; last = now; far = Math.max(far, off(F, 0)); return false; }) / 60;
     return ok(near > 0 && F.state === 'away' && secs < 40 && far > 5 && last < near * 0.05 && jump < near * 0.2, { near, secs, far, last, jump, state: F.state });
   },
 });

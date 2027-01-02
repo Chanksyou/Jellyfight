@@ -143,7 +143,7 @@ export class Player {
     // Swimming: each stroke of the bell (swim.js) is a surge and then a glide, and the avatar
     // squeezes its bell in time with it. Strokes come faster the harder you push and the higher
     // your move speed. Averages out to walk speed.
-    const push = Math.min(1, wish.length());
+    const push = this.wish = Math.min(1, wish.length());   // (`wish`: how hard it is told to swim this frame, 0..1; a hop is 1)
     const before = this.swim;
     this.swim = (this.swim + dt * strokeRate(push, env.speedMul ?? 1)) % 1;
     if (this.swim < before && push > 0.3) this.onStroke?.();
@@ -167,7 +167,7 @@ export class Player {
     if (this.grounded && !this.slipping) { this.airJumps = this.maxAirJumps; this.coyote = c.coyoteTime ?? 0.1; }
     else this.coyote = Math.max(0, (this.coyote ?? 0) - dt);
     this.jumpBuffered = Math.max(0, (this.jumpBuffered ?? 0) - dt);
-    const pressed = input.consumeJump();
+    const pressed = input.consumeJump(); if (pressed) this.wish = 1;
     const ground = (this.grounded && !this.slipping) || this.coyote > 0;
     if (pressed && !ground && !(this.airJumps > 0 && !env.climb)) this.jumpBuffered = c.jumpBuffer ?? 0;
     if (pressed || (ground && this.jumpBuffered > 0)) {
