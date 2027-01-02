@@ -335,3 +335,14 @@ for (const [world, name] of [['shore', 'Salt Flats'], ['coast', 'Morrow Sands']]
     return ok(!again && opens && waits && !asks && visit && real && awake.filter(Boolean).length === 1 && awake[first.top] && left.length === 2 && !left.includes(first.kind), { again, opens, waits, asks, real, awake, top: first.top, left });
   }),
 });
+
+story('world-pick/the-apartment-is-not-kept-behind', {
+  about: 'Going to the new world puts a second entry for the apartment in the history and replaces that one, so Back still finds the apartment but the browser does not keep its whole page, and its graphics memory, behind the new world.',
+  setup() { fresh(); },
+  play() {
+    const stop = new Error('stop'), calls = []; let went = null;
+    stub(history, 'pushState', (...a) => { calls.push(a[2]); throw stop; });   // (stops it before the page goes)
+    try { nav.open('?jungle=7'); } catch (e) { went = e; }
+    return ok(went === stop && calls.length === 1 && calls[0] === location.href, { calls, stopped: went === stop });
+  },
+});

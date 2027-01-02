@@ -576,7 +576,7 @@ export class Wrackhound {
     for (const q in REST) M.pose[q] = O[q];
     M.sick = this.sick; M.line = this.line; M.hope = this.healed ? 1 : this.met ? 0.2 : 0.1; M.rage = this.healed ? 0 : this.rage; M.own = this.own;
     M.uniforms.uFlash.value = pop * LOOK.num('wrackhound-flash', 0.14);
-    this.owed += dt; if (this.far > 2.8 && e?.state !== 'windup' && ++this.skip % 4) return;
+    if (this.owner?.unseen(e)) return; this.owed += dt; if (this.far > 2.8 && e?.state !== 'windup' && ++this.skip % 4) return;
     M.update(this.owed); this.owed = 0;
   }
   // what it is told, through its body's springs (FLOW), in small steps so it is the same at any frame rate

@@ -564,7 +564,7 @@ export class Barrowback {
     Object.assign(M.pose, O);
     M.jelly.copy(this.P || this.home); M.sick = this.sick; M.line = this.line; M.hope = this.healed ? 1 : this.met ? 0.2 : 0.1; M.rage = this.healed ? 0 : this.rage; M.moss = this.moss; M.buried = this.move === 'stuck';
     M.uniforms.uFlash.value = pop * LOOK.num('barrowback-flash', 0.14); M.uniforms.uGround.value = this.home.y;
-    this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
+    if (this.owner?.unseen(e)) return; this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
     M.update(this.owed); this.owed = 0;
   }
 }

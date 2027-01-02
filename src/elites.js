@@ -202,6 +202,8 @@ import { caughtUp } from './on-beat.js';
 import { Solid } from './elite-solid.js';
 import { drawScale } from './character.js';
 
+const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere();   // unseen
+
 // every elite's attacks, in the order it takes them (e.attack is the index); the clock strikes the
 // hour (its last) only once it's angry. The stories check each one's Warning (attacks/…, act2/attacks-…)
 export const ATTACKS = {
@@ -1125,6 +1127,10 @@ export class Elites {
     };
   }
 
+  // A new world Elite asleep, far off and out of the camera's sight: its brain leaves its body as last drawn (bending one takes up to 4 ms on a
+  // desktop). Where it is and where its body was left both count: asleep, it may stroll. Room round each for its shadow and a turn of the camera
+  unseen(e) { const B = e?.brain; return !!B && !e.awake && B.far > 3 && ![e.base, B.model.chest].some((at) => _view.intersectsSphere(_ball.set(at, 0.7))); }
+
   // Apartment objects are named after what they are; three.js's loader swaps spaces for underscores
   findObject(name) {
     const want = THREE.PropertyBinding.sanitizeNodeName(name);
@@ -1675,6 +1681,7 @@ export class Elites {
   update(dt, player, cfg) {
     const P = player.position, pc = P.clone().setY(P.y + cfg.height * 0.5);
     const camQ = this.camera.quaternion;
+    if (this.list.some((e) => e.brain)) _view.setFromProjectionMatrix(_vp.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse), this.camera.coordinateSystem, this.camera.reversedDepth);
     const sameLevel = (y) => Math.abs(P.y - y) < 0.1;
     const hit = this.asleep ? () => {} : (amount, source, at) => bus.emit('damage_taken', { targetId: PLAYER, amount, source, at });   // at: where it struck from (the red arc on the jelly)
     const knock = this.asleep ? () => {} : (from, force) => { const dir = P.clone().sub(from).setY(0); bus.emit('knockback', { targetId: PLAYER, dir: dir.lengthSq() > 1e-8 ? dir.normalize() : dir.set(1, 0, 0), force, launch: 0.25 }); };   // (right under it: any way out)

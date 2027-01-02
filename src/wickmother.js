@@ -615,7 +615,7 @@ export class Wickmother {
       M.fires.push(FLARE(f, s, f.lx, f.lz, on * 0.65, f.seed, s));
       if (G && f.seed < 0.3) G.hold(_a.set(f.x, f.y + s * 1.5, f.z), M.glow, s * 5, 0.22 * on);
     }
-    this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) { M.fires.length = 0; M.jet.hide(); return; }
+    const unseen = this.owner?.unseen(e); if (!unseen) this.owed += dt; if (unseen || this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) { M.fires.length = 0; M.jet.hide(); return; }
     if (G && M.eggs[4].at.y) G.hold(_a.copy(M.eggs[4].at).setY(M.eggs[4].at.y + 0.02), M.glow, 0.17, 0.16 * M.uniforms.uLit.value);
     M.update(this.owed); this.owed = 0; if (e?.def) this.stream(e.def.skills.breath);
   }
