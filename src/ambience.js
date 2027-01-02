@@ -119,11 +119,12 @@ const crickets = (pitch, shake, swell, level) => (c, out) => {
   return { stop: (at) => [o, a].forEach((s) => s.stop(at)), gain: slow.gain, level, breathe: byHand(c, slow.gain, level * 0.55, swell, 0.45 / 0.55) };
 };
 const RIVER = [near(air('lowpass', 700, 0.6, 0.16, 0.31, 0.2), (h) => h.water), near(air('bandpass', 1500, 0.9, 0.12, 1.7, 0.35), (h) => h.water * h.water)];   // its body, and its chatter close by
+const sings = (h, kind) => 1 - (h?.still?.[kind] ?? 0);   // in the last minute they stop, one kind at a time (jungle-last.js)
 const JUNGLE = [
   heard(air('lowpass', 520, 0.4, 0.06, 0.09, 0.5), (h) => 0.82 + 0.9 * h.gust, () => 0),   // wind in the canopy, swelling as a gust goes by (1 at its usual 0.2)
   ...RIVER,
   near(air('bandpass', 2600, 0.35, 0.05, 0.23, 0.2), (h) => h.rain, () => 0), near(air('lowpass', 900, 0.5, 0.05, 0.11, 0.2), (h) => h.rain, () => 0),   // a shower: its patter on the leaves, and its body
-  near(crickets(4180, 23, 0.13, 0.007), (h) => h.calm), near(crickets(3370, 14, 0.071, 0.006), (h) => h.calm),
+  near(crickets(4180, 23, 0.13, 0.007), (h) => h.calm * sings(h, 'high')), near(crickets(3370, 14, 0.071, 0.006), (h) => h.calm * sings(h, 'low')),
 ];
 // The bog the jungle's river runs down into (mire.js): wide, still, wet and nearly empty, with something huge asleep in the middle of it.
 // Its `hears`: water, side, calm as the jungle's, and sour + sourSide + gas (the nearest Sourpool), wade, and her: her, herSide, breath, and deep + sigh (a deep breath, and its passing).
@@ -423,11 +424,11 @@ const THUNDER = { name: 'far-thunder', every: [50, 110], at: null, reach: 1, lev
   burst(c, out, n, t, 90, 0.7, 3.5, 1, 'lowpass'); burst(c, out, n, t + 0.4, 160, 0.9, 2.2, 0.6, 'lowpass');
 } };
 const calm = (s) => s.hears?.calm ?? 1;
-const PEEP = { name: 'dartling-peep', every: [2.5, 7], at: null, reach: 1, level: 0.03, when: calm, play(c, out, t) {   // a Dartling, and another answering it
+const PEEP = { name: 'dartling-peep', every: [2.5, 7], at: null, reach: 1, level: 0.03, when: (s) => calm(s) * sings(s.hears, 'peep'), play(c, out, t) {   // a Dartling, and another answering it
   const f = 1250 + Math.random() * 500;
   for (const [d, k, l] of [[0, 1, 0.7], [0.11, 1, 0.6], [0.55 + Math.random() * 0.4, 0.84, 0.3]]) tone(c, out, t + d, f * k, f * k * 1.35, 0.07, l);
 } };
-const CALL = { name: 'jungle-call', every: [18, 40], at: null, reach: 1, level: 0.022, when: calm, play(c, out, t) {   // something large and far away, sliding down
+const CALL = { name: 'jungle-call', every: [18, 40], at: null, reach: 1, level: 0.022, when: (s) => calm(s) * sings(s.hears, 'far'), play(c, out, t) {   // something large and far away, sliding down
   const f = 520 + Math.random() * 160; tone(c, out, t, f, f * 0.62, 0.9, 0.7); tone(c, out, t + 1.1, f * 0.9, f * 0.5, 1.3, 0.5); tone(c, out, t + 1.1, f * 1.8, f, 1.2, 0.12);
 } };
 const LEAF_DRIP = { name: 'leaf-drip', every: [3, 9], at: null, reach: 1, level: 0.03, play(c, out, t) { tone(c, out, t, 1300, 620, 0.07, 0.7); tone(c, out, t + 0.012, 2700, 1400, 0.04, 0.2); } };

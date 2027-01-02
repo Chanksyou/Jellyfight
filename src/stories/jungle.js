@@ -1955,3 +1955,22 @@ for (const [world, A] of [['jungle', STAGE1], ['mire', STAGE2], ['shore', STAGE3
 });
 
 story('jungle/its-colours-sit-back-from-a-fight', calmScenery('jungle', [[2.15, 1.47, 0.6], [-2.35, 1.11, 2.7]]));
+
+story('jungle/its-last-minute-says-what-is-coming', {
+  about: 'In the jungle\'s last minute what sings falls quiet one kind at a time and stays quiet; three times roots come up round the jelly, tighter each time, and sink again; twice something very long goes by through the undergrowth, never out of the soil within half a metre of the jelly. None of it hurts or holds the jelly, and a new night begins without it.',
+  jungle: true,
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { run, player, APT } = G(), J = APT.jungle, L = J.lastMinute, P = player.position, order = [], tight = []; tp(1.3, J.land.at(1.3, 1.6) + 0.02, 1.6);
+    const from = P.clone(), health = run.health, roots = J.grab.mesh, body = L.passing.mesh; let was = false, went = 0, seen = false, near = 9, over = 9; step(2); const before = Object.values(J.hears(P).still).join() === '0,0,0,0' && !roots.visible && !body.visible;
+    run.t = run.duration - 57;
+    step(60 * 56, () => {
+      for (const [k, v] of Object.entries(J.hears(P).still)) if (v >= 1 && !order.includes(k)) order.push(k);
+      if (roots.visible) { let r = 9; const p = roots.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 30) r = Math.min(r, Math.hypot(p[i] - P.x, p[i + 2] - P.z)); if (!was) tight.push(9); tight[tight.length - 1] = Math.min(tight[tight.length - 1], r); } was = roots.visible;
+      if (body.visible) { if (!seen) went++; const p = body.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 9) { const d = Math.hypot(p[i] - P.x, p[i + 2] - P.z); if (p[i + 1] > J.land.at(p[i], p[i + 2]) + 0.01) { near = Math.min(near, d); over = Math.min(over, d); } } } seen = body.visible;
+      return run.phase !== 'explore';
+    });
+    const still = run.phase === 'explore' && P.distanceTo(from) < 0.05 && run.health === health; fresh({ elites: false, bubbles: false, lash: false }); step(2); const after = Object.values(J.hears(P).still).join() === '0,0,0,0' && !roots.visible && !body.visible;
+    return ok(before && order.join() === 'far,peep,high,low' && tight.length === 3 && tight[0] > tight[1] && tight[1] > tight[2] && tight[2] > 0.05 && went === 2 && near > 0.5 && near < 3 && still && after, { before, order, tight: tight.map((v) => +v.toFixed(3)), went, near: +near.toFixed(3), still, after });
+  },
+});

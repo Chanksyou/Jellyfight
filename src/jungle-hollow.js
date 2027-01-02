@@ -64,7 +64,7 @@ export class Hollow {
     const c = (n, d) => ({ value: lit(n, d) });
     this.uniforms = { ...uniforms, uDetail: { value: closeUp() }, uFloor: { value: this.y }, uC: { value: this.center }, uRootGlow: c('hollow-taproot', '#5fd9c6'), uSapGlow: c('hollow-sap', '#ff3a12'), uDeep: c('hollow-deep', '#3f8f8c'),
       uLoam: c('hollow-loam', '#4a3a2c'), uMossA: c('hollow-moss-a', '#2c4030'), uMossB: c('hollow-moss-b', '#7d9058'), uBark: c('hollow-bark', '#8a7660'), uBarkDark: c('hollow-bark-dark', '#2b241c'), uCrust: c('jungle-rim-lichen', '#7c897c'),
-      uHaze: c('hollow-haze', '#17343a'), uHazeK: { value: LOOK.num('hollow-haze-thick', 0.22) }, uFlood: { value: new THREE.Vector4(0, 0, 0, 0) }, uWall: { value: 1 }, uShut: { value: 0 },
+      uHaze: c('hollow-haze', '#17343a'), uHazeK: { value: LOOK.num('hollow-haze-thick', 0.22) }, uFlood: { value: new THREE.Vector4(0, 0, 0, 0) }, uWall: { value: 1 }, uShut: { value: 0 }, uLit: { value: 1 },
       uR01: { value: new THREE.Vector4(sin(this.roots[0]), cos(this.roots[0]), sin(this.roots[1]), cos(this.roots[1])) }, uR2: { value: new THREE.Vector2(sin(this.roots[2]), cos(this.roots[2])) } };
     // The same leaf shader underground, with no moonlight from either direction.
     this.uniforms.uForestLight = this.uniforms.uForestShade = this.uniforms.uHaze;
@@ -339,7 +339,7 @@ void main() {
 }`;
 const BARK_F = /* glsl */`
 ${COMMON_F}
-uniform vec3 uCrust; varying vec3 vAt, vN; varying vec4 vOwn; varying vec2 vSkin;
+uniform vec3 uCrust; uniform float uLit; varying vec3 vAt, vN; varying vec4 vOwn; varying vec2 vSkin;
 void main() {
   #include <logdepthbuf_fragment>
   float kind = vOwn.x; if (kind < 2.5) clear(vAt);
@@ -347,13 +347,13 @@ void main() {
   Wood W = woodAt(vAt, normalize(vN), vec4(vOwn.y, vSkin.x, vOwn.z, vOwn.w), vSkin.y, kind > 1.5 ? 0.3 : 1.0, far, uBarkDark, uBark, uMossA, uMossB, uCrust);
   vec3 n = W.n, col = W.col * (0.7 + 0.7 * W.high);
   float h = vAt.y - uFloor, low = kind > 2.5 ? 0.75 : mix(0.35, 1.0, smoothstep(-0.02, 0.16, h)) * smoothstep(3.0, 1.0, h);
-  col *= hollowLight(vAt, n) * low;
+  col *= hollowLight(vAt, n) * low * uLit;
   // the glow behind it runs round its edge
   float rim = pow(1.0 - max(0.0, dot(normalize(vN), v)), 3.0); vec2 out_ = normalize(vAt.xz - uC.xz + 1e-4); col += uDeep * rim * 0.50 * max(0.0, dot(-v.xz, out_)) * low * (kind < 1.5 ? 1.0 : 0.3);
   float vein = smoothstep(0.045, 0.0, abs(texture2D(uNoise, vec2(vSkin.x + 0.06 * (W.high - 0.5), vOwn.y * 0.26 + vOwn.w)).r - 0.5)), crack = W.split;
   if (kind > 0.5 && kind < 1.5) col += uSapGlow * vein * (0.25 + 0.75 * crack) * 0.55 * (0.55 + 0.45 * sin(uT * 2.0 - vOwn.y * 3.0)) * uWall;     // a wall root with its sap in it
   if (kind > 1.5 && kind < 2.5) { float up = 0.55 + 0.45 * sin(uT * 1.05 - vOwn.y * 3.0); col += uRootGlow * ((vein * 0.85 + crack * 0.16) * up + 0.02 + rim * 0.12); }     // the Elderbell's taproot, its light rising in its veins
-  if (kind > 3.5) col += uSapGlow * vein * (0.35 + 0.65 * crack) * 0.8;   // one that grabs the jelly
+  if (kind > 3.5) col += uSapGlow * vein * (0.35 + 0.65 * crack) * 0.8 * uLit * uLit;   // one that grabs the jelly
   if (kind > 2.5 && kind < 3.5) {                       // its roots across the floor: its light, or a flood of sap racing out along them
     float run = vOwn.y / ${(RAD).toFixed(2)}, flooded = smoothstep(uFlood.x + 0.05, uFlood.x - 0.02, run) * uFlood.w;
     col += mix(uRootGlow * (vein * 0.45 + crack * 0.10) * (0.7 + 0.3 * sin(uT * 2.0 - vOwn.y * 4.0)), uSapGlow * (0.6 + vein * 2.2 + crack), flooded);
@@ -410,7 +410,7 @@ export class Grab {
       if (i < RN && j < RS) ix.push(k, k + 1, k + RS + 1, k + 1, k + RS + 2, k + RS + 1);
     }
     g.setAttribute('position', f(3)); g.setAttribute('normal', f(3)); g.setAttribute('aOwn', new THREE.Float32BufferAttribute(own, 4)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
-    this.at = new THREE.Vector3(); const U = this.uniforms = { ...hollow.uniforms, ...standsOut(), uC: { value: this.at }, uFloor: { value: 0 }, uRootGlow: { value: hollow.uniforms.uSapGlow.value.clone().multiplyScalar(0.30) }, uHaze: { value: lit('haze-color-jungle', '#1a272c') } };
+    this.at = new THREE.Vector3(); const U = this.uniforms = { ...hollow.uniforms, ...standsOut(), uC: { value: this.at }, uFloor: { value: 0 }, uLit: { value: 1 }, uRootGlow: { value: hollow.uniforms.uSapGlow.value.clone().multiplyScalar(0.30) }, uHaze: { value: lit('haze-color-jungle', '#1a272c') } };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: BARK_V, fragmentShader: BARK_F, side: THREE.DoubleSide }));
     this.mesh.name = 'grabbing roots'; this.mesh.frustumCulled = false; this.mesh.userData.noCollide = this.mesh.userData.noCameraFade = true; this.mesh.visible = false; parent.add(this.mesh);
     this.clouds = new Dust(U); parent.add(this.clouds.mesh);
@@ -420,7 +420,7 @@ export class Grab {
   play(P, base, t, ground) {
     if (t <= 0 || t < this.last) this.last = -1;
     const now = (at) => this.last < at && t >= at;
-    this.at.copy(base); this.uniforms.uFloor.value = base.y - 0.05; this.mesh.visible = t < GRAB_SECS;
+    this.at.copy(base); this.uniforms.uFloor.value = base.y - 0.05; this.uniforms.uLit.value = 1; this.mesh.visible = t < GRAB_SECS;
     if (now(0)) this.clouds.throw(_n.copy(base).setY(base.y + 0.01), 0.10, 10, 0.5);
     if (now(0.72)) this.clouds.throw(_n.copy(base).setY(base.y + 0.03), 0.09, 8, 0.4);
     if (now(1.1) || now(1.4)) this.clouds.throw(_n.copy(base).setY(base.y + 0.01), 0.10, 7, 0.35);
@@ -440,18 +440,36 @@ export class Grab {
         const rr = mix(ox, cr, shut), hh = mix(oy, ch, shut), w = a + mix(tw, cw, shut);
         this.pts[i].set(base.x + sin(w) * rr, by + hh - 0.06 * max(0, 1 - u * 9), base.z + cos(w) * rr);
       }
-      for (let i = 0; i <= RN; i++) {
-        const p = this.pts[i], u = i / RN; _t.subVectors(this.pts[min(RN, i + 1)], this.pts[max(0, i - 1)]).normalize();
-        _s.set(-cz, 0, sx).addScaledVector(_t, _t.x * cz - _t.z * sx).normalize(); _b.crossVectors(_t, _s);
-        const thick = (0.018 * (1 - u) ** 0.9 + 0.0022) * (0.8 + 0.5 * own) * (1 + 0.16 * sin(u * 23 + r * 3));
-        for (let j = 0; j <= RS; j++) {
-          const w = j / RS * TAU, k = (r * (RN + 1) + i) * (RS + 1) + j, cx = cos(w), cy = sin(w), q = thick * (1 + 0.14 * sin(w * 3 + u * 9 + r));
-          _n.copy(_s).multiplyScalar(cx).addScaledVector(_b, cy); pos.setXYZ(k, p.x + _n.x * q, p.y + _n.y * q, p.z + _n.z * q); nor.setXYZ(k, _n.x, _n.y, _n.z);
-        }
-      }
+      this.skin(r, own, sx, cz);
     }
     pos.needsUpdate = nor.needsUpdate = true; this.last = t; this.held = true;
     return depth;
+  }
+  // in the jungle's last minute (jungle-last.js): up through the moss, and lying on it round `base`, drawn in by `tight` (0..1); `up`: how far they are out (0..1)
+  creep(base, tight, up, ground) {
+    this.at.copy(base); this.uniforms.uFloor.value = base.y - 0.05; this.uniforms.uLit.value = LOOK.num('jungle-last-roots-lit', 0.24); this.mesh.visible = up > 0; this.last = -1; this.held = true;
+    for (let r = 0; r < ROPES; r++) {
+      const own = (r * 0.618) % 1, a = r / ROPES * TAU + 0.5 * own, from = 0.46 + 0.12 * own, to = mix(from - 0.1, 0.15 + 0.05 * own, tight), round = 0.5 + 1.3 * tight + 0.3 * own;
+      for (let i = 0; i <= RN; i++) {
+        const u = i / RN, q = from + (to - from) * u * (1.6 - 0.6 * u), w = a + round * u * u + 0.05 * sin(u * 7 + r), x = base.x + sin(w) * q, z = base.z + cos(w) * q, out = ease(0.9 * (1 - up) - 0.05, 0.9 * (1 - up) + 0.3, 1 - u * 0.75);   // (the foot is out first, and last in)
+        this.pts[i].set(x, ground(x, z) + 0.002 + 0.009 * sin(PI * min(1, u * 1.1)) * (0.5 + 0.6 * sin(u * 11 + r * 2)) - 0.045 * (1 - out * up) - 0.05 * max(0, 1 - u * 7), z);
+      }
+      this.skin(r, own, sin(a), cos(a));
+    }
+    this.geo.attributes.position.needsUpdate = this.geo.attributes.normal.needsUpdate = true;
+  }
+  // root `r`'s bark round the points it goes through
+  skin(r, own, sx, cz) {
+    const pos = this.geo.attributes.position, nor = this.geo.attributes.normal;
+    for (let i = 0; i <= RN; i++) {
+      const p = this.pts[i], u = i / RN; _t.subVectors(this.pts[min(RN, i + 1)], this.pts[max(0, i - 1)]).normalize();
+      _s.set(-cz, 0, sx).addScaledVector(_t, _t.x * cz - _t.z * sx).normalize(); _b.crossVectors(_t, _s);
+      const thick = (0.018 * (1 - u) ** 0.9 + 0.0022) * (0.8 + 0.5 * own) * (1 + 0.16 * sin(u * 23 + r * 3));
+      for (let j = 0; j <= RS; j++) {
+        const w = j / RS * TAU, k = (r * (RN + 1) + i) * (RS + 1) + j, cx = cos(w), cy = sin(w), q = thick * (1 + 0.14 * sin(w * 3 + u * 9 + r));
+        _n.copy(_s).multiplyScalar(cx).addScaledVector(_b, cy); pos.setXYZ(k, p.x + _n.x * q, p.y + _n.y * q, p.z + _n.z * q); nor.setXYZ(k, _n.x, _n.y, _n.z);
+      }
+    }
   }
   stop() { this.mesh.visible = false; this.last = -1; }
   update() { if (this.mesh.visible && !this.held) this.stop(); this.held = false; this.clouds.update(); }   // once a frame: a pull cut short (a new run begun) takes its roots with it

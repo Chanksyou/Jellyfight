@@ -35,6 +35,7 @@ import { Elder, FOOT, THICK, stepOut } from './jungle-elder.js';
 import { TreasureSeed } from './treasure-seed.js';
 import { Rim, rimLine } from './jungle-rim.js';
 import { buildGrove } from './jungle-grove.js';
+import { LastMinute } from './jungle-last.js';
 import { AFTERBLOOM, Meadow, PLANTS, REGIONS, RICH, RICH_PLANTS, grow, livingMesh, thin } from './jungle-plants.js';
 import { Animals } from './jungle-animals.js';
 import { Floor } from './jungle-floor.js';
@@ -440,7 +441,7 @@ class Jungle {
       id, duration, clock, music, track, treasures, toughness, power, bossPower: 1, xpMult, eliteHp,
       signs: ['Moon high', 'Moon sinking', 'Moon in leaves', 'Moon low', 'Moon setting', 'Moon down'],   // how far the night has gone, in place of the hour (run.js)
       name: 'The Living Jungle', subtitle: 'A test world', rooms: ['Jungle'], parts: [],
-      tick: (run) => { this.uniforms.uMoon.value.copy(this.moonlight ||= this.uniforms.uMoon.value.clone()).multiplyScalar(1 - WANES * (run.boss ? 0 : run.night)); },   // its moon goes down (not over the Boss's Hollow)
+      tick: (run) => { this.uniforms.uMoon.value.copy(this.moonlight ||= this.uniforms.uMoon.value.clone()).multiplyScalar(1 - WANES * (run.boss ? 0 : run.night)); this.lastMinute.tick(run); },   // its moon goes down (not over the Boss's Hollow)
       test: true,                          // not the apartment's: only a real run through the new world is saved and scored here, a visit is a dev run (run.js wildRun)
       wading: (p) => this.land.water(p.x, p.z) > 0.012 && p.y < at(p.x, p.z) + this.land.water(p.x, p.z) - 0.008,   // in the river: slower (run.js)
       downstream: (p, v) => this.land.downstream(p, v),   // unless it goes with the current
@@ -470,6 +471,7 @@ class Jungle {
   bossBlock() {
     const H = this.hollow, C = H.center, y = H.y;
     let base = null, was = Infinity; const grab = this.grab ||= new Grab(this.root, H);   // (one, built with the jungle so its shaders are ready)
+    this.lastMinute ||= new LastMinute(this);
     return {
       name: 'The Tanglecrown', kind: 'tanglecrown', brain: Tanglecrown, line: 'Ruler of the jungle.', lineLost: 'It still has your light.', lineWon: 'It remembers letting go.', falls: 'The Tanglecrown lets go.', track: 'music-tanglecrown', namesItself: true, hollow: H, jungle: this,
       arenaMin: [C.x - RAD, y, C.z - RAD], arenaMax: [C.x + RAD, y + 2, C.z + RAD],   // (its own level on the bugs' floor map: bug-nav.js)
@@ -500,7 +502,7 @@ class Jungle {
     let fear = 0; for (let k = 0; k < 6; k++) fear = Math.max(fear, W.read(W.fear, p.x + Math.cos(k) * 0.3, p.z + Math.sin(k) * 0.3));
     H.gust = this.wind.at(p.x, p.z); H.rain = this.rain.here || 0;
     H.calm += ((fear > 0.25 ? 0 : 1 - 0.7 * H.rain) - H.calm) * (1 - Math.exp((H.t - this.t) * 1.8)); H.t = this.t;
-    return H;
+    H.still = this.lastMinute.still; return H;
   }
 
   // --- one thing sets off the next ---
