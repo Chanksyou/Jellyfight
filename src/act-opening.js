@@ -83,7 +83,7 @@ export class WalkIn {
 
   begin(player, calm, world) {
     this.on = true; this.t = this.ran = 0; this.hurried = false; this.calm = calm; this.world = world; this.flight.way = undefined;
-    this.walk = LOOK.num('opening-walk', 1.3); this.long = calm ? this.walk : Math.max(this.walk, LOOK.num('opening-seconds', 3));
+    this.walk = LOOK.num('opening-walk', 1.3); this.long = calm ? this.walk : Math.max(this.walk, LOOK.num('opening-seconds', 5));
     this.place(player, 0);
   }
 
