@@ -579,7 +579,7 @@ function buildRoot({ root, land, uniforms, stain, seed, rooted }) {
   const DOWN = [[4.53, -0.12], [4.39, 0.1], [4.24, 0.16], [4.1, 0.15], [3.98, 0.2], [3.86, 0.13], [3.76, 0.03], [3.68, -0.05], [3.6, -0.13]], thick = LOOK.num('arrive-root-thick', 0.085), side = 0.05;
   const down = DOWN.map(([l, up], i) => { const o = side * Math.sin(i * 1.1 + seed), x = home.sx * l - home.sz * o, z = home.sz * l + home.sx * o; return { x, z, y: at(Math.max(-HALF, Math.min(HALF, x)), Math.max(-HALF, Math.min(HALF, z))) + up, r: thick * (1.12 - 0.06 * i), s: long * 0.45 }; });
   for (let g = 0; g < 2; g++) for (let i = 1; i < down.length - 1; i++) down[i].y = (down[i - 1].y + 2 * down[i].y + down[i + 1].y) / 4;
-  put(down, 40, 14, 0.1); put(down.map((p, i) => { const a = i * 1.15 + seed, r = p.r * 0.45; return { ...p, x: p.x + Math.cos(a) * p.r * 0.8, y: p.y + Math.sin(a) * p.r * 0.75, z: p.z - Math.cos(a) * p.r * 0.8 * home.sx * home.sz, r }; }), 40, 8, 0.08);
+  put(down, 26, 10, 0.1); put(down.map((p, i) => { const a = i * 1.15 + seed, r = p.r * 0.45; return { ...p, x: p.x + Math.cos(a) * p.r * 0.8, y: p.y + Math.sin(a) * p.r * 0.75, z: p.z - Math.cos(a) * p.r * 0.8 * home.sx * home.sz, r }; }), 20, 6, 0.08);
   const elder = new ElderRoot(uniforms, long, brightIn('shore', 0.6)); elder.line = line.map((p) => [p.x, p.z]);      // (the Elderbell's light in it, as in the other lands: elder-root.js)
   const g = S.geometry(), m = new THREE.Mesh(g, new THREE.ShaderMaterial({
     name: 'the deep root', uniforms: Object.assign(uniforms, { uElderLight: { value: lit('elder-root', '#8fe6d6') }, uRootA: { value: lit('shore-root-a', '#2a211c') }, uRootB: { value: lit('shore-root-b', '#8b8177') } }),
