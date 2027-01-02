@@ -10,6 +10,7 @@ import { G, V, asPlayer, cameraOnHills, fresh, give, ok, poolGap, record, sim, r
 import { PLAYER, bus } from '../events.js';
 import { stageBugs } from '../run.js';
 import { LOOK } from '../look.js';
+import { juice } from '../juice.js';
 import { readExperiments } from '../experiments.js';
 import { FOOTING, HALF, N, cliffs, cut, lost, makeLand, noise, rng, PLAY } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
@@ -1957,20 +1958,22 @@ for (const [world, A] of [['jungle', STAGE1], ['mire', STAGE2], ['shore', STAGE3
 story('jungle/its-colours-sit-back-from-a-fight', calmScenery('jungle', [[2.15, 1.47, 0.6], [-2.35, 1.11, 2.7]]));
 
 story('jungle/its-last-minute-says-what-is-coming', {
-  about: 'In the jungle\'s last minute what sings falls quiet one kind at a time and stays quiet; three times roots come up round the jelly, tighter each time, and sink again; twice something very long goes by through the undergrowth, never out of the soil within half a metre of the jelly. None of it hurts or holds the jelly, and a new night begins without it.',
+  about: 'In the jungle\'s last minute what sings falls quiet one kind at a time and stays quiet; three times roots come up round the jelly, tighter each time, and sink again; twice something very long goes by through the undergrowth, never out of the soil within a third of a metre of the jelly, and it is seen: seconds of it are on the screen. With Reduce effects there is only the quiet. None of it hurts or holds the jelly, and a new night begins without it.',
   jungle: true,
   setup() { fresh({ elites: false, bubbles: false, lash: false }); },
   play() {
     const { run, player, APT } = G(), J = APT.jungle, L = J.lastMinute, P = player.position, order = [], tight = []; tp(1.3, J.land.at(1.3, 1.6) + 0.02, 1.6);
-    const from = P.clone(), health = run.health, roots = J.grab.mesh, body = L.passing.mesh; let was = false, went = 0, seen = false, near = 9, over = 9; step(2); const before = Object.values(J.hears(P).still).join() === '0,0,0,0' && !roots.visible && !body.visible;
+    const from = P.clone(), health = run.health, roots = J.grab.mesh, body = L.passing.mesh; let shown = 0, was = false, went = 0, seen = false, near = 9, over = 9; step(2); const before = Object.values(J.hears(P).still).join() === '0,0,0,0' && !roots.visible && !body.visible;
     run.t = run.duration - 57;
     step(60 * 56, () => {
       for (const [k, v] of Object.entries(J.hears(P).still)) if (v >= 1 && !order.includes(k)) order.push(k);
       if (roots.visible) { let r = 9; const p = roots.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 30) r = Math.min(r, Math.hypot(p[i] - P.x, p[i + 2] - P.z)); if (!was) tight.push(9); tight[tight.length - 1] = Math.min(tight[tight.length - 1], r); } was = roots.visible;
+      if (body.visible) { const C = APT.camera, q = body.geometry.attributes.position.array; let on = false; C.updateMatrixWorld(); for (let i = 0; i < q.length && !on; i += 24) if (q[i + 1] > J.land.at(q[i], q[i + 2]) + 0.01) { const v = V(q[i], q[i + 1], q[i + 2]).project(C); on = v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.95; } if (on) shown++; }
       if (body.visible) { if (!seen) went++; const p = body.geometry.attributes.position.array; for (let i = 0; i < p.length; i += 9) { const d = Math.hypot(p[i] - P.x, p[i + 2] - P.z); if (p[i + 1] > J.land.at(p[i], p[i + 2]) + 0.01) { near = Math.min(near, d); over = Math.min(over, d); } } } seen = body.visible;
       return run.phase !== 'explore';
     });
     const still = run.phase === 'explore' && P.distanceTo(from) < 0.05 && run.health === health; fresh({ elites: false, bubbles: false, lash: false }); step(2); const after = Object.values(J.hears(P).still).join() === '0,0,0,0' && !roots.visible && !body.visible;
-    return ok(before && order.join() === 'far,peep,high,low' && tight.length === 3 && tight[0] > tight[1] && tight[1] > tight[2] && tight[2] > 0.05 && went === 2 && near > 0.5 && near < 3 && still && after, { before, order, tight: tight.map((v) => +v.toFixed(3)), went, near: +near.toFixed(3), still, after });
+    stub(juice, 'calm', true); run.t = run.duration - 50; let calm = 0; step(60 * 49, () => { if (roots.visible || body.visible) calm++; return run.phase !== 'explore'; }); const quiet = J.hears(P).still.low > 0.9;
+    return ok(before && shown > 300 && !calm && quiet && order.join() === 'far,peep,high,low' && tight.length === 3 && tight[0] > tight[1] && tight[1] > tight[2] && tight[2] > 0.05 && went === 2 && near > 0.33 && near < 3 && still && after, { before, shown, calm, quiet, order, tight: tight.map((v) => +v.toFixed(3)), went, near: +near.toFixed(3), still, after });
   },
 });
