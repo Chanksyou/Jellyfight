@@ -1289,7 +1289,7 @@ function stepBossCut(dt) {
   if (B.over && !B.cut) { endBossCut(); B.over(); }   // its last scene, and the run's: on to the end at once, with no frame of play between
   return true;
 }
-function endBossCut() { hud.el.hidden = bossCut.hudHidden; document.body.classList.remove('in-scene'); tpc.snapTo(player.position); bossCut = null; }
+function endBossCut() { hud.el.hidden = bossCut.hudHidden; tpc.snapTo(player.position); bossCut = null; }
 // (after the follow camera's own update, which this frame's shot replaces)
 function frameBossCut() {
   const C = bossCut && run.boss?.cut;
@@ -1335,11 +1335,12 @@ const GAME = {
     run.gadgets.animate(dt,!bossScene && state.mode==='play' && !run.polypT && (run.phase==='explore'||run.phase==='boss'));
     systems.layout.update(dt);
     systems.touch.update(dt);
-    if (!bossScene && !bossCut && run.phase === 'boss' && run.boss?.cut) { bossCut = { hudHidden: hud.el.hidden }; hud.el.hidden = true; document.body.classList.add('in-scene'); if (run.boss.falling) run.bossFell(); }
+    if (!bossScene && !bossCut && run.phase === 'boss' && run.boss?.cut) { bossCut = { hudHidden: hud.el.hidden }; hud.el.hidden = true; if (run.boss.falling) run.bossFell(); }
     if (JUNGLE?.opening) beginOpening();
     const opens = JUNGLE?.opening?.on;
     if (bossScene) stepBossScene(dt); else if (!(bossCut && stepBossCut(dt)) && !opens) systems.gameplay.update(dt);
     if (JUNGLE?.opening) stepOpening(dt, opens);
+    document.body.classList.toggle('in-scene', !!(bossCut || opens || run.inScene));   // (the controls fade away: hud.js, touch.js)
     menus.tick(dt);          // the pick screen's outro runs on this clock
     menuCursor.update();     // a pick under a held mouse points with its own cursor
     if (!bossScene && run.phase === 'boss' && run.boss?.dying && !run.boss.dead) {

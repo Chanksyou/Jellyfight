@@ -686,6 +686,8 @@ export class Run {
   // ({ id, subtitle }), if there is one
   get wild() { return this.stage.test ? wildAct() : 0; }
   get act() { return this.wild || this.stage.id; }
+  // a scene of the new world that plays itself: a Boss coming for you, its going, and your own death or win (main.js: the controls fade away)
+  get inScene() { return !!this.wild && (this.phase === 'intro' || this.phase === 'dead' || this.phase === 'won' || (this.phase === 'boss' && this.bossDeadT)); }
   get say() { return wordsOf(this.wild); }   // its words at the run's turns (world-words.js)
   get nextAct() { const w = this.wild && WORLDS[this.wild]; return this.wild ? w && { id: this.wild + 1, subtitle: w.place, world: w.id } : STAGES[this.stage.id]; }
   // where the act stands now (keepProgress, throughStageDoor), as resumeAct reads it back
@@ -2929,7 +2931,7 @@ export class Run {
     bus.emit('moment', 'boss');
     const B = this.stage.boss;
     if (TRACKS[B.track]) fetchTrack(TRACKS[B.track]).catch(() => {});   // (Dev tools come straight here, before the act's bed has asked for it: main.js bossLoop)
-    if (this.duration && !B.silent) this.hud.toast(`Time's up! ${B.name} is coming…`, 2400, 'clock');
+    if (this.duration && !this.wild) this.hud.toast(`Time's up! ${B.name} is coming…`, 2400, 'clock');
     if (B.sleeps || B.carried) { this.elites.lull(); this.hud.setElite(null); this.tpc.fight = B.view || null; }   // (a ride you see)
     if (B.sleeps) this.enemies.lull(B.sleeps);   // everything falls asleep where it is, and lies there as you go by
     else for (const e of this.enemies.list) if (!e.dead) this.enemies.kill(e, true);
@@ -3038,15 +3040,16 @@ export class Run {
     const c = this.boss.center();
     if (!this.boss.outro) this.fx.puff(c, 0x5a4030, 0.12, 0.8);      // (one with an ending of its own has no need of it)
     if (!this.stage.test) this.dropBossXp();      // (a new world's Boss has an ending to watch: what it was worth comes after that, in bossXp(), so that no level-up card opens over it)
-    this.tellFed(this.fed, announced ? 0 : 1200);   // (its line waits for the "is beaten!" stamp below, which would replace it)
+    if (!this.wild) this.tellFed(this.fed, announced ? 0 : 1200);   // (its line waits for the "is beaten!" stamp below, which would replace it)
     for (const e of this.enemies.list) if (!e.dead && !e.proxy) this.enemies.kill(e, true);
-    if (!announced) {
-      this.hud.toast(this.stage.boss.falls || `${this.stage.boss.name} is beaten!`, 2200, 'stamp');
+    if (this.stage.boss.falls) this.hud.tells(this.stage.boss.falls, LOOK.num('boss-falls-ms', 4200), 1200);   // (a new world's Boss goes quietly)
+    else if (!announced) {
+      this.hud.toast(`${this.stage.boss.name} is beaten!`, 2200, 'stamp');
       if (!still) juice.shake(LOOK.num('cleared-shake', 0.35));
       sfx.stamp();
     }
     // the last act's boss: straight on to the ending (nothing after it to grow into); otherwise the metamorphosis
-    const on = () => { if (this.nextAct) { this.bossXp(); this.metamorph(); } else this.won(); }, B = this.boss;
+    const on = () => { if (this.wild) this.tellFed(this.fed, 0); if (this.nextAct) { this.bossXp(); this.metamorph(); } else this.won(); }, B = this.boss;
     if (B.outro === true) {   // (one whose ending is played, not waited for, says itself when it is over: main.js stepBossCut; and `goesUnder` as the screen fills with the sea before that: farbell-home.js)
       B.goesUnder = () => { this.fade.style.background = LOOK.color('farbell-home-under', '#175c70'); this.fade.style.opacity = 1; };
       B.over = () => { on(); this.fade.style.opacity = 0; this.later(() => { this.fade.style.background = this.fadeLook; }, 700); };

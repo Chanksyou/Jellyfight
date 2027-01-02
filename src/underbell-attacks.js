@@ -362,7 +362,7 @@ export const ATTACKS = {
     // and the lights of the ones she kept rise and go home along the great root; one stops by the jelly
     if (on > 2.6 && on < 6.6 && (this.soulT = (this.soulT || 0) - dt) < 0) { this.soulT = 0.16; this.kept.soul(this.souls = (this.souls || 0) + 1); sfx.underSoul(this.souls % 5); }
     if (on > 3.4 && !this.bloomed) { this.bloomed = true; sfx.underBloom(5); this.wash(1.6); } this.kept.drift(dt, P, on);
-    W.view_distance = 1.5; W.view_pitch = 0.5; W.view_ahead = 0.45;
+    W.view_distance = 1.5 - 0.35 * smooth(3, 7, on); W.view_pitch = 0.5 - 0.08 * smooth(3, 7, on); W.view_ahead = 0.45;   // (and nearer, once she is herself)
   },
 };
 const ease = (u) => { u = clamp(u); return u * u * (3 - 2 * u); };

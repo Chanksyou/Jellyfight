@@ -63,8 +63,6 @@ export class TouchSystem {
   update(dt) {
     if (this.state.mode !== 'play') return;
     this.touch.show(this.isTouch && !this.menuOpen());
-    // an act's opening: out of sight, but a thumb put down meanwhile holds the stick
-    this.touch.el.style.opacity = this.opening() ? 0 : '';
     if (!this.run.tpc.intro && !this.opening()) this.touch.update(dt);   // the turn demo waits for a first run's opening look (camera.js intro): it would count as the player's own input
   }
 }
