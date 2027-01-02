@@ -1,5 +1,5 @@
 // How an act of the new world opens (?mire=1, ?shore=1, ?coast=1): the camera hovers in over the land, its horizon ahead, and comes round to settle
-// behind the jelly, which walks in from the act before meanwhile. The jungle's flight (jungle-birth.js) goes the same way, up to the Elderbell's heart.
+// behind the jelly, which comes in meanwhile the way it left the act before (act-arrival.js). The jungle's flight (jungle-birth.js) goes the same way, up to the Elderbell's heart.
 //
 // main.js holds the run while it is `on` (no clock, no bugs, no attacks) and draws it from `frame`, which has flowed into the play camera's
 // view by the end, so there is no cut. The opening pick comes after it. A key or a touch hurries it.

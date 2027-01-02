@@ -90,19 +90,22 @@ story('jungle/the-corruption-comes-back-with-the-run', {
   },
 });
 
-story('jungle/the-corruption-closes-over-the-light', {
-  about: 'A scheduled Treasure\'s light lies gold on the ground for a moment; the corruption creeps in over it along the ground from all round and closes in about two seconds, and only then is there something to hit, solid, with its line on the screen. Far from the jelly two beats of dim red light come from that way. Broken, its strands sink away. With Reduce effects it is there at once.',
-  jungle: true,
+for (const world of ['jungle', 'mire', 'shore', 'coast']) story(`${world}/the-corruption-closes-over-the-light`, {
+  about: 'A scheduled Treasure\'s light lies gold on the ground for a moment; the corruption creeps in over it along the ground from all round and closes in about two seconds, and only then is there something to hit, solid, with its line on the screen. Far from the jelly two beats of dim red light come from that way, brightest right beside it, where any screen shows them. A Boss, a new run and a save in the middle of it each end well. So in every land. Broken, its strands sink away. With Reduce effects it is there at once.',
+  [world]: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false, treasures: true }); stub(G().player, 'update', () => {}); },
   play() {
-    const { run, fx } = G(), b = blight(), C = b.creep, held = [], real = fx.glow.hold, out = {}; let on = true; stub(fx.glow, 'hold', function (at, color, ...more) { if (on) held.push([at.x, at.z, color, more[1]]); return real.call(this, at, color, ...more); });
+    const { run, fx } = G(), b = blight(), C = b.creep, held = [], real = fx.glow.hold, out = {}; let on = true; stub(fx.glow, 'hold', function (at, color, ...more) { if (on) held.push([at.x, at.z, color, more[1], Math.hypot(at.x - G().player.position.x, at.z - G().player.position.z)]); return real.call(this, at, color, ...more); });
     const P = grown(20, 2.4, true); step(2); hit(); out.creeps = b.active && b.hp === 4 && !run.treasureLine && b.mesh.scale.x < 0.01 && C.mesh.visible && held.some((h) => h[2] === b.gold) && run.markers().some((m) => m.kind === 'blight');
     const a = C.geo.attributes.position; out.lies = Array.from({ length: a.count }, (_, i) => Math.abs(a.getY(i) - run.stage.ground(a.getX(i), a.getZ(i)))).every((d) => d < 0.03);
     let n = 2; held.length = 0; for (; n < 300 && b.born < 0; n++) step(1); out.secs = +(n / 60).toFixed(2); for (let i = 0; i < 150; i++) step(1);
-    const red = held.filter((h) => h[2] === C.red), near = Math.min(...red.map((h) => Math.hypot(h[0] - P.x, h[1] - P.z))); out.way = red.length > 60 && near > 0.45 && red.every((h) => (h[0] - P.x) * (b.position.x - P.x) + (h[1] - P.z) * (b.position.z - P.z) > 0);
+    const red = held.filter((h) => h[2] === C.red), near = Math.min(...red.map((h) => Math.hypot(h[0] - P.x, h[1] - P.z))); out.way = red.length > 60 && near > 0.12 && red.reduce((a, h) => (h[3] > a[3] ? h : a))[4] < 0.32 && red.every((h) => (h[0] - P.x) * (b.position.x - P.x) + (h[1] - P.z) * (b.position.z - P.z) > 0);
     out.says = run.treasureLine?.say?.includes(b.name); hit(); out.hit = b.hp === 3; step(30); broken(); step(60); out.sinks = !b.active && !C.mesh.visible;
     run.roomTreasures.forEach((t) => t.hide()); held.length = 0; b.hide(); run.blightRest = 0; grown(60, 0.8, true); while (b.born < 0) step(1); step(150); out.close = !held.some((h) => h[2] === C.red);
+    const again = () => { b.hide(); run.blightRest = 0; grown(20, 1, true); step(20); return b.born < 0; };
+    out.boss = again() && (b.shrivel(), step(200), !b.active && !run.treasureLine && !C.mesh.visible);
+    out.save = again(); const kept = JSON.parse(JSON.stringify(run.progress())); fresh({ bubbles: false, lash: false, elites: false, treasures: true }); out.hidden = !C.mesh.visible && !b.active; run.resumeAct(kept); step(30); out.save &&= b.active && b.born >= 0 && b.hp === 4;
     b.hide(); run.blightRest = 0; stub(juice, 'calm', true); grown(100, 1, true); out.calm = b.born >= 0 && !C.mesh.visible; on = false;
-    return ok(out.creeps && out.lies && out.secs > 1.9 && out.secs < 2.6 && out.way && out.says && out.hit && out.sinks && out.close && out.calm, out);
+    return ok(out.creeps && out.lies && out.secs > 1.9 && out.secs < 2.6 && out.way && out.says && out.hit && out.sinks && out.close && out.calm && out.boss && out.save && out.hidden, out);
   },
 });

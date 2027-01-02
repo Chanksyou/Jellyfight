@@ -1,6 +1,6 @@
 // How the jelly comes into a land, as it left the one before (act-opening.js `WalkIn` plays it at the end of the flight; leaving.js is the other half):
 //
-//   FallIn   the bog: over the edge with the jungle's river, under the black water, and up again
+//   FallIn   the bog: over the edge with the jungle's river, down its fall on to the shelf, into the shallows there, and out
 //   RootIn   the shore: down the last of the great roots, on to the salt (shore-trees.js draws it)
 //   WaveIn   the coast: a wave sets it down on the sand, and draws back
 //
@@ -18,7 +18,7 @@ const { sin, cos, max, min, hypot, exp, PI } = Math, mix = (a, b, k) => a + (b -
 
 class Arrival {
   // on: the WalkIn it is for (`end`: where the run starts; ix, iz: the way in from there)
-  constructor(world, on) { this.world = world; this.end = on.end; this.ix = on.ix; this.iz = on.iz; this.side = 1; this.at = { x: 0, y: 0, z: 0, dx: on.ix, dz: on.iz, swims: false }; }
+  constructor(world, on) { this.world = world; this.end = on.end; this.t = -1; this.ix = on.ix; this.iz = on.iz; this.side = 1; this.at = { x: 0, y: 0, z: 0, dx: on.ix, dz: on.iz, swims: false }; }
   // which side of the way in a spot is on
   sideOf(x, z) { return (z - this.end.z) * this.ix - (x - this.end.x) * this.iz > 0 ? 1 : -1; }
   ground(x, z) { return this.world.land.at(x, z); }
@@ -32,7 +32,8 @@ class Arrival {
 export class FallIn extends Arrival {
   constructor(mire, on) {
     super(mire, on); this.parts = LOOK.nums('arrive-fall-secs', [0.9, 0.45, 0.75, 1.6]); this.secs = this.parts.reduce((a, b) => a + b);
-    this.river = mire.land.river; this.fall = fallsOf(this.river)[0]; const p = this.fall.path; this.foot = p[p.length - 1]; this.side = this.sideOf(this.foot.x, this.foot.z); this.under = LOOK.num('arrive-fall-under', 0.13);
+    this.river = mire.land.river; this.fall = fallsOf(this.river)[0];      // (the last but one: the jelly starts on the shelf, and the last goes off that into the bog)
+    const p = this.fall.path; this.foot = p[p.length - 1]; this.side = this.sideOf(this.foot.x, this.foot.z); this.under = LOOK.num('arrive-fall-under', 0.05);
   }
   place(t) {
     const A = this.at, [rides, falls, dips, out] = this.parts, { river, fall, foot } = this, [fx, fz] = fall.dir; A.swims = t < rides + falls + dips;
@@ -40,8 +41,8 @@ export class FallIn extends Arrival {
       const i = max(0, fall.i - (1 - t / rides) * 14), a = river[i | 0], b = river[min(fall.i, (i | 0) + 1)], k = i % 1; A.x = mix(a.x, b.x, k); A.z = mix(a.z, b.z, k); A.y = mix(a.y, b.y, k) - 0.01; A.dx = fx; A.dz = fz; return A;
     }
     if (t < rides + falls) { const q = (t - rides) / falls, p = fall.path, i = min(p.length - 1.001, q * (0.35 + 0.65 * q) * (p.length - 1)), a = p[i | 0], b = p[(i | 0) + 1], k = i % 1, o = 0.03 * smooth(0, 0.3, q); A.x = mix(a.x, b.x, k) + fx * o; A.y = mix(a.y, b.y, k); A.z = mix(a.z, b.z, k) + fz * o; A.dx = fx; A.dz = fz; return A; }
-    const d = (t - rides - falls) / dips, x = foot.x + fx * 0.03, z = foot.z + fz * 0.03, u = d < 1 ? 0.14 * d * d : 0.14 + 0.86 * (1 - (1 - min(1, (d - 1) * dips / out)) ** 1.35), sunk = d < 1.6 ? exp(-1.1 * d) * sin(PI * min(1.6, d)) * this.under * (d < 1 ? 1.35 : 0.3) : 0;
-    this.over(x, z, u); A.y = max(A.y, mix(fall.foot - 0.012, A.y, smooth(0.14, 0.34, u))) - sunk; return A;      // (d 0 to 1: under, and up; then a last small bob)
+    const d = (t - rides - falls) / dips, x = foot.x + fx * 0.03, z = foot.z + fz * 0.03, u = d < 1 ? 0.14 * d * d : 0.14 + 0.86 * (1 - (1 - min(1, (d - 1) * dips / out)) ** 1.35), sunk = d < 2 ? exp(-1.1 * d) * sin(PI * d) * this.under * (d < 1 ? 1.35 : 0.3) : 0;
+    this.over(x, z, u); A.y = max(A.y - 0.004, mix(fall.foot - 0.012, A.y, smooth(0.14, 0.34, u)) - sunk); return A;      // (d 0 to 1: down to the bed of the shallows, and up; then a last small bob)
   }
   moved(was, t) {
     const [rides, falls, dips] = this.parts, hit = rides + falls, A = this.at, R = this.world.ripples, at = (s) => was < s && t >= s;
