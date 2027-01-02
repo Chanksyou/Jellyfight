@@ -37,14 +37,14 @@ story('jungle/big-effects-stay-two-draws', {
   setup: ground,
   play() {
     const { fx } = G().run.elites, W = fx.wild, at = near(0.1, 0), count = () => { const s = spy(W, 'sprite'); all(W, fx, at); return s.length; };
-    const first = G().APT.scene.children.length; all(W, fx, at); step(1); const meshes = G().APT.scene.children.length;
+    const had = new Set(G().APT.scene.children);
     for (let i = 0; i < 12; i++) { all(W, fx, at); step(1); }
-    const pieces = W.mesh.geometry.instanceCount, waves = W.live.length, more = G().APT.scene.children.length - meshes;
+    const pieces = W.mesh.geometry.instanceCount, waves = W.live.length, more = G().APT.scene.children.filter((m) => !had.has(m) && m !== W.mesh && m.material !== W.ground.mat).length;   // (the waves share one material: src/batch.js draws them as one)
     W.clear(); stub(juice, 'calm', false); const full = count(), w1 = W.live.length;
     W.clear(); stub(juice, 'calm', true); const calm = count(), w2 = W.live.length;
     step(150);
     const gone = !W.live.length && !W.mesh.visible;
-    return ok(pieces <= 320 && waves <= 32 && more <= 0 && calm < full * 0.6 && w1 === w2 && gone, { pieces, waves, more, added: meshes - first, full, calm, w1, w2, gone, kinds: SPRITES.length });
+    return ok(pieces <= 320 && waves <= 32 && more === 0 && calm < full * 0.6 && w1 === w2 && gone, { pieces, waves, more, full, calm, w1, w2, gone, kinds: SPRITES.length });
   },
 });
 
