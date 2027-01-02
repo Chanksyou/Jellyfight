@@ -33,7 +33,7 @@ const SPIN_LINES = (what, rarer) => [`Every ${what} has 3 possible choices. The 
 export const STOPS = {
   move: { text: (touch) => touch ? "That's you. Drag on the left to swim, on the right to look around." : "That's you. Swim with W\u00a0A\u00a0S\u00a0D and look with the mouse." },
   xp: { text: () => 'Bugs drop XP. Swim over it to fill this bar and level up.' },
-  blight: { text: (touch, name) => `The corruption has grown a ${name} over a Treasure. Hit it 4 times to break it. Bugs come out when it does.` },
+  blight: { text: (touch, name) => `The corruption has grown a ${name} over a Treasure. Break it to get the Treasure. Bugs come out when you do.` },
   treasure: { text: () => 'A Treasure. Touch it to choose 1 of 3. Each one changes your run.' },
   jump: { text: (touch) => touch ? 'Tap Jump to jump. Hold it to jump higher.' : 'Press Space to jump. Hold it to jump higher.' },
   spinTreasure: { text: () => SPIN_LINES('Treasure', 'Treasure') },
